@@ -12,7 +12,8 @@ namespace JustPractise.App.Player;
 /// <summary>
 /// Zeichnet die Wellenform des ganzen Stücks mit der Abspielposition, eingefärbt nach Übeabschnitten: Der gewählte
 /// Abschnitt ist voll zu sehen, die anderen gedimmt, der schon gespielte Teil kräftiger. Tippen oder Ziehen mit Maus
-/// oder Finger springt an die Stelle, wie beim Fortschrittsbalken.
+/// oder Finger springt an die Stelle, wie beim Fortschrittsbalken; ein Doppelklick oder Doppeltipp meldet die Stelle
+/// zusätzlich über <see cref="MarkerRequested"/>, um dort einen Übemarker zu setzen.
 /// </summary>
 /// <remarks>
 /// Solange ein Übemarker gezogen wird (<see cref="MagnifierStart"/>), zeigt sie als Lupe nur einen festen Ausschnitt
@@ -94,6 +95,9 @@ public sealed class WaveformControl : Control
         get => GetValue(PositionProperty);
         set => SetValue(PositionProperty, value);
     }
+
+    /// <summary>Doppelklick oder Doppeltipp: An dieser Stelle (<see cref="SectionEventArgs.Seconds"/>) soll ein Übemarker hin.</summary>
+    public event EventHandler<SectionEventArgs>? MarkerRequested;
 
     public PracticeSections? Sections
     {
@@ -321,6 +325,10 @@ public sealed class WaveformControl : Control
         e.Pointer.Capture(this);
         e.Handled = true;
         SeekTo(e.GetPosition(this).X);
+        if (e.ClickCount == 2)
+        {
+            MarkerRequested?.Invoke(this, new SectionEventArgs(-1, Position));
+        }
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)

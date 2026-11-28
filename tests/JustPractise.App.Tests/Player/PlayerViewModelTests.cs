@@ -238,10 +238,12 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         _viewModel.AddMarkerCommand.Execute(null);
         PlayAt(12.345);
         _viewModel.AddMarker();
+        Assert.Equal([12_345, 30_000], _viewModel.Sections.Markers);
+        _viewModel.AddMarkerAt(45.5); // Doppeltipp in die Wellenform
         await _viewModel.FlushAsync();
 
-        Assert.Equal([12_345, 30_000], _viewModel.Sections.Markers);
-        Assert.Equal([0, 12_345, 30_000], ReadSettings("Blues - Playalong.mp3").Sections?.Select(section => section.StartMs));
+        Assert.Equal([12_345, 30_000, 45_500], _viewModel.Sections.Markers);
+        Assert.Equal([0, 12_345, 30_000, 45_500], ReadSettings("Blues - Playalong.mp3").Sections?.Select(section => section.StartMs));
     }
 
     [Fact]
