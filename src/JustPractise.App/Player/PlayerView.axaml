@@ -66,7 +66,7 @@
            Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
            mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
       <Grid IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="150,52,Auto" ColumnSpacing="6" RowSpacing="6">
-        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="32" Padding="0"
+        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="20" MinWidth="0" Padding="0" CornerRadius="0"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 Classes.accent="{Binding IsWholePieceSelected}"
                 Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />

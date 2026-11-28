@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using JustPractise.Core.Pieces;
 
 namespace JustPractise.App.Player;
@@ -15,7 +16,9 @@ namespace JustPractise.App.Player;
 /// wenn er nur wenige Pixel breit ist. Die Griffe sitzen in der unteren Hälfte und sind nur dort zu greifen, dafür
 /// großzügig, damit es auch mit dem Finger geht.
 /// Beim Ziehen entspricht die ganze Breite <see cref="WaveformControl.MagnifierSeconds"/>, so wie in der Lupe: Ein
-/// Pixel sind wenige Millisekunden, und der Marker in der Lupe bleibt unter Maus oder Finger.
+/// Pixel sind wenige Millisekunden, und der Marker in der Lupe bleibt unter Maus oder Finger. Hält man den Zeiger beim
+/// Ziehen links oder rechts außerhalb der Leiste, wandert der Marker weiter, je weiter draußen, desto schneller; die
+/// Lupe scrollt mit.
 /// </remarks>
 public sealed class SectionBar : Control
 {
@@ -49,8 +52,18 @@ public sealed class SectionBar : Control
     private IPointer? _pointer;
     private int _pressedMarker = -1;
     private int _pressedSection = -1;
+    /// <summary>So schnell wandert der Marker höchstens, wenn der Zeiger außerhalb der Leiste steht, in Sekunden pro Sekunde.</summary>
+    private const double MaxEdgeSpeed = 3;
+
+    /// <summary>So weit außerhalb wird die höchste Geschwindigkeit erreicht.</summary>
+    private const double EdgeSpeedDistance = 80;
+
+    private static readonly TimeSpan EdgeInterval = TimeSpan.FromMilliseconds(30);
+
+    private DispatcherTimer? _edgeTimer;
     private double _pressX;
     private double _pressSeconds;
+    private double _pointerX;
     private bool _dragging;
 
     static SectionBar()
@@ -202,7 +215,8 @@ public sealed class SectionBar : Control
         }
 
         e.Handled = true;
-        var dx = e.GetPosition(this).X - _pressX;
+        _pointerX = e.GetPosition(this).X;
+        var dx = _pointerX - _pressX;
         if (!_dragging && Math.Abs(dx) >= DragThreshold)
         {
             _dragging = true;
@@ -211,9 +225,54 @@ public sealed class SectionBar : Control
 
         if (_dragging)
         {
-            var seconds = _pressSeconds + (dx * WaveformControl.MagnifierSeconds / Math.Max(1, Bounds.Width));
-            MarkerDragged?.Invoke(this, new SectionBarEventArgs(_pressedMarker, seconds));
+            Drag();
+            UpdateEdgeTimer();
         }
+    }
+
+    /// <summary>Meldet die Stelle, an die der Marker zum Zeiger gehört.</summary>
+    private void Drag()
+    {
+        var seconds = _pressSeconds + ((_pointerX - _pressX) * WaveformControl.MagnifierSeconds / Math.Max(1, Bounds.Width));
+        MarkerDragged?.Invoke(this, new SectionBarEventArgs(_pressedMarker, seconds));
+    }
+
+    /// <summary>Wie weit der Zeiger links (negativ) oder rechts (positiv) außerhalb der Leiste steht, 0 innerhalb.</summary>
+    private double Overshoot() =>
+        _pointerX < 0 ? _pointerX : _pointerX > Bounds.Width ? _pointerX - Bounds.Width : 0;
+
+    private void UpdateEdgeTimer()
+    {
+        if (Overshoot() == 0)
+        {
+            _edgeTimer?.Stop();
+            return;
+        }
+
+        if (_edgeTimer is null)
+        {
+            _edgeTimer = new DispatcherTimer { Interval = EdgeInterval };
+            _edgeTimer.Tick += (_, _) => DragAtEdge();
+        }
+
+        _edgeTimer.Start();
+    }
+
+    /// <summary>Steht der Zeiger außerhalb, rückt der Marker ein Stück weiter, als wäre er dorthin gezogen worden.</summary>
+    private void DragAtEdge()
+    {
+        var overshoot = Overshoot();
+        if (!_dragging || overshoot == 0 || Sections is not { } sections || _pressedMarker >= sections.Markers.Count)
+        {
+            _edgeTimer?.Stop();
+            return;
+        }
+
+        // Vom tatsächlichen Stand aus weiter, damit ein Nachbar, an dem der Marker anstößt, nichts aufstaut.
+        var offset = (_pointerX - _pressX) * WaveformControl.MagnifierSeconds / Math.Max(1, Bounds.Width);
+        var speed = Math.Sign(overshoot) * MaxEdgeSpeed * Math.Min(1, Math.Abs(overshoot) / EdgeSpeedDistance);
+        _pressSeconds = (sections.Markers[_pressedMarker] / 1000.0) - offset + (speed * EdgeInterval.TotalSeconds);
+        Drag();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -265,6 +324,7 @@ public sealed class SectionBar : Control
 
     private void Reset()
     {
+        _edgeTimer?.Stop();
         _pointer = null;
         _pressedMarker = -1;
         _pressedSection = -1;

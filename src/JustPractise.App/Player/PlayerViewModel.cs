@@ -331,13 +331,25 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         }
     }
 
-    /// <summary>Schiebt den gezogenen Übemarker; gespeichert wird erst beim Loslassen.</summary>
+    /// <summary>
+    /// Schiebt den gezogenen Übemarker; gespeichert wird erst beim Loslassen. Verlässt er den Ausschnitt der Lupe,
+    /// scrollt sie mit, sodass er am Rand sichtbar bleibt.
+    /// </summary>
     public void MoveMarker(double seconds)
     {
         if (IsReady && double.IsFinite(MagnifierStart) && SelectedMarker >= 0)
         {
             Sections = Sections.MoveMarker(SelectedMarker, (int)Math.Round(seconds * 1000), DurationMs);
             ApplyRange();
+            var marker = Sections.Markers[SelectedMarker] / 1000.0;
+            if (marker < MagnifierStart)
+            {
+                MagnifierStart = marker;
+            }
+            else if (marker > MagnifierStart + WaveformControl.MagnifierSeconds)
+            {
+                MagnifierStart = marker - WaveformControl.MagnifierSeconds;
+            }
         }
     }
 
