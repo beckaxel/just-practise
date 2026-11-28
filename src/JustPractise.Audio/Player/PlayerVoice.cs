@@ -3,7 +3,8 @@ using JustPractise.Core.Pieces;
 namespace JustPractise.Audio.Player;
 
 /// <summary>
-/// Spielt eine Datei über den Stretcher ab: Starten, Anhalten, Springen, Tempo, Lautstärke, Halt am Ende.
+/// Spielt eine Datei über den Stretcher ab: Starten, Anhalten, Springen, Tempo, Lautstärke, Halt am Ende der Datei
+/// oder des gewählten Übeabschnitts.
 /// </summary>
 /// <remarks>
 /// Läuft auf dem Audio-Thread: keine Allokation, keine Sperre. Starten und Springen nutzen <c>outputSeek</c>,
@@ -12,6 +13,8 @@ namespace JustPractise.Audio.Player;
 /// Die Position zählt in Frames der Datei und ist die Stelle, die gerade zu hören ist. Hat die Datei eine andere
 /// Rate als das Gerät, rechnet der Stretcher um: Pro Ausgabe-Frame rückt die Position um Tempo mal
 /// <see cref="StretchVoice.RateRatio"/> vor.
+/// Ein Bereich (<see cref="SetRange"/>) begrenzt die Wiedergabe auf einen Übeabschnitt: Abspielen und Springen
+/// beim Abspielen beginnen an seinem Anfang, wenn die Stelle außerhalb liegt, an seinem Ende blendet sie aus und hält an.
 /// </remarks>
 public sealed class PlayerVoice
 {
@@ -27,6 +30,8 @@ public sealed class PlayerVoice
     private float _gain = 1f;
     private float _targetGain = 1f;
     private int _fadeInRemaining;
+    private long _rangeStart;
+    private long _rangeEnd = long.MaxValue;
 
     public bool IsPlaying => _playing;
 
@@ -44,6 +49,8 @@ public sealed class PlayerVoice
         _pauseRequested = false;
         _pendingSeek = -1;
         _position = 0;
+        _rangeStart = 0;
+        _rangeEnd = long.MaxValue;
     }
 
     public void Play()
@@ -53,9 +60,9 @@ public sealed class PlayerVoice
             return;
         }
 
-        if (track.Audio.IsComplete && _position >= track.Audio.Frames)
+        if ((track.Audio.IsComplete && _position >= track.Audio.Frames) || !InRange(_position))
         {
-            _position = 0;
+            _position = _rangeStart;
         }
 
         _playing = true;
@@ -77,6 +84,13 @@ public sealed class PlayerVoice
 
     public void SetVolume(double volumeDb) => _targetGain = Decibels.ToGain(volumeDb);
 
+    /// <summary>Begrenzt die Wiedergabe auf die Frames ab <paramref name="start"/> bis vor <paramref name="end"/>; <see cref="long.MaxValue"/> heißt bis zum Ende der Datei.</summary>
+    public void SetRange(long start, long end)
+    {
+        _rangeStart = Math.Max(0, start);
+        _rangeEnd = Math.Max(_rangeStart + 1, end);
+    }
+
     /// <summary>Mischt diesen Block in <paramref name="buffer"/> (interleaved, <paramref name="channels"/> Kanäle).</summary>
     public void Render(Span<float> buffer, int channels)
     {
@@ -92,6 +106,11 @@ public sealed class PlayerVoice
         {
             var target = Math.Min(_pendingSeek, track.Audio.IsComplete ? track.Audio.Frames : long.MaxValue);
             _pendingSeek = -1;
+            if (_playing && !InRange(target))
+            {
+                target = _rangeStart;
+            }
+
             if (_playing && !_startPending)
             {
                 done += RenderFadeOut(track, buffer, channels, done, frames - done);
@@ -125,6 +144,22 @@ public sealed class PlayerVoice
             _fadeInRemaining = track.FadeFrames;
         }
 
+        if (_rangeEnd != long.MaxValue)
+        {
+            // Bis zum Ende des Bereichs in Ausgabe-Frames; die letzten davon blenden aus.
+            var untilEnd = (long)Math.Ceiling((_rangeEnd - _position) / (_tempo * track.Stretch.RateRatio));
+            if (untilEnd <= frames - done + track.FadeFrames)
+            {
+                var normal = (int)Math.Clamp(untilEnd - track.FadeFrames, 0, frames - done);
+                Render(track, buffer, channels, done, normal, fadeOutFrames: 0);
+                done += normal;
+                _ = RenderFadeOut(track, buffer, channels, done, frames - done);
+                _playing = false;
+                _position = _rangeEnd;
+                return;
+            }
+        }
+
         Render(track, buffer, channels, done, frames - done, fadeOutFrames: 0);
 
         if (track.Audio.IsComplete && _position >= track.Audio.Frames)
@@ -133,6 +168,8 @@ public sealed class PlayerVoice
             _position = track.Audio.Frames;
         }
     }
+
+    private bool InRange(double frame) => frame >= _rangeStart && frame < _rangeEnd;
 
     private int RenderFadeOut(LoadedTrack track, Span<float> buffer, int channels, int offset, int available)
     {

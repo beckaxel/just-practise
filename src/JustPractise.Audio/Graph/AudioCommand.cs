@@ -17,13 +17,14 @@ public enum AudioCommandKind
     PlayerSeek,
     PlayerTempo,
     PlayerVolume,
+    PlayerRange,
 }
 
 /// <summary>
 /// Ein Befehl an den Audio-Thread. Ein Struct, damit beim Einstellen und Abholen kein Speicher entsteht.
 /// <see cref="Payload"/> trägt nur fertig angelegte Objekte hinein, etwa eine geladene Datei.
 /// </summary>
-public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 0, int Second = 0, double Value = 0, object? Payload = null)
+public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 0, int Second = 0, double Value = 0, object? Payload = null, long Until = 0)
 {
     public static AudioCommand MetronomeStart() => new(AudioCommandKind.MetronomeStart);
 
@@ -47,6 +48,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand PlayerTempo(double tempo) => new(AudioCommandKind.PlayerTempo, Value: tempo);
 
     public static AudioCommand PlayerVolume(double volumeDb) => new(AudioCommandKind.PlayerVolume, Value: volumeDb);
+
+    /// <summary>Begrenzt die Wiedergabe auf die Frames ab <paramref name="start"/> bis vor <paramref name="end"/>.</summary>
+    public static AudioCommand PlayerRange(long start, long end) => new(AudioCommandKind.PlayerRange, start, Until: end);
 }
 
 /// <summary>Eine Datei, die der Audio-Thread nicht mehr braucht und die außerhalb freigegeben wird.</summary>

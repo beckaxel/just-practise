@@ -145,6 +145,17 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
 
     public void ToStart() => Seek(TimeSpan.Zero);
 
+    public void SetRange(TimeSpan start, TimeSpan? until)
+    {
+        if (_current is { } track)
+        {
+            var rate = track.Audio.SampleRate;
+            session.Send(AudioCommand.PlayerRange(
+                (long)Math.Max(0, start.TotalSeconds * rate),
+                until is { } end ? (long)Math.Max(0, end.TotalSeconds * rate) : long.MaxValue));
+        }
+    }
+
     public void SetTempo(double tempo) => session.SetPlayerTempo(tempo);
 
     public void SetVolume(double volumeDb) => session.SetPlayerVolume(volumeDb);
