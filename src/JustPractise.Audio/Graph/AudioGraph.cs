@@ -93,6 +93,9 @@ public sealed class AudioGraph(
             case AudioCommandKind.PlayerRange:
                 player.SetRange(command.Number, command.Until);
                 break;
+            case AudioCommandKind.PlayerLoop:
+                player.SetLoop(command.Number != 0);
+                break;
             case AudioCommandKind.None:
             default:
                 break;

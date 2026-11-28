@@ -262,6 +262,57 @@ public sealed class PlayerVoiceTests : IDisposable
     }
 
     [Fact]
+    public void LoopsARangeSeamlessly()
+    {
+        // Ein Bereich von genau einer Sekunde: Die Töne haben eine Periode von 0,1 s, die Naht ist also unhörbar,
+        // wenn der Player nahtlos weiterliest.
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 2 * SampleRate);
+        player.SetLoop(true);
+        player.Play();
+
+        var (left, _) = Render(player, 2.5);
+
+        Assert.True(player.IsPlaying);
+        Assert.Equal(SampleRate + (SampleRate / 2), player.Position);
+        foreach (var second in new[] { 0.9, 1.0, 1.95, 2.05 })
+        {
+            var at = (int)(second * SampleRate);
+            Assert.InRange(BestLag(left, at, SampleRate + at, 2400, maxLag: 1000), -2, 2);
+            Assert.InRange(Rms(left.AsSpan(at, 2400)), 0.15, 0.5);
+        }
+    }
+
+    [Fact]
+    public void LoopsTheWholeFileOnceItIsComplete()
+    {
+        var player = Loaded(Track(1, Tones));
+        player.SetLoop(true);
+        player.Play();
+
+        Render(player, 1.5);
+
+        Assert.True(player.IsPlaying);
+        Assert.Equal(SampleRate / 2, player.Position);
+    }
+
+    [Fact]
+    public void StopsAtTheEndAgainWhenTheLoopIsSwitchedOff()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 2 * SampleRate);
+        player.SetLoop(true);
+        player.Play();
+        Render(player, 1.5);
+
+        player.SetLoop(false);
+        Render(player, 1);
+
+        Assert.False(player.IsPlaying);
+        Assert.Equal(2 * SampleRate, player.Position);
+    }
+
+    [Fact]
     public void LoadingLiftsTheRange()
     {
         var player = Loaded(Track(5, Tones));
