@@ -156,6 +156,8 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
         }
     }
 
+    public void SetLoop(bool repeat) => SendIfLoaded(AudioCommand.PlayerLoop(repeat));
+
     public void SetTempo(double tempo) => session.SetPlayerTempo(tempo);
 
     public void SetVolume(double volumeDb) => session.SetPlayerVolume(volumeDb);

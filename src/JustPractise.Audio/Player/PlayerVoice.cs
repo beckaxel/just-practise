@@ -4,7 +4,7 @@ namespace JustPractise.Audio.Player;
 
 /// <summary>
 /// Spielt eine Datei über den Stretcher ab: Starten, Anhalten, Springen, Tempo, Lautstärke, Halt am Ende der Datei
-/// oder des gewählten Übeabschnitts.
+/// oder des gewählten Übeabschnitts, auf Wunsch nahtlos wiederholt.
 /// </summary>
 /// <remarks>
 /// Läuft auf dem Audio-Thread: keine Allokation, keine Sperre. Starten und Springen nutzen <c>outputSeek</c>,
@@ -15,6 +15,10 @@ namespace JustPractise.Audio.Player;
 /// <see cref="StretchVoice.RateRatio"/> vor.
 /// Ein Bereich (<see cref="SetRange"/>) begrenzt die Wiedergabe auf einen Übeabschnitt: Abspielen und Springen
 /// beim Abspielen beginnen an seinem Anfang, wenn die Stelle außerhalb liegt, an seinem Ende blendet sie aus und hält an.
+/// Mit Loop (<see cref="SetLoop"/>) liest der Player die Eingabe stattdessen im Kreis: Nach dem letzten Frame des
+/// Bereichs folgt sein erster. Der Stretcher bekommt also einen durchgehenden Strom und rechnet über die Nahtstelle
+/// hinweg, ohne Pause und ohne neues Einschwingen. Position und Lesestelle laufen dabei über das Ende hinaus weiter und
+/// werden um die Länge des Bereichs zurückgesetzt, sobald die hörbare Stelle das Ende erreicht.
 /// </remarks>
 public sealed class PlayerVoice
 {
@@ -32,6 +36,7 @@ public sealed class PlayerVoice
     private int _fadeInRemaining;
     private long _rangeStart;
     private long _rangeEnd = long.MaxValue;
+    private bool _loop;
 
     public bool IsPlaying => _playing;
 
@@ -51,6 +56,7 @@ public sealed class PlayerVoice
         _position = 0;
         _rangeStart = 0;
         _rangeEnd = long.MaxValue;
+        _loop = false;
     }
 
     public void Play()
@@ -89,6 +95,25 @@ public sealed class PlayerVoice
     {
         _rangeStart = Math.Max(0, start);
         _rangeEnd = Math.Max(_rangeStart + 1, end);
+    }
+
+    /// <summary>Wiederholt den Bereich bzw. die ganze Datei nahtlos, statt am Ende anzuhalten.</summary>
+    public void SetLoop(bool loop) => _loop = loop;
+
+    /// <summary>Das Ende, an dem der Loop zum Anfang zurückgeht; ohne Loop oder solange es noch nicht feststeht <c>-1</c>.</summary>
+    private long LoopEnd(LoadedTrack track)
+    {
+        if (!_loop)
+        {
+            return -1;
+        }
+
+        if (_rangeEnd != long.MaxValue)
+        {
+            return track.Audio.IsComplete ? Math.Min(_rangeEnd, track.Audio.Frames) : _rangeEnd;
+        }
+
+        return track.Audio.IsComplete ? track.Audio.Frames : -1;
     }
 
     /// <summary>Mischt diesen Block in <paramref name="buffer"/> (interleaved, <paramref name="channels"/> Kanäle).</summary>
@@ -144,6 +169,20 @@ public sealed class PlayerVoice
             _fadeInRemaining = track.FadeFrames;
         }
 
+        var loopEnd = LoopEnd(track);
+        if (loopEnd > _rangeStart)
+        {
+            Render(track, buffer, channels, done, frames - done, fadeOutFrames: 0);
+            var length = loopEnd - _rangeStart;
+            while (_position >= loopEnd)
+            {
+                _position -= length;
+                _inputPosition -= length;
+            }
+
+            return;
+        }
+
         if (_rangeEnd != long.MaxValue)
         {
             // Bis zum Ende des Bereichs in Ausgabe-Frames; die letzten davon blenden aus.
@@ -183,7 +222,7 @@ public sealed class PlayerVoice
         var start = (long)_position;
         var frames = track.Stretch.OutputSeekLength(_tempo * track.Stretch.RateRatio);
         var input = track.Input.AsSpan(0, frames * track.Audio.Channels);
-        ReadInput(track, start, input);
+        ReadLooped(track, start, input);
         track.Stretch.OutputSeek(input, frames);
         _inputPosition = start + frames;
         _inputFraction = 0;
@@ -205,7 +244,7 @@ public sealed class PlayerVoice
 
             var input = track.Input.AsSpan(0, inputFrames * fileChannels);
             var output = track.Output.AsSpan(0, frames * fileChannels);
-            ReadInput(track, _inputPosition, input);
+            ReadLooped(track, _inputPosition, input);
             track.Stretch.Process(input, inputFrames, output, frames);
             _inputPosition += inputFrames;
             _position += frames * rate;
@@ -234,6 +273,28 @@ public sealed class PlayerVoice
             }
 
             done += frames;
+        }
+    }
+
+    /// <summary>Liest Eingabe ab <paramref name="frame"/>, mit Loop über das Ende des Bereichs hinweg wieder von seinem Anfang.</summary>
+    private void ReadLooped(LoadedTrack track, long frame, Span<float> destination)
+    {
+        var loopEnd = LoopEnd(track);
+        if (loopEnd <= _rangeStart || frame < _rangeStart)
+        {
+            ReadInput(track, frame, destination);
+            return;
+        }
+
+        var channels = track.Audio.Channels;
+        var length = loopEnd - _rangeStart;
+        while (!destination.IsEmpty)
+        {
+            var wrapped = frame < loopEnd ? frame : _rangeStart + ((frame - _rangeStart) % length);
+            var count = (int)Math.Min(destination.Length / channels, loopEnd - wrapped);
+            ReadInput(track, wrapped, destination[..(count * channels)]);
+            destination = destination[(count * channels)..];
+            frame += count;
         }
     }
 

@@ -18,6 +18,7 @@ public enum AudioCommandKind
     PlayerTempo,
     PlayerVolume,
     PlayerRange,
+    PlayerLoop,
 }
 
 /// <summary>
@@ -51,6 +52,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
 
     /// <summary>Begrenzt die Wiedergabe auf die Frames ab <paramref name="start"/> bis vor <paramref name="end"/>.</summary>
     public static AudioCommand PlayerRange(long start, long end) => new(AudioCommandKind.PlayerRange, start, Until: end);
+
+    /// <summary>Wiederholt den Bereich nahtlos (1) oder nicht (0).</summary>
+    public static AudioCommand PlayerLoop(bool loop) => new(AudioCommandKind.PlayerLoop, loop ? 1 : 0);
 }
 
 /// <summary>Eine Datei, die der Audio-Thread nicht mehr braucht und die außerhalb freigegeben wird.</summary>

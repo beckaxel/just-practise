@@ -47,6 +47,9 @@ public interface IPlayer
     /// </summary>
     void SetRange(TimeSpan start, TimeSpan? until);
 
+    /// <summary>Wiederholt den Bereich bzw. die ganze Datei nahtlos, statt am Ende anzuhalten. Neues Laden schaltet das aus.</summary>
+    void SetLoop(bool repeat);
+
     /// <summary>Tempo als Faktor, 0,5 bis 1,5.</summary>
     void SetTempo(double tempo);
 

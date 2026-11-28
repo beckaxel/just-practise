@@ -66,6 +66,10 @@ internal sealed class FakePlayer : IPlayer
 
     public void SetRange(TimeSpan start, TimeSpan? until) => Calls.Add($"range {start.TotalSeconds}-{until?.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "end"}");
 
+    public bool Loop { get; private set; }
+
+    public void SetLoop(bool repeat) => Loop = repeat;
+
     public void SetTempo(double tempo) => Tempo = tempo;
 
     public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
