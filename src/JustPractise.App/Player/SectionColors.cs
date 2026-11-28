@@ -4,18 +4,20 @@ using Avalonia.Media.Immutable;
 namespace JustPractise.App.Player;
 
 /// <summary>
-/// Die Farben der Übeabschnitte, reihum: ruhige Mitteltöne, die sich auf hellem wie dunklem Grund gut unterscheiden.
+/// Die Farben der Übeabschnitte, reihum: die Palette von Okabe und Ito, die auch bei Farbenblindheit gut zu
+/// unterscheiden ist. Die Reihenfolge wechselt zwischen kühlen und warmen, hellen und dunklen Tönen, damit
+/// benachbarte Abschnitte immer möglichst weit auseinanderliegen.
 /// </summary>
 public static class SectionColors
 {
     private static readonly IImmutableSolidColorBrush[] Brushes =
     [
-        new ImmutableSolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xD9)), // Blau
-        new ImmutableSolidColorBrush(Color.FromRgb(0xE0, 0xA0, 0x30)), // Bernstein
-        new ImmutableSolidColorBrush(Color.FromRgb(0x4D, 0xB3, 0x7A)), // Grün
-        new ImmutableSolidColorBrush(Color.FromRgb(0xB5, 0x7B, 0xD6)), // Violett
-        new ImmutableSolidColorBrush(Color.FromRgb(0xE0, 0x6A, 0x6A)), // Koralle
-        new ImmutableSolidColorBrush(Color.FromRgb(0x3A, 0xAF, 0xA9)), // Türkis
+        new ImmutableSolidColorBrush(Color.FromRgb(0x00, 0x72, 0xB2)), // Blau
+        new ImmutableSolidColorBrush(Color.FromRgb(0xE6, 0x9F, 0x00)), // Orange
+        new ImmutableSolidColorBrush(Color.FromRgb(0x56, 0xB4, 0xE9)), // Himmelblau
+        new ImmutableSolidColorBrush(Color.FromRgb(0xD5, 0x5E, 0x00)), // Zinnoberrot
+        new ImmutableSolidColorBrush(Color.FromRgb(0x00, 0x9E, 0x73)), // Blaugrün
+        new ImmutableSolidColorBrush(Color.FromRgb(0xCC, 0x79, 0xA7)), // Rötliches Lila
     ];
 
     public static IBrush For(int section) => Brushes[section % Brushes.Length];
