@@ -5,7 +5,7 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Tempo, Taktart, Lautstärke -->
+  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Tempo, Taktart, Lautstärke, Tap-Tempo -->
   <UserControl.Styles>
     <Style Selector="Button.choice">
       <Setter Property="MinWidth" Value="60" />
@@ -88,5 +88,9 @@
                 Command="{Binding ResetVolumeCommand}" ToolTip.Tip="{l:Tr metronome.resetVolume}" />
       </Grid>
     </StackPanel>
+    <!-- Tap-Tempo: ganz unten ein großer Knopf, gut zu treffen, auch im Takt mit dem Finger -->
+    <Button Height="72" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontSize="22" FontWeight="SemiBold" Content="{l:Tr metronome.tap}"
+            Command="{Binding TapCommand}" ToolTip.Tip="{l:Tr metronome.tapTip}" />
   </StackPanel>
 </UserControl>

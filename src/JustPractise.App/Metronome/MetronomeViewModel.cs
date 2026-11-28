@@ -21,7 +21,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 }
 
 /// <summary>
-/// Das Metronom: Tempo (mit Voreinstellungen), Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
+/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
 /// Schlaganzeige. Die letzte Einstellung
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
@@ -42,15 +42,18 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     private readonly IMetronome _metronome;
     private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly TimeProvider _time;
+    private readonly TapTempo _tapTempo = new();
 
     /// <summary>Erst nach dem Konstruktor stellen Änderungen das Metronom ein und werden gespeichert.</summary>
     private readonly bool _ready;
 
-    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings)
+    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _metronome = metronome;
         _settings = settings;
+        _time = time;
 
         // Beim Laden soll nichts geschrieben werden, deshalb ist _ready hier noch false.
         var saved = settings.Value.Metronome;
@@ -127,6 +130,17 @@ public sealed partial class MetronomeViewModel : ObservableObject
     {
         _metronome.SetRunning(!_metronome.IsRunning);
         Tick();
+    }
+
+    /// <summary>Tap-Tempo: Ab dem zweiten Tipp gilt das Tempo aus den letzten Tipps, auch während das Metronom läuft.</summary>
+    [RelayCommand]
+    public void Tap()
+    {
+        var now = TimeSpan.FromSeconds((double)_time.GetTimestamp() / _time.TimestampFrequency);
+        if (_tapTempo.Tap(now) is { } bpm)
+        {
+            Bpm = bpm;
+        }
     }
 
     [RelayCommand]

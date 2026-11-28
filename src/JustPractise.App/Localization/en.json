@@ -31,6 +31,8 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
+    "tap": "Tap",
+    "tapTip": "Tap along to set the tempo (Enter)",
     "title": "Metronome",
     "start": "Start",
     "stop": "Stop",

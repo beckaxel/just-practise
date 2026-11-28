@@ -15,6 +15,7 @@ public sealed class ShortcutTests
     [InlineData(Key.PageUp, KeyModifiers.None, null, ShortcutAction.PreviousSection)]
     [InlineData(Key.PageDown, KeyModifiers.None, null, ShortcutAction.NextSection)]
     [InlineData(Key.L, KeyModifiers.None, "l", ShortcutAction.ToggleLoop)]
+    [InlineData(Key.Enter, KeyModifiers.None, "\r", ShortcutAction.MetronomeTap)]
     [InlineData(Key.Up, KeyModifiers.None, null, ShortcutAction.VolumeUp)]
     [InlineData(Key.Down, KeyModifiers.None, null, ShortcutAction.VolumeDown)]
     [InlineData(Key.M, KeyModifiers.None, "m", ShortcutAction.MetronomeStartStop)]

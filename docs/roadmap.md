@@ -40,7 +40,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 - Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten
 - Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
-- Metronom: Tap-Tempo, Betonung pro Schlag, Unterteilungen, Klangsets, benannte Einstellungen
+- Metronom, in dieser Reihenfolge: Tap-Tempo; Unterteilungen; Swing; Lautstärke für Unterteilung und Betonung in einem Regler mit drei Knöpfen; italienische Tempobezeichnung zu den BPM; Tempotrainer (standardmäßig alle 4 Takte +4 BPM, dabei − und + in Schritten von 4 BPM); danach Klangalternativen (vorher besprechen), Betonung pro Schlag, benannte Einstellungen
 - Bedienungsanleitung: ein Quickstart Guide und kleine How-tos zu einzelnen Funktionen (z. B. Übeabschnitte setzen, wählen und verschieben), auf der Website mit kurzen Micro-Videos, die jeweils eine Funktion zeigen. Bedienelemente ohne Beschriftung wie der schmale Knopf „ganzes Stück“ sind dort erklärt.
 - Tastenkürzel änderbar, eigener Speicherort sowie Export und Import der Einstellungen
 - Stimmgerät: Nadel und Cent in einer größeren Ansicht, eigene Instrumente, freie Halbtonverschiebung, Verlauf der Lautstärke (der Balken für den aktuellen Pegel ist schon da); Tonbezeichnung unabhängig von der Sprache, auch Solmisation

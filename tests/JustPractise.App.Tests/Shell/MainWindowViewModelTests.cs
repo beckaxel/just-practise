@@ -40,7 +40,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell = new MainWindowViewModel(
             browser,
             new PlayerViewModel(_player),
-            new MetronomeViewModel(_metronome, _settings),
+            new MetronomeViewModel(_metronome, _settings, TimeProvider.System),
             new TimerViewModel(TimeProvider.System, _settings),
             new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),
             new StatusBarViewModel(new NoDevice(), translator, developer),
