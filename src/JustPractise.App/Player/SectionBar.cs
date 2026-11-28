@@ -11,8 +11,11 @@ namespace JustPractise.App.Player;
 /// Ein Tipp auf einen Abschnitt oder Griff meldet ihn, Ziehen an einem Griff verschiebt den Marker fein.
 /// </summary>
 /// <remarks>
+/// Die Leiste ist zweigeteilt: In der oberen Hälfte wählt ein Tipp immer den Abschnitt genau an dieser Stelle, auch
+/// wenn er nur wenige Pixel breit ist. Die Griffe sitzen in der unteren Hälfte und sind nur dort zu greifen, dafür
+/// großzügig, damit es auch mit dem Finger geht.
 /// Beim Ziehen entspricht die ganze Breite <see cref="WaveformControl.MagnifierSeconds"/>, so wie in der Lupe: Ein
-/// Pixel sind wenige Millisekunden, und die Wellenform in der Lupe läuft genau mit dem Finger mit.
+/// Pixel sind wenige Millisekunden, und der Marker in der Lupe bleibt unter Maus oder Finger.
 /// </remarks>
 public sealed class SectionBar : Control
 {
@@ -36,6 +39,9 @@ public sealed class SectionBar : Control
 
     /// <summary>So weit neben einem Griff trifft ein Tipp ihn noch, auch mit dem Finger.</summary>
     private const double HandleReach = 18;
+
+    /// <summary>Ab diesem Anteil der Höhe beginnt unten der Bereich der Griffe.</summary>
+    private const double HandleArea = 0.5;
 
     /// <summary>Erst ab dieser Bewegung wird aus einem Tipp auf einen Griff ein Ziehen.</summary>
     private const double DragThreshold = 4;
@@ -135,10 +141,11 @@ public sealed class SectionBar : Control
                 continue;
             }
 
-            // Ein Strich über die ganze Höhe und ein Griff in der Mitte; der gewählte ist breiter.
+            // Ein dünner Strich über die ganze Höhe und ein Griff in der unteren Hälfte; der gewählte ist breiter.
             var grip = isSelected ? 16 : 10;
-            context.FillRectangle(brush, new Rect(x - 1.5, 0, 3, size.Height));
-            context.DrawRectangle(brush, null, new RoundedRect(new Rect(x - (grip / 2), size.Height * 0.2, grip, size.Height * 0.6), 4));
+            var top = size.Height * HandleArea;
+            context.FillRectangle(brush, new Rect(x - 1, 0, 2, size.Height));
+            context.DrawRectangle(brush, null, new RoundedRect(new Rect(x - (grip / 2), top + 2, grip, size.Height - top - 6), 4));
         }
     }
 
@@ -174,11 +181,12 @@ public sealed class SectionBar : Control
             return;
         }
 
-        var x = e.GetPosition(this).X;
+        var point = e.GetPosition(this);
+        var x = point.X;
         _pointer = e.Pointer;
         _pressX = x;
         _dragging = false;
-        _pressedMarker = MarkerNear(x);
+        _pressedMarker = point.Y >= Bounds.Height * HandleArea ? MarkerNear(x) : -1;
         _pressedSection = _pressedMarker < 0 ? sections.SectionAt(Seconds(x) * 1000) : -1;
         _pressSeconds = _pressedMarker >= 0 ? sections.Markers[_pressedMarker] / 1000.0 : 0;
         e.Pointer.Capture(this);

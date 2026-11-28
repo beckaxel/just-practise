@@ -94,9 +94,12 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
 
     public bool HasSelectedMarker => SelectedMarker >= 0;
 
-    /// <summary>Solange ein Übemarker gezogen wird, seine Stelle in Sekunden; sonst <see cref="double.NaN"/>. Die Wellenform zeigt dann die Lupe.</summary>
+    /// <summary>
+    /// Solange ein Übemarker gezogen wird, der Anfang des Ausschnitts in Sekunden, den die Wellenform als Lupe zeigt;
+    /// sonst <see cref="double.NaN"/>. Der Ausschnitt bleibt beim Ziehen fest.
+    /// </summary>
     [ObservableProperty]
-    public partial double MagnifierCenter { get; private set; } = double.NaN;
+    public partial double MagnifierStart { get; private set; } = double.NaN;
 
     /// <summary>Tempo in Prozent, 50 bis 150.</summary>
     [ObservableProperty]
@@ -312,32 +315,37 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         }
     }
 
-    /// <summary>Beginnt das Ziehen eines Übemarkers: Er ist gewählt, die Wellenform zeigt die Lupe um ihn.</summary>
+    /// <summary>
+    /// Beginnt das Ziehen eines Übemarkers: Er ist gewählt, die Wellenform zeigt die Lupe um ihn. Der Marker steht in
+    /// der Lupe an derselben Stelle wie im ganzen Stück, also unter Maus oder Finger; so bleibt der Ausschnitt auch
+    /// am Anfang und Ende im Stück.
+    /// </summary>
     public void BeginMoveMarker(int marker)
     {
         if (IsReady && marker >= 0 && marker < Sections.Markers.Count)
         {
             SelectedMarker = marker;
-            MagnifierCenter = Sections.Markers[marker] / 1000.0;
+            var seconds = Sections.Markers[marker] / 1000.0;
+            var fraction = DurationSeconds > 0 ? Math.Clamp(seconds / DurationSeconds, 0, 1) : 0.5;
+            MagnifierStart = seconds - (fraction * WaveformControl.MagnifierSeconds);
         }
     }
 
     /// <summary>Schiebt den gezogenen Übemarker; gespeichert wird erst beim Loslassen.</summary>
     public void MoveMarker(double seconds)
     {
-        if (IsReady && double.IsFinite(MagnifierCenter) && SelectedMarker >= 0)
+        if (IsReady && double.IsFinite(MagnifierStart) && SelectedMarker >= 0)
         {
             Sections = Sections.MoveMarker(SelectedMarker, (int)Math.Round(seconds * 1000), DurationMs);
-            MagnifierCenter = Sections.Markers[SelectedMarker] / 1000.0;
             ApplyRange();
         }
     }
 
     public void EndMoveMarker()
     {
-        if (double.IsFinite(MagnifierCenter))
+        if (double.IsFinite(MagnifierStart))
         {
-            MagnifierCenter = double.NaN;
+            MagnifierStart = double.NaN;
             SaveSettings(settings => settings.WithSections(Sections));
         }
     }
@@ -445,7 +453,7 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     {
         Sections = PracticeSections.None;
         SelectedMarker = -1;
-        MagnifierCenter = double.NaN;
+        MagnifierStart = double.NaN;
     }
 
     private void SaveSettings(Func<FileSettings, FileSettings> change)

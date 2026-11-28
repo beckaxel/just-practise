@@ -15,8 +15,8 @@ namespace JustPractise.App.Player;
 /// oder Finger springt an die Stelle, wie beim Fortschrittsbalken.
 /// </summary>
 /// <remarks>
-/// Solange ein Übemarker gezogen wird (<see cref="MagnifierCenter"/>), zeigt sie als Lupe nur seine Umgebung, mit dem
-/// Marker in der Mitte. Die Form der Wellenform wird nur neu berechnet, wenn sich der gezeigte Ausschnitt, die Größe
+/// Solange ein Übemarker gezogen wird (<see cref="MagnifierStart"/>), zeigt sie als Lupe nur einen festen Ausschnitt
+/// von <see cref="MagnifierSeconds"/> um ihn, und der gezogene Marker (<see cref="SelectedMarker"/>) wandert darin. Die Form der Wellenform wird nur neu berechnet, wenn sich der gezeigte Ausschnitt, die Größe
 /// oder die Spitzen ändern; die Abspielposition ändert nur, wo die Farbe wechselt.
 /// </remarks>
 public sealed class WaveformControl : Control
@@ -33,8 +33,11 @@ public sealed class WaveformControl : Control
     public static readonly StyledProperty<PracticeSections?> SectionsProperty =
         AvaloniaProperty.Register<WaveformControl, PracticeSections?>(nameof(Sections));
 
-    public static readonly StyledProperty<double> MagnifierCenterProperty =
-        AvaloniaProperty.Register<WaveformControl, double>(nameof(MagnifierCenter), double.NaN);
+    public static readonly StyledProperty<int> SelectedMarkerProperty =
+        AvaloniaProperty.Register<WaveformControl, int>(nameof(SelectedMarker), -1);
+
+    public static readonly StyledProperty<double> MagnifierStartProperty =
+        AvaloniaProperty.Register<WaveformControl, double>(nameof(MagnifierStart), double.NaN);
 
     public static readonly StyledProperty<IBrush?> BackgroundProperty =
         AvaloniaProperty.Register<WaveformControl, IBrush?>(nameof(Background));
@@ -54,11 +57,8 @@ public sealed class WaveformControl : Control
     private float[] _min = [];
     private float[] _max = [];
     private StreamGeometry? _shape;
-    /// <summary>So viel zeigt die Lupe vor und nach dem gezogenen Übemarker, in Sekunden.</summary>
-    public const double MagnifierReach = 1.5;
-
     /// <summary>Die ganze Breite der Lupe in Sekunden.</summary>
-    public const double MagnifierSeconds = 2 * MagnifierReach;
+    public const double MagnifierSeconds = 3;
 
     private const double PlayedOpacity = 1;
     private const double UnplayedOpacity = 0.5;
@@ -70,7 +70,7 @@ public sealed class WaveformControl : Control
     static WaveformControl()
     {
         AffectsRender<WaveformControl>(
-            PeaksProperty, DurationProperty, PositionProperty, SectionsProperty, MagnifierCenterProperty, BackgroundProperty,
+            PeaksProperty, DurationProperty, PositionProperty, SectionsProperty, SelectedMarkerProperty, MagnifierStartProperty, BackgroundProperty,
             WaveBrushProperty, MarkerBrushProperty, MagnifierBrushProperty, PositionBrushProperty);
         ClipToBoundsProperty.OverrideDefaultValue<WaveformControl>(true);
     }
@@ -101,11 +101,18 @@ public sealed class WaveformControl : Control
         set => SetValue(SectionsProperty, value);
     }
 
-    /// <summary>Die Stelle des gezogenen Übemarkers in Sekunden; <see cref="double.NaN"/> zeigt das ganze Stück.</summary>
-    public double MagnifierCenter
+    /// <summary>Der gewählte bzw. gezogene Übemarker, −1 ohne.</summary>
+    public int SelectedMarker
     {
-        get => GetValue(MagnifierCenterProperty);
-        set => SetValue(MagnifierCenterProperty, value);
+        get => GetValue(SelectedMarkerProperty);
+        set => SetValue(SelectedMarkerProperty, value);
+    }
+
+    /// <summary>Der Anfang der Lupe in Sekunden; <see cref="double.NaN"/> zeigt das ganze Stück.</summary>
+    public double MagnifierStart
+    {
+        get => GetValue(MagnifierStartProperty);
+        set => SetValue(MagnifierStartProperty, value);
     }
 
     public IBrush? Background
@@ -140,11 +147,11 @@ public sealed class WaveformControl : Control
         set => SetValue(PositionBrushProperty, value);
     }
 
-    private bool IsMagnified => double.IsFinite(MagnifierCenter);
+    private bool IsMagnified => double.IsFinite(MagnifierStart);
 
     /// <summary>Der gezeigte Ausschnitt in Sekunden: das ganze Stück oder die Umgebung des gezogenen Markers.</summary>
     private (double Start, double Span) View() =>
-        IsMagnified ? (MagnifierCenter - MagnifierReach, MagnifierSeconds) : (0, Duration);
+        IsMagnified ? (MagnifierStart, MagnifierSeconds) : (0, Duration);
 
     public override void Render(DrawingContext context)
     {
@@ -204,12 +211,18 @@ public sealed class WaveformControl : Control
 
         if (IsMagnified && MagnifierBrush is { } magnifierBrush)
         {
-            // Der gezogene Marker in der Mitte, seine Stelle genau auf die Millisekunde, und ein Rahmen als Zeichen der Lupe.
-            context.FillRectangle(magnifierBrush, new Rect((size.Width / 2) - 1.5, 0, 3, size.Height));
+            // Ein Rahmen als Zeichen der Lupe, dazu der gezogene Marker mit seiner Stelle auf die Millisekunde.
             context.DrawRectangle(null, new Pen(magnifierBrush, 2), new Rect(1, 1, size.Width - 2, size.Height - 2));
-            var text = new FormattedText(
-                FormatMarker(MagnifierCenter), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, magnifierBrush);
-            context.DrawText(text, new Point((size.Width / 2) + 8, 6));
+            if (Sections is { } dragged && SelectedMarker >= 0 && SelectedMarker < dragged.Markers.Count)
+            {
+                var seconds = dragged.Markers[SelectedMarker] / 1000.0;
+                var x = X(seconds);
+                context.FillRectangle(magnifierBrush, new Rect(x - 1.5, 0, 3, size.Height));
+                var text = new FormattedText(
+                    FormatMarker(seconds), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, magnifierBrush);
+                var textX = x + 8 + text.Width <= size.Width ? x + 8 : x - 8 - text.Width; // am rechten Rand links daneben
+                context.DrawText(text, new Point(textX, 6));
+            }
         }
     }
 
