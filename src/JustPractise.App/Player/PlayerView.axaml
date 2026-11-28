@@ -63,19 +63,25 @@
       <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
 
       <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle. Darunter die
-           Abschnittsleiste: Tippen wählt einen Übeabschnitt, Ziehen an einem Griff verschiebt den Übemarker mit Lupe. -->
-      <StackPanel IsEnabled="{Binding IsReady}" Spacing="6">
-        <p:WaveformControl Height="150" Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
-                           Sections="{Binding Sections}" MagnifierCenter="{Binding MagnifierCenter}" />
-        <p:SectionBar x:Name="Bar" Height="52"
+           Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
+           mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
+      <Grid IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="150,52,Auto" ColumnSpacing="6" RowSpacing="6">
+        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="32" Padding="0"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Classes.accent="{Binding IsWholePieceSelected}"
+                Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
+        <p:WaveformControl Grid.Row="0" Grid.Column="1"
+                           Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
+                           Sections="{Binding Sections}" SelectedMarker="{Binding SelectedMarker}" MagnifierStart="{Binding MagnifierStart}" />
+        <p:SectionBar x:Name="Bar" Grid.Row="1" Grid.Column="1"
                       Sections="{Binding Sections}" Duration="{Binding DurationSeconds}" SelectedMarker="{Binding SelectedMarker}" />
-        <Grid ColumnDefinitions="*,*">
+        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*">
           <TextBlock Grid.Column="0" Text="{Binding PositionText}" FontSize="20" Opacity="0.8" />
           <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="20" Opacity="0.8" HorizontalAlignment="Right" />
         </Grid>
-      </StackPanel>
+      </Grid>
 
-      <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %), dazu Übemarker und Auswahl -->
+      <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %), dazu die Übemarker -->
       <Grid ColumnDefinitions="191*,Auto,809*" IsEnabled="{Binding IsReady}">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
           <Button Classes="transport" Command="{Binding ToStartCommand}" ToolTip.Tip="{l:Tr player.toStart}">
@@ -90,9 +96,6 @@
           <Button Classes="transport" Command="{Binding AddMarkerCommand}" ToolTip.Tip="{l:Tr player.addMarker}">
             <PathIcon Data="{StaticResource MarkerIcon}" />
           </Button>
-          <Button Height="68" Padding="16,0" VerticalContentAlignment="Center" FontSize="17"
-                  Classes.accent="{Binding IsWholePieceSelected}"
-                  Content="{l:Tr player.wholePiece}" Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
           <Button Height="68" Padding="16,0" VerticalContentAlignment="Center" FontSize="17"
                   Content="{l:Tr player.deleteMarker}" Command="{Binding DeleteMarkerCommand}"
                   IsVisible="{Binding HasSelectedMarker}" ToolTip.Tip="{l:Tr player.deleteMarkerTip}" />

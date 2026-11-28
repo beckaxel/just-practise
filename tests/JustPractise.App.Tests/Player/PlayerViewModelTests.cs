@@ -324,17 +324,19 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         _viewModel.AddMarker();
         await _viewModel.FlushAsync();
 
+        // 30 s von 3 min: Der Marker steht bei einem Sechstel, in der Lupe also auch, 0,5 s nach ihrem Anfang.
         _viewModel.BeginMoveMarker(0);
-        Assert.Equal(30, _viewModel.MagnifierCenter);
+        Assert.Equal(29.5, _viewModel.MagnifierStart, 6);
         _viewModel.MoveMarker(30.25);
         await _viewModel.FlushAsync();
-        Assert.Equal(30.25, _viewModel.MagnifierCenter);
+        Assert.Equal(29.5, _viewModel.MagnifierStart, 6);
+        Assert.Equal([30_250], _viewModel.Sections.Markers);
         Assert.Equal(30_000, ReadSettings("Blues - Playalong.mp3").Sections?[1].StartMs);
 
         _viewModel.EndMoveMarker();
         await _viewModel.FlushAsync();
 
-        Assert.True(double.IsNaN(_viewModel.MagnifierCenter));
+        Assert.True(double.IsNaN(_viewModel.MagnifierStart));
         Assert.Equal(30_250, ReadSettings("Blues - Playalong.mp3").Sections?[1].StartMs);
     }
 

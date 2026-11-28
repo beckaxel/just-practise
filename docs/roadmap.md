@@ -41,6 +41,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 - Player: Wellenform, Übeabschnitte mit Übemarkern (Lupe beim Verschieben), Loop für die Auswahl; danach Namen für Abschnitte und zuschaltbar: Marker an Anschlägen einrasten
 - Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
 - Metronom: Tap-Tempo, Betonung pro Schlag, Unterteilungen, Klangsets, benannte Einstellungen
+- Bedienungsanleitung: ein Quickstart Guide und kleine How-tos zu einzelnen Funktionen (z. B. Übeabschnitte setzen, wählen und verschieben), auf der Website mit kurzen Micro-Videos, die jeweils eine Funktion zeigen. Bedienelemente ohne Beschriftung wie der schmale Knopf „ganzes Stück“ sind dort erklärt.
 - Tastenkürzel änderbar, eigener Speicherort sowie Export und Import der Einstellungen
 - Stimmgerät: Nadel und Cent in einer größeren Ansicht, eigene Instrumente, freie Halbtonverschiebung, Verlauf der Lautstärke (der Balken für den aktuellen Pegel ist schon da); Tonbezeichnung unabhängig von der Sprache, auch Solmisation
 - Pakete für arm64 und macOS: Die CI baut und testet die nativen Bibliotheken dort schon (Prüfpunkt 10); ob die App startet und spielt, prüft mangels Gerät die Community.
