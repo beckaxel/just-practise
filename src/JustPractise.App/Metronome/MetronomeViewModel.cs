@@ -21,7 +21,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 }
 
 /// <summary>
-/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
+/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Unterteilung, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
 /// Schlaganzeige. Die letzte Einstellung
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
@@ -60,11 +60,14 @@ public sealed partial class MetronomeViewModel : ObservableObject
         Bpm = saved.Current.EffectiveBpm;
         Meter = Normalize(saved.Current.EffectiveMeter);
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
+        SubdivisionChoices = [.. Enumerable.Range(1, BeatClock.MaxSubdivisions).Select(count => new NumberChoice(count))];
+        Subdivisions = saved.Current.EffectiveSubdivisions;
         MarkChoices();
         VolumeDb = Math.Clamp(saved.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
         Beats = CreateBeats(Meter);
         metronome.SetTempo(Bpm);
         metronome.SetMeter(Meter);
+        metronome.SetSubdivisions(Subdivisions);
         metronome.SetVolume(VolumeDb);
         _ready = true;
     }
@@ -100,6 +103,13 @@ public sealed partial class MetronomeViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial Meter Meter { get; private set; }
+
+    /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
+    [ObservableProperty]
+    public partial int Subdivisions { get; private set; }
+
+    /// <summary>Die Knöpfe für die Unterteilung, 1 bis 6 Klicks pro Schlag.</summary>
+    public IReadOnlyList<NumberChoice> SubdivisionChoices { get; }
 
     /// <summary>Tempo-Voreinstellungen (60, 90, 120 BPM).</summary>
     public IReadOnlyList<NumberChoice> TempoPresets { get; }
@@ -152,6 +162,9 @@ public sealed partial class MetronomeViewModel : ObservableObject
     [RelayCommand]
     private void UseTempoPreset(NumberChoice choice) => Bpm = choice.Value;
 
+    [RelayCommand]
+    private void UseSubdivision(NumberChoice choice) => Subdivisions = choice.Value;
+
     /// <summary>Nur die Schläge zählen; eine gespeicherte Taktart wie 7/8 wird zu 7 Schlägen (7/4), höchstens 16.</summary>
     private static Meter Normalize(Meter meter) => new(Math.Clamp(meter.Beats, MinBeats, MaxBeats), 4);
 
@@ -160,6 +173,11 @@ public sealed partial class MetronomeViewModel : ObservableObject
         foreach (var choice in TempoPresets)
         {
             choice.IsSelected = choice.Value == Bpm;
+        }
+
+        foreach (var choice in SubdivisionChoices)
+        {
+            choice.IsSelected = choice.Value == Subdivisions;
         }
     }
 
@@ -199,6 +217,18 @@ public sealed partial class MetronomeViewModel : ObservableObject
         MarkChoices();
         _metronome.SetTempo(value);
         Save(settings => settings with { Current = settings.Current.WithBpm(value) });
+    }
+
+    partial void OnSubdivisionsChanged(int value)
+    {
+        if (!_ready)
+        {
+            return;
+        }
+
+        MarkChoices();
+        _metronome.SetSubdivisions(value);
+        Save(settings => settings with { Current = settings.Current.WithSubdivisions(value) });
     }
 
     partial void OnVolumeDbChanged(double value)

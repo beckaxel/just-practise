@@ -60,6 +60,9 @@ public sealed class AudioGraph(
             case AudioCommandKind.MetronomeTempo:
                 click.Clock.SetTempo((int)command.Number, _frame);
                 break;
+            case AudioCommandKind.MetronomeSubdivisions:
+                click.Clock.SetSubdivisions((int)command.Number);
+                break;
             case AudioCommandKind.MetronomeMeter:
                 click.Clock.SetMeter(new Meter((int)command.Number, command.Second));
                 break;

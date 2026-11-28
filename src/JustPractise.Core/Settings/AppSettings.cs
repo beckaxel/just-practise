@@ -76,7 +76,7 @@ public sealed record MetronomeSettings : IDataSection
     }
 }
 
-/// <summary>Eine Metronom-Einstellung: Tempo und Taktart. Später auch für benannte Einstellungen.</summary>
+/// <summary>Eine Metronom-Einstellung: Tempo, Taktart und Unterteilung. Später auch für benannte Einstellungen.</summary>
 public sealed record MetronomeSetup : IDataSection
 {
     public const int DefaultBpm = 120;
@@ -90,8 +90,14 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Taktart als Text wie <c>4/4</c>. Bleibt als Text, damit eine unbekannte Angabe erhalten bleibt.</summary>
     public string? Meter { get; init; }
 
+    /// <summary>Klicks pro Schlag, 2 bis 6; <c>null</c> heißt ohne Unterteilung.</summary>
+    public int? Subdivisions { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public int EffectiveSubdivisions => Math.Clamp(Subdivisions ?? 1, 1, BeatClock.MaxSubdivisions);
 
     [JsonIgnore]
     public int EffectiveBpm => Math.Clamp(Bpm ?? DefaultBpm, MinBpm, MaxBpm);
@@ -101,12 +107,18 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
         var clamped = Math.Clamp(bpm, MinBpm, MaxBpm);
         return this with { Bpm = clamped == DefaultBpm ? null : clamped };
+    }
+
+    public MetronomeSetup WithSubdivisions(int subdivisions)
+    {
+        var clamped = Math.Clamp(subdivisions, 1, BeatClock.MaxSubdivisions);
+        return this with { Subdivisions = clamped == 1 ? null : clamped };
     }
 
     public MetronomeSetup WithMeter(Meter meter) =>

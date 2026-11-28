@@ -63,6 +63,23 @@ public sealed class AudioGraphTests
     }
 
     [Fact]
+    public void PlaysSubdivisionsWithTheirOwnClickButReportsOnlyBeats()
+    {
+        Send(AudioCommand.MetronomeSubdivisions(2));
+        Send(AudioCommand.MetronomeStart());
+
+        var left = Render(30000);
+
+        // 120 BPM in Achteln: Schläge bei 0 und 24000, die Achtel dazwischen bei 12000.
+        var subdivision = _sound.Subdivision.ToArray();
+        Assert.Equal(subdivision, left.AsSpan(12000, subdivision.Length).ToArray());
+        Assert.Equal(_sound.Normal.ToArray(), left.AsSpan(24000, _sound.Normal.Length).ToArray());
+        Assert.True(subdivision.Length < _sound.Normal.Length);
+        Assert.True(subdivision.Max(Math.Abs) < _sound.Normal.ToArray().Max(Math.Abs));
+        Assert.Equal((24000L, 1), (_status.LastBeat?.Frame, _status.LastBeat?.IndexInBar));
+    }
+
+    [Fact]
     public void PlaysTheSameOnBothChannels()
     {
         Send(AudioCommand.MetronomeStart());

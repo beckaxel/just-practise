@@ -12,6 +12,9 @@ public interface IMetronome
 
     Meter Meter { get; }
 
+    /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
+    int Subdivisions { get; }
+
     /// <summary>Der zuletzt berechnete Schlag für die Schlaganzeige, <c>null</c> wenn das Metronom steht.</summary>
     BeatInfo? LastBeat { get; }
 
@@ -21,6 +24,8 @@ public interface IMetronome
     void SetTempo(int bpm);
 
     void SetMeter(Meter meter);
+
+    void SetSubdivisions(int subdivisions);
 
     void SetVolume(double volumeDb);
 }

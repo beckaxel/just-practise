@@ -5,7 +5,7 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Tempo, Taktart, Lautstärke, Tap-Tempo -->
+  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Taktart, Unterteilung, Tempo, Lautstärke, Tap-Tempo -->
   <UserControl.Styles>
     <Style Selector="Button.choice">
       <Setter Property="MinWidth" Value="60" />
@@ -40,6 +40,24 @@
       </StackPanel>
     </StackPanel>
 
+    <!-- Unterteilung: Klicks pro Schlag, 1 heißt ohne -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr metronome.subdivisions}" />
+      <ItemsControl ItemsSource="{Binding SubdivisionChoices}" ToolTip.Tip="{l:Tr metronome.subdivisionsTip}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="c:NumberChoice">
+            <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+                    Command="{Binding $parent[UserControl].((m:MetronomeViewModel)DataContext).UseSubdivisionCommand}"
+                    CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
     <!-- Tempo: Voreinstellungen, darunter der Regler wie im Player und daneben ein Feld zur direkten Eingabe -->
     <StackPanel Spacing="6">
       <TextBlock Classes="label" Text="{l:Tr metronome.tempo}" />

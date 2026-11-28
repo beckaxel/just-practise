@@ -31,6 +31,47 @@ public sealed class BeatClockTests
     }
 
     [Fact]
+    public void PlaysSubdivisionsEvenlyBetweenTheBeats()
+    {
+        var clock = new BeatClock(SampleRate, 60, new Meter(2, 4));
+        clock.SetSubdivisions(3);
+        clock.Start(0);
+
+        var clicks = Beats(clock, (2 * SampleRate) + 1);
+
+        Assert.Equal([0, 16000, 32000, 48000, 64000, 80000, 96000], clicks.Select(click => click.Frame));
+        Assert.Equal([0, 1, 2, 0, 1, 2, 0], clicks.Select(click => click.Subdivision));
+        Assert.Equal([0, 0, 0, 1, 1, 1, 0], clicks.Select(click => click.IndexInBar));
+        Assert.Equal([true, false, false, false, false, false, true], clicks.Select(click => click.Accented));
+    }
+
+    [Fact]
+    public void ChangesTheSubdivisionWhileRunning()
+    {
+        var clock = new BeatClock(SampleRate, 60, Meter.FourFour);
+        clock.SetSubdivisions(4);
+        clock.Start(0);
+        Beats(clock, 36001); // Schlag und drei Sechzehntel: 0, 12000, 24000, 36000
+
+        clock.SetSubdivisions(2); // die nächste wäre die vierte, die passt nicht mehr: weiter mit dem Schlag
+
+        Assert.Equal([48000, 72000, 96000], Beats(clock, 96001).Select(click => click.Frame));
+    }
+
+    [Fact]
+    public void SubdivisionsFollowANewTempoFromTheLastBeat()
+    {
+        var clock = new BeatClock(SampleRate, 60, Meter.FourFour);
+        clock.SetSubdivisions(2);
+        clock.Start(0);
+        Beats(clock, 1);
+
+        clock.SetTempo(120, 100);
+
+        Assert.Equal([12000, 24000, 36000], Beats(clock, 36001).Select(click => click.Frame));
+    }
+
+    [Fact]
     public void CountsThreeBeatsInThreeFour()
     {
         var clock = new BeatClock(SampleRate, 60, Meter.ThreeFour);

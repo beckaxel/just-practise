@@ -30,5 +30,9 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetMeter(Meter meter) => Meter = meter;
 
+    public int Subdivisions { get; private set; } = 1;
+
+    public void SetSubdivisions(int subdivisions) => Subdivisions = subdivisions;
+
     public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
 }
