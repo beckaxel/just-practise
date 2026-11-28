@@ -38,5 +38,9 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetAccentFirst(bool accent) => AccentFirst = accent;
 
+    public double Swing { get; private set; } = 0.5;
+
+    public void SetSwing(double swing) => Swing = swing;
+
     public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
 }

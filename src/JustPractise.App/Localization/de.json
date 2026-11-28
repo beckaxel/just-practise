@@ -31,6 +31,10 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "swing": "Swing",
+    "straighter": "Gerader",
+    "swingier": "Mehr Swing",
+    "resetSwing": "Zurück auf 60 %, ein sanfter Swing",
     "accentFirst": "Ersten Schlag betonen",
     "subdivisions": "Unterteilung",
     "subdivisionsTip": "Klicks pro Schlag: 1 ohne Unterteilung bis 6 Sextolen",

@@ -5,7 +5,7 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Taktart, Unterteilung, Tempo, Lautstärke, Tap-Tempo -->
+  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste: Taktart, Unterteilung, Swing, Tempo, Lautstärke, Tap-Tempo -->
   <UserControl.Styles>
     <Style Selector="Button.choice">
       <Setter Property="MinWidth" Value="60" />
@@ -54,6 +54,21 @@
                       DecreaseTip="{l:Tr metronome.fewerSubdivisions}" IncreaseTip="{l:Tr metronome.moreSubdivisions}" />
         <TextBlock Grid.Column="1" Text="{Binding SubdivisionName}" FontSize="17" FontWeight="SemiBold"
                    VerticalAlignment="Center" ToolTip.Tip="{l:Tr metronome.subdivisionsTip}" />
+      </Grid>
+    </StackPanel>
+    <!-- Swing: nur bei Achteln und Sechzehnteln; der Schalter ersetzt die Überschrift, der Regler wirkt nur, wenn er an
+         ist. Ein Tipp auf den Wert setzt auf 60 % zurück. -->
+    <StackPanel Spacing="6" IsVisible="{Binding CanSwing}">
+      <CheckBox FontSize="14" VerticalContentAlignment="Center" Content="{l:Tr metronome.swing}" IsChecked="{Binding IsSwinging}" />
+      <Grid ColumnDefinitions="*,150" ColumnSpacing="8" IsEnabled="{Binding IsSwinging}">
+        <!-- 50 bis 75 wie MetronomeViewModel.MinSwingPercent/MaxSwingPercent -->
+        <c:StepSlider Minimum="50" Maximum="75" Step="1" LargeChange="5" ShowValue="False"
+                      Value="{Binding SwingPercent}"
+                      DecreaseTip="{l:Tr metronome.straighter}" IncreaseTip="{l:Tr metronome.swingier}" />
+        <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Left" MinWidth="104" MinHeight="44"
+                FontSize="17" FontWeight="SemiBold"
+                Content="{Binding SwingPercent, StringFormat='{}{0:0} %'}"
+                Command="{Binding ResetSwingCommand}" ToolTip.Tip="{l:Tr metronome.resetSwing}" />
       </Grid>
     </StackPanel>
     <!-- Tempo: Voreinstellungen, darunter der Regler wie im Player und daneben ein Feld zur direkten Eingabe -->

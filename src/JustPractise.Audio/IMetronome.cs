@@ -18,6 +18,9 @@ public interface IMetronome
     /// <summary>Die Eins ist betont; Standard an.</summary>
     bool AccentFirst { get; }
 
+    /// <summary>Swing für Achtel und Sechzehntel, 0,5 (gerade) bis 0,75 (punktiert).</summary>
+    double Swing { get; }
+
     /// <summary>Der zuletzt berechnete Schlag für die Schlaganzeige, <c>null</c> wenn das Metronom steht.</summary>
     BeatInfo? LastBeat { get; }
 
@@ -31,6 +34,8 @@ public interface IMetronome
     void SetSubdivisions(int subdivisions);
 
     void SetAccentFirst(bool accent);
+
+    void SetSwing(double swing);
 
     void SetVolume(double volumeDb);
 }

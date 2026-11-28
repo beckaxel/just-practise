@@ -50,6 +50,43 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     };
 
     [Fact]
+    public async Task SwingsGentlyWhenSwitchedOnAndRestoresIt()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
+        Assert.False(viewModel.CanSwing);
+        viewModel.SubdivisionValue = 2;
+        Assert.True(viewModel.CanSwing);
+        Assert.False(viewModel.IsSwinging);
+        Assert.Equal(0.5, _metronome.Swing);
+
+        viewModel.IsSwinging = true;
+        Assert.Equal(60, viewModel.SwingPercent);
+        Assert.Equal(0.6, _metronome.Swing, 6);
+
+        viewModel.SwingPercent = 67;
+        await settings.FlushAsync();
+        Assert.Equal(0.67, _metronome.Swing, 6);
+        Assert.True(settings.Value.Metronome.Current.Swing);
+        Assert.Equal(67, settings.Value.Metronome.Current.SwingPercent);
+
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German);
+        Assert.True(restored.IsSwinging);
+        Assert.Equal(67, restored.SwingPercent);
+
+        viewModel.ResetSwingCommand.Execute(null);
+        viewModel.IsSwinging = false;
+        await settings.FlushAsync();
+        Assert.Equal(0.5, _metronome.Swing);
+        Assert.Null(settings.Value.Metronome.Current.Swing);
+        Assert.Null(settings.Value.Metronome.Current.SwingPercent);
+        viewModel.SubdivisionValue = 4;
+        Assert.True(viewModel.CanSwing);
+        viewModel.SubdivisionValue = 3;
+        Assert.False(viewModel.CanSwing);
+    }
+
+    [Fact]
     public async Task SwitchesTheAccentOfTheOneAndRestoresIt()
     {
         var settings = Settings();

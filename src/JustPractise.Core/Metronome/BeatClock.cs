@@ -20,6 +20,8 @@ public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, in
 /// keine Rundungsfehler ansammeln. Ein Schlag ist eine Zählzeit der Taktart; die BPM beziehen sich auf sie.
 /// Mit einer Unterteilung (<see cref="Subdivisions"/> Klicks pro Schlag) kommen zwischen den Schlägen gleichmäßig
 /// verteilte Klicks, gerechnet vom letzten Schlag aus. Ändert sich das Tempo, gelten sie ab da im neuen Abstand.
+/// Swing (<see cref="Swing"/>) verschiebt bei Achteln den Offbeat, bei Sechzehnteln den zweiten Sechzehntel jeder
+/// Achtel: 0,5 ist gerade, 2/3 triolisch, 0,75 punktiert.
 /// </remarks>
 public sealed class BeatClock
 {
@@ -28,6 +30,9 @@ public sealed class BeatClock
 
     /// <summary>Höchstens so viele Klicks pro Schlag (Sextolen); 1 heißt ohne Unterteilung.</summary>
     public const int MaxSubdivisions = 6;
+
+    public const double StraightSwing = 0.5;
+    public const double MaxSwing = 0.75;
 
     private readonly int _sampleRate;
 
@@ -54,6 +59,16 @@ public sealed class BeatClock
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     public int Subdivisions { get; private set; } = 1;
+
+    /// <summary>
+    /// Wo der Offbeat in seinem Paar liegt, als Anteil von 0,5 (gerade) bis 0,75 (punktiert). Wirkt nur bei Achteln und
+    /// Sechzehnteln.
+    /// </summary>
+    public double Swing
+    {
+        get;
+        set => field = Math.Clamp(value, StraightSwing, MaxSwing);
+    } = StraightSwing;
 
     /// <summary>Die Eins ist betont (Standard); aus klingt sie wie die anderen Schläge.</summary>
     public bool AccentFirst { get; set; } = true;
@@ -144,7 +159,12 @@ public sealed class BeatClock
     }
 
     /// <summary>Wo die <paramref name="index"/>-te Unterteilung im Schlag liegt, als Anteil von 0 bis unter 1.</summary>
-    private double SubdivisionOffset(int index) => (double)index / Subdivisions;
+    private double SubdivisionOffset(int index) => Subdivisions switch
+    {
+        2 => Swing,
+        4 => ((index / 2) * 0.5) + ((index % 2) * Swing * 0.5),
+        _ => (double)index / Subdivisions,
+    };
 
     private void SetBpm(int bpm)
     {

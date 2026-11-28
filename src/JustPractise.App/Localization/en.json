@@ -31,6 +31,10 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
+    "swing": "Swing",
+    "straighter": "Straighter",
+    "swingier": "More swing",
+    "resetSwing": "Back to 60 %, a gentle swing",
     "accentFirst": "Accent the first beat",
     "subdivisions": "Subdivision",
     "subdivisionsTip": "Clicks per beat: 1 without subdivision up to 6 sextuplets",
