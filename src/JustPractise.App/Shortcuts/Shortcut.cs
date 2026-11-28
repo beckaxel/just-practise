@@ -23,6 +23,7 @@ public enum ShortcutAction
     MetronomeSlower,
     MetronomeMuchFaster,
     MetronomeMuchSlower,
+    MetronomeTap,
     OpenSettings,
     ToggleFullScreen,
     TimerStartPause,
@@ -36,7 +37,7 @@ public enum ShortcutAction
 /// Die feste Standardbelegung der ersten Version (siehe funktionen.md, Abschnitt „Standardbelegung“).
 /// </summary>
 /// <remarks>
-/// Benannte Tasten (Leertaste, Pfeile, Pos1, Einfg, Entf, Bild, L, M) gelten über die Taste. <c>[</c> und <c>]</c> gelten über das
+/// Benannte Tasten (Leertaste, Pfeile, Pos1, Einfg, Entf, Bild, L, M, Enter) gelten über die Taste. <c>[</c> und <c>]</c> gelten über das
 /// erzeugte Zeichen, weil sie je nach Tastaturbelegung auf anderen Tasten liegen (deutsch mit AltGr). <c>+</c> und
 /// <c>−</c> gelten über die Taste, damit Umschalt dazu die großen Schritte gibt (auf der deutschen Tastatur ergäbe
 /// Umschalt++ sonst <c>*</c>); der Ziffernblock zählt mit.
@@ -89,6 +90,7 @@ public static class Shortcut
             Key.Down => ShortcutAction.VolumeDown,
             Key.L => ShortcutAction.ToggleLoop,
             Key.M => ShortcutAction.MetronomeStartStop,
+            Key.Enter => ShortcutAction.MetronomeTap,
             Key.T => ShortcutAction.TimerStartPause,
             Key.S => ShortcutAction.TunerToggle,
             _ => null,

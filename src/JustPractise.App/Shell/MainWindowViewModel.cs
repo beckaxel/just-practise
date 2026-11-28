@@ -212,6 +212,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ShortcutAction.MetronomeMuchSlower:
                 Metronome.ChangeTempo(-BpmLargeStep);
                 break;
+            case ShortcutAction.MetronomeTap:
+                Metronome.Tap();
+                break;
             case ShortcutAction.OpenSettings:
                 OpenSettings();
                 break;

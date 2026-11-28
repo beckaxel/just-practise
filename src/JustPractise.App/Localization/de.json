@@ -31,6 +31,8 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "tap": "Tap",
+    "tapTip": "Im Takt tippen, um das Tempo zu setzen (Enter)",
     "title": "Metronom",
     "start": "Start",
     "stop": "Stopp",

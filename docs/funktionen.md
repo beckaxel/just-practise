@@ -326,17 +326,20 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich steh
 ### Funktionsumfang
 
 - **Tempo:** 30 bis 250 BPM, einstellbar per Regler, per direkter Eingabe und per Tap-Tempo
-- **Tap-Tempo:** Man tippt mehrmals auf eine Schaltfläche oder Taste. Das Tempo ergibt sich aus den letzten Tipps.
+- **Tap-Tempo:** Man tippt im Takt auf einen großen Knopf ganz unten in den Einstellungen oder drückt `Enter`, auch bei zugeklappten Einstellungen. Ab dem zweiten Tipp gilt das Tempo: der Mittelwert der Abstände der letzten bis zu 6 Tipps, auf ganze BPM gerundet. Nach mehr als 2,5 s Pause beginnt das Tippen von vorn (etwas länger als der Abstand bei 30 BPM). Läuft das Metronom, gilt das neue Tempo wie jede Tempoänderung ab dem letzten Schlag; die Eins wird nicht auf den Tipp gelegt.
+- **Italienische Tempobezeichnung:** Zu den BPM steht die passende Bezeichnung, z. B. Andante oder Allegro.
+- **Tempotrainer:** Ein Automatikmodus erhöht das Tempo schrittweise, standardmäßig alle 4 Takte um 4 BPM. Beide Werte lassen sich einstellen.
 - **Schläge pro Takt:** 1 bis 16, einstellbar mit − und +; der erste Schlag ist betont.
 - **Betonung:** Jeder Schlag ist entweder betont, normal oder stumm. Antippen schaltet um. Standardmäßig ist die Eins betont.
-- **Unterteilungen:** Achtel, Triolen, Sechzehntel, Quintolen, Sextolen und Swing-Achtel.
+- **Unterteilungen:** aus, Achtel, Triolen, Sechzehntel, Quintolen oder Sextolen, als Reihe von Knöpfen unter den Schlägen pro Takt. Die Unterteilung hat einen eigenen, kürzeren und leiseren Klick.
+- **Swing:** Ein Regler für Achtel und Sechzehntel verschiebt die Offbeats, von 50 % (gerade) über 67 % (triolisch) bis 75 % (punktiert). Er erscheint nur bei Achteln oder Sechzehnteln. Beim ersten Einschalten steht er auf 60 %, etwas weniger als triolisch: ein sanfter Swing wie bei Duke Ellington oder Count Basie. Ein Tipp auf den Wert setzt ihn zurück.
 - **Klänge:** mitgelieferte Klangsets, z. B. Klick, Holzblock und Beep. Zusätzlich kann man eigene Audiodateien als Klänge laden.
-- **Lautstärke:** Betonte Schläge, normale Schläge und Unterteilungen haben je einen eigenen Lautstärkeregler. Alle drei sind unabhängig von der Lautstärke des Audioplayers.
+- **Lautstärke:** Betonte Schläge, normale Schläge und Unterteilungen haben je eine eigene Lautstärke, eingestellt in einem Regler mit drei Knöpfen. Alle drei sind unabhängig von der Lautstärke des Audioplayers.
 - **Unabhängig vom Player:** Das Metronom hat ein eigenes Tempo und einen eigenen Start/Stopp. Es läuft nicht synchron zum Stück. Eine Kopplung kann später kommen.
 - **Ändern während des Laufs:** Ein neues Tempo gilt ab dem letzten Schlag, der nächste kommt also im neuen Abstand. Liegt dieser Zeitpunkt schon zurück, kommt er sofort. Die Zählung im Takt läuft weiter. Werden die Schläge pro Takt weniger und passt der nächste Schlag nicht mehr hinein, beginnt ein neuer Takt mit der Eins. Start beginnt immer mit der Eins.
 - **Bezug der BPM:** Jeder Schlag ist ein Klick; das Tempo zählt die Schläge pro Minute. Eingestellt werden nur die Schläge pro Takt (1 bis 16), der erste ist automatisch betont. Einen Nenner wie in 6/8 gibt es nicht; die Schlaganzeige zeigt, wie viele Schläge ein Takt hat. Eine Zählung in Gruppen (z. B. 6/8 in zwei) kann später mit den Unterteilungen kommen.
-- **Tempo-Voreinstellungen:** 60, 90 und 120 BPM als Knöpfe über dem Tempo-Regler; die gewählte ist markiert.
-- **Einstellungen:** von oben nach unten: Schläge pro Takt (− und +), Tempo (erst die Voreinstellungen, darunter der Regler mit − und + wie im Player, 1 BPM pro Tipp, und daneben ein Feld zur direkten Eingabe), Lautstärke (0,5 dB pro Tipp, ein Tipp auf den Wert setzt auf 0 dB zurück). Die Regler für Tempo und Lautstärke sind gleich breit und stehen genau untereinander. Ein Tipp auf ▶/⏸ im Werkzeugbereich klappt die Einstellungen zu und startet bzw. stoppt das Metronom.
+- **Tempo-Voreinstellungen:** 60, 90 und 120 BPM als Knöpfe über dem Tempo-Regler; die gewählte ist markiert. Mit dem Tempotrainer gehen − und + am Regler in Schritten von 4 BPM.
+- **Einstellungen:** von oben nach unten: Schläge pro Takt (− und +), Tempo (erst die Voreinstellungen, darunter der Regler mit − und + wie im Player, 1 BPM pro Tipp, und daneben ein Feld zur direkten Eingabe), Lautstärke (0,5 dB pro Tipp, ein Tipp auf den Wert setzt auf 0 dB zurück), ganz unten der große Knopf für Tap-Tempo. Die Regler für Tempo und Lautstärke sind gleich breit und stehen genau untereinander. Ein Tipp auf ▶/⏸ im Werkzeugbereich klappt die Einstellungen zu und startet bzw. stoppt das Metronom.
 
 ### Speichern
 
