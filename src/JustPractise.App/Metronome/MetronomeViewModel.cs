@@ -24,7 +24,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 }
 
 /// <summary>
-/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Unterteilung, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
+/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Unterteilung mit Swing, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
 /// Schlaganzeige. Die letzte Einstellung
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
@@ -69,6 +69,8 @@ public sealed partial class MetronomeViewModel : ObservableObject
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
         AccentFirst = saved.Current.EffectiveAccentFirst;
+        IsSwinging = saved.Current.EffectiveSwing;
+        SwingPercent = saved.Current.EffectiveSwingPercent;
         MarkChoices();
         VolumeDb = Math.Clamp(saved.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
         Beats = CreateBeats(Meter);
@@ -77,6 +79,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         metronome.SetMeter(Meter);
         metronome.SetSubdivisions(Subdivisions);
         metronome.SetAccentFirst(AccentFirst);
+        metronome.SetSwing(EffectiveSwing);
         metronome.SetVolume(VolumeDb);
         _ready = true;
     }
@@ -115,13 +118,30 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     public const int MaxSubdivisions = BeatClock.MaxSubdivisions;
 
+    public const double MinSwingPercent = MetronomeSetup.MinSwingPercent;
+    public const double MaxSwingPercent = MetronomeSetup.MaxSwingPercent;
+
+    /// <summary>Swing ist an; er wirkt nur bei Achteln und Sechzehnteln.</summary>
+    [ObservableProperty]
+    public partial bool IsSwinging { get; set; }
+
+    /// <summary>Wie stark der Swing ist, 50 % (gerade) bis 75 % (punktiert); ab Werk 60 %.</summary>
+    [ObservableProperty]
+    public partial double SwingPercent { get; set; } = MetronomeSetup.DefaultSwingPercent;
+
+    /// <summary>Swing gibt es nur bei Achteln und Sechzehnteln; sonst ist seine Einstellung ausgeblendet.</summary>
+    public bool CanSwing => Subdivisions is 2 or 4;
+
+    /// <summary>Was beim Metronom ankommt: der Anteil des Offbeats, 0,5 ohne Swing.</summary>
+    private double EffectiveSwing => IsSwinging ? SwingPercent / 100 : BeatClock.StraightSwing;
+
     /// <summary>Die Eins betonen; Standard an.</summary>
     [ObservableProperty]
     public partial bool AccentFirst { get; set; } = true;
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName))]
+    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing))]
     public partial int Subdivisions { get; private set; }
 
     /// <summary>Die Unterteilung für den Regler, der mit <see cref="double"/> arbeitet.</summary>
@@ -235,6 +255,34 @@ public sealed partial class MetronomeViewModel : ObservableObject
         MarkChoices();
         _metronome.SetTempo(value);
         Save(settings => settings with { Current = settings.Current.WithBpm(value) });
+    }
+
+    [RelayCommand]
+    private void ResetSwing() => SwingPercent = MetronomeSetup.DefaultSwingPercent;
+
+    partial void OnIsSwingingChanged(bool value)
+    {
+        if (_ready)
+        {
+            _metronome.SetSwing(EffectiveSwing);
+            Save(settings => settings with { Current = settings.Current.WithSwing(value) });
+        }
+    }
+
+    partial void OnSwingPercentChanged(double value)
+    {
+        var clamped = Math.Clamp(Math.Round(value), MinSwingPercent, MaxSwingPercent);
+        if (clamped != value)
+        {
+            SwingPercent = clamped;
+            return;
+        }
+
+        if (_ready)
+        {
+            _metronome.SetSwing(EffectiveSwing);
+            Save(settings => settings with { Current = settings.Current.WithSwingPercent((int)value) });
+        }
     }
 
     partial void OnAccentFirstChanged(bool value)

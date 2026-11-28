@@ -57,6 +57,40 @@ public sealed class BeatClockTests
         Assert.Equal([true, false, false, false, false, false, true], clicks.Select(click => click.Accented));
     }
 
+    [Theory]
+    [InlineData(0.5, 24000)]
+    [InlineData(0.6, 28800)]
+    [InlineData(0.75, 36000)]
+    public void SwingsTheOffbeatOfEighths(double swing, long offbeat)
+    {
+        var clock = new BeatClock(SampleRate, 60, Meter.FourFour) { Swing = swing };
+        clock.SetSubdivisions(2);
+        clock.Start(0);
+
+        Assert.Equal([0, offbeat, 48000, 48000 + offbeat], Beats(clock, 96000).Select(click => click.Frame));
+    }
+
+    [Fact]
+    public void SwingsTheSecondSixteenthOfEachEighth()
+    {
+        var clock = new BeatClock(SampleRate, 60, Meter.FourFour) { Swing = 0.6 };
+        clock.SetSubdivisions(4);
+        clock.Start(0);
+
+        Assert.Equal([0, 14400, 24000, 38400, 48000], Beats(clock, 48001).Select(click => click.Frame));
+    }
+
+    [Fact]
+    public void SwingOnlyAffectsEighthsAndSixteenths()
+    {
+        var clock = new BeatClock(SampleRate, 60, Meter.FourFour) { Swing = 0.75 };
+        clock.SetSubdivisions(3);
+        clock.Start(0);
+
+        Assert.Equal([0, 16000, 32000, 48000], Beats(clock, 48001).Select(click => click.Frame));
+        Assert.Equal(0.75, new BeatClock(SampleRate, 60, Meter.FourFour) { Swing = 2 }.Swing);
+    }
+
     [Fact]
     public void ChangesTheSubdivisionWhileRunning()
     {

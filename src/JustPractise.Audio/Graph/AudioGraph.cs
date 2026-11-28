@@ -60,6 +60,9 @@ public sealed class AudioGraph(
             case AudioCommandKind.MetronomeTempo:
                 click.Clock.SetTempo((int)command.Number, _frame);
                 break;
+            case AudioCommandKind.MetronomeSwing:
+                click.Clock.Swing = command.Value;
+                break;
             case AudioCommandKind.MetronomeAccentFirst:
                 click.Clock.AccentFirst = command.Number != 0;
                 break;

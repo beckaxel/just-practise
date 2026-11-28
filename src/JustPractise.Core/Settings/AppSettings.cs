@@ -93,11 +93,28 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Klicks pro Schlag, 2 bis 6; <c>null</c> heißt ohne Unterteilung.</summary>
     public int? Subdivisions { get; init; }
 
+    /// <summary>Swing ist an; <c>null</c> heißt aus.</summary>
+    public bool? Swing { get; init; }
+
+    /// <summary>Wie stark der Swing ist, in Prozent von 50 (gerade) bis 75 (punktiert); <c>null</c> heißt 60.</summary>
+    public int? SwingPercent { get; init; }
+
     /// <summary>Die Eins betonen; <c>null</c> heißt ja (Standard), gespeichert wird nur <c>false</c>.</summary>
     public bool? AccentFirst { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Beim ersten Einschalten ein sanfter Swing, etwas weniger als triolisch, wie bei Duke Ellington oder Count Basie.</summary>
+    public const int DefaultSwingPercent = 60;
+    public const int MinSwingPercent = 50;
+    public const int MaxSwingPercent = 75;
+
+    [JsonIgnore]
+    public bool EffectiveSwing => Swing ?? false;
+
+    [JsonIgnore]
+    public int EffectiveSwingPercent => Math.Clamp(SwingPercent ?? DefaultSwingPercent, MinSwingPercent, MaxSwingPercent);
 
     [JsonIgnore]
     public bool EffectiveAccentFirst => AccentFirst ?? true;
@@ -113,12 +130,20 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Swing is null && SwingPercent is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
         var clamped = Math.Clamp(bpm, MinBpm, MaxBpm);
         return this with { Bpm = clamped == DefaultBpm ? null : clamped };
+    }
+
+    public MetronomeSetup WithSwing(bool swing) => this with { Swing = swing ? true : null };
+
+    public MetronomeSetup WithSwingPercent(int percent)
+    {
+        var clamped = Math.Clamp(percent, MinSwingPercent, MaxSwingPercent);
+        return this with { SwingPercent = clamped == DefaultSwingPercent ? null : clamped };
     }
 
     public MetronomeSetup WithAccentFirst(bool accent) => this with { AccentFirst = accent ? null : false };
