@@ -180,8 +180,15 @@ public sealed class WaveformControl : Control
                     continue;
                 }
 
-                var dim = sections.Selected is { } selected && selected != i ? DimmedOpacity : 1;
+                // Die Lupe zeigt alles voll, damit man beim Verschieben auch neben dem gewählten Abschnitt genau sieht.
                 var brush = SectionColors.For(i);
+                if (IsMagnified)
+                {
+                    DrawPart(context, shape, brush, left, right, size.Height, 1);
+                    continue;
+                }
+
+                var dim = sections.Selected is { } selected && selected != i ? DimmedOpacity : 1;
                 var played = Math.Clamp(positionX, left, right);
                 DrawPart(context, shape, brush, left, played, size.Height, dim * PlayedOpacity);
                 DrawPart(context, shape, brush, played, right, size.Height, dim * UnplayedOpacity);
