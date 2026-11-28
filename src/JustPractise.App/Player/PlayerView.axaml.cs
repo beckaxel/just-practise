@@ -8,6 +8,8 @@ public sealed partial class PlayerView : UserControl
     {
         InitializeComponent();
 
+        Waveform.MarkerRequested += (_, e) => ViewModel?.AddMarkerAt(e.Seconds);
+
         // Die Abschnittsleiste meldet Tippen und Ziehen als Ereignisse; das ViewModel entscheidet, was daraus wird.
         Bar.SectionTapped += (_, e) => ViewModel?.TapSection(e.Index);
         Bar.MarkerTapped += (_, e) => ViewModel?.TapMarker(e.Index);

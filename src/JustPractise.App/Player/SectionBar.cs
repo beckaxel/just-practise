@@ -75,17 +75,17 @@ public sealed class SectionBar : Control
     }
 
     /// <summary>Ein Abschnitt wurde angetippt.</summary>
-    public event EventHandler<SectionBarEventArgs>? SectionTapped;
+    public event EventHandler<SectionEventArgs>? SectionTapped;
 
     /// <summary>Ein Griff wurde angetippt, ohne zu ziehen.</summary>
-    public event EventHandler<SectionBarEventArgs>? MarkerTapped;
+    public event EventHandler<SectionEventArgs>? MarkerTapped;
 
-    public event EventHandler<SectionBarEventArgs>? MarkerDragStarted;
+    public event EventHandler<SectionEventArgs>? MarkerDragStarted;
 
-    /// <summary>Der gezogene Marker soll an die Stelle <see cref="SectionBarEventArgs.Seconds"/>.</summary>
-    public event EventHandler<SectionBarEventArgs>? MarkerDragged;
+    /// <summary>Der gezogene Marker soll an die Stelle <see cref="SectionEventArgs.Seconds"/>.</summary>
+    public event EventHandler<SectionEventArgs>? MarkerDragged;
 
-    public event EventHandler<SectionBarEventArgs>? MarkerDragEnded;
+    public event EventHandler<SectionEventArgs>? MarkerDragEnded;
 
     public PracticeSections? Sections
     {
@@ -220,7 +220,7 @@ public sealed class SectionBar : Control
         if (!_dragging && Math.Abs(dx) >= DragThreshold)
         {
             _dragging = true;
-            MarkerDragStarted?.Invoke(this, new SectionBarEventArgs(_pressedMarker, _pressSeconds));
+            MarkerDragStarted?.Invoke(this, new SectionEventArgs(_pressedMarker, _pressSeconds));
         }
 
         if (_dragging)
@@ -234,7 +234,7 @@ public sealed class SectionBar : Control
     private void Drag()
     {
         var seconds = _pressSeconds + ((_pointerX - _pressX) * WaveformControl.MagnifierSeconds / Math.Max(1, Bounds.Width));
-        MarkerDragged?.Invoke(this, new SectionBarEventArgs(_pressedMarker, seconds));
+        MarkerDragged?.Invoke(this, new SectionEventArgs(_pressedMarker, seconds));
     }
 
     /// <summary>Wie weit der Zeiger links (negativ) oder rechts (positiv) außerhalb der Leiste steht, 0 innerhalb.</summary>
@@ -293,15 +293,15 @@ public sealed class SectionBar : Control
 
         if (dragging)
         {
-            MarkerDragEnded?.Invoke(this, new SectionBarEventArgs(marker, 0));
+            MarkerDragEnded?.Invoke(this, new SectionEventArgs(marker, 0));
         }
         else if (marker >= 0)
         {
-            MarkerTapped?.Invoke(this, new SectionBarEventArgs(marker, 0));
+            MarkerTapped?.Invoke(this, new SectionEventArgs(marker, 0));
         }
         else if (section >= 0 && inside)
         {
-            SectionTapped?.Invoke(this, new SectionBarEventArgs(section, 0));
+            SectionTapped?.Invoke(this, new SectionEventArgs(section, 0));
         }
     }
 
@@ -318,7 +318,7 @@ public sealed class SectionBar : Control
         Reset();
         if (dragging)
         {
-            MarkerDragEnded?.Invoke(this, new SectionBarEventArgs(marker, 0));
+            MarkerDragEnded?.Invoke(this, new SectionEventArgs(marker, 0));
         }
     }
 
@@ -332,8 +332,8 @@ public sealed class SectionBar : Control
     }
 }
 
-/// <summary>Welcher Abschnitt oder Übemarker gemeint ist, beim Ziehen mit der neuen Stelle in Sekunden.</summary>
-public sealed class SectionBarEventArgs(int index, double seconds) : EventArgs
+/// <summary>Welcher Abschnitt oder Übemarker gemeint ist (−1 für keinen), dazu eine Stelle im Stück in Sekunden.</summary>
+public sealed class SectionEventArgs(int index, double seconds) : EventArgs
 {
     public int Index { get; } = index;
 

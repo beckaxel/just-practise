@@ -254,7 +254,16 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     {
         if (IsReady)
         {
-            ChangeSections(Sections.AddMarker((int)Math.Round(player.State.Position.TotalMilliseconds), DurationMs));
+            AddMarkerAt(player.State.Position.TotalSeconds);
+        }
+    }
+
+    /// <summary>Setzt einen Übemarker an einer Stelle des Stücks, z. B. per Doppeltipp in die Wellenform.</summary>
+    public void AddMarkerAt(double seconds)
+    {
+        if (IsReady)
+        {
+            ChangeSections(Sections.AddMarker((int)Math.Round(seconds * 1000), DurationMs));
         }
     }
 
