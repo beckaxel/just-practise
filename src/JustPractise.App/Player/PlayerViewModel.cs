@@ -288,12 +288,22 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         }
     }
 
-    /// <summary>Ein Tipp auf den Griff eines Übemarkers wählt ihn zum Löschen, ein zweiter nicht mehr.</summary>
+    /// <summary>
+    /// Ein Tipp auf den Griff eines Übemarkers wählt ihn zum Löschen und dazu den Abschnitt, der an ihm beginnt; ein
+    /// zweiter Tipp hebt die Wahl des Markers auf, der Abschnitt bleibt gewählt.
+    /// </summary>
     public void TapMarker(int marker)
     {
         if (IsReady && marker >= 0 && marker < Sections.Markers.Count)
         {
-            SelectedMarker = SelectedMarker == marker ? -1 : marker;
+            if (SelectedMarker == marker)
+            {
+                SelectedMarker = -1;
+                return;
+            }
+
+            SelectedMarker = marker;
+            Select(marker + 1);
         }
     }
 
@@ -316,7 +326,8 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     }
 
     /// <summary>
-    /// Beginnt das Ziehen eines Übemarkers: Er ist gewählt, die Wellenform zeigt die Lupe um ihn. Der Marker steht in
+    /// Beginnt das Ziehen eines Übemarkers: Er und der Abschnitt, der an ihm beginnt, sind gewählt, die Wellenform zeigt
+    /// die Lupe um ihn. Der Marker steht in
     /// der Lupe an derselben Stelle wie im ganzen Stück, also unter Maus oder Finger; so bleibt der Ausschnitt auch
     /// am Anfang und Ende im Stück.
     /// </summary>
@@ -325,6 +336,7 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         if (IsReady && marker >= 0 && marker < Sections.Markers.Count)
         {
             SelectedMarker = marker;
+            Select(marker + 1);
             var seconds = Sections.Markers[marker] / 1000.0;
             var fraction = DurationSeconds > 0 ? Math.Clamp(seconds / DurationSeconds, 0, 1) : 0.5;
             MagnifierStart = seconds - (fraction * WaveformControl.MagnifierSeconds);

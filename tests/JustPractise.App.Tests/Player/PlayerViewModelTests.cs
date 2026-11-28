@@ -308,12 +308,21 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         _viewModel.DeleteMarker();
         Assert.Equal(2, _viewModel.Sections.Markers.Count); // ohne angetippten Marker passiert nichts
 
+        _viewModel.TapMarker(1);
+        Assert.Equal(2, _viewModel.Sections.Selected); // der Abschnitt, der am Marker beginnt
+        Assert.Equal(60, _viewModel.PositionSeconds);
+        _viewModel.TapMarker(1);
+        Assert.False(_viewModel.HasSelectedMarker);
+        Assert.Equal(2, _viewModel.Sections.Selected);
+
         _viewModel.TapMarker(0);
         Assert.True(_viewModel.HasSelectedMarker);
+        Assert.Equal(1, _viewModel.Sections.Selected);
         _viewModel.DeleteMarkerCommand.Execute(null);
 
         Assert.Equal([60_000], _viewModel.Sections.Markers);
         Assert.False(_viewModel.HasSelectedMarker);
+        Assert.Equal(0, _viewModel.Sections.Selected); // zusammengelegt mit dem Abschnitt davor
     }
 
     [Fact]
