@@ -18,7 +18,11 @@ public sealed record FileSettings : IDataSection
     /// <summary>Verstärkung in dB, 0 heißt unverändert.</summary>
     public double? VolumeDb { get; init; }
 
-    public LoopSettings? Loop { get; init; }
+    /// <summary>Die Übeabschnitte, der erste beginnt bei 0. <c>null</c> heißt ein einziger Abschnitt, ohne Übemarker.</summary>
+    public IReadOnlyList<SectionSettings>? Sections { get; init; }
+
+    /// <summary>Der gewählte Übeabschnitt, <c>null</c> heißt das ganze Stück.</summary>
+    public int? Selected { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -30,7 +34,7 @@ public sealed record FileSettings : IDataSection
     public double EffectiveVolumeDb => VolumeDb ?? 0.0;
 
     [JsonIgnore]
-    public bool IsDefault => Tempo is null && VolumeDb is null && Loop is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Unknown is not { Count: > 0 };
 
     /// <summary>Setzt das Tempo, auf ganze Prozent gerundet. 100 % wird nicht gespeichert.</summary>
     public FileSettings WithTempo(double tempo)
@@ -45,16 +49,33 @@ public sealed record FileSettings : IDataSection
         var rounded = Math.Round(volumeDb, 1);
         return this with { VolumeDb = rounded == 0.0 ? null : rounded };
     }
+
+    /// <summary>Übernimmt Übemarker und Auswahl. Ohne Übemarker und mit dem ganzen Stück gewählt wird nichts gespeichert.</summary>
+    public FileSettings WithSections(PracticeSections sections)
+    {
+        ArgumentNullException.ThrowIfNull(sections);
+        if (sections.Markers.Count == 0)
+        {
+            return this with { Sections = null, Selected = null };
+        }
+
+        // Bekannte Abschnitte behalten unbekannte Felder (z. B. Namen aus einer neueren Version).
+        var known = (Sections ?? []).GroupBy(section => section.StartMs).ToDictionary(group => group.Key, group => group.First());
+        var list = new List<SectionSettings>(sections.Count);
+        for (var i = 0; i < sections.Count; i++)
+        {
+            var start = sections.StartMs(i);
+            list.Add(known.TryGetValue(start, out var existing) ? existing : new SectionSettings { StartMs = start });
+        }
+
+        return this with { Sections = list, Selected = sections.Selected };
+    }
 }
 
-/// <summary>A-B-Loop in ganzen Millisekunden.</summary>
-public sealed record LoopSettings
+/// <summary>Ein Übeabschnitt, in ganzen Millisekunden vom Anfang des Stücks.</summary>
+public sealed record SectionSettings
 {
     public int StartMs { get; init; }
-
-    public int EndMs { get; init; }
-
-    public bool Enabled { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }

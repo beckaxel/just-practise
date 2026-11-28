@@ -24,7 +24,12 @@
     "slower": "Slower",
     "faster": "Faster",
     "quieter": "Quieter",
-    "louder": "Louder"
+    "louder": "Louder",
+    "wholePiece": "Whole piece",
+    "wholePieceTip": "Select the whole piece",
+    "addMarker": "Set practice marker (Insert)",
+    "deleteMarker": "Delete marker",
+    "deleteMarkerTip": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
     "title": "Metronome",
