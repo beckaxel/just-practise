@@ -37,6 +37,8 @@
         <TextBlock Text="{Binding Meter.Beats}" FontSize="22" FontWeight="SemiBold" MinWidth="40"
                    TextAlignment="Center" VerticalAlignment="Center" />
         <RepeatButton Classes="step" Content="+" Command="{Binding MoreBeatsCommand}" ToolTip.Tip="{l:Tr metronome.moreBeats}" />
+        <CheckBox Margin="24,0,0,0" MinHeight="48" FontSize="17" VerticalAlignment="Center"
+                  Content="{l:Tr metronome.accentFirst}" IsChecked="{Binding AccentFirst}" />
       </StackPanel>
     </StackPanel>
 

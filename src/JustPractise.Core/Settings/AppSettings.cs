@@ -93,8 +93,14 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Klicks pro Schlag, 2 bis 6; <c>null</c> heißt ohne Unterteilung.</summary>
     public int? Subdivisions { get; init; }
 
+    /// <summary>Die Eins betonen; <c>null</c> heißt ja (Standard), gespeichert wird nur <c>false</c>.</summary>
+    public bool? AccentFirst { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public bool EffectiveAccentFirst => AccentFirst ?? true;
 
     [JsonIgnore]
     public int EffectiveSubdivisions => Math.Clamp(Subdivisions ?? 1, 1, BeatClock.MaxSubdivisions);
@@ -107,13 +113,15 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
         var clamped = Math.Clamp(bpm, MinBpm, MaxBpm);
         return this with { Bpm = clamped == DefaultBpm ? null : clamped };
     }
+
+    public MetronomeSetup WithAccentFirst(bool accent) => this with { AccentFirst = accent ? null : false };
 
     public MetronomeSetup WithSubdivisions(int subdivisions)
     {

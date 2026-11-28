@@ -15,8 +15,9 @@ public sealed partial class BeatDot(int index) : ObservableObject
 {
     public int Index { get; } = index;
 
-    /// <summary>Die Eins ist betont.</summary>
-    public bool IsAccent => Index == 0;
+    /// <summary>Die Eins ist betont, solange ihre Betonung an ist.</summary>
+    [ObservableProperty]
+    public partial bool IsAccent { get; set; }
 
     [ObservableProperty]
     public partial bool IsCurrent { get; set; }
@@ -67,12 +68,15 @@ public sealed partial class MetronomeViewModel : ObservableObject
         Meter = Normalize(saved.Current.EffectiveMeter);
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
+        AccentFirst = saved.Current.EffectiveAccentFirst;
         MarkChoices();
         VolumeDb = Math.Clamp(saved.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
         Beats = CreateBeats(Meter);
+        MarkAccent();
         metronome.SetTempo(Bpm);
         metronome.SetMeter(Meter);
         metronome.SetSubdivisions(Subdivisions);
+        metronome.SetAccentFirst(AccentFirst);
         metronome.SetVolume(VolumeDb);
         _ready = true;
     }
@@ -110,6 +114,10 @@ public sealed partial class MetronomeViewModel : ObservableObject
     public partial Meter Meter { get; private set; }
 
     public const int MaxSubdivisions = BeatClock.MaxSubdivisions;
+
+    /// <summary>Die Eins betonen; Standard an.</summary>
+    [ObservableProperty]
+    public partial bool AccentFirst { get; set; } = true;
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
@@ -203,6 +211,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         Meter = meter;
         MarkChoices();
         Beats = CreateBeats(meter);
+        MarkAccent();
         _metronome.SetMeter(meter);
         Save(settings => settings with { Current = settings.Current.WithMeter(meter) });
         Tick();
@@ -226,6 +235,26 @@ public sealed partial class MetronomeViewModel : ObservableObject
         MarkChoices();
         _metronome.SetTempo(value);
         Save(settings => settings with { Current = settings.Current.WithBpm(value) });
+    }
+
+    partial void OnAccentFirstChanged(bool value)
+    {
+        MarkAccent();
+        if (!_ready)
+        {
+            return;
+        }
+
+        _metronome.SetAccentFirst(value);
+        Save(settings => settings with { Current = settings.Current.WithAccentFirst(value) });
+    }
+
+    private void MarkAccent()
+    {
+        foreach (var beat in Beats ?? [])
+        {
+            beat.IsAccent = beat.Index == 0 && AccentFirst;
+        }
     }
 
     partial void OnSubdivisionsChanged(int value)

@@ -37,6 +37,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private int _bpm = 120;
     private Meter _meter = Meter.FourFour;
     private int _subdivisions = 1;
+    private bool _accentFirst = true;
     private double _metronomeVolumeDb;
     private bool _metronomeRunning;
     private double _playerTempo = 1.0;
@@ -82,6 +83,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     internal Meter Meter => _meter;
 
     internal int Subdivisions => _subdivisions;
+
+    internal bool AccentFirst => _accentFirst;
 
     /// <summary>Gibt Dateien frei, die der Audio-Thread zurückgegeben hat. Läuft regelmäßig von selbst.</summary>
     public void ReleaseRetired()
@@ -154,6 +157,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    internal void SetMetronomeAccentFirst(bool accent)
+    {
+        lock (_lock)
+        {
+            _accentFirst = accent;
+            Send(AudioCommand.MetronomeAccentFirst(accent));
+        }
+    }
+
     internal void SetMetronomeSubdivisions(int subdivisions)
     {
         lock (_lock)
@@ -217,6 +229,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         player.SetVolume(_playerVolumeDb);
         var clock = new BeatClock(sampleRate, _bpm, _meter);
         clock.SetSubdivisions(_subdivisions);
+        clock.AccentFirst = _accentFirst;
         var click = new ClickVoice(clock, ClickSound.Create(sampleRate));
         click.SetVolume(_metronomeVolumeDb);
         var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status);

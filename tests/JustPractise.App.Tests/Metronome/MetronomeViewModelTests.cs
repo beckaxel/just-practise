@@ -50,6 +50,32 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     };
 
     [Fact]
+    public async Task SwitchesTheAccentOfTheOneAndRestoresIt()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
+        Assert.True(viewModel.AccentFirst);
+        Assert.True(viewModel.Beats[0].IsAccent);
+
+        viewModel.AccentFirst = false;
+        await settings.FlushAsync();
+
+        Assert.False(_metronome.AccentFirst);
+        Assert.False(viewModel.Beats[0].IsAccent);
+        Assert.False(settings.Value.Metronome.Current.AccentFirst);
+
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German);
+        Assert.False(restored.AccentFirst);
+        Assert.All(restored.Beats, beat => Assert.False(beat.IsAccent));
+
+        viewModel.AccentFirst = true;
+        viewModel.MoreBeatsCommand.Execute(null);
+        await settings.FlushAsync();
+        Assert.True(viewModel.Beats[0].IsAccent);
+        Assert.Null(settings.Value.Metronome.Current.AccentFirst);
+    }
+
+    [Fact]
     public async Task ChoosesTheSubdivisionAndRestoresIt()
     {
         var settings = Settings();

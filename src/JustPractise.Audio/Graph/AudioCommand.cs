@@ -12,6 +12,7 @@ public enum AudioCommandKind
     MetronomeMeter,
     MetronomeVolume,
     MetronomeSubdivisions,
+    MetronomeAccentFirst,
     PlayerLoad,
     PlayerPlay,
     PlayerPause,
@@ -39,6 +40,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand MetronomeVolume(double volumeDb) => new(AudioCommandKind.MetronomeVolume, Value: volumeDb);
 
     /// <summary>Klicks pro Schlag, 1 ohne Unterteilung bis 6 (Sextolen).</summary>
+    /// <summary>Die Eins betonen (1) oder nicht (0).</summary>
+    public static AudioCommand MetronomeAccentFirst(bool accent) => new(AudioCommandKind.MetronomeAccentFirst, accent ? 1 : 0);
+
     public static AudioCommand MetronomeSubdivisions(int subdivisions) => new(AudioCommandKind.MetronomeSubdivisions, subdivisions);
 
     /// <summary>Setzt eine Datei ein oder nimmt sie mit <c>null</c> heraus. Die bisherige kommt über die Rückgabe zurück.</summary>
