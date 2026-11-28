@@ -11,13 +11,31 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
     private ReadOnlyMemory<float> _playing;
     private int _playingPosition;
     private float _playingGain;
-    private float _gain = 1f;
+    private float _gain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Beat));
+    private float _accentGain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Accent));
+    private float _subdivisionGain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Subdivision));
 
     public BeatClock Clock { get; } = clock;
 
     public bool IsRunning => Clock.IsRunning;
 
-    public void SetVolume(double volumeDb) => _gain = Decibels.ToGain(volumeDb);
+    public void SetVolume(ClickLevel level, double volumeDb)
+    {
+        var gain = Decibels.ToGain(volumeDb);
+        switch (level)
+        {
+            case ClickLevel.Accent:
+                _accentGain = gain;
+                break;
+            case ClickLevel.Subdivision:
+                _subdivisionGain = gain;
+                break;
+            case ClickLevel.Beat:
+            default:
+                _gain = gain;
+                break;
+        }
+    }
 
     public void Stop()
     {
@@ -42,7 +60,7 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
             Mix(buffer, channels, position, offset);
             _playing = beat.IsSubdivision ? sound.Subdivision : beat.Accented ? sound.Accented : sound.Normal;
             _playingPosition = 0;
-            _playingGain = _gain;
+            _playingGain = beat.IsSubdivision ? _subdivisionGain : beat.Accented ? _accentGain : _gain;
             position = offset;
             if (!beat.IsSubdivision)
             {

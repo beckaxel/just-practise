@@ -33,8 +33,8 @@ public sealed partial class MetronomeViewModel : ObservableObject
 {
     public const int MinBpm = MetronomeSetup.MinBpm;
     public const int MaxBpm = MetronomeSetup.MaxBpm;
-    public const double MinVolumeDb = -20;
-    public const double MaxVolumeDb = 10;
+    public const double MinVolumeDb = ClickLevels.MinDb;
+    public const double MaxVolumeDb = ClickLevels.MaxDb;
 
     /// <summary>Schläge pro Takt; jeder Schlag ist ein Klick, der erste ist betont.</summary>
     public const int MinBeats = 1;
@@ -72,7 +72,10 @@ public sealed partial class MetronomeViewModel : ObservableObject
         IsSwinging = saved.Current.EffectiveSwing;
         SwingPercent = saved.Current.EffectiveSwingPercent;
         MarkChoices();
-        VolumeDb = Math.Clamp(saved.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
+        // Die Reihenfolge Unterteilung ≤ Schlag ≤ Betonung gilt auch für von Hand geänderte Einstellungen.
+        VolumeDb = saved.EffectiveVolume(ClickLevel.Beat);
+        AccentVolumeDb = Math.Max(saved.EffectiveVolume(ClickLevel.Accent), VolumeDb);
+        SubdivisionVolumeDb = Math.Min(saved.EffectiveVolume(ClickLevel.Subdivision), VolumeDb);
         Beats = CreateBeats(Meter);
         MarkAccent();
         metronome.SetTempo(Bpm);
@@ -80,7 +83,9 @@ public sealed partial class MetronomeViewModel : ObservableObject
         metronome.SetSubdivisions(Subdivisions);
         metronome.SetAccentFirst(AccentFirst);
         metronome.SetSwing(EffectiveSwing);
-        metronome.SetVolume(VolumeDb);
+        metronome.SetVolume(ClickLevel.Beat, VolumeDb);
+        metronome.SetVolume(ClickLevel.Accent, AccentVolumeDb);
+        metronome.SetVolume(ClickLevel.Subdivision, SubdivisionVolumeDb);
         _ready = true;
     }
 
@@ -141,7 +146,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing))]
+    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing), nameof(HasSubdivisions))]
     public partial int Subdivisions { get; private set; }
 
     /// <summary>Die Unterteilung für den Regler, der mit <see cref="double"/> arbeitet.</summary>
@@ -157,9 +162,20 @@ public sealed partial class MetronomeViewModel : ObservableObject
     /// <summary>Tempo-Voreinstellungen (60, 90, 120 BPM).</summary>
     public IReadOnlyList<NumberChoice> TempoPresets { get; }
 
-    /// <summary>Lautstärke des Metronoms in dB, unabhängig vom Player.</summary>
+    /// <summary>Lautstärke der Schläge und damit des Metronoms in dB, unabhängig vom Player.</summary>
     [ObservableProperty]
     public partial double VolumeDb { get; set; }
+
+    /// <summary>Lautstärke der betonten Eins in dB, auf derselben Skala, nie leiser als die Schläge.</summary>
+    [ObservableProperty]
+    public partial double AccentVolumeDb { get; set; }
+
+    /// <summary>Lautstärke der Unterteilung in dB, auf derselben Skala, nie lauter als die Schläge.</summary>
+    [ObservableProperty]
+    public partial double SubdivisionVolumeDb { get; set; }
+
+    /// <summary>Die Unterteilung ist zu hören; sonst ist ihr Knopf blass.</summary>
+    public bool HasSubdivisions => Subdivisions > 1;
 
     [ObservableProperty]
     public partial IReadOnlyList<BeatDot> Beats { get; private set; }
@@ -219,7 +235,13 @@ public sealed partial class MetronomeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ResetVolume() => VolumeDb = 0;
+    private void ResetVolume()
+    {
+        // Erst die Schläge, damit die Reihenfolge auf dem Weg zum Standard nie verletzt wird.
+        VolumeDb = ClickLevels.DefaultDb(ClickLevel.Beat);
+        AccentVolumeDb = ClickLevels.DefaultDb(ClickLevel.Accent);
+        SubdivisionVolumeDb = ClickLevels.DefaultDb(ClickLevel.Subdivision);
+    }
 
     private void SetMeter(Meter meter)
     {
@@ -316,15 +338,21 @@ public sealed partial class MetronomeViewModel : ObservableObject
         Save(settings => settings with { Current = settings.Current.WithSubdivisions(value) });
     }
 
-    partial void OnVolumeDbChanged(double value)
+    partial void OnVolumeDbChanged(double value) => ApplyVolume(ClickLevel.Beat, value);
+
+    partial void OnAccentVolumeDbChanged(double value) => ApplyVolume(ClickLevel.Accent, value);
+
+    partial void OnSubdivisionVolumeDbChanged(double value) => ApplyVolume(ClickLevel.Subdivision, value);
+
+    private void ApplyVolume(ClickLevel level, double value)
     {
         if (!_ready)
         {
             return;
         }
 
-        _metronome.SetVolume(value);
-        Save(settings => settings.WithVolumeDb(value));
+        _metronome.SetVolume(level, value);
+        Save(settings => settings.WithVolume(level, value));
     }
 
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)

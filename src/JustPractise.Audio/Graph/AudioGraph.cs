@@ -73,7 +73,7 @@ public sealed class AudioGraph(
                 click.Clock.SetMeter(new Meter((int)command.Number, command.Second));
                 break;
             case AudioCommandKind.MetronomeVolume:
-                click.SetVolume(command.Value);
+                click.SetVolume((ClickLevel)command.Number, command.Value);
                 break;
             case AudioCommandKind.PlayerLoad:
                 player.Load(command.Payload as LoadedTrack, out var previous);

@@ -31,6 +31,11 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "levelsTip": "Lautstärken: klein die Unterteilung, mittel die Schläge, groß die Betonung",
+    "defaultLevels": "Standard",
+    "subdivisionLevel": "Unterteilung",
+    "beatLevel": "Schlag",
+    "accentLevel": "Betonung",
     "swing": "Swing",
     "straighter": "Gerader",
     "swingier": "Mehr Swing",
@@ -53,7 +58,7 @@
     "stop": "Stopp",
     "tempo": "Tempo",
     "volume": "Lautstärke",
-    "resetVolume": "Zurück auf 0 dB",
+    "resetVolume": "Alle drei zurück auf den Standard",
     "slower": "Langsamer",
     "faster": "Schneller",
     "quieter": "Leiser",

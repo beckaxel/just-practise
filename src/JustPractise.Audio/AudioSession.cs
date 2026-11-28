@@ -39,7 +39,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private int _subdivisions = 1;
     private bool _accentFirst = true;
     private double _swing = BeatClock.StraightSwing;
-    private double _metronomeVolumeDb;
+    private readonly double[] _metronomeVolumeDb =
+        [ClickLevels.DefaultDb(ClickLevel.Beat), ClickLevels.DefaultDb(ClickLevel.Accent), ClickLevels.DefaultDb(ClickLevel.Subdivision)];
     private bool _metronomeRunning;
     private double _playerTempo = 1.0;
     private double _playerVolumeDb;
@@ -196,12 +197,12 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
-    internal void SetMetronomeVolume(double volumeDb)
+    internal void SetMetronomeVolume(ClickLevel level, double volumeDb)
     {
         lock (_lock)
         {
-            _metronomeVolumeDb = volumeDb;
-            Send(AudioCommand.MetronomeVolume(volumeDb));
+            _metronomeVolumeDb[(int)level] = volumeDb;
+            Send(AudioCommand.MetronomeVolume(level, volumeDb));
         }
     }
 
@@ -244,7 +245,10 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         clock.AccentFirst = _accentFirst;
         clock.Swing = _swing;
         var click = new ClickVoice(clock, ClickSound.Create(sampleRate));
-        click.SetVolume(_metronomeVolumeDb);
+        foreach (var level in Enum.GetValues<ClickLevel>())
+        {
+            click.SetVolume(level, _metronomeVolumeDb[(int)level]);
+        }
         var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status);
         if (_metronomeRunning)
         {

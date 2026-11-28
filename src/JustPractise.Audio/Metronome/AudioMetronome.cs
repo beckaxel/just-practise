@@ -32,5 +32,5 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
 
     public void SetSwing(double swing) => session.SetMetronomeSwing(swing);
 
-    public void SetVolume(double volumeDb) => session.SetMetronomeVolume(volumeDb);
+    public void SetVolume(ClickLevel level, double volumeDb) => session.SetMetronomeVolume(level, volumeDb);
 }

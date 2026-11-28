@@ -57,22 +57,48 @@ public sealed record MetronomeSettings : IDataSection
     /// <summary>Die zuletzt verwendete Einstellung.</summary>
     public MetronomeSetup Current { get; init; } = MetronomeSetup.Default;
 
-    /// <summary>Lautstärke des Metronoms in dB, unabhängig vom Player. Gehört nicht zu einer Einstellung.</summary>
+    /// <summary>Lautstärke der Schläge und damit des Metronoms in dB, unabhängig vom Player. Gehört nicht zu einer Einstellung.</summary>
     public double? VolumeDb { get; init; }
+
+    /// <summary>Lautstärke der betonten Eins in dB, auf derselben Skala; <c>null</c> heißt Standard (+4 dB).</summary>
+    public double? AccentVolumeDb { get; init; }
+
+    /// <summary>Lautstärke der Unterteilung in dB, auf derselben Skala; <c>null</c> heißt Standard (−6 dB).</summary>
+    public double? SubdivisionVolumeDb { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public double EffectiveVolumeDb => VolumeDb ?? 0.0;
+    public double EffectiveVolumeDb => EffectiveVolume(ClickLevel.Beat);
 
     [JsonIgnore]
-    public bool IsDefault => Current.IsDefault && VolumeDb is null && Unknown is not { Count: > 0 };
+    public bool IsDefault =>
+        Current.IsDefault && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
 
-    public MetronomeSettings WithVolumeDb(double volumeDb)
+    public double EffectiveVolume(ClickLevel level) => Math.Clamp(
+        level switch
+        {
+            ClickLevel.Accent => AccentVolumeDb,
+            ClickLevel.Subdivision => SubdivisionVolumeDb,
+            _ => VolumeDb,
+        } ?? ClickLevels.DefaultDb(level),
+        ClickLevels.MinDb,
+        ClickLevels.MaxDb);
+
+    public MetronomeSettings WithVolumeDb(double volumeDb) => WithVolume(ClickLevel.Beat, volumeDb);
+
+    /// <summary>Setzt eine Lautstärke, auf 0,1 dB gerundet. Der Standard wird nicht gespeichert.</summary>
+    public MetronomeSettings WithVolume(ClickLevel level, double volumeDb)
     {
         var rounded = Math.Round(volumeDb, 1);
-        return this with { VolumeDb = rounded == 0.0 ? null : rounded };
+        double? stored = rounded == ClickLevels.DefaultDb(level) ? null : rounded;
+        return level switch
+        {
+            ClickLevel.Accent => this with { AccentVolumeDb = stored },
+            ClickLevel.Subdivision => this with { SubdivisionVolumeDb = stored },
+            _ => this with { VolumeDb = stored },
+        };
     }
 }
 
