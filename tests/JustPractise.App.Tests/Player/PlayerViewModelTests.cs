@@ -331,6 +331,14 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         await _viewModel.FlushAsync();
         Assert.Equal(29.5, _viewModel.MagnifierStart, 6);
         Assert.Equal([30_250], _viewModel.Sections.Markers);
+
+        // Über den Rand der Lupe hinaus scrollt sie mit.
+        _viewModel.MoveMarker(35);
+        Assert.Equal(32, _viewModel.MagnifierStart, 6);
+        _viewModel.MoveMarker(28);
+        Assert.Equal(28, _viewModel.MagnifierStart, 6);
+        _viewModel.MoveMarker(30.25);
+        Assert.Equal(28, _viewModel.MagnifierStart, 6);
         Assert.Equal(30_000, ReadSettings("Blues - Playalong.mp3").Sections?[1].StartMs);
 
         _viewModel.EndMoveMarker();
