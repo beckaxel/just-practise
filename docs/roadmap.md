@@ -4,7 +4,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 ## Stand (November 2026)
 
-- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.5 sind veröffentlicht. M4A/AAC ist danach dazugekommen und erscheint mit dem nächsten Release Candidate.
+- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.6 sind veröffentlicht, rc.6 mit M4A/AAC. Danach sind im Player Wellenform, Übeabschnitte und Loop dazugekommen; sie erscheinen mit dem nächsten Release Candidate.
 - **Alle Prüfpunkte abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 
 ## Umfang der ersten Version
@@ -38,7 +38,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 ## Später
 
-- Player: Wellenform, Übeabschnitte mit Übemarkern (Lupe beim Verschieben), Loop für die Auswahl; danach Namen für Abschnitte und zuschaltbar: Marker an Anschlägen einrasten
+- Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten
 - Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
 - Metronom: Tap-Tempo, Betonung pro Schlag, Unterteilungen, Klangsets, benannte Einstellungen
 - Bedienungsanleitung: ein Quickstart Guide und kleine How-tos zu einzelnen Funktionen (z. B. Übeabschnitte setzen, wählen und verschieben), auf der Website mit kurzen Micro-Videos, die jeweils eine Funktion zeigen. Bedienelemente ohne Beschriftung wie der schmale Knopf „ganzes Stück“ sind dort erklärt.

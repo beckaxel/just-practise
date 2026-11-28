@@ -101,6 +101,10 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     [ObservableProperty]
     public partial double MagnifierStart { get; private set; } = double.NaN;
 
+    /// <summary>Die Auswahl (Übeabschnitt oder ganzes Stück) wird nahtlos wiederholt.</summary>
+    [ObservableProperty]
+    public partial bool IsLooping { get; set; }
+
     /// <summary>Tempo in Prozent, 50 bis 150.</summary>
     [ObservableProperty]
     public partial double TempoPercent { get; set; } = 100;
@@ -140,6 +144,8 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
             player.SetVolume(VolumeDb);
             Sections = PracticeSections.From(settings);
             ApplyRange();
+            IsLooping = settings.Loop == true;
+            player.SetLoop(IsLooping);
             _sidecar = sidecar;
             IsLoading = false;
             Tick();
@@ -401,6 +407,16 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         }
     }
 
+    /// <summary>Schaltet den Loop für die Auswahl an oder aus.</summary>
+    [RelayCommand]
+    public void ToggleLoop()
+    {
+        if (IsReady)
+        {
+            IsLooping = !IsLooping;
+        }
+    }
+
     [RelayCommand]
     private void ResetTempo() => TempoPercent = 100;
 
@@ -413,6 +429,15 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         {
             player.SetTempo(value / 100);
             SaveSettings(settings => settings.WithTempo(value / 100));
+        }
+    }
+
+    partial void OnIsLoopingChanged(bool value)
+    {
+        if (_sidecar is not null)
+        {
+            player.SetLoop(value);
+            SaveSettings(settings => settings.WithLoop(value));
         }
     }
 
@@ -485,6 +510,7 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     private void ResetSections()
     {
         Sections = PracticeSections.None;
+        IsLooping = false;
         SelectedMarker = -1;
         MagnifierStart = double.NaN;
     }

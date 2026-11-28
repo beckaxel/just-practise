@@ -182,6 +182,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ShortcutAction.NextSection:
                 Player.NextSection();
                 break;
+            case ShortcutAction.ToggleLoop:
+                Player.ToggleLoop();
+                break;
             case ShortcutAction.TempoDown:
                 Player.ChangeTempo(-TempoStepPercent);
                 break;

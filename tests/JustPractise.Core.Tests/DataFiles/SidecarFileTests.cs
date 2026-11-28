@@ -12,6 +12,7 @@ public sealed class SidecarFileTests
             "Autumn Leaves - Demo.mp3": {
               "sections": [{ "startMs": 0 }, { "startMs": 12350 }, { "startMs": 47800 }],
               "selected": 1,
+              "loop": true,
               "tempo": 0.8,
               "volumeDb": -3.0
             },
@@ -39,6 +40,8 @@ public sealed class SidecarFileTests
         var sections = PracticeSections.From(demo);
         Assert.Equal([12350, 47800], sections.Markers);
         Assert.Equal(1, sections.Selected);
+        Assert.True(demo.Loop);
+        Assert.True(FileSettings.Default.WithLoop(true).WithLoop(false).IsDefault);
         Assert.Equal(1.0, result.Value.SettingsFor("Autumn Leaves - Playalong 80.mp3").EffectiveTempo);
         Assert.Equal(3, result.Value.Members?.Count);
     }

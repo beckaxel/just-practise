@@ -26,6 +26,7 @@
     "quieter": "Quieter",
     "louder": "Louder",
     "wholePieceTip": "Select the whole piece (Page Up before the first section)",
+    "loop": "Repeat the selection (L)",
     "addMarker": "Set practice marker (Insert)",
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
