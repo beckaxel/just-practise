@@ -31,6 +31,7 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "accentFirst": "Eins betonen",
     "subdivisions": "Unterteilung",
     "subdivisionsTip": "Klicks pro Schlag: 1 ohne Unterteilung bis 6 Sextolen",
     "fewerSubdivisions": "Weniger Klicks pro Schlag",
