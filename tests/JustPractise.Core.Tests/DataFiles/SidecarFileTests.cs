@@ -10,7 +10,8 @@ public sealed class SidecarFileTests
           "format": 1,
           "files": {
             "Autumn Leaves - Demo.mp3": {
-              "loop": { "startMs": 12350, "endMs": 47800, "enabled": true },
+              "sections": [{ "startMs": 0 }, { "startMs": 12350 }, { "startMs": 47800 }],
+              "selected": 1,
               "tempo": 0.8,
               "volumeDb": -3.0
             },
@@ -35,7 +36,9 @@ public sealed class SidecarFileTests
         var demo = result.Value.SettingsFor("Autumn Leaves - Demo.mp3");
         Assert.Equal(0.8, demo.EffectiveTempo);
         Assert.Equal(-3.0, demo.EffectiveVolumeDb);
-        Assert.Equal((12350, 47800, true), (demo.Loop?.StartMs, demo.Loop?.EndMs, demo.Loop?.Enabled));
+        var sections = PracticeSections.From(demo);
+        Assert.Equal([12350, 47800], sections.Markers);
+        Assert.Equal(1, sections.Selected);
         Assert.Equal(1.0, result.Value.SettingsFor("Autumn Leaves - Playalong 80.mp3").EffectiveTempo);
         Assert.Equal(3, result.Value.Members?.Count);
     }
@@ -47,7 +50,8 @@ public sealed class SidecarFileTests
 
         Assert.Equal(1.0, settings.EffectiveTempo);
         Assert.Equal(0.0, settings.EffectiveVolumeDb);
-        Assert.Null(settings.Loop);
+        Assert.Null(settings.Sections);
+        Assert.Same(PracticeSections.None, PracticeSections.From(settings));
     }
 
     [Fact]
@@ -103,20 +107,34 @@ public sealed class SidecarFileTests
                 "Blues.mp3": {
                   "tempo": 0.9,
                   "pitchSemitones": -2,
-                  "loop": { "startMs": 1, "endMs": 2, "enabled": false, "countIn": true }
+                  "sections": [{ "startMs": 0 }, { "startMs": 5000, "name": "Chorus" }]
                 }
               }
             }
             """;
 
         var sidecar = AppDataFiles.Sidecar.Read(json).Value;
-        var changed = sidecar.WithSettings("Blues.mp3", sidecar.SettingsFor("Blues.mp3").WithTempo(0.7));
+        var settings = sidecar.SettingsFor("Blues.mp3");
+        var sections = PracticeSections.From(settings).AddMarker(9000, null);
+        var changed = sidecar.WithSettings("Blues.mp3", settings.WithTempo(0.7).WithSections(sections));
         var written = AppDataFiles.Sidecar.Write(changed);
 
         Assert.Contains("\"notes\": {", written, StringComparison.Ordinal);
         Assert.Contains("\"pitchSemitones\": -2", written, StringComparison.Ordinal);
-        Assert.Contains("\"countIn\": true", written, StringComparison.Ordinal);
+        Assert.Contains("\"name\": \"Chorus\"", written, StringComparison.Ordinal);
+        Assert.Contains("\"startMs\": 9000", written, StringComparison.Ordinal);
         Assert.Contains("\"tempo\": 0.7", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WritesSectionsOnlyWithMarkers()
+    {
+        var sections = PracticeSections.None.AddMarker(12350, null).AddMarker(47800, null).Select(1);
+        var settings = FileSettings.Default.WithSections(sections);
+
+        Assert.Equal([0, 12350, 47800], settings.Sections?.Select(section => section.StartMs));
+        Assert.Equal(1, settings.Selected);
+        Assert.True(settings.WithSections(sections.RemoveMarker(0).RemoveMarker(0)).IsDefault);
     }
 
     [Fact]

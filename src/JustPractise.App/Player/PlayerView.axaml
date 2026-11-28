@@ -7,6 +7,7 @@
              x:DataType="p:PlayerViewModel">
   <UserControl.Resources>
     <StreamGeometry x:Key="ToStartIcon">M6,5 H8 V19 H6 Z M19,5 L9,12 L19,19 Z</StreamGeometry>
+    <StreamGeometry x:Key="MarkerIcon">M6,3 H8 V21 H6 Z M9,4 H19 L16,8.5 L19,13 H9 Z</StreamGeometry>
   </UserControl.Resources>
 
   <UserControl.Styles>
@@ -33,8 +34,14 @@
     <Style Selector="p|WaveformControl">
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="WaveBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <Setter Property="PlayedBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="MarkerBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+      <Setter Property="MagnifierBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
       <Setter Property="PositionBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="p|SectionBar">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="HandleBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="SelectedHandleBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="17" />
@@ -55,16 +62,20 @@
       <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.loading}" IsVisible="{Binding IsLoading}" />
       <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
 
-      <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle -->
+      <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle. Darunter die
+           Abschnittsleiste: Tippen wählt einen Übeabschnitt, Ziehen an einem Griff verschiebt den Übemarker mit Lupe. -->
       <StackPanel IsEnabled="{Binding IsReady}" Spacing="6">
-        <p:WaveformControl Height="150" Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}" />
+        <p:WaveformControl Height="150" Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
+                           Sections="{Binding Sections}" MagnifierCenter="{Binding MagnifierCenter}" />
+        <p:SectionBar x:Name="Bar" Height="52"
+                      Sections="{Binding Sections}" Duration="{Binding DurationSeconds}" SelectedMarker="{Binding SelectedMarker}" />
         <Grid ColumnDefinitions="*,*">
           <TextBlock Grid.Column="0" Text="{Binding PositionText}" FontSize="20" Opacity="0.8" />
           <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="20" Opacity="0.8" HorizontalAlignment="Right" />
         </Grid>
       </StackPanel>
 
-      <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %) -->
+      <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %), dazu Übemarker und Auswahl -->
       <Grid ColumnDefinitions="191*,Auto,809*" IsEnabled="{Binding IsReady}">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
           <Button Classes="transport" Command="{Binding ToStartCommand}" ToolTip.Tip="{l:Tr player.toStart}">
@@ -76,6 +87,15 @@
               <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsPlaying}" />
             </Panel>
           </Button>
+          <Button Classes="transport" Command="{Binding AddMarkerCommand}" ToolTip.Tip="{l:Tr player.addMarker}">
+            <PathIcon Data="{StaticResource MarkerIcon}" />
+          </Button>
+          <Button Height="68" Padding="16,0" VerticalContentAlignment="Center" FontSize="17"
+                  Classes.accent="{Binding IsWholePieceSelected}"
+                  Content="{l:Tr player.wholePiece}" Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
+          <Button Height="68" Padding="16,0" VerticalContentAlignment="Center" FontSize="17"
+                  Content="{l:Tr player.deleteMarker}" Command="{Binding DeleteMarkerCommand}"
+                  IsVisible="{Binding HasSelectedMarker}" ToolTip.Tip="{l:Tr player.deleteMarkerTip}" />
         </StackPanel>
       </Grid>
 

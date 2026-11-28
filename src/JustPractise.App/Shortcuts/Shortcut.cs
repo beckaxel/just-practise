@@ -9,6 +9,10 @@ public enum ShortcutAction
     ToStart,
     SeekBack,
     SeekForward,
+    AddMarker,
+    DeleteMarker,
+    PreviousSection,
+    NextSection,
     TempoDown,
     TempoUp,
     VolumeUp,
@@ -31,7 +35,7 @@ public enum ShortcutAction
 /// Die feste Standardbelegung der ersten Version (siehe funktionen.md, Abschnitt „Standardbelegung“).
 /// </summary>
 /// <remarks>
-/// Benannte Tasten (Leertaste, Pfeile, Pos1, M) gelten über die Taste. <c>[</c> und <c>]</c> gelten über das
+/// Benannte Tasten (Leertaste, Pfeile, Pos1, Einfg, Entf, Bild, M) gelten über die Taste. <c>[</c> und <c>]</c> gelten über das
 /// erzeugte Zeichen, weil sie je nach Tastaturbelegung auf anderen Tasten liegen (deutsch mit AltGr). <c>+</c> und
 /// <c>−</c> gelten über die Taste, damit Umschalt dazu die großen Schritte gibt (auf der deutschen Tastatur ergäbe
 /// Umschalt++ sonst <c>*</c>); der Ziffernblock zählt mit.
@@ -76,6 +80,10 @@ public static class Shortcut
             Key.Home => ShortcutAction.ToStart,
             Key.Left => ShortcutAction.SeekBack,
             Key.Right => ShortcutAction.SeekForward,
+            Key.Insert => ShortcutAction.AddMarker,
+            Key.Delete => ShortcutAction.DeleteMarker,
+            Key.PageUp => ShortcutAction.PreviousSection,
+            Key.PageDown => ShortcutAction.NextSection,
             Key.Up => ShortcutAction.VolumeUp,
             Key.Down => ShortcutAction.VolumeDown,
             Key.M => ShortcutAction.MetronomeStartStop,

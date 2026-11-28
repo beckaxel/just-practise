@@ -170,6 +170,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ShortcutAction.SeekForward:
                 Player.SeekBy(PlayerViewModel.SeekSeconds);
                 break;
+            case ShortcutAction.AddMarker:
+                Player.AddMarker();
+                break;
+            case ShortcutAction.DeleteMarker:
+                Player.DeleteMarker();
+                break;
+            case ShortcutAction.PreviousSection:
+                Player.PreviousSection();
+                break;
+            case ShortcutAction.NextSection:
+                Player.NextSection();
+                break;
             case ShortcutAction.TempoDown:
                 Player.ChangeTempo(-TempoStepPercent);
                 break;

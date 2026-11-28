@@ -11,7 +11,8 @@ namespace JustPractise.App.Player;
 
 /// <summary>
 /// Der Player: lädt die im Browser gewählte Datei, spielt sie ab und merkt sich Tempo und Lautstärke pro Datei in der
-/// Sidecar-Datei des Stücks. Dazu die Wellenform des ganzen Stücks.
+/// Sidecar-Datei des Stücks. Dazu die Wellenform des ganzen Stücks und die Übeabschnitte: Übemarker teilen das Stück,
+/// ein gewählter Abschnitt begrenzt Abspielen, Springen und „Zum Anfang“.
 /// </summary>
 /// <remarks>
 /// Aufrufe kommen vom UI-Thread. Den Stand des Audio-Threads holt <see cref="Tick"/>, das die Oberfläche regelmäßig
@@ -79,6 +80,24 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     [ObservableProperty]
     public partial WaveformPeaks? Waveform { get; private set; }
 
+    /// <summary>Übemarker und gewählter Abschnitt der Datei.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWholePieceSelected))]
+    public partial PracticeSections Sections { get; private set; } = PracticeSections.None;
+
+    public bool IsWholePieceSelected => Sections.Selected is null;
+
+    /// <summary>Der zuletzt angetippte Übemarker, den „Marker löschen“ löscht; −1 ohne.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedMarker))]
+    public partial int SelectedMarker { get; private set; } = -1;
+
+    public bool HasSelectedMarker => SelectedMarker >= 0;
+
+    /// <summary>Solange ein Übemarker gezogen wird, seine Stelle in Sekunden; sonst <see cref="double.NaN"/>. Die Wellenform zeigt dann die Lupe.</summary>
+    [ObservableProperty]
+    public partial double MagnifierCenter { get; private set; } = double.NaN;
+
     /// <summary>Tempo in Prozent, 50 bis 150.</summary>
     [ObservableProperty]
     public partial double TempoPercent { get; set; } = 100;
@@ -99,6 +118,7 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         IsPlaying = false;
         ShowPosition(TimeSpan.Zero, TimeSpan.Zero);
         Waveform = null;
+        ResetSections();
 
         try
         {
@@ -115,9 +135,15 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
             VolumeDb = Math.Clamp(settings.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
             player.SetTempo(TempoPercent / 100);
             player.SetVolume(VolumeDb);
+            Sections = PracticeSections.From(settings);
+            ApplyRange();
             _sidecar = sidecar;
             IsLoading = false;
             Tick();
+            if (Sections.Selected is not null)
+            {
+                ToStart(); // wie beim letzten Mal: am Anfang des gewählten Abschnitts
+            }
         }
         catch (OperationCanceledException)
         {
@@ -149,6 +175,7 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         IsPlaying = false;
         ShowPosition(TimeSpan.Zero, TimeSpan.Zero);
         Waveform = null;
+        ResetSections();
         if (sidecar is not null)
         {
             await sidecar.FlushAsync();
@@ -189,29 +216,129 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
 
         if (player.State.IsAtEnd)
         {
-            player.ToStart(); // Am Ende angekommen: Abspielen fängt von vorn an.
+            ToStart(); // Am Ende angekommen: Abspielen fängt von vorn an. Außerhalb des Abschnitts tut das der Player selbst.
         }
 
         player.Play();
         IsPlaying = true;
     }
 
+    /// <summary>Springt an den Anfang der Auswahl: des gewählten Abschnitts oder des ganzen Stücks.</summary>
     [RelayCommand]
     public void ToStart()
     {
         if (IsReady)
         {
-            player.ToStart();
-            ShowPosition(TimeSpan.Zero, TimeSpan.FromSeconds(DurationSeconds));
+            var (start, _) = SelectionSeconds();
+            player.Seek(TimeSpan.FromSeconds(start));
+            ShowPosition(TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(DurationSeconds));
         }
     }
 
-    /// <summary>Springt um <paramref name="seconds"/> vor oder zurück, höchstens bis an Anfang oder Ende.</summary>
+    /// <summary>Springt um <paramref name="seconds"/> vor oder zurück, höchstens bis an Anfang oder Ende der Auswahl.</summary>
     public void SeekBy(double seconds)
     {
         if (IsReady)
         {
-            PositionSeconds = Math.Clamp(PositionSeconds + seconds, 0, DurationSeconds);
+            var (start, end) = SelectionSeconds();
+            PositionSeconds = Math.Clamp(PositionSeconds + seconds, start, Math.Max(start, end));
+        }
+    }
+
+    /// <summary>Setzt einen Übemarker an der Stelle, die gerade zu hören ist.</summary>
+    [RelayCommand]
+    public void AddMarker()
+    {
+        if (IsReady)
+        {
+            ChangeSections(Sections.AddMarker((int)Math.Round(player.State.Position.TotalMilliseconds), DurationMs));
+        }
+    }
+
+    /// <summary>Löscht den angetippten Übemarker; die beiden Abschnitte daneben werden zu einem.</summary>
+    [RelayCommand]
+    public void DeleteMarker()
+    {
+        if (IsReady && SelectedMarker >= 0 && SelectedMarker < Sections.Markers.Count)
+        {
+            ChangeSections(Sections.RemoveMarker(SelectedMarker));
+        }
+    }
+
+    /// <summary>Ein Tipp auf einen Abschnitt wählt ihn, ein zweiter wieder das ganze Stück.</summary>
+    public void TapSection(int section)
+    {
+        if (IsReady)
+        {
+            SelectedMarker = -1;
+            Select(Sections.Selected == section ? null : section);
+        }
+    }
+
+    [RelayCommand]
+    public void SelectWholePiece()
+    {
+        if (IsReady)
+        {
+            SelectedMarker = -1;
+            Select(null);
+        }
+    }
+
+    /// <summary>Ein Tipp auf den Griff eines Übemarkers wählt ihn zum Löschen, ein zweiter nicht mehr.</summary>
+    public void TapMarker(int marker)
+    {
+        if (IsReady && marker >= 0 && marker < Sections.Markers.Count)
+        {
+            SelectedMarker = SelectedMarker == marker ? -1 : marker;
+        }
+    }
+
+    /// <summary>Wählt den vorherigen Abschnitt; vor dem ersten steht das ganze Stück.</summary>
+    public void PreviousSection()
+    {
+        if (IsReady && Sections.Selected is { } selected)
+        {
+            Select(selected == 0 ? null : selected - 1);
+        }
+    }
+
+    /// <summary>Wählt den nächsten Abschnitt; nach dem ganzen Stück kommt der erste.</summary>
+    public void NextSection()
+    {
+        if (IsReady && Sections.Markers.Count > 0 && (Sections.Selected ?? -1) + 1 < Sections.Count)
+        {
+            Select((Sections.Selected ?? -1) + 1);
+        }
+    }
+
+    /// <summary>Beginnt das Ziehen eines Übemarkers: Er ist gewählt, die Wellenform zeigt die Lupe um ihn.</summary>
+    public void BeginMoveMarker(int marker)
+    {
+        if (IsReady && marker >= 0 && marker < Sections.Markers.Count)
+        {
+            SelectedMarker = marker;
+            MagnifierCenter = Sections.Markers[marker] / 1000.0;
+        }
+    }
+
+    /// <summary>Schiebt den gezogenen Übemarker; gespeichert wird erst beim Loslassen.</summary>
+    public void MoveMarker(double seconds)
+    {
+        if (IsReady && double.IsFinite(MagnifierCenter) && SelectedMarker >= 0)
+        {
+            Sections = Sections.MoveMarker(SelectedMarker, (int)Math.Round(seconds * 1000), DurationMs);
+            MagnifierCenter = Sections.Markers[SelectedMarker] / 1000.0;
+            ApplyRange();
+        }
+    }
+
+    public void EndMoveMarker()
+    {
+        if (double.IsFinite(MagnifierCenter))
+        {
+            MagnifierCenter = double.NaN;
+            SaveSettings(settings => settings.WithSections(Sections));
         }
     }
 
@@ -255,6 +382,70 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
             player.SetVolume(value);
             SaveSettings(settings => settings.WithVolumeDb(value));
         }
+    }
+
+    private int? DurationMs => DurationSeconds > 0 ? (int)(DurationSeconds * 1000) : null;
+
+    /// <summary>Anfang und Ende der Auswahl in Sekunden.</summary>
+    private (double Start, double End) SelectionSeconds()
+    {
+        if (Sections.Selected is not { } section)
+        {
+            return (0, DurationSeconds);
+        }
+
+        var end = Sections.EndMs(section) is { } endMs ? endMs / 1000.0 : DurationSeconds;
+        return (Sections.StartMs(section) / 1000.0, end);
+    }
+
+    /// <summary>Wählt einen Abschnitt oder das ganze Stück. Liegt die Stelle außerhalb, geht es an seinen Anfang.</summary>
+    private void Select(int? section)
+    {
+        ChangeSections(Sections.Select(section), keepMarker: true);
+        var (start, end) = SelectionSeconds();
+        if (PositionSeconds < start || PositionSeconds >= end)
+        {
+            ToStart();
+        }
+    }
+
+    private void ChangeSections(PracticeSections sections, bool keepMarker = false)
+    {
+        if (!keepMarker)
+        {
+            SelectedMarker = -1;
+        }
+
+        if (ReferenceEquals(sections, Sections))
+        {
+            return;
+        }
+
+        Sections = sections;
+        ApplyRange();
+        SaveSettings(settings => settings.WithSections(sections));
+    }
+
+    /// <summary>Schickt die Grenzen der Auswahl an den Player.</summary>
+    private void ApplyRange()
+    {
+        if (Sections.Selected is { } section)
+        {
+            player.SetRange(
+                TimeSpan.FromMilliseconds(Sections.StartMs(section)),
+                Sections.EndMs(section) is { } end ? TimeSpan.FromMilliseconds(end) : null);
+        }
+        else
+        {
+            player.SetRange(TimeSpan.Zero, null);
+        }
+    }
+
+    private void ResetSections()
+    {
+        Sections = PracticeSections.None;
+        SelectedMarker = -1;
+        MagnifierCenter = double.NaN;
     }
 
     private void SaveSettings(Func<FileSettings, FileSettings> change)

@@ -24,7 +24,12 @@
     "slower": "Langsamer",
     "faster": "Schneller",
     "quieter": "Leiser",
-    "louder": "Lauter"
+    "louder": "Lauter",
+    "wholePiece": "Ganzes Stück",
+    "wholePieceTip": "Das ganze Stück wählen",
+    "addMarker": "Übemarker setzen (Einfg)",
+    "deleteMarker": "Marker löschen",
+    "deleteMarkerTip": "Den gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
     "title": "Metronom",

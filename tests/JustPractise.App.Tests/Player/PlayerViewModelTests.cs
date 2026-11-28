@@ -148,7 +148,7 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         _player.Calls.Clear();
         _viewModel.PlayPauseCommand.Execute(null);
 
-        Assert.Equal(["start", "play"], _player.Calls);
+        Assert.Equal(["seek 0", "play"], _player.Calls);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
 
         _viewModel.ToStartCommand.Execute(null);
 
-        Assert.Contains("start", _player.Calls);
+        Assert.Contains("seek 0", _player.Calls);
         Assert.Equal(0, _viewModel.PositionSeconds);
     }
 
@@ -221,6 +221,135 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         Assert.Equal(10, _viewModel.VolumeDb);
         _viewModel.ChangeTempo(5);
         Assert.Equal(55, _viewModel.TempoPercent);
+    }
+
+    private void PlayAt(double seconds)
+    {
+        _player.State = _player.State with { Position = TimeSpan.FromSeconds(seconds) };
+        _viewModel.Tick();
+    }
+
+    [Fact]
+    public async Task SetsMarkersWhereItPlaysAndSavesThem()
+    {
+        await _viewModel.OpenAsync(File());
+
+        PlayAt(30);
+        _viewModel.AddMarkerCommand.Execute(null);
+        PlayAt(12.345);
+        _viewModel.AddMarker();
+        await _viewModel.FlushAsync();
+
+        Assert.Equal([12_345, 30_000], _viewModel.Sections.Markers);
+        Assert.Equal([0, 12_345, 30_000], ReadSettings("Blues - Playalong.mp3").Sections?.Select(section => section.StartMs));
+    }
+
+    [Fact]
+    public async Task ASelectedSectionLimitsTheControls()
+    {
+        await _viewModel.OpenAsync(File());
+        PlayAt(30);
+        _viewModel.AddMarker();
+        PlayAt(60);
+        _viewModel.AddMarker();
+        PlayAt(100);
+        _player.Calls.Clear();
+
+        _viewModel.TapSection(1);
+
+        Assert.Equal(1, _viewModel.Sections.Selected);
+        Assert.False(_viewModel.IsWholePieceSelected);
+        Assert.Equal(["range 30-60", "seek 30"], _player.Calls); // die Stelle lag außerhalb
+        _viewModel.SeekBy(PlayerViewModel.SeekSeconds * 10);
+        Assert.Equal(60, _viewModel.PositionSeconds);
+        _viewModel.SeekBy(-PlayerViewModel.SeekSeconds * 10);
+        Assert.Equal(30, _viewModel.PositionSeconds);
+        PlayAt(45);
+        _viewModel.ToStart();
+        Assert.Equal(30, _viewModel.PositionSeconds);
+        Assert.Equal("0:30", _viewModel.PositionText); // Zeiten im ganzen Stück
+
+        _viewModel.TapSection(1);
+        Assert.True(_viewModel.IsWholePieceSelected);
+        Assert.Equal("range 0-end", _player.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task PagesThroughTheSectionsWithTheWholePieceFirst()
+    {
+        await _viewModel.OpenAsync(File());
+        PlayAt(30);
+        _viewModel.AddMarker();
+
+        _viewModel.NextSection();
+        Assert.Equal(0, _viewModel.Sections.Selected);
+        _viewModel.NextSection();
+        _viewModel.NextSection();
+        Assert.Equal(1, _viewModel.Sections.Selected);
+        _viewModel.PreviousSection();
+        _viewModel.PreviousSection();
+        Assert.Null(_viewModel.Sections.Selected);
+        _viewModel.PreviousSection();
+        Assert.Null(_viewModel.Sections.Selected);
+
+        _viewModel.SelectWholePieceCommand.Execute(null);
+        Assert.True(_viewModel.IsWholePieceSelected);
+    }
+
+    [Fact]
+    public async Task DeletesTheTappedMarker()
+    {
+        await _viewModel.OpenAsync(File());
+        PlayAt(30);
+        _viewModel.AddMarker();
+        PlayAt(60);
+        _viewModel.AddMarker();
+
+        _viewModel.DeleteMarker();
+        Assert.Equal(2, _viewModel.Sections.Markers.Count); // ohne angetippten Marker passiert nichts
+
+        _viewModel.TapMarker(0);
+        Assert.True(_viewModel.HasSelectedMarker);
+        _viewModel.DeleteMarkerCommand.Execute(null);
+
+        Assert.Equal([60_000], _viewModel.Sections.Markers);
+        Assert.False(_viewModel.HasSelectedMarker);
+    }
+
+    [Fact]
+    public async Task MovesAMarkerWithTheMagnifierAndSavesOnRelease()
+    {
+        await _viewModel.OpenAsync(File());
+        PlayAt(30);
+        _viewModel.AddMarker();
+        await _viewModel.FlushAsync();
+
+        _viewModel.BeginMoveMarker(0);
+        Assert.Equal(30, _viewModel.MagnifierCenter);
+        _viewModel.MoveMarker(30.25);
+        await _viewModel.FlushAsync();
+        Assert.Equal(30.25, _viewModel.MagnifierCenter);
+        Assert.Equal(30_000, ReadSettings("Blues - Playalong.mp3").Sections?[1].StartMs);
+
+        _viewModel.EndMoveMarker();
+        await _viewModel.FlushAsync();
+
+        Assert.True(double.IsNaN(_viewModel.MagnifierCenter));
+        Assert.Equal(30_250, ReadSettings("Blues - Playalong.mp3").Sections?[1].StartMs);
+    }
+
+    [Fact]
+    public async Task RestoresTheSectionsAndStartsAtTheSelectedOne()
+    {
+        var sections = PracticeSections.None.AddMarker(30_000, null).AddMarker(60_000, null).Select(1);
+        WriteSidecar("Blues - Playalong.mp3", FileSettings.Default.WithSections(sections));
+
+        await _viewModel.OpenAsync(File());
+
+        Assert.Equal([30_000, 60_000], _viewModel.Sections.Markers);
+        Assert.Equal(1, _viewModel.Sections.Selected);
+        Assert.Contains("range 30-60", _player.Calls);
+        Assert.Equal(30, _viewModel.PositionSeconds);
     }
 
     [Fact]
