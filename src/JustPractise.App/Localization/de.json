@@ -27,8 +27,7 @@
     "louder": "Lauter",
     "wholePieceTip": "Ganzes Stück wählen (Bild↑ vor dem ersten Abschnitt)",
     "addMarker": "Übemarker setzen (Einfg)",
-    "deleteMarker": "Marker löschen",
-    "deleteMarkerTip": "Den gewählten Übemarker löschen (Entf)"
+    "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
     "title": "Metronom",
