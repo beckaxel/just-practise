@@ -90,6 +90,9 @@ public sealed class AudioGraph(
             case AudioCommandKind.PlayerVolume:
                 player.SetVolume(command.Value);
                 break;
+            case AudioCommandKind.PlayerRange:
+                player.SetRange(command.Number, command.Until);
+                break;
             case AudioCommandKind.None:
             default:
                 break;

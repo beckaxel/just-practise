@@ -40,6 +40,13 @@ public interface IPlayer
 
     void ToStart();
 
+    /// <summary>
+    /// Begrenzt die Wiedergabe auf einen Übeabschnitt, bis <paramref name="until"/> oder mit <c>null</c> bis zum Ende.
+    /// Abspielen beginnt an seinem Anfang, wenn die Stelle außerhalb liegt; an seinem Ende hält der Player an.
+    /// Neues Laden hebt die Begrenzung auf.
+    /// </summary>
+    void SetRange(TimeSpan start, TimeSpan? until);
+
     /// <summary>Tempo als Faktor, 0,5 bis 1,5.</summary>
     void SetTempo(double tempo);
 

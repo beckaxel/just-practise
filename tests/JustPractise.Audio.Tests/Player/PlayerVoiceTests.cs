@@ -201,6 +201,80 @@ public sealed class PlayerVoiceTests : IDisposable
     }
 
     [Fact]
+    public void StartsARangeAtItsBeginningWhenThePositionIsOutside()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(2 * SampleRate, 3 * SampleRate);
+        player.Play();
+
+        var (left, _) = Render(player, 0.5);
+
+        Assert.InRange(BestLag(left, 4800, (2 * SampleRate) + 4800, 9600, maxLag: 1000), -2, 2);
+    }
+
+    [Fact]
+    public void FadesOutAndStopsAtTheEndOfTheRange()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 2 * SampleRate);
+        player.Seek(SampleRate + (SampleRate / 2));
+        player.Play();
+
+        var (left, _) = Render(player, 1);
+
+        // Nach einer halben Sekunde ist das Ende erreicht; die letzten 5 ms (240 Frames) davor blenden aus.
+        Assert.False(player.IsPlaying);
+        Assert.Equal(2 * SampleRate, player.Position);
+        Assert.True(Rms(left.AsSpan(4800, 9600)) > 0.1);
+        Assert.True(Math.Abs(left[(SampleRate / 2) - 1]) < 0.05);
+        Assert.All(left.AsSpan(SampleRate / 2).ToArray(), sample => Assert.Equal(0f, sample));
+    }
+
+    [Fact]
+    public void StartsTheRangeAgainAfterItsEnd()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 2 * SampleRate);
+        player.Play();
+        Render(player, 1.1);
+
+        player.Play();
+        Render(player, 0.1);
+
+        Assert.True(player.IsPlaying);
+        Assert.Equal(SampleRate + (SampleRate / 10), player.Position);
+    }
+
+    [Fact]
+    public void JumpsOutsideTheRangeWhilePlayingGoToItsBeginning()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 3 * SampleRate);
+        player.Play();
+        Render(player, 0.5);
+
+        player.Seek(4 * SampleRate);
+        Render(player, 0.5);
+
+        // 240 Frames Ausblenden an der alten Stelle, dann geht es am Anfang des Bereichs weiter.
+        Assert.True(player.IsPlaying);
+        Assert.Equal(SampleRate + (SampleRate / 2) - 240, player.Position);
+    }
+
+    [Fact]
+    public void LoadingLiftsTheRange()
+    {
+        var player = Loaded(Track(5, Tones));
+        player.SetRange(SampleRate, 2 * SampleRate);
+
+        player.Load(Track(1, Tones), out _);
+        player.Play();
+        Render(player, 1.2);
+
+        Assert.Equal(SampleRate, player.Position);
+    }
+
+    [Fact]
     public void FadesOutWhenPausedAndHoldsThePosition()
     {
         var player = Loaded(Track(5, Tones));
