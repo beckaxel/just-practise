@@ -24,6 +24,9 @@ public sealed record FileSettings : IDataSection
     /// <summary>Der gewählte Übeabschnitt, <c>null</c> heißt das ganze Stück.</summary>
     public int? Selected { get; init; }
 
+    /// <summary>Die Auswahl wird nahtlos wiederholt. <c>null</c> heißt aus.</summary>
+    public bool? Loop { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -34,7 +37,7 @@ public sealed record FileSettings : IDataSection
     public double EffectiveVolumeDb => VolumeDb ?? 0.0;
 
     [JsonIgnore]
-    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Unknown is not { Count: > 0 };
 
     /// <summary>Setzt das Tempo, auf ganze Prozent gerundet. 100 % wird nicht gespeichert.</summary>
     public FileSettings WithTempo(double tempo)
@@ -49,6 +52,9 @@ public sealed record FileSettings : IDataSection
         var rounded = Math.Round(volumeDb, 1);
         return this with { VolumeDb = rounded == 0.0 ? null : rounded };
     }
+
+    /// <summary>Schaltet den Loop. Aus wird nicht gespeichert.</summary>
+    public FileSettings WithLoop(bool loop) => this with { Loop = loop ? true : null };
 
     /// <summary>Übernimmt Übemarker und Auswahl. Ohne Übemarker und mit dem ganzen Stück gewählt wird nichts gespeichert.</summary>
     public FileSettings WithSections(PracticeSections sections)

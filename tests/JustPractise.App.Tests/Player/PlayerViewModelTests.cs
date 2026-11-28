@@ -360,6 +360,39 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SwitchesTheLoopAndSavesIt()
+    {
+        await _viewModel.OpenAsync(File());
+
+        _viewModel.ToggleLoopCommand.Execute(null);
+        await _viewModel.FlushAsync();
+
+        Assert.True(_viewModel.IsLooping);
+        Assert.True(_player.Loop);
+        Assert.True(ReadSettings("Blues - Playalong.mp3").Loop);
+
+        _viewModel.ToggleLoop();
+        await _viewModel.FlushAsync();
+
+        Assert.False(_player.Loop);
+        Assert.True(ReadSettings("Blues - Playalong.mp3").IsDefault);
+    }
+
+    [Fact]
+    public async Task RestoresTheLoopPerFile()
+    {
+        WriteSidecar("Blues - Playalong.mp3", FileSettings.Default.WithLoop(true));
+
+        await _viewModel.OpenAsync(File());
+        Assert.True(_viewModel.IsLooping);
+        Assert.True(_player.Loop);
+
+        await _viewModel.OpenAsync(File("Blues - Demo.mp3"));
+        Assert.False(_viewModel.IsLooping);
+        Assert.False(_player.Loop);
+    }
+
+    [Fact]
     public async Task RestoresTheSectionsAndStartsAtTheSelectedOne()
     {
         var sections = PracticeSections.None.AddMarker(30_000, null).AddMarker(60_000, null).Select(1);

@@ -26,6 +26,7 @@
     "quieter": "Leiser",
     "louder": "Lauter",
     "wholePieceTip": "Ganzes Stück wählen (Bild↑ vor dem ersten Abschnitt)",
+    "loop": "Auswahl wiederholen (L)",
     "addMarker": "Übemarker setzen (Einfg)",
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
