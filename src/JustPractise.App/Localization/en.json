@@ -31,7 +31,7 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
-    "accentFirst": "Accent the one",
+    "accentFirst": "Accent the first beat",
     "subdivisions": "Subdivision",
     "subdivisionsTip": "Clicks per beat: 1 without subdivision up to 6 sextuplets",
     "fewerSubdivisions": "Fewer clicks per beat",
