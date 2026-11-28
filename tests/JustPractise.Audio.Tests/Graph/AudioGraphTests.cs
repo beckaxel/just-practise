@@ -18,7 +18,10 @@ public sealed class AudioGraphTests
 
     public AudioGraphTests()
     {
+        // Alle drei auf 0 dB, damit die Tests die Klänge Sample für Sample vergleichen können.
         var click = new ClickVoice(new BeatClock(SampleRate, 120, Meter.FourFour), _sound);
+        click.SetVolume(ClickLevel.Accent, 0);
+        click.SetVolume(ClickLevel.Subdivision, 0);
         _graph = new AudioGraph(Channels, new PlayerVoice(), click, _commands, new CommandRing<RetiredTrack>(4), _status);
     }
 
@@ -75,8 +78,23 @@ public sealed class AudioGraphTests
         Assert.Equal(subdivision, left.AsSpan(12000, subdivision.Length).ToArray());
         Assert.Equal(_sound.Normal.ToArray(), left.AsSpan(24000, _sound.Normal.Length).ToArray());
         Assert.True(subdivision.Length < _sound.Normal.Length);
-        Assert.True(subdivision.Max(Math.Abs) < _sound.Normal.ToArray().Max(Math.Abs));
         Assert.Equal((24000L, 1), (_status.LastBeat?.Frame, _status.LastBeat?.IndexInBar));
+    }
+
+    [Fact]
+    public void GivesEachKindOfClickItsOwnVolume()
+    {
+        Send(AudioCommand.MetronomeSubdivisions(2));
+        Send(AudioCommand.MetronomeVolume(ClickLevel.Accent, 4));
+        Send(AudioCommand.MetronomeVolume(ClickLevel.Beat, -2));
+        Send(AudioCommand.MetronomeVolume(ClickLevel.Subdivision, -10));
+        Send(AudioCommand.MetronomeStart());
+
+        var left = Render(30000);
+
+        Assert.Equal(_sound.Accented.Span[10] * Decibels.ToGain(4), left[10]);
+        Assert.Equal(_sound.Subdivision.Span[10] * Decibels.ToGain(-10), left[12010]);
+        Assert.Equal(_sound.Normal.Span[10] * Decibels.ToGain(-2), left[24010]);
     }
 
     [Fact]
@@ -121,7 +139,7 @@ public sealed class AudioGraphTests
     [Fact]
     public void AppliesTheVolume()
     {
-        Send(AudioCommand.MetronomeVolume(-6));
+        Send(AudioCommand.MetronomeVolume(ClickLevel.Accent, -6));
         Send(AudioCommand.MetronomeStart());
 
         var left = Render(BlockFrames);
@@ -180,7 +198,7 @@ public sealed class AudioGraphTests
 
         Send(AudioCommand.MetronomeTempo(200));
         Send(AudioCommand.MetronomeMeter(Meter.ThreeFour));
-        Send(AudioCommand.MetronomeVolume(-3));
+        Send(AudioCommand.MetronomeVolume(ClickLevel.Beat, -3));
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 2000; i++)
         {

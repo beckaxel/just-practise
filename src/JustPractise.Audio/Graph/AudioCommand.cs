@@ -38,7 +38,7 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
 
     public static AudioCommand MetronomeMeter(Meter meter) => new(AudioCommandKind.MetronomeMeter, meter.Beats, meter.NoteValue);
 
-    public static AudioCommand MetronomeVolume(double volumeDb) => new(AudioCommandKind.MetronomeVolume, Value: volumeDb);
+    public static AudioCommand MetronomeVolume(ClickLevel level, double volumeDb) => new(AudioCommandKind.MetronomeVolume, (long)level, Value: volumeDb);
 
     /// <summary>Klicks pro Schlag, 1 ohne Unterteilung bis 6 (Sextolen).</summary>
     /// <summary>Die Eins betonen (1) oder nicht (0).</summary>

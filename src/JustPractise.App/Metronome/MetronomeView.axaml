@@ -103,20 +103,52 @@
       </Grid>
     </StackPanel>
 
-    <!-- Lautstärke wie im Player; ein Tipp auf den Wert setzt zurück -->
+    <!-- Lautstärke: ein Regler mit drei Knöpfen auf einer Skala, klein die Unterteilung, mittel die Schläge, groß die
+         Betonung. Er steht in derselben Spalte wie die Regler darüber, zwischen deren − und +; darunter die Werte.
+         Ein Tipp auf „Standard“ setzt alle drei zurück. -->
     <StackPanel Spacing="6">
       <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />
-      <!-- Gleicher Aufbau wie beim Tempo, damit beide Regler genau untereinander stehen -->
-      <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
-        <c:StepSlider Minimum="{x:Static m:MetronomeViewModel.MinVolumeDb}"
-                      Maximum="{x:Static m:MetronomeViewModel.MaxVolumeDb}"
-                      Step="0.5" LargeChange="3" ShowValue="False"
-                      Value="{Binding VolumeDb}"
-                      DecreaseTip="{l:Tr metronome.quieter}" IncreaseTip="{l:Tr metronome.louder}" />
+      <Grid ColumnDefinitions="*,150" RowDefinitions="44,Auto" ColumnSpacing="8" RowSpacing="2">
+        <c:LevelSlider Margin="48,0" Minimum="{x:Static m:MetronomeViewModel.MinVolumeDb}"
+                       Maximum="{x:Static m:MetronomeViewModel.MaxVolumeDb}" Step="0.5"
+                       Low="{Binding SubdivisionVolumeDb}" Middle="{Binding VolumeDb}" High="{Binding AccentVolumeDb}"
+                       IsLowActive="{Binding HasSubdivisions}" IsHighActive="{Binding AccentFirst}"
+                       TrackBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                       KnobBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                       HighBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                       ToolTip.Tip="{l:Tr metronome.levelsTip}" />
         <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Left" MinWidth="104" MinHeight="44"
-                FontSize="17" FontWeight="SemiBold"
-                Content="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}"
+                FontSize="17" FontWeight="SemiBold" Content="{l:Tr metronome.defaultLevels}"
                 Command="{Binding ResetVolumeCommand}" ToolTip.Tip="{l:Tr metronome.resetVolume}" />
+        <StackPanel Grid.Row="1" Margin="48,0" Orientation="Horizontal" Spacing="18" HorizontalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="14" />
+              <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+          </StackPanel.Styles>
+          <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding HasSubdivisions, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
+            <Ellipse Width="12" Height="12" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <TextBlock>
+              <Run Text="{l:Tr metronome.subdivisionLevel}" />
+              <Run Text="{Binding SubdivisionVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="16" Height="16" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <TextBlock>
+              <Run Text="{l:Tr metronome.beatLevel}" />
+              <Run Text="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding AccentFirst, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
+            <Ellipse Width="20" Height="20" Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+            <TextBlock>
+              <Run Text="{l:Tr metronome.accentLevel}" />
+              <Run Text="{Binding AccentVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+            </TextBlock>
+          </StackPanel>
+        </StackPanel>
       </Grid>
     </StackPanel>
     <!-- Tap-Tempo: ganz unten ein großer Knopf, gut zu treffen, auch im Takt mit dem Finger -->

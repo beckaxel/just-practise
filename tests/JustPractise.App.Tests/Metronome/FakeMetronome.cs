@@ -42,5 +42,24 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetSwing(double swing) => Swing = swing;
 
-    public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
+    public double AccentVolumeDb { get; private set; }
+
+    public double SubdivisionVolumeDb { get; private set; }
+
+    public void SetVolume(ClickLevel level, double volumeDb)
+    {
+        switch (level)
+        {
+            case ClickLevel.Accent:
+                AccentVolumeDb = volumeDb;
+                break;
+            case ClickLevel.Subdivision:
+                SubdivisionVolumeDb = volumeDb;
+                break;
+            case ClickLevel.Beat:
+            default:
+                VolumeDb = volumeDb;
+                break;
+        }
+    }
 }

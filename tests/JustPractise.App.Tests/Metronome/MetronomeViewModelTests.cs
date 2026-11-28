@@ -50,6 +50,42 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     };
 
     [Fact]
+    public async Task KeepsThreeVolumesAndResetsThemTogether()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
+        Assert.Equal((4.0, 0.0, -6.0), (viewModel.AccentVolumeDb, viewModel.VolumeDb, viewModel.SubdivisionVolumeDb));
+        Assert.Equal((4.0, 0.0, -6.0), (_metronome.AccentVolumeDb, _metronome.VolumeDb, _metronome.SubdivisionVolumeDb));
+        Assert.False(viewModel.HasSubdivisions);
+
+        viewModel.AccentVolumeDb = 8;
+        viewModel.SubdivisionVolumeDb = -12.5;
+        await settings.FlushAsync();
+
+        Assert.Equal((8.0, -12.5), (_metronome.AccentVolumeDb, _metronome.SubdivisionVolumeDb));
+        Assert.Equal((8.0, -12.5), (settings.Value.Metronome.AccentVolumeDb, settings.Value.Metronome.SubdivisionVolumeDb));
+
+        viewModel.ResetVolumeCommand.Execute(null);
+        await settings.FlushAsync();
+
+        Assert.Equal((4.0, 0.0, -6.0), (viewModel.AccentVolumeDb, viewModel.VolumeDb, viewModel.SubdivisionVolumeDb));
+        Assert.True(settings.Value.Metronome.IsDefault);
+    }
+
+    [Fact]
+    public void KeepsTheOrderOfHandEditedVolumes()
+    {
+        var saved = new AppSettings
+        {
+            Metronome = new MetronomeSettings { VolumeDb = 2, AccentVolumeDb = -5, SubdivisionVolumeDb = 6 },
+        };
+
+        var viewModel = new MetronomeViewModel(_metronome, Settings(saved), TimeProvider.System, German);
+
+        Assert.Equal((2.0, 2.0, 2.0), (viewModel.AccentVolumeDb, viewModel.VolumeDb, viewModel.SubdivisionVolumeDb));
+    }
+
+    [Fact]
     public async Task SwingsGentlyWhenSwitchedOnAndRestoresIt()
     {
         var settings = Settings();

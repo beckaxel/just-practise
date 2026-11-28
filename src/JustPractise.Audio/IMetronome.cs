@@ -37,5 +37,6 @@ public interface IMetronome
 
     void SetSwing(double swing);
 
-    void SetVolume(double volumeDb);
+    /// <summary>Die Lautstärke der Schläge, der Betonung oder der Unterteilung, in dB auf einer gemeinsamen Skala.</summary>
+    void SetVolume(ClickLevel level, double volumeDb);
 }

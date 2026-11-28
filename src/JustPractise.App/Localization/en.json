@@ -31,6 +31,11 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
+    "levelsTip": "Volumes: small the subdivision, middle the beats, large the accent",
+    "defaultLevels": "Default",
+    "subdivisionLevel": "Subdivision",
+    "beatLevel": "Beat",
+    "accentLevel": "Accent",
     "swing": "Swing",
     "straighter": "Straighter",
     "swingier": "More swing",
@@ -53,7 +58,7 @@
     "stop": "Stop",
     "tempo": "Tempo",
     "volume": "Volume",
-    "resetVolume": "Back to 0 dB",
+    "resetVolume": "All three back to default",
     "slower": "Slower",
     "faster": "Faster",
     "quieter": "Quieter",
