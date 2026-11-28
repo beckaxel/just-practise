@@ -8,6 +8,8 @@
   <UserControl.Resources>
     <StreamGeometry x:Key="ToStartIcon">M6,5 H8 V19 H6 Z M19,5 L9,12 L19,19 Z</StreamGeometry>
     <StreamGeometry x:Key="MarkerIcon">M6,3 H8 V21 H6 Z M9,4 H19 L16,8.5 L19,13 H9 Z</StreamGeometry>
+    <!-- Das Fähnchen etwas nach links oben, unten rechts ein ✕: Marker löschen -->
+    <StreamGeometry x:Key="DeleteMarkerIcon">M4,3 H6 V21 H4 Z M7,4 H17 L14.5,8.25 L17,12.5 H7 Z M19.69,13.75 L21.25,15.31 L19.06,17.50 L21.25,19.69 L19.69,21.25 L17.50,19.06 L15.31,21.25 L13.75,19.69 L15.94,17.50 L13.75,15.31 L15.31,13.75 L17.50,15.94 Z</StreamGeometry>
   </UserControl.Resources>
 
   <UserControl.Styles>
@@ -93,12 +95,17 @@
               <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsPlaying}" />
             </Panel>
           </Button>
-          <Button Classes="transport" Command="{Binding AddMarkerCommand}" ToolTip.Tip="{l:Tr player.addMarker}">
-            <PathIcon Data="{StaticResource MarkerIcon}" />
-          </Button>
-          <Button Height="68" Padding="16,0" VerticalContentAlignment="Center" FontSize="17"
-                  Content="{l:Tr player.deleteMarker}" Command="{Binding DeleteMarkerCommand}"
-                  IsVisible="{Binding HasSelectedMarker}" ToolTip.Tip="{l:Tr player.deleteMarkerTip}" />
+          <!-- Ein Knopf für Übemarker: setzt einen, solange keiner gewählt ist, sonst löscht er den gewählten -->
+          <Panel>
+            <Button Classes="transport" Command="{Binding AddMarkerCommand}" ToolTip.Tip="{l:Tr player.addMarker}"
+                    IsVisible="{Binding !HasSelectedMarker}">
+              <PathIcon Data="{StaticResource MarkerIcon}" />
+            </Button>
+            <Button Classes="transport" Command="{Binding DeleteMarkerCommand}" ToolTip.Tip="{l:Tr player.deleteMarker}"
+                    IsVisible="{Binding HasSelectedMarker}">
+              <PathIcon Data="{StaticResource DeleteMarkerIcon}" />
+            </Button>
+          </Panel>
         </StackPanel>
       </Grid>
 

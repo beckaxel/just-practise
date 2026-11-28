@@ -27,8 +27,7 @@
     "louder": "Louder",
     "wholePieceTip": "Select the whole piece (Page Up before the first section)",
     "addMarker": "Set practice marker (Insert)",
-    "deleteMarker": "Delete marker",
-    "deleteMarkerTip": "Delete the selected practice marker (Delete)"
+    "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
     "title": "Metronome",
