@@ -1,3 +1,5 @@
+using System.Globalization;
+using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
 using JustPractise.Audio.Graph;
 using JustPractise.Core.DataFiles;
@@ -9,6 +11,8 @@ namespace JustPractise.App.Tests.Metronome;
 
 public sealed class MetronomeViewModelTests : IAsyncDisposable
 {
+    private static readonly Translator German = new(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("de-DE"));
+
     private readonly TemporaryDirectory _directory = new();
     private readonly FakeMetronome _metronome = new();
     private readonly List<DataFileKeeper<AppSettings>> _settings = [];
@@ -49,23 +53,22 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task ChoosesTheSubdivisionAndRestoresIt()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
         Assert.Equal(1, viewModel.Subdivisions);
-        Assert.True(viewModel.SubdivisionChoices[0].IsSelected);
+        Assert.Equal("ohne", viewModel.SubdivisionName);
 
-        viewModel.UseSubdivisionCommand.Execute(viewModel.SubdivisionChoices[2]);
+        viewModel.SubdivisionValue = 3;
         await settings.FlushAsync();
 
         Assert.Equal(3, viewModel.Subdivisions);
         Assert.Equal(3, _metronome.Subdivisions);
-        Assert.True(viewModel.SubdivisionChoices[2].IsSelected);
-        Assert.False(viewModel.SubdivisionChoices[0].IsSelected);
+        Assert.Equal("Triolen", viewModel.SubdivisionName);
         Assert.Equal(3, settings.Value.Metronome.Current.Subdivisions);
 
-        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System);
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German);
         Assert.Equal(3, restored.Subdivisions);
 
-        viewModel.UseSubdivisionCommand.Execute(viewModel.SubdivisionChoices[0]);
+        viewModel.SubdivisionValue = 0.6; // auf den nächsten Schritt, höchstens bis 1
         await settings.FlushAsync();
         Assert.Null(settings.Value.Metronome.Current.Subdivisions);
     }
@@ -75,7 +78,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     {
         var time = new ManualTime();
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, time);
+        var viewModel = new MetronomeViewModel(_metronome, settings, time, German);
 
         viewModel.TapCommand.Execute(null);
         Assert.Equal(120, viewModel.Bpm); // ein Tipp allein ändert nichts
@@ -95,7 +98,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task StartsWithDefaultsWithoutWritingSettings()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
         await settings.FlushAsync();
 
         Assert.Equal(120, viewModel.Bpm);
@@ -111,7 +114,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void RestoresTheLastSetting()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(92, Meter.ThreeFour, -4)), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(92, Meter.ThreeFour, -4)), TimeProvider.System, German);
 
         Assert.Equal(92, viewModel.Bpm);
         Assert.Equal(Meter.ThreeFour, viewModel.Meter);
@@ -124,7 +127,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SavesTempoMeterAndVolume()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
 
         viewModel.Bpm = 100;
         viewModel.FewerBeatsCommand.Execute(null);
@@ -143,7 +146,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [InlineData(400, 250)]
     public void LimitsTheTempo(int input, int expected)
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.BpmInput = input;
 
@@ -154,7 +157,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ChangesTheTempoInStepsWithinTheLimits()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.ChangeTempo(10);
         Assert.Equal(130, _metronome.Bpm);
@@ -167,7 +170,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void KeepsTheTempoWhenTheInputIsCleared()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.BpmInput = null;
 
@@ -178,7 +181,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void StartsStopsAndLightsTheCurrentBeat()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.StartStopCommand.Execute(null);
         _metronome.LastBeat = new BeatInfo(48000, 2);
@@ -196,7 +199,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ShowsThreeBeatsWithTheFirstAccentedAfterSwitchingTheMeter()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.FewerBeatsCommand.Execute(null);
 
@@ -208,7 +211,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SetsTheBeatsPerBarAndRemembersThem()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
 
         for (var i = 0; i < 3; i++)
         {
@@ -220,13 +223,13 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.Equal(7, viewModel.Beats.Count);
         Assert.Equal([true, false, false, false, false, false, false], viewModel.Beats.Select(beat => beat.IsAccent));
         await settings.FlushAsync();
-        Assert.Equal(7, new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System).Meter.Beats);
+        Assert.Equal(7, new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German).Meter.Beats);
     }
 
     [Fact]
     public void TakesOnlyTheBeatsOfASavedMeter()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(6, 8), 0)), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(6, 8), 0)), TimeProvider.System, German);
 
         Assert.Equal(new Meter(6, 4), viewModel.Meter);
         Assert.Equal(6, viewModel.Beats.Count);
@@ -235,7 +238,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void KeepsTheBeatsPerBarWithinOneToSixteen()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(2, 4), 0)), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(2, 4), 0)), TimeProvider.System, German);
 
         for (var i = 0; i < 5; i++)
         {
@@ -254,7 +257,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ChoosesATempoPreset()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
 
         viewModel.UseTempoPresetCommand.Execute(viewModel.TempoPresets.Single(choice => choice.Value == 60));
 
@@ -272,7 +275,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task ResetsTheVolume()
     {
         var settings = Settings(Saved(120, Meter.FourFour, -4));
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
 
         viewModel.ResetVolumeCommand.Execute(null);
         await settings.FlushAsync();

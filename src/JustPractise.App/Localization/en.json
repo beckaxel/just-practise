@@ -31,8 +31,16 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
-    "subdivisions": "Subdivision: clicks per beat",
-    "subdivisionsTip": "1 no subdivision, 2 eighths, 3 triplets, 4 sixteenths, 5 quintuplets, 6 sextuplets",
+    "subdivisions": "Subdivision",
+    "subdivisionsTip": "Clicks per beat: 1 without subdivision up to 6 sextuplets",
+    "fewerSubdivisions": "Fewer clicks per beat",
+    "moreSubdivisions": "More clicks per beat",
+    "subdivision1": "none",
+    "subdivision2": "eighths",
+    "subdivision3": "triplets",
+    "subdivision4": "sixteenths",
+    "subdivision5": "quintuplets",
+    "subdivision6": "sextuplets",
     "tap": "Tap",
     "tapTip": "Tap along to set the tempo (Enter)",
     "title": "Metronome",

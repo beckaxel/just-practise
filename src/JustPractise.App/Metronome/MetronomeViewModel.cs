@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.ComponentModel;
 using JustPractise.App.Controls;
+using JustPractise.App.Localization;
 using JustPractise.Audio;
 using JustPractise.Core.Metronome;
 using JustPractise.Core.Settings;
@@ -43,24 +45,27 @@ public sealed partial class MetronomeViewModel : ObservableObject
     private readonly IMetronome _metronome;
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly TimeProvider _time;
+    private readonly Translator _translator;
     private readonly TapTempo _tapTempo = new();
 
     /// <summary>Erst nach dem Konstruktor stellen Änderungen das Metronom ein und werden gespeichert.</summary>
     private readonly bool _ready;
 
-    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time)
+    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time, Translator translator)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(translator);
         _metronome = metronome;
         _settings = settings;
         _time = time;
+        _translator = translator;
+        translator.PropertyChanged += OnTranslatorChanged; // lebt so lange wie die App
 
         // Beim Laden soll nichts geschrieben werden, deshalb ist _ready hier noch false.
         var saved = settings.Value.Metronome;
         Bpm = saved.Current.EffectiveBpm;
         Meter = Normalize(saved.Current.EffectiveMeter);
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
-        SubdivisionChoices = [.. Enumerable.Range(1, BeatClock.MaxSubdivisions).Select(count => new NumberChoice(count))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
         MarkChoices();
         VolumeDb = Math.Clamp(saved.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
@@ -104,12 +109,22 @@ public sealed partial class MetronomeViewModel : ObservableObject
     [ObservableProperty]
     public partial Meter Meter { get; private set; }
 
+    public const int MaxSubdivisions = BeatClock.MaxSubdivisions;
+
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName))]
     public partial int Subdivisions { get; private set; }
 
-    /// <summary>Die Knöpfe für die Unterteilung, 1 bis 6 Klicks pro Schlag.</summary>
-    public IReadOnlyList<NumberChoice> SubdivisionChoices { get; }
+    /// <summary>Die Unterteilung für den Regler, der mit <see cref="double"/> arbeitet.</summary>
+    public double SubdivisionValue
+    {
+        get => Subdivisions;
+        set => Subdivisions = Math.Clamp((int)Math.Round(value), 1, MaxSubdivisions);
+    }
+
+    /// <summary>Der Name der Unterteilung neben dem Regler, z. B. „Triolen“.</summary>
+    public string SubdivisionName => _translator.Get($"metronome.subdivision{Subdivisions}");
 
     /// <summary>Tempo-Voreinstellungen (60, 90, 120 BPM).</summary>
     public IReadOnlyList<NumberChoice> TempoPresets { get; }
@@ -162,8 +177,6 @@ public sealed partial class MetronomeViewModel : ObservableObject
     [RelayCommand]
     private void UseTempoPreset(NumberChoice choice) => Bpm = choice.Value;
 
-    [RelayCommand]
-    private void UseSubdivision(NumberChoice choice) => Subdivisions = choice.Value;
 
     /// <summary>Nur die Schläge zählen; eine gespeicherte Taktart wie 7/8 wird zu 7 Schlägen (7/4), höchstens 16.</summary>
     private static Meter Normalize(Meter meter) => new(Math.Clamp(meter.Beats, MinBeats, MaxBeats), 4);
@@ -175,10 +188,6 @@ public sealed partial class MetronomeViewModel : ObservableObject
             choice.IsSelected = choice.Value == Bpm;
         }
 
-        foreach (var choice in SubdivisionChoices)
-        {
-            choice.IsSelected = choice.Value == Subdivisions;
-        }
     }
 
     [RelayCommand]
@@ -226,7 +235,6 @@ public sealed partial class MetronomeViewModel : ObservableObject
             return;
         }
 
-        MarkChoices();
         _metronome.SetSubdivisions(value);
         Save(settings => settings with { Current = settings.Current.WithSubdivisions(value) });
     }
@@ -240,6 +248,14 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
         _metronome.SetVolume(value);
         Save(settings => settings.WithVolumeDb(value));
+    }
+
+    private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Translator.Language))
+        {
+            OnPropertyChanged(nameof(SubdivisionName));
+        }
     }
 
     private void Save(Func<MetronomeSettings, MetronomeSettings> change) =>
