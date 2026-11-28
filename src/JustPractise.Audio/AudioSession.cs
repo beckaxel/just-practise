@@ -36,6 +36,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private LoadedTrack? _current;
     private int _bpm = 120;
     private Meter _meter = Meter.FourFour;
+    private int _subdivisions = 1;
     private double _metronomeVolumeDb;
     private bool _metronomeRunning;
     private double _playerTempo = 1.0;
@@ -79,6 +80,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     internal int Bpm => _bpm;
 
     internal Meter Meter => _meter;
+
+    internal int Subdivisions => _subdivisions;
 
     /// <summary>Gibt Dateien frei, die der Audio-Thread zurückgegeben hat. Läuft regelmäßig von selbst.</summary>
     public void ReleaseRetired()
@@ -151,6 +154,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    internal void SetMetronomeSubdivisions(int subdivisions)
+    {
+        lock (_lock)
+        {
+            _subdivisions = Math.Clamp(subdivisions, 1, BeatClock.MaxSubdivisions);
+            Send(AudioCommand.MetronomeSubdivisions(_subdivisions));
+        }
+    }
+
     internal void SetMetronomeMeter(Meter meter)
     {
         lock (_lock)
@@ -203,7 +215,9 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         var player = new PlayerVoice();
         player.SetTempo(_playerTempo);
         player.SetVolume(_playerVolumeDb);
-        var click = new ClickVoice(new BeatClock(sampleRate, _bpm, _meter), ClickSound.Create(sampleRate));
+        var clock = new BeatClock(sampleRate, _bpm, _meter);
+        clock.SetSubdivisions(_subdivisions);
+        var click = new ClickVoice(clock, ClickSound.Create(sampleRate));
         click.SetVolume(_metronomeVolumeDb);
         var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status);
         if (_metronomeRunning)

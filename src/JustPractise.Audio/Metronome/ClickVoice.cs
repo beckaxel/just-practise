@@ -27,7 +27,7 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
 
     /// <summary>
     /// Mischt die Klicks dieses Blocks in <paramref name="buffer"/> (interleaved) und liefert den letzten
-    /// Schlag, der in diesem Block begann.
+    /// Schlag, der in diesem Block begann; Unterteilungen zählen dafür nicht.
     /// </summary>
     public Beat? Render(Span<float> buffer, int channels, long blockStart)
     {
@@ -40,11 +40,14 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
         {
             var offset = (int)Math.Max(0, beat.Frame - blockStart);
             Mix(buffer, channels, position, offset);
-            _playing = beat.Accented ? sound.Accented : sound.Normal;
+            _playing = beat.IsSubdivision ? sound.Subdivision : beat.Accented ? sound.Accented : sound.Normal;
             _playingPosition = 0;
             _playingGain = _gain;
             position = offset;
-            lastBeat = beat;
+            if (!beat.IsSubdivision)
+            {
+                lastBeat = beat;
+            }
         }
 
         Mix(buffer, channels, position, frames);

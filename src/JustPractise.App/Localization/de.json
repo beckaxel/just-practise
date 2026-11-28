@@ -31,6 +31,8 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "subdivisions": "Unterteilung: Klicks pro Schlag",
+    "subdivisionsTip": "1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen",
     "tap": "Tap",
     "tapTip": "Im Takt tippen, um das Tempo zu setzen (Enter)",
     "title": "Metronom",

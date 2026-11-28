@@ -1,10 +1,14 @@
 namespace JustPractise.Core.Metronome;
 
-/// <summary>Ein Schlag des Metronoms.</summary>
-/// <param name="Frame">das Sample, in dem der Schlag beginnt</param>
-/// <param name="IndexInBar">der Schlag im Takt, 0 ist die Eins</param>
+/// <summary>Ein Klick des Metronoms: ein Schlag oder eine Unterteilung dazwischen.</summary>
+/// <param name="Frame">das Sample, in dem der Klick beginnt</param>
+/// <param name="IndexInBar">der Schlag im Takt, 0 ist die Eins; bei einer Unterteilung der Schlag davor</param>
 /// <param name="Accented">betont (vorerst immer die Eins)</param>
-public readonly record struct Beat(long Frame, int IndexInBar, bool Accented);
+/// <param name="Subdivision">0 für den Schlag selbst, sonst die wievielte Unterteilung nach ihm (ab 1)</param>
+public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, int Subdivision = 0)
+{
+    public bool IsSubdivision => Subdivision > 0;
+}
 
 /// <summary>
 /// Der Taktgeber des Metronoms: Er rechnet in Samples aus, wann welcher Schlag kommt.
@@ -14,11 +18,16 @@ public readonly record struct Beat(long Frame, int IndexInBar, bool Accented);
 /// reicht die Audio-Schicht über eine lock-freie Warteschlange herein.
 /// Die Schläge werden von einem Ankerpunkt aus berechnet statt aufaddiert, damit sich über lange Zeit
 /// keine Rundungsfehler ansammeln. Ein Schlag ist eine Zählzeit der Taktart; die BPM beziehen sich auf sie.
+/// Mit einer Unterteilung (<see cref="Subdivisions"/> Klicks pro Schlag) kommen zwischen den Schlägen gleichmäßig
+/// verteilte Klicks, gerechnet vom letzten Schlag aus. Ändert sich das Tempo, gelten sie ab da im neuen Abstand.
 /// </remarks>
 public sealed class BeatClock
 {
     public const int MinBpm = 30;
     public const int MaxBpm = 250;
+
+    /// <summary>Höchstens so viele Klicks pro Schlag (Sextolen); 1 heißt ohne Unterteilung.</summary>
+    public const int MaxSubdivisions = 6;
 
     private readonly int _sampleRate;
 
@@ -28,6 +37,8 @@ public sealed class BeatClock
     private double _lastBeat;
     private bool _hasLastBeat;
     private int _nextIndexInBar;
+    private int _currentIndexInBar;
+    private int _nextSubdivision;
 
     public BeatClock(int sampleRate, int bpm, Meter meter)
     {
@@ -41,6 +52,9 @@ public sealed class BeatClock
 
     public Meter Meter { get; private set; }
 
+    /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
+    public int Subdivisions { get; private set; } = 1;
+
     public bool IsRunning { get; private set; }
 
     /// <summary>Startet mit der Eins im angegebenen Sample.</summary>
@@ -50,6 +64,7 @@ public sealed class BeatClock
         _beatsSinceAnchor = 0;
         _hasLastBeat = false;
         _nextIndexInBar = 0;
+        _nextSubdivision = 0;
         IsRunning = true;
     }
 
@@ -81,13 +96,26 @@ public sealed class BeatClock
         }
     }
 
+    /// <summary>Ändert die Unterteilung. Passt die nächste Unterteilung nicht mehr, kommt als Nächstes der Schlag.</summary>
+    public void SetSubdivisions(int subdivisions)
+    {
+        Subdivisions = Math.Clamp(subdivisions, 1, MaxSubdivisions);
+        if (_nextSubdivision >= Subdivisions)
+        {
+            _nextSubdivision = 0;
+        }
+    }
+
     /// <summary>
-    /// Liefert den nächsten Schlag, falls er vor <paramref name="endFrame"/> beginnt.
+    /// Liefert den nächsten Klick, Schlag oder Unterteilung, falls er vor <paramref name="endFrame"/> beginnt.
     /// Der Audio-Callback ruft das pro Block so lange auf, bis es <c>false</c> liefert.
     /// </summary>
     public bool TryNextBeat(long endFrame, out Beat beat)
     {
-        var time = _anchor + (_beatsSinceAnchor * _framesPerBeat);
+        var isSubdivision = _nextSubdivision > 0 && _hasLastBeat;
+        var time = isSubdivision
+            ? _lastBeat + (SubdivisionOffset(_nextSubdivision) * _framesPerBeat)
+            : _anchor + (_beatsSinceAnchor * _framesPerBeat);
         var frame = (long)Math.Round(time, MidpointRounding.AwayFromZero);
         if (!IsRunning || frame >= endFrame)
         {
@@ -95,13 +123,25 @@ public sealed class BeatClock
             return false;
         }
 
+        if (isSubdivision)
+        {
+            beat = new Beat(frame, _currentIndexInBar, false, _nextSubdivision);
+            _nextSubdivision = (_nextSubdivision + 1) % Subdivisions;
+            return true;
+        }
+
         beat = new Beat(frame, _nextIndexInBar, _nextIndexInBar == 0);
         _lastBeat = time;
         _hasLastBeat = true;
         _beatsSinceAnchor++;
+        _currentIndexInBar = _nextIndexInBar;
         _nextIndexInBar = (_nextIndexInBar + 1) % Meter.Beats;
+        _nextSubdivision = Subdivisions > 1 ? 1 : 0;
         return true;
     }
+
+    /// <summary>Wo die <paramref name="index"/>-te Unterteilung im Schlag liegt, als Anteil von 0 bis unter 1.</summary>
+    private double SubdivisionOffset(int index) => (double)index / Subdivisions;
 
     private void SetBpm(int bpm)
     {

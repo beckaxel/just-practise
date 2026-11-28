@@ -46,6 +46,31 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     };
 
     [Fact]
+    public async Task ChoosesTheSubdivisionAndRestoresIt()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System);
+        Assert.Equal(1, viewModel.Subdivisions);
+        Assert.True(viewModel.SubdivisionChoices[0].IsSelected);
+
+        viewModel.UseSubdivisionCommand.Execute(viewModel.SubdivisionChoices[2]);
+        await settings.FlushAsync();
+
+        Assert.Equal(3, viewModel.Subdivisions);
+        Assert.Equal(3, _metronome.Subdivisions);
+        Assert.True(viewModel.SubdivisionChoices[2].IsSelected);
+        Assert.False(viewModel.SubdivisionChoices[0].IsSelected);
+        Assert.Equal(3, settings.Value.Metronome.Current.Subdivisions);
+
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System);
+        Assert.Equal(3, restored.Subdivisions);
+
+        viewModel.UseSubdivisionCommand.Execute(viewModel.SubdivisionChoices[0]);
+        await settings.FlushAsync();
+        Assert.Null(settings.Value.Metronome.Current.Subdivisions);
+    }
+
+    [Fact]
     public async Task TapsTheTempoAndSavesIt()
     {
         var time = new ManualTime();
