@@ -256,16 +256,26 @@ public sealed class BeatClockTests
     public void AllocatesNothingWhileRunning()
     {
         var clock = new BeatClock(SampleRate, 250, Meter.ThreeFour);
-        clock.Start(0);
-        RunBlocks(clock, 0, 100);
 
+        // Einmal zum Aufwärmen, damit alle Wege kompiliert sind; gemessen wird der zweite Durchgang.
+        Run();
         var before = GC.GetAllocatedBytesForCurrentThread();
-        RunBlocks(clock, 100 * 480, 10_000);
-        clock.SetTempo(100, 10_100 * 480);
-        clock.SetMeter(Meter.FourFour);
-        RunBlocks(clock, 10_100 * 480, 10_000);
+        Run();
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+
+        void Run()
+        {
+            clock.Start(0);
+            clock.SetTempo(250, 0);
+            clock.SetMeter(Meter.ThreeFour);
+            clock.SetSubdivisions(4);
+            RunBlocks(clock, 0, 10_000);
+            clock.SetTempo(100, 10_000 * 480);
+            clock.SetMeter(Meter.FourFour);
+            clock.SetSubdivisions(1);
+            RunBlocks(clock, 10_000 * 480, 10_000);
+        }
     }
 
     private static void RunBlocks(BeatClock clock, long start, int blocks)
