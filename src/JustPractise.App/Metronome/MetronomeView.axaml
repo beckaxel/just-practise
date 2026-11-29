@@ -114,7 +114,7 @@
                        Low="{Binding SubdivisionVolumeDb}" Middle="{Binding VolumeDb}" High="{Binding AccentVolumeDb}"
                        IsLowActive="{Binding HasSubdivisions}" IsHighActive="{Binding AccentFirst}"
                        TrackBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                       LowBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       LowBrush="{DynamicResource MetronomeSubdivisionBrush}"
                        KnobBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
                        HighBrush="{DynamicResource SystemControlHighlightAccentBrush}"
                        ToolTip.Tip="{l:Tr metronome.levelsTip}" />
@@ -129,7 +129,7 @@
             </Style>
           </StackPanel.Styles>
           <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding HasSubdivisions, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
-            <Ellipse Width="14" Height="14" Fill="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Ellipse Width="14" Height="14" Fill="{DynamicResource MetronomeSubdivisionBrush}" />
             <TextBlock>
               <Run Text="{l:Tr metronome.subdivisionLevel}" />
               <Run Text="{Binding SubdivisionVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
