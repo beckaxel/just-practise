@@ -22,9 +22,13 @@ namespace JustPractise.App;
 /// Der einzige Ort, an dem der DI-Container angefasst wird.
 /// Hier steht, welche Klasse wofür verwendet wird.
 /// </summary>
-internal static class CompositionRoot
+public static class CompositionRoot
 {
-    public static ServiceProvider Build()
+    /// <param name="replace">
+    /// Ersetzt einzelne Dienste, nachdem alle eingetragen sind; der zuletzt eingetragene gilt. Nur für
+    /// <c>tools/guide.cs</c>, das die App ohne Gerät, Mikrofon und Dialoge für die Videos der Anleitung startet.
+    /// </param>
+    public static ServiceProvider Build(Action<IServiceCollection>? replace = null)
     {
         var services = new ServiceCollection();
 
@@ -84,6 +88,7 @@ internal static class CompositionRoot
             : OperatingSystem.IsLinux() ? new FreedesktopScreenSaverInhibitor()
             : new NoScreenSaverInhibitor());
         services.AddSingleton<KeepScreenAwake>();
+        replace?.Invoke(services);
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {

@@ -59,6 +59,13 @@ To measure startup time and package size, publish the app with and without Ready
 dotnet run tools/startup.cs
 ```
 
+The short videos of the user guide on the website are recorded from the app itself: `tools/guide.cs` starts it without a window, sound or microphone, with a synthesized demo piece, plays a script of taps and keys for each how-to and writes MP4 files to `site/videos/<language>/`. It needs `ffmpeg` on the PATH; `--frames <dir>` writes PNG frames instead. Record them again whenever the UI changes:
+
+```bash
+dotnet run tools/guide.cs                        # all scenes in English and German
+dotnet run tools/guide.cs -- --only set-sections # one scene (--list shows them)
+```
+
 To run single tests, pass a filter after `--`, for example `dotnet test --project tests/JustPractise.Core.Tests -- --filter-method "*Grouping*"`.
 
 Any editor works. Free options with good C# and Avalonia support are VS Code with the C# Dev Kit, Visual Studio Community (Windows) and JetBrains Rider (free for non-commercial use).
