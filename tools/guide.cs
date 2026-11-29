@@ -175,7 +175,7 @@ internal static class Scenes
                 session.Tap(session.Center(session.ByTip("player.playPause")));
                 session.WaitUntilPosition(DemoMusic.Bar(4) - 0.15); // the end of the intro
                 session.Tap(session.Center(session.ByTip("player.addMarker")));
-                session.WaitUntilPosition(DemoMusic.Bar(8) - 0.1); // the middle of the verse
+                session.WaitUntilPosition(DemoMusic.Bar(6) - 0.1); // a phrase into the verse
                 session.Key(Key.Insert, "Insert", "Einfg");
                 session.Wait(0.8);
                 session.Tap(session.Center(session.ByTip("player.playPause")));
