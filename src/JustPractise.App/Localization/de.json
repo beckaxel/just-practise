@@ -31,7 +31,7 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
-    "levelsTip": "Lautstärken: klein die Unterteilung, mittel die Schläge, groß die Betonung",
+    "levelsTip": "Lautstärken: grau die Unterteilung, hell die Schläge, farbig die Betonung",
     "defaultLevels": "Standard",
     "subdivisionLevel": "Unterteilung",
     "beatLevel": "Schlag",
