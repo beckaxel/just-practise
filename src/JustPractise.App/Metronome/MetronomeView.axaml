@@ -96,7 +96,7 @@
       </ItemsControl>
       <!-- 30 bis 250 wie MetronomeViewModel.MinBpm/MaxBpm (int, hier wird double gebraucht), das außerdem begrenzt -->
       <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
-        <c:StepSlider Minimum="30" Maximum="250" Step="1" LargeChange="10" ShowValue="False"
+        <c:StepSlider Minimum="30" Maximum="250" Step="1" ButtonStep="4" LargeChange="10" ShowValue="False"
                       Value="{Binding Bpm}"
                       DecreaseTip="{l:Tr metronome.slower}" IncreaseTip="{l:Tr metronome.faster}" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Left">
@@ -109,6 +109,34 @@
       </Grid>
     </StackPanel>
 
+    <!-- Tempotrainer: alle n Takte um m BPM schneller, solange das Metronom läuft -->
+    <StackPanel Spacing="6">
+      <CheckBox FontSize="14" VerticalContentAlignment="Center" Content="{l:Tr metronome.trainer}" IsChecked="{Binding IsTrainerOn}"
+                ToolTip.Tip="{l:Tr metronome.trainerTip}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsTrainerOn}">
+        <StackPanel.Styles>
+          <Style Selector="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+          </Style>
+          <Style Selector="TextBlock.number">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="MinWidth" Value="28" />
+            <Setter Property="TextAlignment" Value="Center" />
+          </Style>
+        </StackPanel.Styles>
+        <TextBlock Text="{l:Tr metronome.trainerEvery}" />
+        <RepeatButton Classes="step" Content="−" Command="{Binding FewerTrainerBarsCommand}" ToolTip.Tip="{l:Tr metronome.fewerTrainerBars}" />
+        <TextBlock Classes="number" Text="{Binding TrainerBars}" />
+        <RepeatButton Classes="step" Content="+" Command="{Binding MoreTrainerBarsCommand}" ToolTip.Tip="{l:Tr metronome.moreTrainerBars}" />
+        <TextBlock Text="{l:Tr metronome.trainerBars}" />
+        <RepeatButton Classes="step" Content="−" Command="{Binding SmallerTrainerStepCommand}" ToolTip.Tip="{l:Tr metronome.smallerTrainerStep}" />
+        <TextBlock Classes="number" Text="{Binding TrainerStepBpm}" />
+        <RepeatButton Classes="step" Content="+" Command="{Binding LargerTrainerStepCommand}" ToolTip.Tip="{l:Tr metronome.largerTrainerStep}" />
+        <TextBlock Text="{l:Tr metronome.trainerFaster}" />
+      </StackPanel>
+    </StackPanel>
     <!-- Lautstärke: ein Regler mit drei Knöpfen auf einer Skala, hellgrau die Unterteilung, in Textfarbe die Schläge, in Akzentfarbe
          die Betonung. Er steht in derselben Spalte wie die Regler darüber, zwischen deren − und +; darunter die Werte.
          Ein Tipp auf „Standard“ setzt alle drei zurück. -->

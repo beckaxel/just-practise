@@ -31,6 +31,15 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "trainer": "Tempotrainer",
+    "trainerTip": "Erhöht das Tempo, während das Metronom läuft, jeweils auf der Eins",
+    "trainerEvery": "alle",
+    "trainerBars": "Takte um",
+    "trainerFaster": "BPM schneller",
+    "fewerTrainerBars": "Weniger Takte",
+    "moreTrainerBars": "Mehr Takte",
+    "smallerTrainerStep": "Kleinerer Schritt",
+    "largerTrainerStep": "Größerer Schritt",
     "levelsTip": "Lautstärken: grau die Unterteilung, hell die Schläge, farbig die Betonung",
     "defaultLevels": "Standard",
     "subdivisionLevel": "Unterteilung",

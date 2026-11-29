@@ -119,6 +119,15 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Klicks pro Schlag, 2 bis 6; <c>null</c> heißt ohne Unterteilung.</summary>
     public int? Subdivisions { get; init; }
 
+    /// <summary>Der Tempotrainer ist an; <c>null</c> heißt aus.</summary>
+    public bool? Trainer { get; init; }
+
+    /// <summary>Nach so vielen Takten steigt das Tempo; <c>null</c> heißt 4.</summary>
+    public int? TrainerBars { get; init; }
+
+    /// <summary>Um so viele BPM steigt das Tempo; <c>null</c> heißt 4.</summary>
+    public int? TrainerStepBpm { get; init; }
+
     /// <summary>Swing ist an; <c>null</c> heißt aus.</summary>
     public bool? Swing { get; init; }
 
@@ -135,6 +144,15 @@ public sealed record MetronomeSetup : IDataSection
     public const int DefaultSwingPercent = 60;
     public const int MinSwingPercent = 50;
     public const int MaxSwingPercent = 75;
+
+    [JsonIgnore]
+    public bool EffectiveTrainer => Trainer ?? false;
+
+    [JsonIgnore]
+    public int EffectiveTrainerBars => Math.Clamp(TrainerBars ?? TempoTrainer.DefaultBars, 1, TempoTrainer.MaxBars);
+
+    [JsonIgnore]
+    public int EffectiveTrainerStepBpm => Math.Clamp(TrainerStepBpm ?? TempoTrainer.DefaultStepBpm, 1, TempoTrainer.MaxStepBpm);
 
     [JsonIgnore]
     public bool EffectiveSwing => Swing ?? false;
@@ -156,12 +174,26 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Swing is null && SwingPercent is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Swing is null && SwingPercent is null && Trainer is null && TrainerBars is null && TrainerStepBpm is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
         var clamped = Math.Clamp(bpm, MinBpm, MaxBpm);
         return this with { Bpm = clamped == DefaultBpm ? null : clamped };
+    }
+
+    public MetronomeSetup WithTrainer(bool trainer) => this with { Trainer = trainer ? true : null };
+
+    public MetronomeSetup WithTrainerBars(int bars)
+    {
+        var clamped = Math.Clamp(bars, 1, TempoTrainer.MaxBars);
+        return this with { TrainerBars = clamped == TempoTrainer.DefaultBars ? null : clamped };
+    }
+
+    public MetronomeSetup WithTrainerStepBpm(int stepBpm)
+    {
+        var clamped = Math.Clamp(stepBpm, 1, TempoTrainer.MaxStepBpm);
+        return this with { TrainerStepBpm = clamped == TempoTrainer.DefaultStepBpm ? null : clamped };
     }
 
     public MetronomeSetup WithSwing(bool swing) => this with { Swing = swing ? true : null };
