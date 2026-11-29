@@ -9,7 +9,8 @@ namespace JustPractise.App.Controls;
 
 /// <summary>
 /// Ein Regler mit drei Knöpfen auf einer gemeinsamen Skala, z. B. für die Lautstärken von Unterteilung, Schlag und
-/// Betonung: klein (<see cref="Low"/>), mittel (<see cref="Middle"/>) und groß (<see cref="High"/>).
+/// Betonung: <see cref="Low"/>, <see cref="Middle"/> und <see cref="High"/>. Sie unterscheiden sich vor allem in der
+/// Farbe und nur leicht in der Größe.
 /// </summary>
 /// <remarks>
 /// Die Knöpfe bleiben in ihrer Reihenfolge, keiner überholt den nächsten. Liegen mehrere aufeinander, entscheidet die
@@ -45,6 +46,9 @@ public sealed class LevelSlider : Control
     public static readonly StyledProperty<IBrush?> TrackBrushProperty =
         AvaloniaProperty.Register<LevelSlider, IBrush?>(nameof(TrackBrush), Brushes.Gray);
 
+    public static readonly StyledProperty<IBrush?> LowBrushProperty =
+        AvaloniaProperty.Register<LevelSlider, IBrush?>(nameof(LowBrush), Brushes.LightGray);
+
     public static readonly StyledProperty<IBrush?> KnobBrushProperty =
         AvaloniaProperty.Register<LevelSlider, IBrush?>(nameof(KnobBrush), Brushes.White);
 
@@ -52,7 +56,7 @@ public sealed class LevelSlider : Control
         AvaloniaProperty.Register<LevelSlider, IBrush?>(nameof(HighBrush), Brushes.Orange);
 
     /// <summary>Halbmesser der Knöpfe: klein, mittel, groß.</summary>
-    public static readonly double[] Radii = [8, 11, 14];
+    public static readonly double[] Radii = [11, 12, 13];
 
     /// <summary>So weit neben einem Knopf greift man ihn noch, auch mit dem Finger.</summary>
     private const double Reach = 22;
@@ -72,7 +76,7 @@ public sealed class LevelSlider : Control
     {
         AffectsRender<LevelSlider>(
             MinimumProperty, MaximumProperty, LowProperty, MiddleProperty, HighProperty, IsLowActiveProperty,
-            IsHighActiveProperty, TrackBrushProperty, KnobBrushProperty, HighBrushProperty);
+            IsHighActiveProperty, TrackBrushProperty, LowBrushProperty, KnobBrushProperty, HighBrushProperty);
     }
 
     public double Minimum
@@ -132,6 +136,14 @@ public sealed class LevelSlider : Control
         set => SetValue(TrackBrushProperty, value);
     }
 
+    /// <summary>Die Farbe des unteren Knopfs, z. B. ein helles Grau für die Unterteilung.</summary>
+    public IBrush? LowBrush
+    {
+        get => GetValue(LowBrushProperty);
+        set => SetValue(LowBrushProperty, value);
+    }
+
+    /// <summary>Die Farbe des mittleren Knopfs.</summary>
     public IBrush? KnobBrush
     {
         get => GetValue(KnobBrushProperty);
@@ -190,7 +202,7 @@ public sealed class LevelSlider : Control
         // Der große zuerst, damit der kleine obenauf liegt, wenn sie sich decken.
         DrawKnob(context, 2, HighBrush, IsHighActive, middle);
         DrawKnob(context, 1, KnobBrush, true, middle);
-        DrawKnob(context, 0, KnobBrush, IsLowActive, middle);
+        DrawKnob(context, 0, LowBrush, IsLowActive, middle);
     }
 
     private void DrawKnob(DrawingContext context, int knob, IBrush? brush, bool active, double middle)

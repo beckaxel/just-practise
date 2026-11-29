@@ -103,8 +103,8 @@
       </Grid>
     </StackPanel>
 
-    <!-- Lautstärke: ein Regler mit drei Knöpfen auf einer Skala, klein die Unterteilung, mittel die Schläge, groß die
-         Betonung. Er steht in derselben Spalte wie die Regler darüber, zwischen deren − und +; darunter die Werte.
+    <!-- Lautstärke: ein Regler mit drei Knöpfen auf einer Skala, hellgrau die Unterteilung, in Textfarbe die Schläge, in Akzentfarbe
+         die Betonung. Er steht in derselben Spalte wie die Regler darüber, zwischen deren − und +; darunter die Werte.
          Ein Tipp auf „Standard“ setzt alle drei zurück. -->
     <StackPanel Spacing="6">
       <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />
@@ -114,6 +114,7 @@
                        Low="{Binding SubdivisionVolumeDb}" Middle="{Binding VolumeDb}" High="{Binding AccentVolumeDb}"
                        IsLowActive="{Binding HasSubdivisions}" IsHighActive="{Binding AccentFirst}"
                        TrackBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                       LowBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        KnobBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
                        HighBrush="{DynamicResource SystemControlHighlightAccentBrush}"
                        ToolTip.Tip="{l:Tr metronome.levelsTip}" />
@@ -128,21 +129,21 @@
             </Style>
           </StackPanel.Styles>
           <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding HasSubdivisions, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
-            <Ellipse Width="12" Height="12" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Ellipse Width="14" Height="14" Fill="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
             <TextBlock>
               <Run Text="{l:Tr metronome.subdivisionLevel}" />
               <Run Text="{Binding SubdivisionVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
             </TextBlock>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="16" Height="16" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Ellipse Width="15" Height="15" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             <TextBlock>
               <Run Text="{l:Tr metronome.beatLevel}" />
               <Run Text="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
             </TextBlock>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding AccentFirst, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
-            <Ellipse Width="20" Height="20" Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+            <Ellipse Width="16" Height="16" Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
             <TextBlock>
               <Run Text="{l:Tr metronome.accentLevel}" />
               <Run Text="{Binding AccentVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />

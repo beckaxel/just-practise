@@ -31,7 +31,7 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
-    "levelsTip": "Volumes: small the subdivision, middle the beats, large the accent",
+    "levelsTip": "Volumes: grey the subdivision, light the beats, coloured the accent",
     "defaultLevels": "Default",
     "subdivisionLevel": "Subdivision",
     "beatLevel": "Beat",
