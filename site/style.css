@@ -298,6 +298,16 @@ pre code {
   padding: 0;
 }
 
+video.howto {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
 kbd {
   font-family: inherit;
   font-size: 0.85em;
