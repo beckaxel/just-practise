@@ -39,17 +39,23 @@ public sealed class ClickSound
         {
             ClickSet.Woodblock => new(set, synth.Woodblock(1050, 0.06), synth.Woodblock(820, 0.05), synth.Woodblock(1300, 0.025)),
             ClickSet.Claves => new(set, synth.Claves(2800, 0.05), synth.Claves(2350, 0.04), synth.Claves(3300, 0.02)),
-            ClickSet.Cowbell => new(set, synth.Cowbell(1.1, 0.18), synth.Cowbell(1.0, 0.14), synth.Cowbell(1.0, 0.035)),
-            ClickSet.HiHat => new(set, synth.HiHat(0.16, seed: 1), synth.HiHat(0.045, seed: 2), synth.HiHat(0.022, seed: 3)),
+            ClickSet.Cowbell => new(set, synth.Cowbell(1.1, 0.5), synth.Cowbell(1.0, 0.4), synth.Cowbell(1.0, 0.09)),
+            ClickSet.HiHat => new(set, synth.HiHat(0.18, seed: 1), synth.HiHat(0.06, seed: 2), synth.HiHat(0.03, seed: 3)),
             ClickSet.Beep => new(set, synth.Beep(1760, 0.06), synth.Beep(880, 0.05), synth.Beep(1320, 0.025)),
-            ClickSet.Mechanical => new(set, synth.Bell(), synth.Tick(2300, 0.03, seed: 4), synth.Tick(1600, 0.018, seed: 5)),
+            ClickSet.Mechanical => new(set, synth.Bell(), synth.Tick(1.0, 0.05, seed: 4), synth.Tick(0.8, 0.035, seed: 5)),
             _ => new(set, synth.Sine(1600, 0.025, 200), synth.Sine(1000, 0.025, 200), synth.Sine(2400, 0.012, 400)),
         };
     }
 
-    /// <summary>Bringt den Klang auf <see cref="Amplitude"/> als Spitze.</summary>
+    /// <summary>Blendet die letzten Millisekunden aus, damit kein Klang hart abreißt, und bringt ihn auf <see cref="Amplitude"/> als Spitze.</summary>
     private static float[] Normalize(float[] samples)
     {
+        var fade = Math.Min(samples.Length / 4, 240);
+        for (var i = 0; i < fade; i++)
+        {
+            samples[samples.Length - 1 - i] *= (float)i / fade;
+        }
+
         var peak = 0f;
         foreach (var sample in samples)
         {
@@ -87,22 +93,35 @@ public sealed class ClickSound
             (Math.Sin(2 * Math.PI * frequency * t) * Math.Exp(-t * 110)) +
             (0.2 * Math.Sin(2 * Math.PI * frequency * 2.76 * t) * Math.Exp(-t * 300)));
 
-        /// <summary>Cowbell: zwei Rechteckschwingungen (wie die klassische Drum-Machine), leicht gedämpft.</summary>
+        /// <summary>
+        /// Cowbell: zwei Rechteckschwingungen (wie die klassische Drum-Machine), erst ein kräftiger Anschlag, dann ein
+        /// langer, metallischer Nachklang, der bis zum Ende weich ausklingt.
+        /// </summary>
         public float[] Cowbell(double pitch, double seconds)
         {
             double Square(double frequency, double t) => Math.Tanh(4 * Math.Sin(2 * Math.PI * frequency * t));
+            var tail = 5.0 / seconds;
             return Render(seconds, t =>
-                ((Square(540 * pitch, t) + Square(800 * pitch, t)) * 0.5 * ((0.7 * Math.Exp(-t * 60)) + (0.3 * Math.Exp(-t * 14)))));
+                ((Square(540 * pitch, t) + Square(800 * pitch, t)) * 0.5 * ((0.55 * Math.Exp(-t * 40)) + (0.45 * Math.Exp(-t * tail)))));
         }
 
-        /// <summary>Hi-Hat: Rauschen, zweimal hochpassgefiltert; kurz für geschlossen, länger für die Betonung.</summary>
+        /// <summary>
+        /// Hi-Hat: Rauschen, hochpassgefiltert und leicht verdichtet; kurz für geschlossen, länger für die Betonung.
+        /// Rauschen hat bei gleicher Spitze weniger Energie als ein Ton; die Verdichtung gleicht das aus.
+        /// </summary>
         public float[] HiHat(double seconds, int seed)
         {
             var random = new Random(seed);
-            var decay = 4.5 / seconds;
+            var decay = 3.5 / seconds;
             var samples = Render(seconds, t => ((random.NextDouble() * 2) - 1) * Math.Exp(-t * decay));
-            HighPass(samples, 7000);
-            HighPass(samples, 7000);
+            HighPass(samples, 5500);
+            HighPass(samples, 5500);
+            var peak = samples.Max(Math.Abs);
+            for (var i = 0; i < samples.Length; i++)
+            {
+                samples[i] = (float)Math.Tanh(3 * samples[i] / peak);
+            }
+
             return samples;
         }
 
@@ -113,26 +132,59 @@ public sealed class ClickSound
             return Render(seconds, t => Math.Sin(2 * Math.PI * frequency * t) * Math.Min(1, Math.Min(t / fade, (seconds - t) / fade)));
         }
 
-        /// <summary>Das Tick eines Pendelmetronoms: ein kurzer Rauschstoß durch eine Resonanz.</summary>
-        public float[] Tick(double resonance, double seconds, int seed)
+        /// <summary>
+        /// Das Tick eines Pendelmetronoms: Die Hemmung schlägt an und das Holz- oder Kunststoffgehäuse klappert mit. Ein
+        /// kurzer Rauschstoß regt mehrere stark gedämpfte Resonanzen des Gehäuses an, dazu ein dumpfer Anteil und ein
+        /// wenig Rauschen. <paramref name="pitch"/> verschiebt alles, so klingt das Tock tiefer.
+        /// </summary>
+        public float[] Tick(double pitch, double seconds, int seed)
         {
             var random = new Random(seed);
-            var noise = Render(seconds, t => t < 0.002 ? (random.NextDouble() * 2) - 1 : 0);
-            return Resonate(noise, resonance, decay: 180);
+            var impulse = Render(seconds, t => t < 0.0008 ? (random.NextDouble() * 2) - 1 : 0);
+            var noise = Render(seconds, t => ((random.NextDouble() * 2) - 1) * Math.Exp(-t * 450));
+            HighPass(noise, 2500);
+            (double Frequency, double Decay, double Gain)[] body =
+                [(480 * pitch, 260, 0.9), (1350 * pitch, 380, 0.7), (2650 * pitch, 520, 0.6), (4100 * pitch, 700, 0.4), (6300 * pitch, 900, 0.25)];
+            var samples = new float[impulse.Length];
+            foreach (var (frequency, decay, gain) in body)
+            {
+                var mode = Resonate(impulse, frequency, decay);
+                var peak = Math.Max(1e-9f, mode.Max(Math.Abs));
+                for (var i = 0; i < samples.Length; i++)
+                {
+                    samples[i] += (float)(gain * mode[i] / peak);
+                }
+            }
+
+            // Leicht verdichtet: Ein so kurzer Klang wirkt sonst bei gleicher Spitze leiser als die anderen.
+            var tickPeak = Math.Max(1e-9f, samples.Max(Math.Abs));
+            for (var i = 0; i < samples.Length; i++)
+            {
+                samples[i] = (float)Math.Tanh(2.5 * ((samples[i] / tickPeak) + (0.35 * noise[i])));
+            }
+
+            return samples;
         }
 
-        /// <summary>Die Eins eines Pendelmetronoms: Tick mit Glöckchen, unharmonisch und lange klingend.</summary>
+        /// <summary>
+        /// Die Eins eines Pendelmetronoms: das Tick, dazu ein kleines Glöckchen mit den unharmonischen Obertönen einer
+        /// Glocke, einem metallischen Anschlag und langem Nachklang.
+        /// </summary>
         public float[] Bell()
         {
-            var tick = Tick(2300, 0.35, seed: 6);
-            var bell = Render(0.35, t =>
-                (Math.Sin(2 * Math.PI * 2093 * t) * Math.Exp(-t * 9)) +
-                (0.4 * Math.Sin(2 * Math.PI * 2093 * 2.76 * t) * Math.Exp(-t * 18)) +
-                (0.2 * Math.Sin(2 * Math.PI * 2093 * 5.4 * t) * Math.Exp(-t * 30)));
-            var peak = tick.Max(Math.Abs);
+            const double seconds = 0.45;
+            const double strike = 2350;
+            var tick = Tick(1.0, seconds, seed: 6);
+            (double Ratio, double Decay, double Gain)[] partials =
+                [(0.5, 7, 0.35), (1.0, 6, 1.0), (1.19, 9, 0.45), (1.56, 12, 0.35), (2.0, 14, 0.3), (2.66, 20, 0.2), (3.01, 26, 0.12)];
+            var bell = Render(seconds, t =>
+                partials.Sum(p => p.Gain * Math.Sin(2 * Math.PI * strike * p.Ratio * t) * Math.Exp(-t * p.Decay)) *
+                Math.Min(1, t / 0.0015));
+            var tickPeak = tick.Max(Math.Abs);
+            var bellPeak = bell.Max(Math.Abs);
             for (var i = 0; i < bell.Length; i++)
             {
-                bell[i] = (bell[i] * 0.5f) + (tick[i] / peak);
+                bell[i] = (0.55f * bell[i] / bellPeak) + (tick[i] / tickPeak);
             }
 
             return bell;

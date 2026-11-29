@@ -8,7 +8,8 @@ namespace JustPractise.Audio.Metronome;
 /// <remarks>
 /// Läuft auf dem Audio-Thread: keine Allokation, keine Sperre. Ein neues Klangset kommt fertig berechnet herein
 /// (<see cref="SetSound"/>). Steht das Metronom, spielt <see cref="Preview"/> einmal Betonung, Unterteilung und Schlag
-/// zum Anhören.
+/// zum Anhören. Bis zu <see cref="Voices"/> Klicks klingen gleichzeitig, damit lange Klänge wie Cowbell oder Glöckchen
+/// ausklingen, statt vom nächsten Klick abgeschnitten zu werden; der älteste macht Platz.
 /// </remarks>
 public sealed class ClickVoice(BeatClock clock, ClickSound sound)
 {
@@ -19,9 +20,13 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
     private ClickSound _sound = sound;
     private long _previewStart = -1;
     private int _previewNext;
-    private ReadOnlyMemory<float> _playing;
-    private int _playingPosition;
-    private float _playingGain;
+    public const int Voices = 4;
+
+    private readonly ReadOnlyMemory<float>[] _playing = new ReadOnlyMemory<float>[Voices];
+    private readonly int[] _playingPosition = new int[Voices];
+    private readonly float[] _playingGain = new float[Voices];
+    private int _nextVoice;
+    private int _fadeLeft = -1;
     private float _gain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Beat));
     private float _accentGain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Accent));
     private float _subdivisionGain = Decibels.ToGain(ClickLevels.DefaultDb(ClickLevel.Subdivision));
@@ -63,11 +68,15 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
         }
     }
 
+    /// <summary>Hält sofort an: Was gerade klingt, wird in 5 ms ausgeblendet, damit es nicht knackt.</summary>
     public void Stop()
     {
         Clock.Stop();
-        _playing = ReadOnlyMemory<float>.Empty;
+        _previewStart = -1;
+        _fadeLeft = FadeFrames;
     }
+
+    private int FadeFrames => Math.Max(1, Clock.SampleRate / 200);
 
     /// <summary>
     /// Mischt die Klicks dieses Blocks in <paramref name="buffer"/> (interleaved) und liefert den letzten
@@ -114,36 +123,62 @@ public sealed class ClickVoice(BeatClock clock, ClickSound sound)
         }
 
         Mix(buffer, channels, position, frames);
+        if (_fadeLeft >= 0)
+        {
+            _fadeLeft -= frames;
+            if (_fadeLeft <= 0)
+            {
+                Array.Fill(_playing, ReadOnlyMemory<float>.Empty);
+                _fadeLeft = -1;
+            }
+        }
+
         return lastBeat;
     }
 
     /// <summary>Beginnt einen Klick im Klang und in der Lautstärke von <paramref name="level"/>.</summary>
     private void Start(ClickLevel level)
     {
-        (_playing, _playingGain) = level switch
+        if (_fadeLeft >= 0)
+        {
+            // Ein neuer Klick während des Ausblendens: Die alten verstummen, der neue klingt voll.
+            Array.Fill(_playing, ReadOnlyMemory<float>.Empty);
+            _fadeLeft = -1;
+        }
+
+        var voice = _nextVoice;
+        _nextVoice = (_nextVoice + 1) % Voices;
+        (_playing[voice], _playingGain[voice]) = level switch
         {
             ClickLevel.Subdivision => (_sound.Subdivision, _subdivisionGain),
             ClickLevel.Accent => (_sound.Accented, _accentGain),
             _ => (_sound.Normal, _gain),
         };
-        _playingPosition = 0;
+        _playingPosition[voice] = 0;
     }
 
-    /// <summary>Mischt den laufenden Klick in die Frames von <paramref name="from"/> bis vor <paramref name="to"/>.</summary>
+    /// <summary>Mischt die klingenden Klicks in die Frames von <paramref name="from"/> bis vor <paramref name="to"/>.</summary>
     private void Mix(Span<float> buffer, int channels, int from, int to)
     {
-        var samples = _playing.Span;
-        var count = Math.Min(to - from, samples.Length - _playingPosition);
-        for (var i = 0; i < count; i++)
+        for (var voice = 0; voice < Voices; voice++)
         {
-            var sample = samples[_playingPosition + i] * _playingGain;
-            var frame = (from + i) * channels;
-            for (var c = 0; c < channels; c++)
+            var samples = _playing[voice].Span;
+            var position = _playingPosition[voice];
+            var gain = _playingGain[voice];
+            var count = Math.Min(to - from, samples.Length - position);
+            for (var i = 0; i < count; i++)
             {
-                buffer[frame + c] += sample;
+                // Beim Stopp beginnt das Ausblenden am Anfang des Blocks.
+                var fade = _fadeLeft < 0 ? 1f : Math.Max(0, _fadeLeft - (from + i)) / (float)FadeFrames;
+                var sample = samples[position + i] * gain * fade;
+                var frame = (from + i) * channels;
+                for (var c = 0; c < channels; c++)
+                {
+                    buffer[frame + c] += sample;
+                }
             }
-        }
 
-        _playingPosition += Math.Max(0, count);
+            _playingPosition[voice] = position + Math.Max(0, count);
+        }
     }
 }
