@@ -35,6 +35,8 @@
           <!-- Stimmgerät: sauber grün, daneben ruhiges Bernstein -->
           <SolidColorBrush x:Key="TunerInTuneBrush" Color="#4CB86A" />
           <SolidColorBrush x:Key="TunerOffBrush" Color="#F0CC8A" />
+          <!-- Metronom: die Unterteilung im Lautstärkeregler, ein deckendes Grau -->
+          <SolidColorBrush x:Key="MetronomeSubdivisionBrush" Color="#8A8A8A" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="LibraryFolderBrush" Color="#FFFFFF" />
@@ -48,6 +50,7 @@
           <SolidColorBrush x:Key="TimerTextBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="TunerInTuneBrush" Color="#2E9E4F" />
           <SolidColorBrush x:Key="TunerOffBrush" Color="#9A6B1F" />
+          <SolidColorBrush x:Key="MetronomeSubdivisionBrush" Color="#A6A6A6" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
