@@ -42,6 +42,12 @@ public interface IMetronome
 
     void SetSound(ClickSet sounds);
 
+    /// <summary>
+    /// Lädt eigene Audiodateien als Klänge und setzt sie ein. Liefert die Klänge, deren Datei sich nicht lesen ließ
+    /// (fehlt oder kein Audio); dort klingt der Klick.
+    /// </summary>
+    Task<IReadOnlyList<ClickLevel>> SetCustomSoundAsync(CustomClickFiles files);
+
     /// <summary>Spielt zum Anhören einmal Betonung, Unterteilung und Schlag, wenn das Metronom steht.</summary>
     void Preview();
 

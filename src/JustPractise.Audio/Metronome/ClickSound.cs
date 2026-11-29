@@ -16,9 +16,10 @@ public sealed class ClickSound
     /// <summary>Die Spitzenlautstärke jedes Klangs.</summary>
     public const float Amplitude = 0.4f;
 
-    private ClickSound(ClickSet set, float[] accented, float[] normal, float[] subdivision)
+    private ClickSound(ClickSet set, float[] accented, float[] normal, float[] subdivision, bool[]? missing = null)
     {
         Set = set;
+        Missing = missing ?? [false, false, false];
         Accented = Normalize(accented);
         Normal = Normalize(normal);
         Subdivision = Normalize(subdivision);
@@ -26,11 +27,28 @@ public sealed class ClickSound
 
     public ClickSet Set { get; }
 
+    /// <summary>Bei eigenen Klängen: welche Dateien fehlten (nach <see cref="ClickLevel"/>); dort klingt der Klick.</summary>
+    public IReadOnlyList<bool> Missing { get; }
+
     public ReadOnlyMemory<float> Accented { get; }
 
     public ReadOnlyMemory<float> Normal { get; }
 
     public ReadOnlyMemory<float> Subdivision { get; }
+
+    /// <summary>
+    /// Eigene Klänge aus Dateien (siehe <see cref="ClickFile"/>); wo eine fehlt (<c>null</c>), klingt der Klick.
+    /// </summary>
+    public static ClickSound Custom(int sampleRate, float[]? accented, float[]? normal, float[]? subdivision)
+    {
+        var click = new Synth(sampleRate);
+        return new(
+            ClickSet.Custom,
+            accented ?? click.Sine(1600, 0.025, 200),
+            normal ?? click.Sine(1000, 0.025, 200),
+            subdivision ?? click.Sine(2400, 0.012, 400),
+            [normal is null, accented is null, subdivision is null]);
+    }
 
     public static ClickSound Create(int sampleRate, ClickSet set = ClickSet.Click)
     {

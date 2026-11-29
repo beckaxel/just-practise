@@ -234,7 +234,12 @@ Beispiel für `settings.json` (gekürzt):
   "language": { "ui": "de", "noteNames": "german", "accidentals": "sharp" },
   "timer": { "minutes": 25 },
   "metronome": {
-    "current": { "bpm": 92, "meter": "7/8", "subdivision": "none", "sound": "woodblock" },
+    "current": { "bpm": 92, "meter": "7/4", "subdivisions": 2, "swing": true, "swingPercent": 62, "trainer": true },
+    "sound": "custom",
+    "customBeatFile": "/home/anna/Musik/Klänge/rim.wav",
+    "volumeDb": -2.0,
+    "accentVolumeDb": 3.0,
+    "subdivisionVolumeDb": -9.5,
     "presets": [
       { "name": "Etüde 7/8, 92 BPM", "settings": { "bpm": 92, "meter": "7/8" } }
     ]
@@ -249,7 +254,7 @@ Beispiel für `settings.json` (gekürzt):
 ```
 
 - **Gliederung:** ein Abschnitt pro Bereich (Sprache, Komponenten, Tastenkürzel). Abschnitte, die ganz auf Standardwerten stehen, und leere Listen werden nicht geschrieben.
-- **Lautstärke des Metronoms:** steht als `metronome.volumeDb` neben `current`, nicht in einer Einstellung. Eine benannte Einstellung ändert die Lautstärke also nicht.
+- **Lautstärke und Klang des Metronoms:** stehen neben `current`, nicht in einer Einstellung: `volumeDb` (Schläge), `accentVolumeDb` und `subdivisionVolumeDb`, dazu `sound` (Klangset, z. B. `woodblock`; `custom` für eigene Dateien mit `customAccentFile`, `customBeatFile`, `customSubdivisionFile` als absolute Pfade). Eine benannte Einstellung ändert Lautstärke und Klang also nicht. Liegt die Einstellungsdatei in einem Cloud-Ordner, kann ein Pfad auf einem anderen Rechner fehlen; dort klingt dann der Klick, und die App zeigt das an.
 - **Tastenkürzel:** Gespeichert werden nur die vom Nutzer geänderten Kürzel. Neue Standardkürzel aus Updates kommen so automatisch an.
 - **Instrumente** werden über ihren Namen angesprochen. Der Name muss eindeutig sein.
 - **Export und Import** betreffen nur die Einstellungen. Die Exportdatei ist eine Kopie von `settings.json` mit der Endung `.jpsettings`, ein eigenes Format gibt es nicht. Ein Import ersetzt die Einstellungen komplett und läuft durch dieselbe Migration wie das Lesen.

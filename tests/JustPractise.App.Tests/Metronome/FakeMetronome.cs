@@ -50,6 +50,19 @@ internal sealed class FakeMetronome : IMetronome
 
     public void Preview() => Previews++;
 
+    public CustomClickFiles? CustomFiles { get; private set; }
+
+    /// <summary>Diese Pfade „lassen sich nicht lesen“.</summary>
+    public HashSet<string> Unreadable { get; } = [];
+
+    public Task<IReadOnlyList<ClickLevel>> SetCustomSoundAsync(CustomClickFiles files)
+    {
+        Sound = ClickSet.Custom;
+        CustomFiles = files;
+        IReadOnlyList<ClickLevel> failed = [.. Enum.GetValues<ClickLevel>().Where(level => files.For(level) is { } path && Unreadable.Contains(path))];
+        return Task.FromResult(failed);
+    }
+
     public double AccentVolumeDb { get; private set; }
 
     public double SubdivisionVolumeDb { get; private set; }

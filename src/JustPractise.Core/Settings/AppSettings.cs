@@ -63,6 +63,16 @@ public sealed record MetronomeSettings : IDataSection
     /// <summary>Das Klangset als Name, z. B. <c>woodblock</c>; <c>null</c> heißt Klick. Bleibt Text, damit ein unbekanntes erhalten bleibt.</summary>
     public string? Sound { get; init; }
 
+    /// <summary>Eigene Klänge (Klangset <c>custom</c>): Pfade der Audiodateien; <c>null</c> heißt dort der Klick.</summary>
+    public string? CustomAccentFile { get; init; }
+
+    public string? CustomBeatFile { get; init; }
+
+    public string? CustomSubdivisionFile { get; init; }
+
+    [JsonIgnore]
+    public CustomClickFiles CustomFiles => new(CustomAccentFile, CustomBeatFile, CustomSubdivisionFile);
+
     /// <summary>Lautstärke der betonten Eins in dB, auf derselben Skala; <c>null</c> heißt Standard (+4 dB).</summary>
     public double? AccentVolumeDb { get; init; }
 
@@ -80,7 +90,7 @@ public sealed record MetronomeSettings : IDataSection
 
     [JsonIgnore]
     public bool IsDefault =>
-        Current.IsDefault && Sound is null && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
+        Current.IsDefault && Sound is null && CustomAccentFile is null && CustomBeatFile is null && CustomSubdivisionFile is null && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
 
     public double EffectiveVolume(ClickLevel level) => Math.Clamp(
         level switch
@@ -93,6 +103,12 @@ public sealed record MetronomeSettings : IDataSection
         ClickLevels.MaxDb);
 
     public MetronomeSettings WithVolumeDb(double volumeDb) => WithVolume(ClickLevel.Beat, volumeDb);
+
+    public MetronomeSettings WithCustomFiles(CustomClickFiles files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        return this with { CustomAccentFile = files.Accent, CustomBeatFile = files.Beat, CustomSubdivisionFile = files.Subdivision };
+    }
 
     /// <summary>Setzt das Klangset; der Klick wird nicht gespeichert.</summary>
     public MetronomeSettings WithSound(ClickSet set) =>

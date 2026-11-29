@@ -10,6 +10,28 @@ using JustPractise.Storage;
 
 namespace JustPractise.App.Metronome;
 
+/// <summary>Eine Zeile der eigenen Klänge: welche Datei für Betonung, Schlag oder Unterteilung klingt.</summary>
+public sealed partial class CustomClickRow(ClickLevel level, string label) : ObservableObject
+{
+    public ClickLevel Level { get; } = level;
+
+    /// <summary>„Betonung“, „Schlag“ oder „Unterteilung“.</summary>
+    public string Label { get; } = label;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFile), nameof(FileName))]
+    public partial string? Path { get; set; }
+
+    public bool HasFile => Path is not null;
+
+    /// <summary>Der Name der Datei ohne Ordner, ohne Datei leer.</summary>
+    public string FileName => System.IO.Path.GetFileName(Path) ?? string.Empty;
+
+    /// <summary>Die Datei ist angegeben, ließ sich aber nicht lesen (fehlt oder ist kein Audio); es klingt der Klick.</summary>
+    [ObservableProperty]
+    public partial bool IsUnreadable { get; set; }
+}
+
 /// <summary>Ein Punkt der Schlaganzeige.</summary>
 public sealed partial class BeatDot(int index) : ObservableObject
 {
@@ -47,13 +69,14 @@ public sealed partial class MetronomeViewModel : ObservableObject
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly TimeProvider _time;
     private readonly Translator _translator;
+    private readonly IClickFilePicker _picker;
     private readonly TapTempo _tapTempo = new();
     private readonly TempoTrainer _trainer = new();
 
     /// <summary>Erst nach dem Konstruktor stellen Änderungen das Metronom ein und werden gespeichert.</summary>
     private readonly bool _ready;
 
-    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time, Translator translator)
+    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time, Translator translator, IClickFilePicker picker)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(translator);
@@ -61,6 +84,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         _settings = settings;
         _time = time;
         _translator = translator;
+        _picker = picker;
         translator.PropertyChanged += OnTranslatorChanged; // lebt so lange wie die App
 
         // Beim Laden soll nichts geschrieben werden, deshalb ist _ready hier noch false.
@@ -71,6 +95,17 @@ public sealed partial class MetronomeViewModel : ObservableObject
         Subdivisions = saved.Current.EffectiveSubdivisions;
         AccentFirst = saved.Current.EffectiveAccentFirst;
         Sound = saved.EffectiveSound;
+        CustomRows =
+        [
+            new CustomClickRow(ClickLevel.Accent, translator.Get("metronome.accentLevel")),
+            new CustomClickRow(ClickLevel.Beat, translator.Get("metronome.beatLevel")),
+            new CustomClickRow(ClickLevel.Subdivision, translator.Get("metronome.subdivisionLevel")),
+        ];
+        foreach (var row in CustomRows)
+        {
+            row.Path = saved.CustomFiles.For(row.Level);
+        }
+
         IsTrainerOn = saved.Current.EffectiveTrainer;
         TrainerBars = saved.Current.EffectiveTrainerBars;
         TrainerStepBpm = saved.Current.EffectiveTrainerStepBpm;
@@ -87,7 +122,11 @@ public sealed partial class MetronomeViewModel : ObservableObject
         metronome.SetMeter(Meter);
         metronome.SetSubdivisions(Subdivisions);
         metronome.SetAccentFirst(AccentFirst);
-        if (Sound != ClickSet.Click)
+        if (Sound == ClickSet.Custom)
+        {
+            SoundReady = ApplyCustomSoundAsync(preview: false);
+        }
+        else if (Sound != ClickSet.Click)
         {
             metronome.SetSound(Sound);
         }
@@ -145,14 +184,23 @@ public sealed partial class MetronomeViewModel : ObservableObject
     public const double MinSwingPercent = MetronomeSetup.MinSwingPercent;
     public const double MaxSwingPercent = MetronomeSetup.MaxSwingPercent;
 
-    public const int SoundCount = 7;
+    public const int SoundCount = 8;
 
     /// <summary>Das Klangset.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SoundValue), nameof(SoundName))]
+    [NotifyPropertyChangedFor(nameof(SoundValue), nameof(SoundName), nameof(IsCustomSound))]
     public partial ClickSet Sound { get; private set; }
 
-    /// <summary>Das Klangset für den Regler, 1 bis 7.</summary>
+    /// <summary>Eigene Klänge sind gewählt; dann stehen die drei Dateien darunter.</summary>
+    public bool IsCustomSound => Sound == ClickSet.Custom;
+
+    /// <summary>Die eigenen Klänge für Betonung, Schlag und Unterteilung.</summary>
+    public IReadOnlyList<CustomClickRow> CustomRows { get; }
+
+    /// <summary>Fertig, sobald das zuletzt gewählte Klangset im Metronom ist (eigene Dateien laden im Hintergrund).</summary>
+    public Task SoundReady { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Das Klangset für den Regler, 1 bis 8; 8 sind die eigenen Klänge.</summary>
     public double SoundValue
     {
         get => (int)Sound + 1;
@@ -354,9 +402,62 @@ public sealed partial class MetronomeViewModel : ObservableObject
             return;
         }
 
+        Save(settings => settings.WithSound(value));
+        if (value == ClickSet.Custom)
+        {
+            SoundReady = ApplyCustomSoundAsync(preview: true);
+            return;
+        }
+
         _metronome.SetSound(value);
         _metronome.Preview(); // zum Anhören, nur wenn das Metronom steht
-        Save(settings => settings.WithSound(value));
+    }
+
+    /// <summary>Wählt im Dialog des Systems eine Audiodatei für diese Zeile.</summary>
+    [RelayCommand]
+    private async Task ChooseCustomFileAsync(CustomClickRow row)
+    {
+        if (await _picker.PickAsync() is not { } path)
+        {
+            return;
+        }
+
+        row.Path = path;
+        await SaveAndApplyCustomFilesAsync();
+    }
+
+    /// <summary>Nimmt die Datei dieser Zeile heraus; dort klingt wieder der Klick.</summary>
+    [RelayCommand]
+    private async Task ClearCustomFileAsync(CustomClickRow row)
+    {
+        row.Path = null;
+        await SaveAndApplyCustomFilesAsync();
+    }
+
+    private CustomClickFiles CurrentCustomFiles() =>
+        CustomRows.Aggregate(CustomClickFiles.None, (files, row) => files.With(row.Level, row.Path));
+
+    private async Task SaveAndApplyCustomFilesAsync()
+    {
+        var files = CurrentCustomFiles();
+        Save(settings => settings.WithCustomFiles(files));
+        SoundReady = ApplyCustomSoundAsync(preview: true);
+        await SoundReady;
+    }
+
+    /// <summary>Lädt die eigenen Dateien ins Metronom und markiert, welche sich nicht lesen ließen.</summary>
+    private async Task ApplyCustomSoundAsync(bool preview)
+    {
+        var failed = await _metronome.SetCustomSoundAsync(CurrentCustomFiles());
+        foreach (var row in CustomRows)
+        {
+            row.IsUnreadable = failed.Contains(row.Level);
+        }
+
+        if (preview)
+        {
+            _metronome.Preview();
+        }
     }
 
     partial void OnIsTrainerOnChanged(bool value)
