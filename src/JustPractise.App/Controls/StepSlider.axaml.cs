@@ -22,6 +22,8 @@ public sealed partial class StepSlider : UserControl
 
     public static readonly StyledProperty<double> StepProperty = AvaloniaProperty.Register<StepSlider, double>(nameof(Step), 1);
 
+    public static readonly StyledProperty<double> ButtonStepProperty = AvaloniaProperty.Register<StepSlider, double>(nameof(ButtonStep), double.NaN);
+
     public static readonly StyledProperty<double> LargeChangeProperty = AvaloniaProperty.Register<StepSlider, double>(nameof(LargeChange), 10);
 
     public static readonly StyledProperty<string?> ValueTextProperty = AvaloniaProperty.Register<StepSlider, string?>(nameof(ValueText));
@@ -77,6 +79,15 @@ public sealed partial class StepSlider : UserControl
         get => GetValue(StepProperty);
         set => SetValue(StepProperty, value);
     }
+
+    /// <summary>Schritt der Knöpfe − und +, wenn er größer sein soll als das Raster des Reglers; ohne Angabe <see cref="Step"/>.</summary>
+    public double ButtonStep
+    {
+        get => GetValue(ButtonStepProperty);
+        set => SetValue(ButtonStepProperty, value);
+    }
+
+    private double EffectiveButtonStep => double.IsFinite(ButtonStep) && ButtonStep > 0 ? ButtonStep : Step;
 
     public double LargeChange
     {
@@ -171,7 +182,7 @@ public sealed partial class StepSlider : UserControl
         return Math.Clamp(Math.Round((snapped + (steps * step)) / step) * step, minimum, maximum);
     }
 
-    private void OnDecrease(object? sender, RoutedEventArgs e) => Value = StepFrom(Value, -1, Step, Minimum, Maximum);
+    private void OnDecrease(object? sender, RoutedEventArgs e) => Value = StepFrom(Value, -1, EffectiveButtonStep, Minimum, Maximum);
 
-    private void OnIncrease(object? sender, RoutedEventArgs e) => Value = StepFrom(Value, 1, Step, Minimum, Maximum);
+    private void OnIncrease(object? sender, RoutedEventArgs e) => Value = StepFrom(Value, 1, EffectiveButtonStep, Minimum, Maximum);
 }

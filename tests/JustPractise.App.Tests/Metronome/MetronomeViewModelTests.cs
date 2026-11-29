@@ -173,6 +173,55 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RaisesTheTempoEveryFewBarsWhileRunning()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German) { IsTrainerOn = true };
+        Assert.Equal((4, 4), (viewModel.TrainerBars, viewModel.TrainerStepBpm));
+        viewModel.StartStopCommand.Execute(null);
+
+        void PlayBars(int bars, int startBeat)
+        {
+            for (var beat = startBeat; beat < startBeat + (bars * 4); beat++)
+            {
+                _metronome.LastBeat = new BeatInfo(beat * 1000L, beat % 4);
+                viewModel.Tick();
+            }
+        }
+
+        PlayBars(4, 0);
+        Assert.Equal(120, viewModel.Bpm);
+        PlayBars(1, 16); // die Eins von Takt 5
+        Assert.Equal(124, viewModel.Bpm);
+        Assert.Equal(124, _metronome.Bpm);
+
+        viewModel.FewerTrainerBarsCommand.Execute(null);
+        viewModel.LargerTrainerStepCommand.Execute(null);
+        await settings.FlushAsync();
+        Assert.True(settings.Value.Metronome.Current.Trainer);
+        Assert.Equal((3, 5), (settings.Value.Metronome.Current.TrainerBars, settings.Value.Metronome.Current.TrainerStepBpm));
+
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German);
+        Assert.True(restored.IsTrainerOn);
+        Assert.Equal((3, 5), (restored.TrainerBars, restored.TrainerStepBpm));
+    }
+
+    [Fact]
+    public void LeavesTheTempoAloneWithoutTrainer()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
+        viewModel.StartStopCommand.Execute(null);
+
+        for (var beat = 0; beat < 40; beat++)
+        {
+            _metronome.LastBeat = new BeatInfo(beat * 1000L, beat % 4);
+            viewModel.Tick();
+        }
+
+        Assert.Equal(120, viewModel.Bpm);
+    }
+
+    [Fact]
     public void NamesTheTempoInItalian()
     {
         var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);

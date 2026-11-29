@@ -20,4 +20,13 @@ public sealed class StepSliderTests
         Assert.Equal(-20, StepSlider.StepFrom(-20, -1, 0.5, -20, 10));
         Assert.Equal(10, StepSlider.StepFrom(9.5, 1, 0.5, -20, 10));
     }
+
+    [Theory]
+    [InlineData(120, 1, 124)]
+    [InlineData(121, 1, 124)] // erst ins Vierer-Raster, dann einen Schritt
+    [InlineData(118, -1, 116)]
+    [InlineData(248, 1, 250)]
+    [InlineData(32, -1, 30)]
+    public void StepsTheMetronomeInFourBpm(double value, int steps, double expected) =>
+        Assert.Equal(expected, StepSlider.StepFrom(value, steps, step: 4, minimum: 30, maximum: 250));
 }

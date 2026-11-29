@@ -24,7 +24,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 }
 
 /// <summary>
-/// Das Metronom: Tempo (mit Voreinstellungen und Tap-Tempo), Unterteilung mit Swing, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
+/// Das Metronom: Tempo (mit Voreinstellungen, Tap-Tempo und Tempotrainer), Unterteilung mit Swing, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
 /// Schlaganzeige. Die letzte Einstellung
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
@@ -48,6 +48,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
     private readonly TimeProvider _time;
     private readonly Translator _translator;
     private readonly TapTempo _tapTempo = new();
+    private readonly TempoTrainer _trainer = new();
 
     /// <summary>Erst nach dem Konstruktor stellen Änderungen das Metronom ein und werden gespeichert.</summary>
     private readonly bool _ready;
@@ -69,6 +70,9 @@ public sealed partial class MetronomeViewModel : ObservableObject
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
         AccentFirst = saved.Current.EffectiveAccentFirst;
+        IsTrainerOn = saved.Current.EffectiveTrainer;
+        TrainerBars = saved.Current.EffectiveTrainerBars;
+        TrainerStepBpm = saved.Current.EffectiveTrainerStepBpm;
         IsSwinging = saved.Current.EffectiveSwing;
         SwingPercent = saved.Current.EffectiveSwingPercent;
         MarkChoices();
@@ -129,6 +133,18 @@ public sealed partial class MetronomeViewModel : ObservableObject
     public const double MinSwingPercent = MetronomeSetup.MinSwingPercent;
     public const double MaxSwingPercent = MetronomeSetup.MaxSwingPercent;
 
+    /// <summary>Der Tempotrainer erhöht das Tempo, während das Metronom läuft, alle <see cref="TrainerBars"/> Takte.</summary>
+    [ObservableProperty]
+    public partial bool IsTrainerOn { get; set; }
+
+    /// <summary>Nach so vielen Takten steigt das Tempo, 1 bis 32; ab Werk 4.</summary>
+    [ObservableProperty]
+    public partial int TrainerBars { get; private set; } = TempoTrainer.DefaultBars;
+
+    /// <summary>Um so viele BPM steigt das Tempo, 1 bis 20; ab Werk 4.</summary>
+    [ObservableProperty]
+    public partial int TrainerStepBpm { get; private set; } = TempoTrainer.DefaultStepBpm;
+
     /// <summary>Swing ist an; er wirkt nur bei Achteln und Sechzehnteln.</summary>
     [ObservableProperty]
     public partial bool IsSwinging { get; set; }
@@ -187,6 +203,12 @@ public sealed partial class MetronomeViewModel : ObservableObject
     public void Tick()
     {
         IsRunning = _metronome.IsRunning;
+        if (IsRunning && IsTrainerOn && _metronome.LastBeat is { } last &&
+            _trainer.Observe(last.Frame, last.IndexInBar, Bpm, TrainerBars, TrainerStepBpm) is { } faster)
+        {
+            Bpm = faster;
+        }
+
         var current = IsRunning ? _metronome.LastBeat?.IndexInBar : null;
         foreach (var beat in Beats)
         {
@@ -200,6 +222,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
     [RelayCommand]
     public void StartStop()
     {
+        _trainer.Restart();
         _metronome.SetRunning(!_metronome.IsRunning);
         Tick();
     }
@@ -280,6 +303,43 @@ public sealed partial class MetronomeViewModel : ObservableObject
         MarkChoices();
         _metronome.SetTempo(value);
         Save(settings => settings with { Current = settings.Current.WithBpm(value) });
+    }
+
+    [RelayCommand]
+    private void MoreTrainerBars() => TrainerBars = Math.Min(TrainerBars + 1, TempoTrainer.MaxBars);
+
+    [RelayCommand]
+    private void FewerTrainerBars() => TrainerBars = Math.Max(TrainerBars - 1, 1);
+
+    [RelayCommand]
+    private void LargerTrainerStep() => TrainerStepBpm = Math.Min(TrainerStepBpm + 1, TempoTrainer.MaxStepBpm);
+
+    [RelayCommand]
+    private void SmallerTrainerStep() => TrainerStepBpm = Math.Max(TrainerStepBpm - 1, 1);
+
+    partial void OnIsTrainerOnChanged(bool value)
+    {
+        _trainer.Restart(); // eingeschaltet zählt er ab jetzt
+        if (_ready)
+        {
+            Save(settings => settings with { Current = settings.Current.WithTrainer(value) });
+        }
+    }
+
+    partial void OnTrainerBarsChanged(int value)
+    {
+        if (_ready)
+        {
+            Save(settings => settings with { Current = settings.Current.WithTrainerBars(value) });
+        }
+    }
+
+    partial void OnTrainerStepBpmChanged(int value)
+    {
+        if (_ready)
+        {
+            Save(settings => settings with { Current = settings.Current.WithTrainerStepBpm(value) });
+        }
     }
 
     [RelayCommand]
