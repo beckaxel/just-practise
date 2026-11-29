@@ -311,9 +311,9 @@ internal static class Scenes
                 session.Tap(session.Center(session.ByTip("metronome.faster", session.Panel("MetronomePanel"))));
                 session.Wait(0.6);
                 var tap = session.Center(session.ByTip("metronome.tapTip", session.Panel("MetronomePanel")));
-                for (var i = 0; i < 5; i++)
+                foreach (var interval in new[] { 0.70, 0.66, 0.69, 0.67, 0.68 }) // a person never taps quite evenly
                 {
-                    session.Tap(tap, seconds: 60.0 / 88);
+                    session.Tap(tap, seconds: interval);
                 }
 
                 session.Wait(0.8);
@@ -387,14 +387,19 @@ internal static class Scenes
                 session.Wait(0.6);
                 session.Tap(session.Center(session.ByTip("timer.open")));
                 session.Wait(0.6);
-                session.Tap(session.Center(session.ByText("15", session.Panel("TimerPanel"))));
+                // One minute, so the bar visibly shrinks within the video.
+                session.Tap(session.Center(session.ByText("5", session.Panel("TimerPanel"))));
+                for (var i = 0; i < 4; i++)
+                {
+                    session.Tap(session.Center(session.ByTip("timer.shorter", session.Panel("TimerPanel"))), seconds: 0.3);
+                }
+
                 session.Wait(0.6);
                 session.Key(Key.Escape, "Esc", "Esc");
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
-                session.Wait(2);
+                session.Wait(8);
                 session.Key(Key.Up, "↑", "↑", shift: true);
-                session.Key(Key.Up, "↑", "↑", shift: true);
-                session.Wait(1);
+                session.Wait(3);
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
                 session.Wait(1);
             },
@@ -1022,12 +1027,16 @@ internal sealed class SteppedOutput : IAudioOutput
     public void Dispose() => Close();
 }
 
-/// <summary>Instead of the microphone: an alto saxophone holding a written F♯, sounding A a few cents sharp.</summary>
+/// <summary>
+/// Instead of the microphone: an alto saxophone holding a written F♯, sounding A. Like a real player it starts a little
+/// flat, finds the pitch within a few seconds and keeps a slight vibrato.
+/// </summary>
 internal sealed class ToneInput : IAudioInput
 {
-    private const double Frequency = 441.6;
+    private const double Frequency = 440;
     private InputRing? _ring;
     private long _sample;
+    private double _phase;
 
     public int SampleRate => 48000;
 
@@ -1052,8 +1061,9 @@ internal sealed class ToneInput : IAudioInput
         for (var i = 0; i < samples.Length; i++, _sample++)
         {
             var t = (double)_sample / SampleRate;
-            var phase = 2 * Math.PI * Frequency * t;
-            samples[i] = (float)(0.25 * Math.Sin(phase) + 0.12 * Math.Sin(2 * phase) + 0.06 * Math.Sin(3 * phase));
+            var cents = -35 * Math.Exp(-t / 1.6) + 2 + 4 * Math.Sin(2 * Math.PI * 5.5 * t) + 2 * Math.Sin(2 * Math.PI * 0.7 * t);
+            _phase += 2 * Math.PI * Frequency * Math.Pow(2, cents / 1200) / SampleRate;
+            samples[i] = (float)(0.25 * Math.Sin(_phase) + 0.12 * Math.Sin(2 * _phase) + 0.06 * Math.Sin(3 * _phase));
         }
 
         ring.Write(samples, channels: 1);
