@@ -98,11 +98,17 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     /// <summary>Tempo in Schlägen pro Minute, 30 bis 250.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BpmInput), nameof(TempoName))]
+    [NotifyPropertyChangedFor(nameof(BpmInput), nameof(TempoName), nameof(TempoCaption))]
     public partial int Bpm { get; set; }
 
     /// <summary>Die italienische Tempobezeichnung zum Tempo, z. B. „Allegro“.</summary>
     public string TempoName => Core.Metronome.TempoName.For(Bpm);
+
+    /// <summary>Die Bezeichnung für die Werkzeugleiste: wie in Noten mit dem Zusatz „Swing“, solange er wirkt.</summary>
+    public string TempoCaption => IsSwingActive ? $"{TempoName} · {_translator.Get("metronome.swing")}" : TempoName;
+
+    /// <summary>Swing ist an und hörbar, also bei Achteln oder Sechzehnteln.</summary>
+    public bool IsSwingActive => IsSwinging && CanSwing;
 
     /// <summary>Das Tempo für das Eingabefeld, das mit <see cref="decimal"/> arbeitet; leer bleibt das alte Tempo.</summary>
     public decimal? BpmInput
@@ -147,6 +153,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     /// <summary>Swing ist an; er wirkt nur bei Achteln und Sechzehnteln.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSwingActive), nameof(TempoCaption))]
     public partial bool IsSwinging { get; set; }
 
     /// <summary>Wie stark der Swing ist, 50 % (gerade) bis 75 % (punktiert); ab Werk 60 %.</summary>
@@ -165,7 +172,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing), nameof(HasSubdivisions))]
+    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing), nameof(HasSubdivisions), nameof(IsSwingActive), nameof(TempoCaption))]
     public partial int Subdivisions { get; private set; }
 
     /// <summary>Die Unterteilung für den Regler, der mit <see cref="double"/> arbeitet.</summary>
@@ -423,6 +430,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         if (e.PropertyName == nameof(Translator.Language))
         {
             OnPropertyChanged(nameof(SubdivisionName));
+            OnPropertyChanged(nameof(TempoCaption));
         }
     }
 

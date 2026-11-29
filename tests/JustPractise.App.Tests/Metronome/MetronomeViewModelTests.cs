@@ -222,6 +222,19 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void AddsSwingToTheCaptionOnlyWhileItIsHeard()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German) { IsSwinging = true };
+        Assert.Equal("Allegro", viewModel.TempoCaption); // ohne Achtel kein Swing
+
+        viewModel.SubdivisionValue = 2;
+        Assert.Equal("Allegro · Swing", viewModel.TempoCaption);
+
+        viewModel.IsSwinging = false;
+        Assert.Equal("Allegro", viewModel.TempoCaption);
+    }
+
+    [Fact]
     public void NamesTheTempoInItalian()
     {
         var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);

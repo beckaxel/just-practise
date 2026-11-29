@@ -352,7 +352,7 @@ Eine Reihe Punkte zeigt die Schläge des Takts, ein Punkt pro Schlag. Der aktuel
 
 ### Im Werkzeugbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich zeigt das Metronom das Tempo in BPM, die Schlaganzeige und Start/Stopp. Ein Tipp auf Tempo oder Schlaganzeige klappt die Einstellungen auf.
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich zeigt das Metronom das Tempo in BPM, darunter klein die italienische Tempobezeichnung, die Schlaganzeige und Start/Stopp. Wirkt Swing, steht wie in Noten der Zusatz dabei („Allegro · Swing“). Ist der Tempotrainer an, tragen Start und Pause einen kleinen Pfeil nach oben, so sieht man auch beim Spielen, dass das Tempo steigt. Ein Tipp auf Tempo oder Schlaganzeige klappt die Einstellungen auf.
 
 ## Schritt 4: Stimmgerät
 
