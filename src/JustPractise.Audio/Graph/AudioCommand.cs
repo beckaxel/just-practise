@@ -1,3 +1,4 @@
+using JustPractise.Audio.Metronome;
 using JustPractise.Audio.Player;
 using JustPractise.Core.Metronome;
 
@@ -14,6 +15,8 @@ public enum AudioCommandKind
     MetronomeSubdivisions,
     MetronomeAccentFirst,
     MetronomeSwing,
+    MetronomeSound,
+    MetronomePreview,
     PlayerLoad,
     PlayerPlay,
     PlayerPause,
@@ -45,6 +48,12 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand MetronomeAccentFirst(bool accent) => new(AudioCommandKind.MetronomeAccentFirst, accent ? 1 : 0);
 
     /// <summary>Swing als Anteil von 0,5 (gerade) bis 0,75 (punktiert).</summary>
+    /// <summary>Setzt ein fertig berechnetes Klangset ein.</summary>
+    public static AudioCommand MetronomeSound(ClickSound sound) => new(AudioCommandKind.MetronomeSound, Payload: sound);
+
+    /// <summary>Spielt den Probeklick, wenn das Metronom steht.</summary>
+    public static AudioCommand MetronomePreview() => new(AudioCommandKind.MetronomePreview);
+
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
 
     public static AudioCommand MetronomeSubdivisions(int subdivisions) => new(AudioCommandKind.MetronomeSubdivisions, subdivisions);

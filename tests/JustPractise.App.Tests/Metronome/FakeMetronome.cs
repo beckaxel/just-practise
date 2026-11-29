@@ -42,6 +42,14 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetSwing(double swing) => Swing = swing;
 
+    public ClickSet Sound { get; private set; }
+
+    public int Previews { get; private set; }
+
+    public void SetSound(ClickSet sounds) => Sound = sounds;
+
+    public void Preview() => Previews++;
+
     public double AccentVolumeDb { get; private set; }
 
     public double SubdivisionVolumeDb { get; private set; }

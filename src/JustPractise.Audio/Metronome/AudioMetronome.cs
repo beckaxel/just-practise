@@ -18,6 +18,8 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
 
     public double Swing => session.Swing;
 
+    public ClickSet Sound => session.ClickSet;
+
     public BeatInfo? LastBeat => session.Status.LastBeat;
 
     public void SetRunning(bool running) => session.SetMetronomeRunning(running);
@@ -31,6 +33,10 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
     public void SetAccentFirst(bool accent) => session.SetMetronomeAccentFirst(accent);
 
     public void SetSwing(double swing) => session.SetMetronomeSwing(swing);
+
+    public void SetSound(ClickSet sounds) => session.SetMetronomeSound(sounds);
+
+    public void Preview() => session.PreviewMetronome();
 
     public void SetVolume(ClickLevel level, double volumeDb) => session.SetMetronomeVolume(level, volumeDb);
 }

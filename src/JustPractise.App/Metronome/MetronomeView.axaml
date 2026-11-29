@@ -186,6 +186,17 @@
         </StackPanel>
       </Grid>
     </StackPanel>
+    <!-- Klang: ein Regler über die sieben Klangsets, daneben der Name; beim Wechsel ein Probeklick, wenn das Metronom steht -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr metronome.sound}" />
+      <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
+        <!-- 7 wie MetronomeViewModel.SoundCount (int, hier wird double gebraucht) -->
+        <c:StepSlider Minimum="1" Maximum="7" Step="1" LargeChange="1" ShowValue="False"
+                      Value="{Binding SoundValue}"
+                      DecreaseTip="{l:Tr metronome.previousSound}" IncreaseTip="{l:Tr metronome.nextSound}" />
+        <TextBlock Grid.Column="1" Text="{Binding SoundName}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </Grid>
+    </StackPanel>
     <!-- Tap-Tempo: ganz unten ein großer Knopf, gut zu treffen, auch im Takt mit dem Finger -->
     <Button Height="72" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
             FontSize="22" FontWeight="SemiBold" Content="{l:Tr metronome.tap}"

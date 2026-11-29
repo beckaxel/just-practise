@@ -98,6 +98,44 @@ public sealed class AudioGraphTests
     }
 
     [Fact]
+    public void SwitchesTheSoundSet()
+    {
+        var woodblock = ClickSound.Create(SampleRate, ClickSet.Woodblock);
+        Send(AudioCommand.MetronomeSound(woodblock));
+        Send(AudioCommand.MetronomeStart());
+
+        var left = Render(SampleRate);
+
+        Assert.Equal(woodblock.Accented.ToArray(), left.AsSpan(0, woodblock.Accented.Length).ToArray());
+    }
+
+    [Fact]
+    public void PreviewsAccentSubdivisionAndBeatWhileStopped()
+    {
+        Send(AudioCommand.MetronomePreview());
+
+        var left = Render(SampleRate);
+
+        Assert.Equal(_sound.Accented.ToArray(), left.AsSpan(0, _sound.Accented.Length).ToArray());
+        Assert.Equal(_sound.Subdivision.ToArray(), left.AsSpan(12000, _sound.Subdivision.Length).ToArray());
+        Assert.Equal(_sound.Normal.ToArray(), left.AsSpan(24000, _sound.Normal.Length).ToArray());
+        Assert.All(left.AsSpan(24000 + _sound.Normal.Length).ToArray(), sample => Assert.Equal(0f, sample));
+    }
+
+    [Fact]
+    public void PreviewsNothingWhileRunning()
+    {
+        Send(AudioCommand.MetronomeTempo(60));
+        Send(AudioCommand.MetronomeStart());
+        Render(BlockFrames);
+        Send(AudioCommand.MetronomePreview());
+
+        var left = Render(SampleRate - BlockFrames);
+
+        Assert.All(left.AsSpan(_sound.Accented.Length).ToArray(), sample => Assert.Equal(0f, sample)); // nächster Schlag erst nach 1 s
+    }
+
+    [Fact]
     public void PlaysTheSameOnBothChannels()
     {
         Send(AudioCommand.MetronomeStart());

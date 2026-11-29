@@ -60,6 +60,9 @@ public sealed record MetronomeSettings : IDataSection
     /// <summary>Lautstärke der Schläge und damit des Metronoms in dB, unabhängig vom Player. Gehört nicht zu einer Einstellung.</summary>
     public double? VolumeDb { get; init; }
 
+    /// <summary>Das Klangset als Name, z. B. <c>woodblock</c>; <c>null</c> heißt Klick. Bleibt Text, damit ein unbekanntes erhalten bleibt.</summary>
+    public string? Sound { get; init; }
+
     /// <summary>Lautstärke der betonten Eins in dB, auf derselben Skala; <c>null</c> heißt Standard (+4 dB).</summary>
     public double? AccentVolumeDb { get; init; }
 
@@ -73,8 +76,11 @@ public sealed record MetronomeSettings : IDataSection
     public double EffectiveVolumeDb => EffectiveVolume(ClickLevel.Beat);
 
     [JsonIgnore]
+    public ClickSet EffectiveSound => Enum.TryParse<ClickSet>(Sound, ignoreCase: true, out var set) && Enum.IsDefined(set) ? set : ClickSet.Click;
+
+    [JsonIgnore]
     public bool IsDefault =>
-        Current.IsDefault && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
+        Current.IsDefault && Sound is null && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
 
     public double EffectiveVolume(ClickLevel level) => Math.Clamp(
         level switch
@@ -87,6 +93,10 @@ public sealed record MetronomeSettings : IDataSection
         ClickLevels.MaxDb);
 
     public MetronomeSettings WithVolumeDb(double volumeDb) => WithVolume(ClickLevel.Beat, volumeDb);
+
+    /// <summary>Setzt das Klangset; der Klick wird nicht gespeichert.</summary>
+    public MetronomeSettings WithSound(ClickSet set) =>
+        this with { Sound = set == ClickSet.Click ? null : JsonNamingPolicy.CamelCase.ConvertName(set.ToString()) };
 
     /// <summary>Setzt eine Lautstärke, auf 0,1 dB gerundet. Der Standard wird nicht gespeichert.</summary>
     public MetronomeSettings WithVolume(ClickLevel level, double volumeDb)

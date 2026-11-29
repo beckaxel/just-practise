@@ -31,6 +31,16 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
+    "sound": "Sound",
+    "previousSound": "Previous sound",
+    "nextSound": "Next sound",
+    "soundClick": "Click",
+    "soundWoodblock": "Woodblock",
+    "soundClaves": "Claves",
+    "soundCowbell": "Cowbell",
+    "soundHiHat": "Hi-hat",
+    "soundBeep": "Beep",
+    "soundMechanical": "Mechanical",
     "trainer": "Tempo trainer",
     "trainerTip": "Raises the tempo while the metronome runs, always on the one",
     "trainerEvery": "every",
