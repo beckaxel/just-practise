@@ -31,6 +31,8 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "advanced": "Erweitert: Swing, Tempotrainer, Klang",
+    "swingHint": "Swing gibt es bei Achteln und Sechzehnteln (Unterteilung 2 oder 4).",
     "soundCustom": "Eigene",
     "chooseSoundFile": "Datei wählen …",
     "clearSoundFile": "Datei entfernen, hier klingt wieder der Klick",

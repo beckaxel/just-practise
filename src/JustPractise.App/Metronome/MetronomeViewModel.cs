@@ -94,6 +94,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
         AccentFirst = saved.Current.EffectiveAccentFirst;
+        ShowAdvanced = saved.ShowAdvanced == true;
         Sound = saved.EffectiveSound;
         CustomRows =
         [
@@ -183,6 +184,10 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     public const double MinSwingPercent = MetronomeSetup.MinSwingPercent;
     public const double MaxSwingPercent = MetronomeSetup.MaxSwingPercent;
+
+    /// <summary>Die erweiterten Einstellungen (Swing, Tempotrainer, Klang) sind aufgeklappt.</summary>
+    [ObservableProperty]
+    public partial bool ShowAdvanced { get; private set; }
 
     public const int SoundCount = 8;
 
@@ -394,6 +399,13 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     [RelayCommand]
     private void SmallerTrainerStep() => TrainerStepBpm = Math.Max(TrainerStepBpm - 1, 1);
+
+    [RelayCommand]
+    private void ToggleAdvanced()
+    {
+        ShowAdvanced = !ShowAdvanced;
+        Save(settings => settings with { ShowAdvanced = ShowAdvanced ? true : null });
+    }
 
     partial void OnSoundChanged(ClickSet value)
     {
