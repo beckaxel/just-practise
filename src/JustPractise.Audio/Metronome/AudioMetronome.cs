@@ -38,5 +38,7 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
 
     public void Preview() => session.PreviewMetronome();
 
+    public Task<IReadOnlyList<ClickLevel>> SetCustomSoundAsync(CustomClickFiles files) => session.SetMetronomeCustomSoundAsync(files);
+
     public void SetVolume(ClickLevel level, double volumeDb) => session.SetMetronomeVolume(level, volumeDb);
 }

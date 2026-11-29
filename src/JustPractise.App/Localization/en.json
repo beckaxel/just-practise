@@ -31,6 +31,11 @@
     "deleteMarker": "Delete the selected practice marker (Delete)"
   },
   "metronome": {
+    "soundCustom": "Own",
+    "chooseSoundFile": "Choose file …",
+    "clearSoundFile": "Remove the file, the click sounds here again",
+    "unreadableSoundFile": "Cannot be read (missing or not audio), the click sounds here.",
+    "audioFiles": "Audio files",
     "sound": "Sound",
     "previousSound": "Previous sound",
     "nextSound": "Next sound",

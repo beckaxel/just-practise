@@ -39,6 +39,7 @@ internal static class CompositionRoot
 
         services.AddSingleton(sp => new DataFileKeeper<DeviceMemory>(sp.GetRequiredService<AppDataLocation>().Device()));
         services.AddSingleton<IFolderPicker, StorageFolderPicker>();
+        services.AddSingleton<IClickFilePicker, StorageClickFilePicker>();
         services.AddSingleton<IRemoveFolderDialog, RemoveFolderDialog>();
         services.AddSingleton<FileBrowserViewModel>();
 

@@ -174,6 +174,44 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    /// <summary>
+    /// Lädt eigene Klänge außerhalb des Audio-Threads und reicht sie fertig hinein. Liefert die Klänge, deren Datei
+    /// angegeben war, sich aber nicht lesen ließ; dort klingt der Klick.
+    /// </summary>
+    internal async Task<IReadOnlyList<ClickLevel>> SetMetronomeCustomSoundAsync(CustomClickFiles files)
+    {
+        var sampleRate = SampleRate;
+        async Task<float[]?> Load(string? path) =>
+            path is null ? null : await Metronome.ClickFile.LoadAsync(Decoder, path, sampleRate);
+
+        var accent = await Load(files.Accent);
+        var beat = await Load(files.Beat);
+        var subdivision = await Load(files.Subdivision);
+        lock (_lock)
+        {
+            _clickSet = ClickSet.Custom;
+            Send(AudioCommand.MetronomeSound(ClickSound.Custom(sampleRate, accent, beat, subdivision)));
+        }
+
+        List<ClickLevel> failed = [];
+        if (files.Beat is not null && beat is null)
+        {
+            failed.Add(ClickLevel.Beat);
+        }
+
+        if (files.Accent is not null && accent is null)
+        {
+            failed.Add(ClickLevel.Accent);
+        }
+
+        if (files.Subdivision is not null && subdivision is null)
+        {
+            failed.Add(ClickLevel.Subdivision);
+        }
+
+        return failed;
+    }
+
     internal void PreviewMetronome() => Send(AudioCommand.MetronomePreview());
 
     internal void SetMetronomeSwing(double swing)

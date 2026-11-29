@@ -23,4 +23,7 @@ public enum ClickSet
 
     /// <summary>Tick-Tack wie ein Pendelmetronom, die Eins mit Glöckchen.</summary>
     Mechanical,
+
+    /// <summary>Eigene Audiodateien für Betonung, Schlag und Unterteilung; wo eine fehlt, klingt der Klick.</summary>
+    Custom,
 }
