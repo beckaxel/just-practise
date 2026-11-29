@@ -31,6 +31,16 @@
     "deleteMarker": "Gewählten Übemarker löschen (Entf)"
   },
   "metronome": {
+    "sound": "Klang",
+    "previousSound": "Vorheriger Klang",
+    "nextSound": "Nächster Klang",
+    "soundClick": "Klick",
+    "soundWoodblock": "Holzblock",
+    "soundClaves": "Claves",
+    "soundCowbell": "Cowbell",
+    "soundHiHat": "Hi-Hat",
+    "soundBeep": "Piep",
+    "soundMechanical": "Mechanisch",
     "trainer": "Tempotrainer",
     "trainerTip": "Erhöht das Tempo, während das Metronom läuft, jeweils auf der Eins",
     "trainerEvery": "alle",

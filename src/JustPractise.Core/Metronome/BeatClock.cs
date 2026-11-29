@@ -53,6 +53,8 @@ public sealed class BeatClock
         SetBpm(bpm);
     }
 
+    public int SampleRate => _sampleRate;
+
     public int Bpm { get; private set; }
 
     public Meter Meter { get; private set; }

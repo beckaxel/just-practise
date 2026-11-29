@@ -60,6 +60,16 @@ public sealed class AudioGraph(
             case AudioCommandKind.MetronomeTempo:
                 click.Clock.SetTempo((int)command.Number, _frame);
                 break;
+            case AudioCommandKind.MetronomeSound:
+                if (command.Payload is ClickSound sound)
+                {
+                    click.SetSound(sound);
+                }
+
+                break;
+            case AudioCommandKind.MetronomePreview:
+                click.Preview(_frame);
+                break;
             case AudioCommandKind.MetronomeSwing:
                 click.Clock.Swing = command.Value;
                 break;

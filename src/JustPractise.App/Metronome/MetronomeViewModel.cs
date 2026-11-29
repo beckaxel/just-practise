@@ -70,6 +70,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
         Subdivisions = saved.Current.EffectiveSubdivisions;
         AccentFirst = saved.Current.EffectiveAccentFirst;
+        Sound = saved.EffectiveSound;
         IsTrainerOn = saved.Current.EffectiveTrainer;
         TrainerBars = saved.Current.EffectiveTrainerBars;
         TrainerStepBpm = saved.Current.EffectiveTrainerStepBpm;
@@ -86,6 +87,11 @@ public sealed partial class MetronomeViewModel : ObservableObject
         metronome.SetMeter(Meter);
         metronome.SetSubdivisions(Subdivisions);
         metronome.SetAccentFirst(AccentFirst);
+        if (Sound != ClickSet.Click)
+        {
+            metronome.SetSound(Sound);
+        }
+
         metronome.SetSwing(EffectiveSwing);
         metronome.SetVolume(ClickLevel.Beat, VolumeDb);
         metronome.SetVolume(ClickLevel.Accent, AccentVolumeDb);
@@ -138,6 +144,23 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     public const double MinSwingPercent = MetronomeSetup.MinSwingPercent;
     public const double MaxSwingPercent = MetronomeSetup.MaxSwingPercent;
+
+    public const int SoundCount = 7;
+
+    /// <summary>Das Klangset.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SoundValue), nameof(SoundName))]
+    public partial ClickSet Sound { get; private set; }
+
+    /// <summary>Das Klangset für den Regler, 1 bis 7.</summary>
+    public double SoundValue
+    {
+        get => (int)Sound + 1;
+        set => Sound = (ClickSet)Math.Clamp((int)Math.Round(value) - 1, 0, SoundCount - 1);
+    }
+
+    /// <summary>Der Name des Klangsets neben dem Regler, z. B. „Holzblock“.</summary>
+    public string SoundName => _translator.Get($"metronome.sound{Sound}");
 
     /// <summary>Der Tempotrainer erhöht das Tempo, während das Metronom läuft, alle <see cref="TrainerBars"/> Takte.</summary>
     [ObservableProperty]
@@ -324,6 +347,18 @@ public sealed partial class MetronomeViewModel : ObservableObject
     [RelayCommand]
     private void SmallerTrainerStep() => TrainerStepBpm = Math.Max(TrainerStepBpm - 1, 1);
 
+    partial void OnSoundChanged(ClickSet value)
+    {
+        if (!_ready)
+        {
+            return;
+        }
+
+        _metronome.SetSound(value);
+        _metronome.Preview(); // zum Anhören, nur wenn das Metronom steht
+        Save(settings => settings.WithSound(value));
+    }
+
     partial void OnIsTrainerOnChanged(bool value)
     {
         _trainer.Restart(); // eingeschaltet zählt er ab jetzt
@@ -430,6 +465,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
         if (e.PropertyName == nameof(Translator.Language))
         {
             OnPropertyChanged(nameof(SubdivisionName));
+            OnPropertyChanged(nameof(SoundName));
             OnPropertyChanged(nameof(TempoCaption));
         }
     }

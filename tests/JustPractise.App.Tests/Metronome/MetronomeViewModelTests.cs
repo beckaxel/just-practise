@@ -235,6 +235,35 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ChoosesASoundPreviewsItAndRestoresIt()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German);
+        Assert.Equal((ClickSet.Click, "Klick", 0), (viewModel.Sound, viewModel.SoundName, _metronome.Previews));
+
+        viewModel.SoundValue = 2;
+        await settings.FlushAsync();
+
+        Assert.Equal((ClickSet.Woodblock, "Holzblock"), (viewModel.Sound, viewModel.SoundName));
+        Assert.Equal((ClickSet.Woodblock, 1), (_metronome.Sound, _metronome.Previews));
+        Assert.Equal("woodblock", settings.Value.Metronome.Sound);
+
+        var other = new FakeMetronome();
+        var restored = new MetronomeViewModel(other, Settings(), TimeProvider.System, German);
+        Assert.Equal((ClickSet.Woodblock, ClickSet.Woodblock, 0), (restored.Sound, other.Sound, other.Previews));
+
+        viewModel.SoundValue = 5;
+        viewModel.SoundValue = 99;
+        await settings.FlushAsync();
+        Assert.Equal((ClickSet.Mechanical, "hiHat"), (viewModel.Sound, AppSettingsSoundAfter(ClickSet.HiHat)));
+        viewModel.SoundValue = 1;
+        await settings.FlushAsync();
+        Assert.Null(settings.Value.Metronome.Sound);
+    }
+
+    private static string? AppSettingsSoundAfter(ClickSet set) => MetronomeSettings.Default.WithSound(set).Sound;
+
+    [Fact]
     public void NamesTheTempoInItalian()
     {
         var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);

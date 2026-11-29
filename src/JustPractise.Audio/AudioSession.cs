@@ -39,6 +39,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private int _subdivisions = 1;
     private bool _accentFirst = true;
     private double _swing = BeatClock.StraightSwing;
+    private ClickSet _clickSet = ClickSet.Click;
     private readonly double[] _metronomeVolumeDb =
         [ClickLevels.DefaultDb(ClickLevel.Beat), ClickLevels.DefaultDb(ClickLevel.Accent), ClickLevels.DefaultDb(ClickLevel.Subdivision)];
     private bool _metronomeRunning;
@@ -89,6 +90,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     internal bool AccentFirst => _accentFirst;
 
     internal double Swing => _swing;
+
+    internal ClickSet ClickSet => _clickSet;
 
     /// <summary>Gibt Dateien frei, die der Audio-Thread zurückgegeben hat. Läuft regelmäßig von selbst.</summary>
     public void ReleaseRetired()
@@ -160,6 +163,18 @@ public sealed class AudioSession : IAudioDevice, IDisposable
             Send(AudioCommand.MetronomeTempo(_bpm));
         }
     }
+
+    /// <summary>Berechnet das Klangset hier, außerhalb des Audio-Threads, und reicht es fertig hinein.</summary>
+    internal void SetMetronomeSound(ClickSet set)
+    {
+        lock (_lock)
+        {
+            _clickSet = set;
+            Send(AudioCommand.MetronomeSound(ClickSound.Create(SampleRate, set)));
+        }
+    }
+
+    internal void PreviewMetronome() => Send(AudioCommand.MetronomePreview());
 
     internal void SetMetronomeSwing(double swing)
     {
@@ -244,7 +259,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         clock.SetSubdivisions(_subdivisions);
         clock.AccentFirst = _accentFirst;
         clock.Swing = _swing;
-        var click = new ClickVoice(clock, ClickSound.Create(sampleRate));
+        var click = new ClickVoice(clock, ClickSound.Create(sampleRate, _clickSet));
         foreach (var level in Enum.GetValues<ClickLevel>())
         {
             click.SetVolume(level, _metronomeVolumeDb[(int)level]);
