@@ -110,6 +110,21 @@ public sealed class AudioGraphTests
     }
 
     [Fact]
+    public void LetsLongSoundsRingUnderTheNextClick()
+    {
+        var cowbell = ClickSound.Create(SampleRate, ClickSet.Cowbell);
+        Send(AudioCommand.MetronomeSound(cowbell));
+        Send(AudioCommand.MetronomeSubdivisions(2));
+        Send(AudioCommand.MetronomeStart());
+
+        var left = Render(13000);
+
+        // Die Achtel bei 12000 kommt dazu, die Cowbell der Eins klingt darunter weiter.
+        Assert.True(cowbell.Accented.Length > 13000);
+        Assert.Equal(cowbell.Accented.Span[12500] + cowbell.Subdivision.Span[500], left[12500], 5);
+    }
+
+    [Fact]
     public void PreviewsAccentSubdivisionAndBeatWhileStopped()
     {
         Send(AudioCommand.MetronomePreview());
@@ -198,7 +213,9 @@ public sealed class AudioGraphTests
         Send(AudioCommand.MetronomeStop());
         var left = Render(SampleRate);
 
-        Assert.All(left, sample => Assert.Equal(0f, sample));
+        // Der laufende Klick wird in 5 ms (240 Frames) ausgeblendet, danach ist es still.
+        Assert.True(Math.Abs(left[230]) < 0.02f);
+        Assert.All(left.AsSpan(240).ToArray(), sample => Assert.Equal(0f, sample));
         Assert.False(_status.MetronomeRunning);
         Assert.Null(_status.LastBeat);
     }
