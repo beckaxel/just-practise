@@ -311,6 +311,24 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RemembersWhetherTheAdvancedSettingsAreOpen()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        Assert.False(viewModel.ShowAdvanced);
+
+        viewModel.ToggleAdvancedCommand.Execute(null);
+        await settings.FlushAsync();
+
+        Assert.True(viewModel.ShowAdvanced);
+        Assert.True(new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker).ShowAdvanced);
+
+        viewModel.ToggleAdvancedCommand.Execute(null);
+        await settings.FlushAsync();
+        Assert.True(settings.Value.Metronome.IsDefault);
+    }
+
+    [Fact]
     public void NamesTheTempoInItalian()
     {
         var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);

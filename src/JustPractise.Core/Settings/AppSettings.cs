@@ -63,6 +63,9 @@ public sealed record MetronomeSettings : IDataSection
     /// <summary>Das Klangset als Name, z. B. <c>woodblock</c>; <c>null</c> heißt Klick. Bleibt Text, damit ein unbekanntes erhalten bleibt.</summary>
     public string? Sound { get; init; }
 
+    /// <summary>Die erweiterten Einstellungen (Swing, Tempotrainer, Klang) sind aufgeklappt; <c>null</c> heißt zu.</summary>
+    public bool? ShowAdvanced { get; init; }
+
     /// <summary>Eigene Klänge (Klangset <c>custom</c>): Pfade der Audiodateien; <c>null</c> heißt dort der Klick.</summary>
     public string? CustomAccentFile { get; init; }
 
@@ -90,7 +93,7 @@ public sealed record MetronomeSettings : IDataSection
 
     [JsonIgnore]
     public bool IsDefault =>
-        Current.IsDefault && Sound is null && CustomAccentFile is null && CustomBeatFile is null && CustomSubdivisionFile is null && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
+        Current.IsDefault && ShowAdvanced is null && Sound is null && CustomAccentFile is null && CustomBeatFile is null && CustomSubdivisionFile is null && VolumeDb is null && AccentVolumeDb is null && SubdivisionVolumeDb is null && Unknown is not { Count: > 0 };
 
     public double EffectiveVolume(ClickLevel level) => Math.Clamp(
         level switch
