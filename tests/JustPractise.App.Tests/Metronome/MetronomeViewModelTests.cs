@@ -376,9 +376,9 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
 
         Assert.Equal(60, viewModel.Bpm);
         Assert.Equal(60, _metronome.Bpm);
-        Assert.Equal([60, 90, 120], viewModel.TempoPresets.Select(choice => choice.Value));
-        Assert.True(viewModel.TempoPresets[0].IsSelected);
-        Assert.False(viewModel.TempoPresets[2].IsSelected);
+        Assert.Equal([40, 60, 80, 100, 120, 140, 160, 180, 200], viewModel.TempoPresets.Select(choice => choice.Value));
+        Assert.True(viewModel.TempoPresets[1].IsSelected);
+        Assert.False(viewModel.TempoPresets[4].IsSelected);
 
         viewModel.Bpm = 61;
         Assert.DoesNotContain(viewModel.TempoPresets, choice => choice.IsSelected);

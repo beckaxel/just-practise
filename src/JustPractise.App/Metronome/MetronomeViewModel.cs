@@ -40,8 +40,8 @@ public sealed partial class MetronomeViewModel : ObservableObject
     public const int MinBeats = 1;
     public const int MaxBeats = 16;
 
-    /// <summary>Tempo-Voreinstellungen.</summary>
-    private static readonly int[] PresetBpms = [60, 90, 120];
+    /// <summary>Tempo-Voreinstellungen: von 40 in Zwanzigern bis 200.</summary>
+    private static readonly int[] PresetBpms = [40, 60, 80, 100, 120, 140, 160, 180, 200];
 
     private readonly IMetronome _metronome;
     private readonly DataFileKeeper<AppSettings> _settings;
@@ -162,7 +162,7 @@ public sealed partial class MetronomeViewModel : ObservableObject
     /// <summary>Der Name der Unterteilung neben dem Regler, z. B. „Triolen“.</summary>
     public string SubdivisionName => _translator.Get($"metronome.subdivision{Subdivisions}");
 
-    /// <summary>Tempo-Voreinstellungen (60, 90, 120 BPM).</summary>
+    /// <summary>Tempo-Voreinstellungen (40 bis 200 BPM in Zwanzigern).</summary>
     public IReadOnlyList<NumberChoice> TempoPresets { get; }
 
     /// <summary>Lautstärke der Schläge und damit des Metronoms in dB, unabhängig vom Player.</summary>
