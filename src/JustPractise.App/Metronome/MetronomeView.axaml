@@ -78,15 +78,17 @@
         <TextBlock Classes="label" Text="{l:Tr metronome.tempo}" />
         <TextBlock Classes="label" Text="{Binding TempoName}" FontStyle="Italic" FontWeight="SemiBold" Opacity="0.9" />
       </StackPanel>
+      <!-- Neun Voreinstellungen, gleichmäßig über die ganze Breite verteilt -->
       <ItemsControl ItemsSource="{Binding TempoPresets}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="8" />
+            <UniformGrid Rows="1" ColumnSpacing="6" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="c:NumberChoice">
-            <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+            <Button Classes="choice" MinWidth="0" Padding="0" HorizontalAlignment="Stretch"
+                    Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
                     Command="{Binding $parent[UserControl].((m:MetronomeViewModel)DataContext).UseTempoPresetCommand}"
                     CommandParameter="{Binding}" />
           </DataTemplate>
