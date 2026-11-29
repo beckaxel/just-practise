@@ -257,12 +257,19 @@ public sealed class BeatClockTests
     {
         var clock = new BeatClock(SampleRate, 250, Meter.ThreeFour);
 
-        // Einmal zum Aufwärmen, damit alle Wege kompiliert sind; gemessen wird der zweite Durchgang.
+        // Einmal zum Aufwärmen, damit alle Wege kompiliert sind. Danach muss mindestens ein Durchgang ganz ohne
+        // Allokation laufen: Ein echtes Leck legt in jedem Durchgang Speicher an, die Laufzeitumgebung (z. B. beim
+        // Nachkompilieren) nur ab und zu (auf macOS in der CI einmal gut 5 KB).
         Run();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Run();
+        var allocated = new List<long>();
+        for (var attempt = 0; attempt < 5 && (allocated.Count == 0 || allocated[^1] != 0); attempt++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            Run();
+            allocated.Add(GC.GetAllocatedBytesForCurrentThread() - before);
+        }
 
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, allocated[^1]);
 
         void Run()
         {
