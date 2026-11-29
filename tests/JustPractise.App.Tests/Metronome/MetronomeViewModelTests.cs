@@ -173,6 +173,20 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void NamesTheTempoInItalian()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German);
+        Assert.Equal("Allegro", viewModel.TempoName);
+
+        var changed = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        viewModel.Bpm = 90;
+
+        Assert.Equal("Andante", viewModel.TempoName);
+        Assert.Contains(nameof(MetronomeViewModel.TempoName), changed);
+    }
+
+    [Fact]
     public async Task TapsTheTempoAndSavesIt()
     {
         var time = new ManualTime();

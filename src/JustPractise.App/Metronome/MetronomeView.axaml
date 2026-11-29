@@ -73,7 +73,11 @@
     </StackPanel>
     <!-- Tempo: Voreinstellungen, darunter der Regler wie im Player und daneben ein Feld zur direkten Eingabe -->
     <StackPanel Spacing="6">
-      <TextBlock Classes="label" Text="{l:Tr metronome.tempo}" />
+      <!-- Überschrift mit der italienischen Tempobezeichnung -->
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Classes="label" Text="{l:Tr metronome.tempo}" />
+        <TextBlock Classes="label" Text="{Binding TempoName}" FontStyle="Italic" FontWeight="SemiBold" Opacity="0.9" />
+      </StackPanel>
       <ItemsControl ItemsSource="{Binding TempoPresets}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
