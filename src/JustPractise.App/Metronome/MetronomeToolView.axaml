@@ -36,7 +36,8 @@
             <TextBlock Text="{Binding Bpm}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock Text="BPM" FontSize="14" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,4" />
           </StackPanel>
-          <TextBlock Text="{Binding TempoName}" FontSize="13" FontStyle="Italic" Opacity="0.65" Margin="0,-4,0,0" />
+          <!-- wie in Noten: die Bezeichnung, mit Swing der Zusatz „Swing“ -->
+          <TextBlock Text="{Binding TempoCaption}" FontSize="13" FontStyle="Italic" Opacity="0.65" Margin="0,-4,0,0" />
         </StackPanel>
         <ItemsControl ItemsSource="{Binding Beats}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
@@ -54,9 +55,16 @@
     </Button>
     <Button x:Name="StartStopButton" Classes="accent play" VerticalAlignment="Center"
             Command="{Binding StartStopCommand}" ToolTip.Tip="{l:Tr metronome.startStop}">
+      <!-- Mit Tempotrainer tragen Start und Pause einen Pfeil nach oben -->
       <Panel>
-        <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsRunning}" />
-        <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsRunning}" />
+        <Panel IsVisible="{Binding !IsTrainerOn}">
+          <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsRunning}" />
+          <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsRunning}" />
+        </Panel>
+        <Panel IsVisible="{Binding IsTrainerOn}">
+          <PathIcon Data="{StaticResource TrainerPlayIcon}" IsVisible="{Binding !IsRunning}" />
+          <PathIcon Data="{StaticResource TrainerPauseIcon}" IsVisible="{Binding IsRunning}" />
+        </Panel>
       </Panel>
     </Button>
   </StackPanel>
