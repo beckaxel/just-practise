@@ -37,6 +37,8 @@ using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
+using JustPractise.App.Timer;
+using JustPractise.App.Tuner;
 using JustPractise.App.Updates;
 using JustPractise.Audio;
 using JustPractise.Audio.Engine;
@@ -96,7 +98,7 @@ try
             var target = options.FramesDirectory is { } frames
                 ? Path.Combine(frames, language, scene.Id)
                 : Path.Combine(options.OutputDirectory, language, scene.Id + ".mp4");
-            using (var session = new GuideSession(Path.Combine(work.FullName, $"{language}-{scene.Id}"), music, language))
+            using (var session = new GuideSession(Path.Combine(work.FullName, $"{language}-{scene.Id}"), music, language, scene.Fresh))
             {
                 session.Prepare(scene);
                 session.Record(scene, target, options.FramesDirectory is not null);
@@ -155,18 +157,50 @@ internal sealed record GuideOptions(
 
 /// <summary>One micro-video: what the app shows before it starts, and the script while it records.</summary>
 /// <param name="Region">the part of the window that is filmed, found once the app is ready</param>
+/// <param name="Setup">runs before the region is measured, e.g. to open a panel that the video shows later</param>
+/// <param name="Ready">runs after the region is measured, right before the recording starts</param>
+/// <param name="Fresh">starts like the very first time, without music folders</param>
+/// <param name="KeysBelow">shows the key cap at the bottom right instead of the top right, where the tools have their buttons</param>
 internal sealed record Scene(
     string Id,
     string Title,
     Func<GuideSession, Rect> Region,
     Action<GuideSession> Script,
-    Action<GuideSession>? Setup = null);
+    Action<GuideSession>? Setup = null,
+    Action<GuideSession>? Ready = null,
+    bool Fresh = false,
+    bool KeysBelow = false);
 
 /// <summary>The scenes of the user guide, one for each how-to on the website.</summary>
 internal static class Scenes
 {
     public static IReadOnlyList<Scene> All { get; } =
     [
+        new("quick-start", "Quick start",
+            session => new Rect(session.Window.ClientSize),
+            session =>
+            {
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByTip("browser.addFolder")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByText(DemoMusic.Piece)));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByText(DemoMusic.SelectedFile)));
+                session.WaitUntilReady();
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(1.5);
+                var tempo = session.SliderThumb(session.Visible<PlayerView>(), 80);
+                session.Drag(tempo.Thumb, tempo.For, 0.8);
+                session.Wait(2);
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Wait(2.5);
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(0.8);
+            },
+            Fresh: true),
+
         new("set-sections", "Set practice sections",
             session => session.Bounds<PlayerView>(),
             session =>
@@ -179,11 +213,245 @@ internal static class Scenes
                 session.Key(Key.Insert, "Insert", "Einfg");
                 session.Wait(0.8);
                 session.Tap(session.Center(session.ByTip("player.playPause")));
-                session.DoubleTap(session.At(session.ByName<WaveformControl>("Waveform"), DemoMusic.Bar(12) / DemoMusic.Length, 0.5));
+                session.DoubleTap(session.At(session.Waveform, DemoMusic.Bar(12) / DemoMusic.Length, 0.5));
                 session.Wait(1.5);
             },
             session => session.Shell.Player.PositionSeconds = DemoMusic.Bar(4) - 2.5),
+
+        new("choose-section", "Choose a section or the whole piece",
+            session => session.Bounds<PlayerView>(),
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.InBar(DemoMusic.Bar(8), handle: false));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(2.5);
+                session.Key(Key.PageDown, "Page Down", "Bild↓");
+                session.Wait(2);
+                session.Tap(session.Center(session.ByTip("player.wholePieceTip")));
+                session.Wait(1.5);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(0.8);
+            },
+            DemoMusic.Markers(4, 12, 20)),
+
+        new("move-markers", "Move and delete markers",
+            session => session.Bounds<PlayerView>(),
+            session =>
+            {
+                session.Wait(0.6);
+                // The first marker sits a little late; in the magnifier the whole width is 3 s.
+                var from = session.InBar(DemoMusic.Bar(4) + 0.6, handle: true);
+                var width = session.Bounds(session.Bar).Width;
+                session.Drag(from, from - new Point(width * 0.6 / WaveformControl.MagnifierSeconds, 0), 1.5);
+                session.Wait(1);
+                session.Tap(session.InBar(DemoMusic.Bar(20), handle: true));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.deleteMarker")));
+                session.Wait(1.5);
+            },
+            session =>
+            {
+                DemoMusic.Markers(12, 20)(session);
+                session.Shell.Player.AddMarkerAt(DemoMusic.Bar(4) + 0.6);
+            }),
+
+        new("loop", "Practise a section in a loop",
+            session => session.Bounds<PlayerView>(),
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.InBar(DemoMusic.Bar(13), handle: false));
+                session.Wait(0.4);
+                session.Tap(session.Center(session.ByTip("player.loop")));
+                session.Wait(0.4);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(7.5);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(0.8);
+            },
+            DemoMusic.Markers(4, 12, 14, 20)),
+
+        new("tempo", "Change tempo and volume",
+            session => session.Bounds<PlayerView>(),
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(1);
+                var tempo = session.SliderThumb(session.Visible<PlayerView>(), 75);
+                session.Drag(tempo.Thumb, tempo.For, 0.8);
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.faster")));
+                session.Tap(session.Center(session.ByTip("player.faster")));
+                session.Wait(0.6);
+                session.Key(Key.Oem6, "]", "AltGr + 9", "]");
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.resetTempo")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.quieter")));
+                session.Tap(session.Center(session.ByTip("player.quieter")));
+                session.Key(Key.Down, "↓", "↓");
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.playPause")));
+                session.Wait(0.8);
+            },
+            session => session.Shell.Player.PositionSeconds = DemoMusic.Bar(12)),
+
+        new("metronome", "Metronome: tempo, tap, subdivision and volumes",
+            Metronome,
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("metronome.open")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByText("100", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("metronome.faster", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                var tap = session.Center(session.ByTip("metronome.tapTip", session.Panel("MetronomePanel")));
+                for (var i = 0; i < 5; i++)
+                {
+                    session.Tap(tap, seconds: 60.0 / 88);
+                }
+
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByTip("metronome.moreSubdivisions", session.Panel("MetronomePanel"))));
+                session.Tap(session.Center(session.ByTip("metronome.moreSubdivisions", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Wait(2.5);
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Wait(0.8);
+            },
+            Ready: CloseTools,
+            KeysBelow: true),
+
+        new("swing-trainer", "Swing and tempo trainer",
+            Metronome,
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("metronome.open")));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("metronome.moreSubdivisions", session.Panel("MetronomePanel"))));
+                session.Wait(0.4);
+                session.Tap(session.Center(session.ByKey("metronome.advanced", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByKey("metronome.swing", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByKey("metronome.trainer", session.Panel("MetronomePanel"))));
+                session.Wait(0.4);
+                for (var i = 0; i < 3; i++)
+                {
+                    session.Tap(session.Center(session.ByTip("metronome.fewerTrainerBars", session.Panel("MetronomePanel"))), seconds: 0.25);
+                }
+
+                session.Wait(0.6);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Wait(6.5);
+                session.Tap(session.Center(session.ByTip("metronome.startStop")));
+                session.Wait(0.8);
+            },
+            Ready: CloseTools,
+            KeysBelow: true),
+
+        new("own-sounds", "Your own sounds for the metronome",
+            Metronome,
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("metronome.open")));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByKey("metronome.advanced", session.Panel("MetronomePanel"))));
+                session.Wait(0.6);
+                for (var i = 0; i < 7; i++)
+                {
+                    session.Tap(session.Center(session.ByTip("metronome.nextSound", session.Panel("MetronomePanel"))), seconds: 0.5);
+                }
+
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByKey("metronome.chooseSoundFile", session.Panel("MetronomePanel"))));
+                session.Wait(1.5);
+            },
+            Ready: CloseTools,
+            KeysBelow: true),
+
+        new("timer", "Practice timer",
+            session => GuideSession.Union(session.Bounds(session.ByName<TimerToolView>("TimerTool")), session.Bounds(session.ByName<Border>("TimerPanel"))),
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByTip("timer.open")));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByText("15", session.Panel("TimerPanel"))));
+                session.Wait(0.6);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
+                session.Wait(2);
+                session.Key(Key.Up, "↑", "↑", shift: true);
+                session.Key(Key.Up, "↑", "↑", shift: true);
+                session.Wait(1);
+                session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
+                session.Wait(1);
+            },
+            session => session.Shell.IsTimerOpen = true,
+            CloseTools,
+            KeysBelow: true),
+
+        new("tuner", "Tuner",
+            session => GuideSession.Union(session.Bounds(session.ByName<TunerToolView>("TunerTool")), session.Bounds(session.ByName<Border>("TunerPanel"))),
+            session =>
+            {
+                session.Wait(0.6);
+                session.Tap(session.Center(GuideSession.Buttons(session.ByName<TunerToolView>("TunerTool"))[^1]));
+                session.Wait(2.5);
+                session.Tap(session.Center(session.ByTip("tuner.open")));
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByText("E♭", session.Panel("TunerPanel"))));
+                session.Wait(1);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Wait(2);
+                session.Tap(session.Center(GuideSession.Buttons(session.ByName<TunerToolView>("TunerTool"))[^1]));
+                session.Wait(0.8);
+            },
+            session => session.Shell.IsTunerOpen = true,
+            CloseTools,
+            KeysBelow: true),
     ];
+
+    /// <summary>
+    /// The metronome in the toolbar and its settings below it, measured at their tallest: with the advanced part open and
+    /// eighths, so that swing shows its slider.
+    /// </summary>
+    private static Rect Metronome(GuideSession session)
+    {
+        session.Shell.IsMetronomeOpen = true;
+        if (!session.Shell.Metronome.ShowAdvanced)
+        {
+            session.Shell.Metronome.ToggleAdvancedCommand.Execute(null);
+        }
+
+        var subdivisions = session.Shell.Metronome.SubdivisionValue;
+        session.Shell.Metronome.SubdivisionValue = 2;
+        session.Wait(0.3);
+        var region = GuideSession.Union(
+            session.Bounds(session.ByName<MetronomeToolView>("MetronomeTool")), session.Bounds(session.Panel("MetronomePanel")));
+        session.Shell.Metronome.SubdivisionValue = subdivisions;
+        return region;
+    }
+
+    private static void CloseTools(GuideSession session)
+    {
+        session.Shell.CloseTools();
+        if (session.Shell.Metronome.ShowAdvanced)
+        {
+            session.Shell.Metronome.ToggleAdvancedCommand.Execute(null);
+        }
+    }
 }
 
 /// <summary>
@@ -208,19 +476,20 @@ internal sealed class GuideSession : IDisposable
     private IHeadlessTouchPointer? _finger;
     private Rect _region;
 
-    public GuideSession(string directory, string sourceMusic, string language)
+    public GuideSession(string directory, string sourceMusic, string language, bool fresh)
     {
         _language = language;
         var config = Directory.CreateDirectory(Path.Combine(directory, "config")).FullName;
         var music = Path.Combine(directory, "Music");
         CopyDirectory(sourceMusic, music);
+        File.Copy(Path.Combine(sourceMusic, "..", DemoMusic.ClickFile), Path.Combine(directory, DemoMusic.ClickFile));
         var location = new AppDataLocation(config);
         var settings = location.Settings();
         settings.Load();
         settings.TrySave(new AppSettings { Language = new LanguageSettings { Ui = language } });
         var device = location.Device();
         device.Load();
-        device.TrySave(new DeviceMemory
+        device.TrySave(fresh ? new DeviceMemory() : new DeviceMemory
         {
             MusicFolders = [music],
             Library = new LibraryState
@@ -239,7 +508,7 @@ internal sealed class GuideSession : IDisposable
                 _output, new FormatDecoder(new FileDecoder(_engine), new AacDecoder()), _time));
             services.AddSingleton<IAudioInput>(_input);
             services.AddSingleton<IFolderPicker>(new FixedPicker(music));
-            services.AddSingleton<IClickFilePicker>(new FixedPicker(null));
+            services.AddSingleton<IClickFilePicker>(new FixedPicker(Path.Combine(directory, DemoMusic.ClickFile)));
             services.AddSingleton<IScreenSaverInhibitor, NoScreenSaverInhibitor>();
             services.AddSingleton<IUpdateService, NoUpdates>();
         });
@@ -251,7 +520,7 @@ internal sealed class GuideSession : IDisposable
         _shell = _services.GetRequiredService<MainWindowViewModel>();
         Window = _services.GetRequiredService<MainWindow>();
         Window.Width = 1280;
-        Window.Height = 800;
+        Window.Height = 1000; // the metronome settings with the advanced part are this tall
         Window.Show();
         _overlay.Attach(Window);
         _ = _services.GetRequiredService<FileBrowserViewModel>().StartAsync();
@@ -262,14 +531,36 @@ internal sealed class GuideSession : IDisposable
     /// <summary>Waits until the demo piece is loaded, runs the scene's setup and finds the filmed region.</summary>
     public void Prepare(Scene scene)
     {
-        Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null, TimeSpan.FromSeconds(20), "the demo piece to load");
+        if (!scene.Fresh)
+        {
+            Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null, TimeSpan.FromSeconds(20), "the demo piece to load");
+        }
+
+        Wait(0.3);
         scene.Setup?.Invoke(this);
         Wait(0.3);
         _region = Snap(scene.Region(this).Inflate(12).Intersect(new Rect(Window.ClientSize)));
-        _overlay.Place(_region);
+        _overlay.Place(_region, scene.KeysBelow);
+        scene.Ready?.Invoke(this);
+        Wait(0.3);
     }
 
     public void Record(Scene scene, string target, bool frames)
+    {
+        try
+        {
+            RecordScript(scene, target, frames);
+        }
+        catch
+        {
+            var shot = Path.Combine(Path.GetTempPath(), "jp-guide-error.png");
+            Window.CaptureRenderedFrame()?.Save(shot, new PngBitmapEncoderOptions());
+            Console.Error.WriteLine($"The window at the error: {shot}");
+            throw;
+        }
+    }
+
+    private void RecordScript(Scene scene, string target, bool frames)
     {
         if (frames)
         {
@@ -300,10 +591,10 @@ internal sealed class GuideSession : IDisposable
         ?? throw new InvalidOperationException($"No visible {typeof(T).Name}.");
 
     /// <summary>The visible control whose tooltip is the text of this translation key, in the current language.</summary>
-    public Control ByTip(string key)
+    public Control ByTip(string key, Control? within = null)
     {
         var text = _translator.Get(key);
-        return Window.GetVisualDescendants().OfType<Control>()
+        return (within ?? Window).GetVisualDescendants().OfType<Control>()
             .FirstOrDefault(control => control.IsEffectivelyVisible && ToolTip.GetTip(control) as string == text)
             ?? throw new InvalidOperationException($"No visible control with the tooltip {key} (\"{text}\").");
     }
@@ -313,7 +604,55 @@ internal sealed class GuideSession : IDisposable
 
     public Rect Bounds<T>() where T : Control => Bounds(Visible<T>());
 
-    public Point Center(Control control) => Bounds(control).Center;
+    public static Rect Union(params Rect[] rects) => rects.Aggregate((a, b) => a.Union(b));
+
+    /// <summary>The visible control showing this text: a text block, or a button or check box with it as content.</summary>
+    public Control ByText(string text, Control? within = null) =>
+        (within ?? Window).GetVisualDescendants().OfType<Control>().FirstOrDefault(control => control.IsEffectivelyVisible && control switch
+        {
+            TextBlock block => block.Text == text,
+            ContentControl content => content.Content as string == text,
+            _ => false,
+        }) ?? throw new InvalidOperationException($"No visible control shows \"{text}\".");
+
+    /// <summary><see cref="ByText"/> with the text of a translation key in the current language.</summary>
+    public Control ByKey(string key, Control? within = null) => ByText(_translator.Get(key), within);
+
+    /// <summary>The settings of a tool below the toolbar: MetronomePanel, TimerPanel or TunerPanel.</summary>
+    public Control Panel(string name) => ByName<Border>(name);
+
+    /// <summary>The visible buttons inside a control, in the order they are laid out.</summary>
+    public static IReadOnlyList<Button> Buttons(Control within) =>
+        [.. within.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible)];
+
+    public SectionBar Bar => ByName<SectionBar>("Bar");
+
+    public WaveformControl Waveform => ByName<WaveformControl>("Waveform");
+
+    /// <summary>The point in the section bar at this time of the demo piece: upper half selects, lower half holds the handles.</summary>
+    public Point InBar(double seconds, bool handle) =>
+        At(Bar, seconds / _shell.Player.DurationSeconds, handle ? 0.8 : 0.25);
+
+    /// <summary>The thumb of the first visible slider inside a control and where it would sit for a value.</summary>
+    public (Point Thumb, Point For) SliderThumb(Control within, double value)
+    {
+        var slider = within.GetVisualDescendants().OfType<Slider>().First(candidate => candidate.IsEffectivelyVisible);
+        var thumb = slider.GetVisualDescendants().OfType<Thumb>().First();
+        var track = Bounds(slider.GetVisualDescendants().OfType<Track>().First());
+        var size = Bounds(thumb).Width;
+        var fraction = (value - slider.Minimum) / (slider.Maximum - slider.Minimum);
+        var center = Center(thumb);
+        return (center, new Point(track.X + size / 2 + (track.Width - size) * fraction, center.Y));
+    }
+
+    /// <summary>The middle of a control; for a text block the middle of its text, which may be narrower than the block.</summary>
+    public Point Center(Control control)
+    {
+        var bounds = Bounds(control);
+        return control is TextBlock block && block.DesiredSize.Width < bounds.Width
+            ? new Point(bounds.X + block.DesiredSize.Width / 2, bounds.Center.Y)
+            : bounds.Center;
+    }
 
     /// <summary>A point inside a control, as a fraction of its width and height.</summary>
     public Point At(Control control, double x, double y)
@@ -338,15 +677,18 @@ internal sealed class GuideSession : IDisposable
         }
     }
 
-    /// <summary>A finger moves to a point, taps it and lifts again.</summary>
-    public void Tap(Point point)
+    /// <summary>A finger moves to a point, taps it and lifts again; the whole tap takes about this long.</summary>
+    public void Tap(Point point, double seconds = 0.4)
     {
         Approach(point);
         Press(point);
-        Wait(0.12);
+        Wait(0.1);
         Release(point);
-        Wait(0.25);
+        Wait(Math.Max(0, seconds - 0.17));
     }
+
+    public void WaitUntilReady() =>
+        Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null, TimeSpan.FromSeconds(20), "the piece to load");
 
     /// <summary>
     /// Two quick taps. Sent as a double click: each simulated touch is a new device in the headless platform, so it
@@ -390,13 +732,15 @@ internal sealed class GuideSession : IDisposable
     }
 
     /// <summary>Presses a key; the key cap shows its name in the language of the scene.</summary>
-    public void Key(Key key, string english, string german, string? symbol = null)
+    public void Key(Key key, string english, string german, string? symbol = null, bool shift = false)
     {
+        var modifiers = shift ? RawInputModifiers.Shift : RawInputModifiers.None;
+        var name = _language == "de" ? german : english;
         _overlay.HideFinger();
-        _overlay.ShowKey(_language == "de" ? german : english);
-        Window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, symbol);
+        _overlay.ShowKey(shift ? (_language == "de" ? "Umschalt + " : "Shift + ") + name : name);
+        Window.KeyPress(key, modifiers, PhysicalKey.None, symbol);
         Wait(0.15);
-        Window.KeyRelease(key, RawInputModifiers.None, PhysicalKey.None, symbol);
+        Window.KeyRelease(key, modifiers, PhysicalKey.None, symbol);
         Wait(0.9);
         _overlay.HideKey();
     }
@@ -415,7 +759,7 @@ internal sealed class GuideSession : IDisposable
                 Frame();
             }
         }
-        else
+        else if (_fingerAt is null)
         {
             _overlay.ShowFinger(point, pressed: false);
             Wait(0.3);
@@ -566,6 +910,7 @@ internal sealed class Overlay
     private readonly TextBlock _keyText = new() { FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White };
     private readonly Border _key;
     private Rect _region;
+    private bool _below;
 
     public Overlay()
     {
@@ -591,8 +936,12 @@ internal sealed class Overlay
 
     public void Detach() => (_canvas.Parent as Panel)?.Children.Remove(_canvas);
 
-    /// <summary>The key cap sits at the top right of the filmed region, where the app shows nothing important.</summary>
-    public void Place(Rect region) => _region = region;
+    /// <summary>The key cap sits at the top or bottom right of the filmed region, where the app shows nothing important.</summary>
+    public void Place(Rect region, bool below)
+    {
+        _region = region;
+        _below = below;
+    }
 
     public void ShowFinger(Point point, bool pressed)
     {
@@ -610,7 +959,7 @@ internal sealed class Overlay
         _key.IsVisible = true;
         _key.Measure(Size.Infinity);
         Canvas.SetLeft(_key, _region.Right - _key.DesiredSize.Width - 20);
-        Canvas.SetTop(_key, _region.Top + 16);
+        Canvas.SetTop(_key, _below ? _region.Bottom - _key.DesiredSize.Height - 16 : _region.Top + 16);
     }
 
     public void HideKey() => _key.IsVisible = false;
@@ -823,8 +1172,20 @@ internal static class DemoMusic
     /// <summary>The length of the demo piece in seconds, with its last chord ringing out.</summary>
     public static double Length => Bar(Bars) + 2;
 
+    /// <summary>A setup that sets practice markers at these bars.</summary>
+    public static Action<GuideSession> Markers(params int[] bars) => session =>
+    {
+        foreach (var bar in bars)
+        {
+            session.Shell.Player.AddMarkerAt(Bar(bar));
+        }
+    };
+
     public const string Piece = "Blue Morning";
     public const string SelectedFile = Piece + " - Demo.wav";
+
+    /// <summary>A short clap for the own sounds of the metronome, next to the music folder, not in it.</summary>
+    public const string ClickFile = "Clap.wav";
 
     public static string Write(string directory)
     {
@@ -832,6 +1193,9 @@ internal static class DemoMusic
         Wav(Path.Combine(directory, SelectedFile), Song(melody: true));
         Wav(Path.Combine(directory, "Blue Morning - Playalong.wav"), Song(melody: false));
         Wav(Path.Combine(directory, "Slow Blues.wav"), Song(melody: true, bars: 12, chorusFrom: 99));
+        var clap = new float[Rate / 5];
+        Noise(clap, 0, 0.15, 0.8, new Random(3));
+        Wav(Path.Combine(directory, "..", ClickFile), clap);
         return directory;
     }
 
