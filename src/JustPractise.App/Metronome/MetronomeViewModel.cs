@@ -94,8 +94,11 @@ public sealed partial class MetronomeViewModel : ObservableObject
 
     /// <summary>Tempo in Schlägen pro Minute, 30 bis 250.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BpmInput))]
+    [NotifyPropertyChangedFor(nameof(BpmInput), nameof(TempoName))]
     public partial int Bpm { get; set; }
+
+    /// <summary>Die italienische Tempobezeichnung zum Tempo, z. B. „Allegro“.</summary>
+    public string TempoName => Core.Metronome.TempoName.For(Bpm);
 
     /// <summary>Das Tempo für das Eingabefeld, das mit <see cref="decimal"/> arbeitet; leer bleibt das alte Tempo.</summary>
     public decimal? BpmInput

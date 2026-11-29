@@ -30,9 +30,13 @@
             ToolTip.Tip="{l:Tr metronome.open}">
       <StackPanel Orientation="Horizontal" Spacing="12">
         <PathIcon Data="{StaticResource TempoIcon}" Width="22" Height="22" Opacity="0.8" />
-        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Bpm}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <TextBlock Text="BPM" FontSize="14" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+        <!-- Tempo, darunter klein die italienische Bezeichnung -->
+        <StackPanel VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="{Binding Bpm}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="BPM" FontSize="14" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          </StackPanel>
+          <TextBlock Text="{Binding TempoName}" FontSize="13" FontStyle="Italic" Opacity="0.65" Margin="0,-4,0,0" />
         </StackPanel>
         <ItemsControl ItemsSource="{Binding Beats}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
