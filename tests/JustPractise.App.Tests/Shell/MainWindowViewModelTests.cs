@@ -140,7 +140,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     public void StartsWithTheDefaultLayout()
     {
         Assert.Equal(
-            [ToolKind.Player, ToolKind.Metronome, ToolKind.Tuner, ToolKind.Timer],
+            [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer, ToolKind.Player],
             _shell.Workspace.Tiles.Select(tile => tile.Kind));
         Assert.Same(_shell.Player, _shell.Workspace[ToolKind.Player]!.Tool);
         Assert.Same(_shell.Timer, _shell.Workspace[ToolKind.Timer]!.Tool);
@@ -225,7 +225,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         await _memory.FlushAsync();
 
         var next = new WorkspaceViewModel(_memory, _shell.Player, _shell.Metronome, _shell.Tuner, _shell.Timer);
-        Assert.Equal([ToolKind.Player, ToolKind.Tuner, ToolKind.Timer], next.Tiles.Select(tile => tile.Kind));
+        Assert.Equal([ToolKind.Tuner, ToolKind.Timer, ToolKind.Player], next.Tiles.Select(tile => tile.Kind));
         Assert.False(next.MetronomeSwitch.IsOn);
 
         next.MetronomeSwitch.IsOn = true;

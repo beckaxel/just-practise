@@ -10,7 +10,7 @@ public sealed class TileGridTests
         var (placements, rows) = TileGrid.Place(Sizes(WorkspaceLayout.Default), 6);
 
         Assert.Equal(
-            [new(0, 0, 6, 4), new(4, 0, 2, 2), new(4, 2, 2, 2), new(4, 4, 2, 2)],
+            [new(0, 0, 2, 2), new(0, 2, 2, 2), new(0, 4, 2, 2), new(2, 0, 6, 4)],
             placements);
         Assert.Equal(6, rows);
     }
