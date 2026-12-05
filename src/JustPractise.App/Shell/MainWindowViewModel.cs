@@ -33,11 +33,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TunerViewModel tuner,
         StatusBarViewModel status,
         SettingsViewModel settings,
-        LibraryPane libraryPane,
+        Sidebar sidebar,
+        WorkspaceViewModel workspace,
         AboutViewModel about)
     {
         About = about;
-        LibraryPane = libraryPane;
+        Sidebar = sidebar;
         Browser = browser;
         Player = player;
         Metronome = metronome;
@@ -45,10 +46,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tuner = tuner;
         Status = status;
         Settings = settings;
-        Workspace = new WorkspaceViewModel(WorkspaceLayout.Default, player, metronome, tuner, timer);
+        Workspace = workspace;
         Browser.PropertyChanged += OnBrowserChanged;
         Browser.ReleaseSelection = Player.CloseAsync;
-        Browser.RevealRequested += (_, _) => LibraryPane.Show();
+        Browser.RevealRequested += (_, _) => Sidebar.ShowLibrary();
     }
 
     public FileBrowserViewModel Browser { get; }
@@ -72,7 +73,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public AboutViewModel About { get; }
 
     /// <summary>Breite und Einklappen der Bibliothek.</summary>
-    public LibraryPane LibraryPane { get; }
+    public Sidebar Sidebar { get; }
 
     /// <summary>Das Fenster soll die Einstellungen öffnen.</summary>
     public event EventHandler? SettingsRequested;
@@ -105,11 +106,31 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Führt ein Tastenkürzel aus, egal welcher Bereich den Fokus hat.</summary>
+    /// <summary>
+    /// Führt ein Tastenkürzel aus, egal welcher Bereich den Fokus hat. Die Kürzel eines ausgeschalteten Werkzeugs
+    /// wirken nicht, außer 1 bis 4, die es zeigen.
+    /// </summary>
     public void Execute(ShortcutAction action)
     {
+        if (ToolOf(action) is { } tool && !Workspace.IsOn(tool))
+        {
+            return;
+        }
+
         switch (action)
         {
+            case ShortcutAction.ShowPlayer:
+                Workspace.Show(ToolKind.Player);
+                break;
+            case ShortcutAction.ShowTimer:
+                Workspace.Show(ToolKind.Timer);
+                break;
+            case ShortcutAction.ShowMetronome:
+                Workspace.Show(ToolKind.Metronome);
+                break;
+            case ShortcutAction.ShowTuner:
+                Workspace.Show(ToolKind.Tuner);
+                break;
             case ShortcutAction.PlayPause:
                 Player.PlayPause();
                 break;
@@ -201,6 +222,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }
     }
+
+    /// <summary>Zu welchem Werkzeug ein Kürzel gehört; <c>null</c> für den Player und alles, was immer wirkt.</summary>
+    private static ToolKind? ToolOf(ShortcutAction action) => action switch
+    {
+        ShortcutAction.MetronomeStartStop or ShortcutAction.MetronomeFaster or ShortcutAction.MetronomeSlower
+            or ShortcutAction.MetronomeMuchFaster or ShortcutAction.MetronomeMuchSlower or ShortcutAction.MetronomeTap
+            or ShortcutAction.MetronomeSettings => ToolKind.Metronome,
+        ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger
+            or ShortcutAction.TimerShorter or ShortcutAction.TimerSettings => ToolKind.Timer,
+        ShortcutAction.TunerToggle or ShortcutAction.TunerSettings => ToolKind.Tuner,
+        _ => null,
+    };
 
     /// <summary>Eine im Browser gewählte Datei lädt der Player.</summary>
     private void OnBrowserChanged(object? sender, PropertyChangedEventArgs e)

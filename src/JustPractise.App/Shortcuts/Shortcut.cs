@@ -34,6 +34,10 @@ public enum ShortcutAction
     TimerSettings,
     MetronomeSettings,
     TunerSettings,
+    ShowPlayer,
+    ShowTimer,
+    ShowMetronome,
+    ShowTuner,
 }
 
 /// <summary>
@@ -104,6 +108,10 @@ public static class Shortcut
             Key.Enter => ShortcutAction.MetronomeTap,
             Key.T => ShortcutAction.TimerStartPause,
             Key.S => ShortcutAction.TunerToggle,
+            Key.D1 or Key.NumPad1 => ShortcutAction.ShowPlayer,
+            Key.D2 or Key.NumPad2 => ShortcutAction.ShowTimer,
+            Key.D3 or Key.NumPad3 => ShortcutAction.ShowMetronome,
+            Key.D4 or Key.NumPad4 => ShortcutAction.ShowTuner,
             _ => null,
         };
     }

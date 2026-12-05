@@ -34,6 +34,38 @@ public sealed record WorkspaceLayout
 
     public bool Contains(ToolKind tool) => Tiles.Any(tile => tile.Tool == tool);
 
+    /// <summary>Das Layout aus <c>device.json</c>; ohne gespeichertes Layout das Grundlayout.</summary>
+    public static WorkspaceLayout From(WorkspaceState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Tiles is { } tiles ? new WorkspaceLayout(tiles.Select(tile => tile.ToTile()).OfType<ToolTile>()) : Default;
+    }
+
+    /// <summary>Schaltet ein Werkzeug ein: Es kommt ans Ende. Ist es schon an, bleibt alles, wie es ist.</summary>
+    public WorkspaceLayout With(ToolTile tile)
+    {
+        ArgumentNullException.ThrowIfNull(tile);
+        return Contains(tile.Tool) ? this : new WorkspaceLayout([.. Tiles, tile]);
+    }
+
+    /// <summary>Schaltet ein Werkzeug aus; der Player bleibt immer.</summary>
+    public WorkspaceLayout Without(ToolKind tool) =>
+        tool == ToolKind.Player || !Contains(tool) ? this : new WorkspaceLayout(Tiles.Where(tile => tile.Tool != tool));
+
+    /// <summary>
+    /// Für <c>device.json</c>; <paramref name="off"/> sind die zuletzt benutzten Größen ausgeschalteter Werkzeuge. Das
+    /// Grundlayout ohne abweichende Größen wird nicht gespeichert.
+    /// </summary>
+    public WorkspaceState ToState(IEnumerable<ToolTile> off)
+    {
+        var offStates = off.Where(tile => !Contains(tile.Tool) && tile != ToolTile.Minimum(tile.Tool)).Select(TileState.From).ToList();
+        return new WorkspaceState
+        {
+            Tiles = Tiles.SequenceEqual(Default.Tiles) ? null : [.. Tiles.Select(TileState.From)],
+            Off = offStates,
+        };
+    }
+
     /// <summary>
     /// Jedes Werkzeug nur einmal (das erste zählt), jede Größe im Rahmen, und ohne Player kommt er an den Anfang.
     /// </summary>

@@ -26,6 +26,22 @@
       <Setter Property="Opacity" Value="0.7" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Ein Tab der Seitenleiste: Text, der gewählte unterstrichen in der Akzentfarbe -->
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tab.selected">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
     <Style Selector="Border.panel">
       <Setter Property="Padding" Value="16" />
     </Style>
@@ -104,42 +120,53 @@
       <fb:BreadcrumbBar DataContext="{Binding Browser}" />
     </Border>
 
-    <!-- Links die Bibliothek (verstellbar, einklappbar), rechts der Arbeitsbereich mit den Werkzeugen -->
+    <!-- Links die Seitenleiste mit Bibliothek und Werkzeugen (verstellbar, einklappbar), rechts der Arbeitsbereich -->
     <Grid x:Name="Body" ColumnDefinitions="400,Auto,*">
       <Panel Grid.Column="0">
         <!-- Ausgeklappt -->
-        <Border Classes="panel" Padding="16,8,8,16" IsVisible="{Binding !LibraryPane.IsCollapsed}">
+        <Border Classes="panel" Padding="16,8,8,16" IsVisible="{Binding !Sidebar.IsCollapsed}">
           <DockPanel>
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,4">
-              <TextBlock Classes="section" Text="{l:Tr browser.title}" />
-              <Button Grid.Column="1" Classes="flat tool" Command="{Binding Browser.AddMusicFolderCommand}"
-                      ToolTip.Tip="{l:Tr browser.addFolder}">
+            <!-- Die Tabs „Bibliothek“ und „Werkzeuge“; in der Bibliothek dazu Musikordner hinzufügen und neu einlesen -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="0,0,0,8">
+              <Button Classes="tab" Classes.selected="{Binding Sidebar.IsLibrary}" Content="{l:Tr browser.title}"
+                      Command="{Binding Sidebar.ShowLibraryTabCommand}" />
+              <Button Grid.Column="1" Classes="tab" Classes.selected="{Binding Sidebar.IsTools}" Content="{l:Tr tools.title}"
+                      Command="{Binding Sidebar.ShowToolsTabCommand}" />
+              <Button Grid.Column="3" Classes="flat tool" Command="{Binding Browser.AddMusicFolderCommand}"
+                      IsVisible="{Binding Sidebar.IsLibrary}" ToolTip.Tip="{l:Tr browser.addFolder}">
                 <PathIcon Data="{StaticResource PlusIcon}" />
               </Button>
-              <Button Grid.Column="2" Classes="flat tool" Command="{Binding Browser.RefreshCommand}"
-                      ToolTip.Tip="{l:Tr browser.refresh}">
+              <Button Grid.Column="4" Classes="flat tool" Command="{Binding Browser.RefreshCommand}"
+                      IsVisible="{Binding Sidebar.IsLibrary}" ToolTip.Tip="{l:Tr browser.refresh}">
                 <PathIcon Data="{StaticResource RefreshIcon}" />
               </Button>
-              <Button Grid.Column="3" Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}"
+              <Button Grid.Column="5" Classes="flat tool" Command="{Binding Sidebar.ToggleCommand}"
                       ToolTip.Tip="{l:Tr layout.collapseLibrary}">
                 <PathIcon Data="{StaticResource CollapseIcon}" />
               </Button>
             </Grid>
-            <fb:FileBrowserView DataContext="{Binding Browser}" />
+            <Panel>
+              <Panel IsVisible="{Binding Sidebar.IsLibrary}">
+                <fb:FileBrowserView DataContext="{Binding Browser}" />
+              </Panel>
+              <Panel IsVisible="{Binding Sidebar.IsTools}">
+                <ws:ToolsTabView DataContext="{Binding Workspace}" />
+              </Panel>
+            </Panel>
           </DockPanel>
         </Border>
         <!-- Eingeklappt: schmale Leiste mit einem Knopf zum Ausklappen -->
-        <Border Padding="4,8" IsVisible="{Binding LibraryPane.IsCollapsed}"
+        <Border Padding="4,8" IsVisible="{Binding Sidebar.IsCollapsed}"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
           <Button Classes="flat tool" VerticalAlignment="Top" HorizontalAlignment="Center"
-                  Command="{Binding LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
+                  Command="{Binding Sidebar.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
             <PathIcon Data="{StaticResource ExpandIcon}" />
           </Button>
         </Border>
       </Panel>
 
       <GridSplitter Grid.Column="1" x:Name="Splitter" ResizeDirection="Columns"
-                    IsVisible="{Binding !LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
+                    IsVisible="{Binding !Sidebar.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
 
       <!-- Der Arbeitsbereich: die Werkzeuge als Kacheln -->
       <ws:WorkspaceView Grid.Column="2" DataContext="{Binding Workspace}" />

@@ -51,4 +51,49 @@ public sealed class WorkspaceLayoutTests
 
         Assert.Equal([ToolKind.Player], layout.Tiles.Select(tile => tile.Tool));
     }
+
+    [Fact]
+    public void AddsAToolAtTheEndAndRemovesItAgain()
+    {
+        var layout = WorkspaceLayout.Default.Without(ToolKind.Metronome);
+        Assert.Equal([ToolKind.Player, ToolKind.Tuner, ToolKind.Timer], layout.Tiles.Select(tile => tile.Tool));
+
+        layout = layout.With(new ToolTile(ToolKind.Metronome, 2, 2));
+        Assert.Equal(new ToolTile(ToolKind.Metronome, 2, 2), layout.Tiles[^1]);
+        Assert.Same(layout, layout.With(new ToolTile(ToolKind.Metronome, 1, 1)));
+    }
+
+    [Fact]
+    public void ThePlayerCannotBeRemoved() =>
+        Assert.Same(WorkspaceLayout.Default, WorkspaceLayout.Default.Without(ToolKind.Player));
+
+    [Fact]
+    public void TheDefaultLayoutIsNotStored()
+    {
+        var state = WorkspaceLayout.Default.ToState([]);
+
+        Assert.True(state.IsDefault);
+        Assert.Same(WorkspaceLayout.Default, WorkspaceLayout.From(state));
+    }
+
+    [Fact]
+    public void StoresOrderSizesAndTheSizesOfToolsThatAreOff()
+    {
+        var layout = new WorkspaceLayout([new ToolTile(ToolKind.Player, 2, 2), new ToolTile(ToolKind.Timer, 1, 1)]);
+
+        var state = layout.ToState([new ToolTile(ToolKind.Metronome, 2, 1), new ToolTile(ToolKind.Tuner, 1, 1), new ToolTile(ToolKind.Timer, 2, 2)]);
+
+        Assert.Equal(["player", "timer"], state.Tiles!.Select(tile => tile.Tool));
+        Assert.Equal(2, state.Tiles![0].Rows);
+        Assert.Equal([new TileState { Tool = "metronome", Columns = 2, Rows = 1 }], state.Off);
+        Assert.Equal(layout.Tiles, WorkspaceLayout.From(state).Tiles);
+    }
+
+    [Fact]
+    public void DropsUnknownToolNamesFromAStoredLayout()
+    {
+        var state = new WorkspaceState { Tiles = [new TileState { Tool = "notes", Columns = 2 }, new TileState { Tool = "tuner", Rows = 2 }] };
+
+        Assert.Equal([new ToolTile(ToolKind.Player, 2, 1), new ToolTile(ToolKind.Tuner, 1, 2)], WorkspaceLayout.From(state).Tiles);
+    }
 }
