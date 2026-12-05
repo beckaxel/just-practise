@@ -206,8 +206,14 @@
   },
   "tools": {
     "title": "Tools",
-    "hint": "Tools that are on appear as tiles in the workspace.",
+    "hint": "Tools that are on appear as tiles in the workspace. Drag a tool across to put it in a particular place.",
     "alwaysOn": "Always on",
-    "reset": "Restore the default layout"
+    "reset": "Restore the default layout",
+    "arrange": "Arrange",
+    "done": "Done",
+    "arrangeHint": "Drag a tile to move it, drag its bottom right corner to resize it, ✕ removes it.",
+    "move": "Drag to move",
+    "resize": "Drag to resize",
+    "remove": "Remove (tool off)"
   }
 }

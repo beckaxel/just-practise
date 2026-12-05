@@ -248,6 +248,75 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void ArrangingClosesTheSettingsAndMarksEveryTileEvenNewOnes()
+    {
+        var workspace = _shell.Workspace;
+        workspace[ToolKind.Metronome]!.IsSettingsOpen = true;
+        workspace.TimerSwitch.IsOn = false;
+
+        workspace.ToggleArrangingCommand.Execute(null);
+        workspace.TimerSwitch.IsOn = true;
+
+        Assert.All(workspace.Tiles, tile => Assert.True(tile.IsArranging));
+        Assert.False(workspace[ToolKind.Metronome]!.IsSettingsOpen);
+        Assert.True(workspace.FinishArranging());
+        Assert.All(workspace.Tiles, tile => Assert.False(tile.IsArranging));
+        Assert.False(workspace.FinishArranging());
+    }
+
+    [Fact]
+    public void MovesATileAndStoresTheOrder()
+    {
+        var workspace = _shell.Workspace;
+
+        workspace.Move(workspace[ToolKind.Player]!, 0);
+
+        Assert.Equal([ToolKind.Player, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer], workspace.Tiles.Select(tile => tile.Kind));
+        Assert.Equal(["player", "tuner", "metronome", "timer"], _memory.Value.Workspace.Tiles!.Select(tile => tile.Tool));
+    }
+
+    [Fact]
+    public void ResizesATileWithinTheGridAndTheToolsMinimum()
+    {
+        var workspace = _shell.Workspace;
+        var metronome = workspace[ToolKind.Metronome]!;
+
+        workspace.Resize(metronome, 3, 3);
+        Assert.Equal("3 × 3", metronome.SizeText);
+        Assert.Equal(3, _memory.Value.Workspace.Tiles!.Single(tile => tile.Tool == "metronome").Rows);
+
+        workspace.Resize(metronome, 9, 0);
+        Assert.Equal((6, 2), (metronome.Columns, metronome.Rows));
+    }
+
+    [Fact]
+    public void InsertsAToolFromTheListAtAPlaceOrMovesItThere()
+    {
+        var workspace = _shell.Workspace;
+        workspace.TunerSwitch.IsOn = false;
+
+        workspace.Insert(ToolKind.Tuner, 1);
+        Assert.Equal([ToolKind.Metronome, ToolKind.Tuner, ToolKind.Timer, ToolKind.Player], workspace.Tiles.Select(tile => tile.Kind));
+        Assert.True(workspace.TunerSwitch.IsOn);
+
+        workspace.Insert(ToolKind.Player, 0);
+        Assert.Equal(ToolKind.Player, workspace.Tiles[0].Kind);
+    }
+
+    [Fact]
+    public void TheCrossRemovesAToolButNotThePlayer()
+    {
+        var workspace = _shell.Workspace;
+
+        workspace.RemoveTileCommand.Execute(workspace[ToolKind.Timer]);
+        workspace.RemoveTileCommand.Execute(workspace[ToolKind.Player]);
+
+        Assert.False(workspace.TimerSwitch.IsOn);
+        Assert.True(workspace.IsOn(ToolKind.Player));
+        Assert.False(workspace[ToolKind.Player]!.CanRemove);
+    }
+
+    [Fact]
     public void ThePlayerHasNoSettingsInItsTile()
     {
         var player = _shell.Workspace[ToolKind.Player]!;

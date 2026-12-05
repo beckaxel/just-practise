@@ -206,8 +206,14 @@
   },
   "tools": {
     "title": "Werkzeuge",
-    "hint": "Eingeschaltete Werkzeuge stehen als Kachel im Arbeitsbereich.",
+    "hint": "Eingeschaltete Werkzeuge stehen als Kachel im Arbeitsbereich. Ein Werkzeug hinüberziehen, um es an eine bestimmte Stelle zu setzen.",
     "alwaysOn": "Immer an",
-    "reset": "Grundlayout wiederherstellen"
+    "reset": "Grundlayout wiederherstellen",
+    "arrange": "Anordnen",
+    "done": "Fertig",
+    "arrangeHint": "Kachel ziehen zum Verschieben, an der Ecke unten rechts die Größe ändern, ✕ entfernt sie.",
+    "move": "Ziehen zum Verschieben",
+    "resize": "Ziehen, um die Größe zu ändern",
+    "remove": "Entfernen (Werkzeug aus)"
   }
 }

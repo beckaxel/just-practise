@@ -10,6 +10,16 @@
              x:Class="JustPractise.App.Workspace.WorkspaceView"
              x:DataType="ws:WorkspaceViewModel">
   <!-- Der Arbeitsbereich: die Werkzeuge als Kacheln im Raster; reichen die Zeilen über das Fenster, scrollt er senkrecht -->
+  <DockPanel>
+  <!-- Im Bearbeitungsmodus oben ein Hinweis und „Fertig“, auch wenn die Seitenleiste eingeklappt ist -->
+  <Border DockPanel.Dock="Top" IsVisible="{Binding IsArranging}" Margin="8,12,16,0" Padding="16,6,6,6" CornerRadius="8"
+          Background="{DynamicResource SystemControlHighlightListLowBrush}">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBlock Text="{l:Tr tools.arrangeHint}" FontSize="16" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="accent" MinHeight="48" MinWidth="120" FontSize="16" FontWeight="SemiBold"
+              Content="{l:Tr tools.done}" Command="{Binding ToggleArrangingCommand}" />
+    </Grid>
+  </Border>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
     <ItemsControl x:Name="Tiles" ItemsSource="{Binding Tiles}" Margin="8,12,16,12">
       <ItemsControl.ItemsPanel>
@@ -60,4 +70,5 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
   </ScrollViewer>
+  </DockPanel>
 </UserControl>
