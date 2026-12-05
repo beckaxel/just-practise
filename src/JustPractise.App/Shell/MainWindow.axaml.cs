@@ -37,7 +37,7 @@ public sealed partial class MainWindow : Window
                 viewModel.AboutRequested += (_, _) => ShowAbout(this);
                 viewModel.Settings.AboutRequested += (_, _) => ShowAbout(_settings ?? (Window)this);
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();
-                AttachLibraryPane(viewModel.LibraryPane);
+                AttachSidebar(viewModel.Sidebar);
             }
         };
     }
@@ -126,22 +126,22 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Setzt die Breite der Bibliothek aus <see cref="LibraryPane"/> und merkt sich, was der Nutzer am Trenner zieht.
+    /// Setzt die Breite der Bibliothek aus <see cref="Sidebar"/> und merkt sich, was der Nutzer am Trenner zieht.
     /// </summary>
-    private void AttachLibraryPane(LibraryPane pane)
+    private void AttachSidebar(Sidebar pane)
     {
         void Apply()
         {
             var column = Body.ColumnDefinitions[0];
-            column.MinWidth = pane.IsCollapsed ? LibraryPane.CollapsedWidth : LibraryPane.MinWidth;
-            column.MaxWidth = pane.IsCollapsed ? LibraryPane.CollapsedWidth : LibraryPane.MaxWidth;
-            column.Width = new GridLength(pane.IsCollapsed ? LibraryPane.CollapsedWidth : pane.Width);
+            column.MinWidth = pane.IsCollapsed ? Sidebar.CollapsedWidth : Sidebar.MinWidth;
+            column.MaxWidth = pane.IsCollapsed ? Sidebar.CollapsedWidth : Sidebar.MaxWidth;
+            column.Width = new GridLength(pane.IsCollapsed ? Sidebar.CollapsedWidth : pane.Width);
         }
 
         Apply();
         pane.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(LibraryPane.IsCollapsed))
+            if (e.PropertyName == nameof(Sidebar.IsCollapsed))
             {
                 Apply();
             }

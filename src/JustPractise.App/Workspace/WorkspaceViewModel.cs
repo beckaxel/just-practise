@@ -1,48 +1,107 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
+using JustPractise.Core.Settings;
 using JustPractise.Core.Workspace;
+using JustPractise.Storage;
 
 namespace JustPractise.App.Workspace;
 
 /// <summary>
-/// Der Arbeitsbereich: die eingeschalteten Werkzeuge als Kacheln in ihrer Reihenfolge (siehe funktionen.md,
-/// „Arbeitsbereich und Werkzeuge“).
+/// Der Arbeitsbereich: die eingeschalteten Werkzeuge als Kacheln in ihrer Reihenfolge, dazu die Schalter im Tab
+/// „Werkzeuge“ (siehe funktionen.md, „Arbeitsbereich und Werkzeuge“). Das Layout merkt sich das gerätespezifische
+/// Gedächtnis.
 /// </summary>
-public sealed class WorkspaceViewModel
+public sealed partial class WorkspaceViewModel
 {
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private readonly PlayerViewModel _player;
+    private readonly MetronomeViewModel _metronome;
     private readonly TunerViewModel _tuner;
+    private readonly TimerViewModel _timer;
+
+    /// <summary>Die zuletzt benutzte Größe ausgeschalteter Werkzeuge.</summary>
+    private readonly Dictionary<ToolKind, ToolTile> _offSizes = [];
 
     public WorkspaceViewModel(
-        WorkspaceLayout layout,
+        DataFileKeeper<DeviceMemory> memory,
         PlayerViewModel player,
         MetronomeViewModel metronome,
         TunerViewModel tuner,
         TimerViewModel timer)
     {
-        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(memory);
+        _memory = memory;
+        _player = player;
+        _metronome = metronome;
         _tuner = tuner;
-        Tiles = [.. layout.Tiles.Select(tile => new ToolTileViewModel(tile, tile.Tool switch
+        _timer = timer;
+
+        var state = memory.Value.Workspace;
+        foreach (var tile in state.Off.Select(off => off.ToTile()).OfType<ToolTile>())
         {
-            ToolKind.Player => player,
-            ToolKind.Metronome => metronome,
-            ToolKind.Tuner => tuner,
-            ToolKind.Timer => (object)timer,
-            _ => throw new ArgumentOutOfRangeException(nameof(layout), tile.Tool, null),
-        }))];
-        foreach (var tile in Tiles)
-        {
-            tile.PropertyChanged += OnTileChanged;
+            _offSizes[tile.Tool] = tile;
         }
+
+        Tiles = [.. WorkspaceLayout.From(state).Tiles.Select(CreateTile)];
+        PlayerSwitch = CreateSwitch(ToolKind.Player);
+        TimerSwitch = CreateSwitch(ToolKind.Timer);
+        MetronomeSwitch = CreateSwitch(ToolKind.Metronome);
+        TunerSwitch = CreateSwitch(ToolKind.Tuner);
     }
+
+    /// <summary>Die Oberfläche soll ein Werkzeug in den sichtbaren Teil des Arbeitsbereichs scrollen.</summary>
+    public event EventHandler<ToolKind>? ShowRequested;
 
     public ObservableCollection<ToolTileViewModel> Tiles { get; }
 
+    public ToolSwitchViewModel PlayerSwitch { get; }
+
+    public ToolSwitchViewModel TimerSwitch { get; }
+
+    public ToolSwitchViewModel MetronomeSwitch { get; }
+
+    public ToolSwitchViewModel TunerSwitch { get; }
+
     /// <summary>Die Kachel eines Werkzeugs; <c>null</c>, wenn es nicht im Arbeitsbereich steht.</summary>
     public ToolTileViewModel? this[ToolKind tool] => Tiles.FirstOrDefault(tile => tile.Kind == tool);
+
+    public bool IsOn(ToolKind tool) => this[tool] is not null;
+
+    /// <summary>Schaltet ein Werkzeug ein (ans Ende, in seiner zuletzt benutzten Größe) oder aus.</summary>
+    public void Switch(ToolKind tool, bool on)
+    {
+        if (on == IsOn(tool) || (!on && tool == ToolKind.Player))
+        {
+            return;
+        }
+
+        if (on)
+        {
+            Tiles.Add(CreateTile(_offSizes.GetValueOrDefault(tool) ?? ToolTile.Minimum(tool)));
+        }
+        else
+        {
+            var tile = this[tool]!;
+            _offSizes[tool] = new ToolTile(tool, tile.Columns, tile.Rows);
+            tile.PropertyChanged -= OnTileChanged;
+            Tiles.Remove(tile);
+            Stop(tool);
+        }
+
+        Changed();
+    }
+
+    /// <summary>Zeigt ein Werkzeug (Tasten 1 bis 4): schaltet es an, falls es aus ist, und scrollt hin.</summary>
+    public void Show(ToolKind tool)
+    {
+        Switch(tool, true);
+        ShowRequested?.Invoke(this, tool);
+    }
 
     /// <summary>Öffnet oder schließt die Einstellungen eines Werkzeugs, z. B. mit Strg+2.</summary>
     public void ToggleSettings(ToolKind tool) => this[tool]?.ToggleSettings();
@@ -60,13 +119,82 @@ public sealed class WorkspaceViewModel
         return open;
     }
 
-    /// <summary>Die Eingabegeräte können sich geändert haben, seit das Stimmgerät gestartet ist.</summary>
+    /// <summary>Stellt das Grundlayout wieder her: alle Werkzeuge an, in Grundreihenfolge und -größe.</summary>
+    [RelayCommand]
+    private void ResetLayout()
+    {
+        foreach (var tile in Tiles)
+        {
+            tile.PropertyChanged -= OnTileChanged;
+        }
+
+        Tiles.Clear();
+        _offSizes.Clear();
+        foreach (var tile in WorkspaceLayout.Default.Tiles)
+        {
+            Tiles.Add(CreateTile(tile));
+        }
+
+        Changed();
+    }
+
+    private ToolTileViewModel CreateTile(ToolTile tile)
+    {
+        var viewModel = new ToolTileViewModel(tile, tile.Tool switch
+        {
+            ToolKind.Player => _player,
+            ToolKind.Metronome => _metronome,
+            ToolKind.Tuner => _tuner,
+            ToolKind.Timer => (object)_timer,
+            _ => throw new ArgumentOutOfRangeException(nameof(tile), tile.Tool, null),
+        });
+        viewModel.PropertyChanged += OnTileChanged;
+        return viewModel;
+    }
+
+    private ToolSwitchViewModel CreateSwitch(ToolKind tool) => new(tool, IsOn(tool), Switch);
+
+    /// <summary>Ein ausgeschaltetes Werkzeug läuft nicht weiter: Metronom und Timer halten an, das Mikrofon geht zu.</summary>
+    private void Stop(ToolKind tool)
+    {
+        switch (tool)
+        {
+            case ToolKind.Metronome when _metronome.IsRunning:
+                _metronome.StartStop();
+                break;
+            case ToolKind.Timer when _timer.IsRunning:
+                _timer.StartPause();
+                break;
+            case ToolKind.Tuner when _tuner.IsOn:
+                _tuner.Toggle();
+                break;
+        }
+    }
+
+    /// <summary>Schalter aktualisieren und das Layout merken.</summary>
+    private void Changed()
+    {
+        foreach (var toolSwitch in new[] { PlayerSwitch, TimerSwitch, MetronomeSwitch, TunerSwitch })
+        {
+            toolSwitch.Update(IsOn(toolSwitch.Kind));
+        }
+
+        var layout = new WorkspaceLayout(Tiles.Select(tile => new ToolTile(tile.Kind, tile.Columns, tile.Rows)));
+        var state = layout.ToState(_offSizes.Values);
+        _memory.Update(value => value.Workspace == state ? value : value with { Workspace = state });
+    }
+
     private void OnTileChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // Die Eingabegeräte können sich geändert haben, seit das Stimmgerät gestartet ist.
         if (e.PropertyName == nameof(ToolTileViewModel.IsSettingsOpen)
             && sender is ToolTileViewModel { Kind: ToolKind.Tuner, IsSettingsOpen: true })
         {
             _tuner.RefreshDevices();
+        }
+        else if (e.PropertyName is nameof(ToolTileViewModel.Columns) or nameof(ToolTileViewModel.Rows))
+        {
+            Changed();
         }
     }
 }

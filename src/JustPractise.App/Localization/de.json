@@ -140,9 +140,9 @@
     "removeTip": "Musikordner aus der Bibliothek entfernen"
   },
   "layout": {
-    "collapseLibrary": "Bibliothek einklappen",
-    "expandLibrary": "Bibliothek ausklappen",
-    "resize": "Ziehen, um die Breite der Bibliothek zu ändern",
+    "collapseLibrary": "Seitenleiste einklappen",
+    "expandLibrary": "Seitenleiste ausklappen",
+    "resize": "Ziehen, um die Breite der Seitenleiste zu ändern",
     "fullScreen": "Vollbild an/aus (F11)",
     "practice": "Übung"
   },
@@ -203,5 +203,11 @@
       "linux": "Einbindung in den Linux-Desktop",
       "runtime": "Laufzeitumgebung"
     }
+  },
+  "tools": {
+    "title": "Werkzeuge",
+    "hint": "Eingeschaltete Werkzeuge stehen als Kachel im Arbeitsbereich.",
+    "alwaysOn": "Immer an",
+    "reset": "Grundlayout wiederherstellen"
   }
 }

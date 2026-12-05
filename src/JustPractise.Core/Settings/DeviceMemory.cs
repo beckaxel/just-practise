@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Placement;
+using JustPractise.Core.Workspace;
 
 namespace JustPractise.Core.Settings;
 
@@ -33,6 +34,9 @@ public sealed record DeviceMemory
 
     /// <summary>Aufteilung des Hauptfensters, z. B. die Breite der Bibliothek.</summary>
     public LayoutState Layout { get; init; } = LayoutState.Default;
+
+    /// <summary>Welche Werkzeuge im Arbeitsbereich stehen, in welcher Reihenfolge und Größe.</summary>
+    public WorkspaceState Workspace { get; init; } = WorkspaceState.Default;
 
     /// <summary>Lage des Hauptfensters beim letzten Beenden; <c>null</c> vor dem ersten Beenden.</summary>
     public WindowPlacement? Window { get; init; }
@@ -88,9 +92,12 @@ public sealed record LayoutState : IDataSection
     /// <summary>Die Bibliothek ist auf eine schmale Leiste eingeklappt; ausgeklappt hat sie wieder <see cref="LibraryWidth"/>.</summary>
     public bool LibraryCollapsed { get; init; }
 
+    /// <summary>Der gewählte Tab der Seitenleiste: <c>tools</c> für „Werkzeuge“, ohne Angabe die Bibliothek.</summary>
+    public string? SidebarTab { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && Unknown is not { Count: > 0 };
+    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && SidebarTab is null && Unknown is not { Count: > 0 };
 }

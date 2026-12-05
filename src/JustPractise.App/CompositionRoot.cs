@@ -6,6 +6,7 @@ using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
+using JustPractise.App.Workspace;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
 using JustPractise.Audio;
@@ -73,8 +74,9 @@ public static class CompositionRoot
         services.AddSingleton<DeveloperMode>();
         services.AddSingleton<StatusBarViewModel>();
         services.AddSingleton<SettingsViewModel>();
-        services.AddSingleton<LibraryPane>();
+        services.AddSingleton<Sidebar>();
         services.AddSingleton<AboutViewModel>();
+        services.AddSingleton<WorkspaceViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<MainWindowPlacement>();
         services.AddSingleton(sp =>
