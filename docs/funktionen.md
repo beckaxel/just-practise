@@ -37,8 +37,8 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 
 | Taste | Aktion |
 |---|---|
-| `1` bis `4` | Audioplayer, Übetimer, Metronom, Stimmgerät öffnen oder schließen |
-| `Strg+1` bis `Strg+4` | Werkzeug im Werkzeugbereich auf- oder zuklappen |
+| `1` bis `4` | Audioplayer, Übetimer, Metronom, Stimmgerät zeigen: scrollt den Arbeitsbereich hin und schaltet das Werkzeug an, falls es aus ist |
+| `Strg+1` bis `Strg+4` | Einstellungen des Werkzeugs öffnen oder schließen |
 | `Strg+F` | Suche im Dateibrowser |
 | `Strg+,` | Einstellungen |
 | `F11` | Vollbild an/aus (`Esc` verlässt es ebenfalls) |
@@ -110,14 +110,27 @@ Noch zeigt keine Komponente Akkorde an. Die App wird aber jetzt schon darauf vor
 
 ## Aufbau der Oberfläche
 
-Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Metronom, Stimmgerät, Übetimer) und einen Player für Playalongs. Mit der Bibliothek setzt man den Fokus auf eine Übung bzw. ein Stück; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
+Die Grundidee: Man hat verschiedene Werkzeuge zum Üben: den Player für Playalongs, das Metronom, das Stimmgerät und den Übetimer. Mit der Bibliothek setzt man den Fokus auf eine Übung bzw. ein Stück; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Welche Werkzeuge man braucht und wie sie angeordnet sind, entscheidet jeder selbst: Die App startet mit einem Grundlayout, das man frei anpasst. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
 
-- **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied klappt den Weg dorthin auf, scrollt hin und öffnet die Bibliothek, falls sie eingeklappt ist.
-- **Bibliothek:** darunter links, siehe [Dateibrowser](#dateibrowser). Ihre Breite lässt sich am Trenner zum rechten Bereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben der Überschrift klappt die Bibliothek auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite und Zustand merkt sich die App pro Rechner.
-- **Werkzeugbereich:** rechts oben, flach. Hier stehen die Werkzeuge nebeneinander, die nicht vom Stück abhängen: das Stimmgerät, das Metronom und der Übetimer. Jedes Werkzeug zeigt dort nur das Nötigste, das Metronom z. B. das Tempo, die Schlaganzeige und ▶/⏸. Ein Tipp darauf klappt es auf: Darunter erscheinen alle Einstellungen (beim Metronom Tempo, Schläge pro Takt und Lautstärke), Ein Chevron oben rechts, `Esc` oder ein Tipp daneben klappt es wieder zu. Jede Änderung gilt sofort. Die Werkzeuge stehen rechtsbündig nebeneinander; ist das Fenster dafür zu schmal, bricht der Werkzeugbereich in weitere Zeilen um, statt Werkzeuge abzuschneiden. Die Schläge pro Takt zeigt die Schlaganzeige, eine Taktart steht dort nicht.
-- **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Bisher steht dort der Player; später kommen die Notenanzeige (wenn es Noten gibt) und vielleicht ganz andere Arten von Übungen dazu.
+- **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied wechselt links zum Tab „Bibliothek“, klappt den Weg dorthin auf, scrollt hin und klappt die Seitenleiste aus, falls sie eingeklappt ist.
+- **Seitenleiste:** darunter links, mit zwei Tabs: „Bibliothek“ (siehe [Dateibrowser](#dateibrowser)) und „Werkzeuge“ (siehe unten). Ihre Breite lässt sich am Trenner zum Arbeitsbereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben den Tabs klappt die Seitenleiste auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite, Zustand und der gewählte Tab gelten pro Rechner.
+- **Arbeitsbereich:** rechts neben der Seitenleiste, der Rest des Fensters. Hier stehen die eingeschalteten Werkzeuge als Kacheln in einem Raster (siehe [Arbeitsbereich und Werkzeuge](#arbeitsbereich-und-werkzeuge)). Eine eigene Werkzeugleiste gibt es nicht.
 - **Statusleiste:** unten: links das Ausgabegerät und im Entwickler-Modus die verspäteten Audio-Callbacks, rechts die Knöpfe für Info (ⓘ), Vollbild und Einstellungen.
 - **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, den Link zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
+
+### Arbeitsbereich und Werkzeuge
+
+- **Werkzeuge:** Player, Übetimer, Metronom und Stimmgerät. Später kommen weitere dazu, z. B. die [Notenanzeige](#zukünftige-funktion-notenanzeige). Der Player ist immer an; die anderen lassen sich an- und ausschalten. Jedes Werkzeug gibt es höchstens einmal.
+- **Raster:** zwei Spalten gleicher Breite über die Breite des Arbeitsbereichs. Eine Zeile ist im goldenen Schnitt niedriger als eine Spalte breit (Zeilenhöhe = Spaltenbreite ÷ φ, etwa 0,618 × Spaltenbreite). Es gibt beliebig viele Zeilen; reichen sie über das Fenster hinaus, scrollt der Arbeitsbereich senkrecht. Waagerecht wird nie gescrollt.
+- **Kacheln:** Jedes eingeschaltete Werkzeug ist eine Kachel, 1 oder 2 Spalten breit und 1 oder mehr Zeilen hoch. Jedes Werkzeug gibt eine Mindestgröße vor, der Player z. B. wegen der Wellenform 2 Spalten.
+- **Anordnung:** Die Kacheln fließen in ihrer Reihenfolge lückenlos ins Raster, zeilenweise von links nach rechts. Passt eine Kachel nicht mehr in die Zeile, beginnt sie in der nächsten, und eine spätere, schmale Kachel rückt in die frei gebliebene Stelle nach. Verschieben ändert also nur die Reihenfolge; leere Stellen entstehen nicht.
+- **Adaptives Layout:** Jedes Werkzeug passt seinen Inhalt an die Breite und Höhe seiner Kachel an. In einer kleinen Kachel zeigt es das Nötigste, in einer großen mehr und größer. Nichts wird abgeschnitten, und nichts erfordert waagerechtes Scrollen.
+- **Einstellungen:** Ein Zahnrad oben in der Kachel blendet die Einstellungen des Werkzeugs anstelle seiner Anzeige ein, angepasst an die Größe der Kachel; reicht der Platz nicht, scrollt man darin senkrecht. Die Kachel behält ihre Größe. Das Zahnrad, `Esc` oder `Strg+1` bis `Strg+4` schalten zurück zur Anzeige. Jede Änderung gilt sofort.
+- **Tab „Werkzeuge“:** listet alle Werkzeuge mit Symbol, Namen und einem Schalter zum An- und Ausschalten; beim Player ist der Schalter immer an und gesperrt. Ein eingeschaltetes Werkzeug kommt ans Ende des Arbeitsbereichs, in seiner zuletzt benutzten Größe. Man kann ein Werkzeug auch aus der Liste an eine bestimmte Stelle im Arbeitsbereich ziehen; damit ist es an. Darunter steht der Knopf „Grundlayout wiederherstellen“.
+- **Bearbeitungsmodus:** Beim Üben ist das Layout gesperrt, damit man per Touch nichts aus Versehen verschiebt. Ein Knopf „Anordnen“ im Tab „Werkzeuge“ schaltet den Bearbeitungsmodus ein; Ziehen aus der Liste schaltet ihn ebenfalls ein. Im Bearbeitungsmodus zeigt jede Kachel einen Griff zum Verschieben, einen Griff an der Ecke unten rechts zum Ändern der Größe (er rastet am Raster ein) und ein ✕ zum Entfernen (nicht beim Player). Entfernen schaltet das Werkzeug aus. Beim Ziehen rücken die anderen Kacheln sofort nach, so sieht man das Ergebnis vorher. „Fertig“ oder `Esc` beendet den Bearbeitungsmodus. Die Werkzeuge laufen dabei weiter.
+- **Ausgeschaltete Werkzeuge:** verschwinden aus dem Arbeitsbereich. Das Metronom hört auf zu spielen, der Timer hält an, das Stimmgerät schließt das Mikrofon. Ihre Tastenkürzel wirken nicht, mit Ausnahme von `1` bis `4`. Ihre Einstellungen bleiben erhalten.
+- **Grundlayout:** in der ersten Zeile der Player über beide Spalten, darunter Metronom und Stimmgerät nebeneinander, darunter der Übetimer. Alle Werkzeuge sind an.
+- **Gespeichert:** Welche Werkzeuge an sind, ihre Reihenfolge und Größen gelten pro Rechner, im [gerätespezifischen Gedächtnis](#app-einstellungen), weil Bildschirme verschieden sind.
 
 ## Fenster
 
@@ -159,6 +172,7 @@ Welche Teile davon in die erste Version kommen, steht in der [Roadmap zum Releas
 - **Zurücksetzen:** Ein Klick auf den angezeigten Wert von Tempo oder Lautstärke setzt ihn auf 100 % bzw. 0 dB zurück.
 - **Bedienung:** Die Wellenform geht über die ganze Breite, darunter die Abschnittsleiste, darunter Position und Länge. Darunter stehen „zum Anfang“ und Abspielen/Pause, im halben goldenen Schnitt (19,1 % : 80,9 %), daneben der Loop und der Knopf für Übemarker: Er zeigt ein Fähnchen und setzt einen Marker; ist ein Marker gewählt, zeigt er das Fähnchen mit ✕ und löscht ihn. Links vor Wellenform und Abschnittsleiste steht über beide ein schmaler, eckiger Knopf ohne Beschriftung, der das ganze Stück wählt. Springen um 5 Sekunden geht mit den Pfeiltasten. Darunter stehen Tempo und Lautstärke untereinander, beschriftet, je mit einem Regler mit Knöpfen − und + (1 % bzw. 0,5 dB pro Tipp, gehalten wiederholt sich der Schritt) und dem Wert daneben.
 - **Später, zuschaltbar:** Übemarker rasten beim Setzen und Ziehen an einem nahen Anschlag ein (Transienten). Das ist eine bequeme Option, die man in den Einstellungen einschaltet; sie ist nicht Standard, weil die Erkennung an dichten Stellen mit viel Schlagzeug, Bass und Begleitung oft danebenliegt.
+- **Als Kachel:** Der Player ist ein Werkzeug wie die anderen, aber immer an (siehe [Arbeitsbereich und Werkzeuge](#arbeitsbereich-und-werkzeuge)). Die Wellenform füllt die Breite der Kachel und wächst mit ihrer Höhe; ist die Kachel niedrig, rücken Tempo und Lautstärke neben die Knöpfe, statt darunter zu stehen.
 - **Touch und Lesbarkeit:** Alle Knöpfe sind mindestens 44 Einheiten groß, Werte und Zeiten groß genug, um sie aus etwas Abstand zu lesen.
 - **Ohne Ausgabegerät:** Die App startet trotzdem und läuft ohne Ton; die Statusleiste weist darauf hin. Die Statusleiste zeigt sonst das Ausgabegerät und, nur im Entwickler-Modus und nur wenn es welche gab, die Zahl der verspäteten Audio-Callbacks.
 
@@ -190,7 +204,7 @@ Die App funktioniert wie ein Dateibrowser: Man klappt Ordner auf und öffnet St�
 - **Farben:** Ordnername und -symbol in der Textfarbe des Schemas (weiß im dunklen, schwarz im hellen Schema), virtuelle Stücke leicht bläulich, echte Stücke leicht grünlich.
 - **Pfadzeile:** Die oberste Zeile des Fensters zeigt, wo die gewählte Stelle liegt (siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche)).
 - **Bedienung:** Der Browser lässt sich mit dem Finger bedienen und ist aus etwas Abstand lesbar: Zeilen mindestens 44 Einheiten hoch, Schrift 16.
-- **Musikordner verwalten:** Neben der Überschrift der Bibliothek gibt es Knöpfe, um einen Musikordner hinzuzufügen und den Baum neu einzulesen. Ein neuer Musikordner erscheint gleich aufgeklappt. Beim ersten Start steht dort stattdessen ein Hinweis mit dem Knopf „Musikordner wählen“. Entfernen lassen sich Musikordner über einen Knopf an ihrer Zeile im Baum und in den Einstellungen.
+- **Musikordner verwalten:** Oben im Tab „Bibliothek“ gibt es Knöpfe, um einen Musikordner hinzuzufügen und den Baum neu einzulesen. Ein neuer Musikordner erscheint gleich aufgeklappt. Beim ersten Start steht dort stattdessen ein Hinweis mit dem Knopf „Musikordner wählen“. Entfernen lassen sich Musikordner über einen Knopf an ihrer Zeile im Baum und in den Einstellungen.
 - **Musikordner entfernen:** Vorher fragt die App nach. Die Musikdateien bleiben immer, wo sie sind. Liegen im Ordner Sidecar-Dateien (`.jps`), bietet die Rückfrage an, sie mitzulöschen, mit der Warnung, dass sich Tempo und Lautstärke dann nicht wiederherstellen lassen; standardmäßig bleiben sie. Sidecar-Dateien in einem anderen Musikordner, der darin liegt, bleiben in jedem Fall. Ist eine Datei aus dem Ordner im Player geladen, schließt der Player sie vorher.
 
 ### Stücke und Gruppierung
@@ -250,7 +264,7 @@ Pro Stück gibt es eine Sidecar-Datei. Sie liegt neben den Dateien des Stücks. 
 Die App speichert zwei Arten von Daten getrennt:
 
 - **Einstellungen:** alles, was der Nutzer einstellt, z. B. Timerdauer, letzte und benannte Metronom-Einstellungen, Kammerton
-- **Gerätespezifisches Gedächtnis:** was nur auf diesem Rechner Sinn ergibt, z. B. die Musikordner, was in der Bibliothek aufgeklappt und gewählt war, Breite der Bibliothek, Lage des Fensters, das Eingabegerät des Stimmgeräts und der gewählte Speicherort
+- **Gerätespezifisches Gedächtnis:** was nur auf diesem Rechner Sinn ergibt, z. B. die Musikordner, was in der Bibliothek aufgeklappt und gewählt war, Breite der Seitenleiste, Lage des Fensters, das Layout des Arbeitsbereichs, das Eingabegerät des Stimmgeräts und der gewählte Speicherort
 
 #### Entwickler-Modus
 
@@ -298,7 +312,7 @@ Der Timer soll beim Üben begleiten, nicht antreiben.
 - **Einstellen:** die Dauer in ganzen Minuten, von 1 bis 60
 - **Standarddauer:** beim ersten Start 10 Minuten, danach die zuletzt gesetzten Minuten. Sie wird in den App-Einstellungen gespeichert.
 - **Voreinstellungen:** 5, 10, 15, 20 und 30 Minuten als Knöpfe über dem Regler (− und +, 1 Minute pro Tipp).
-- **Dauer ändern:** jederzeit, auch während der Timer läuft. Der Regler in den aufgeklappten Einstellungen zeigt die aktuellen Minuten (wie der Balken, aufgerundet); eine Änderung gilt sofort, ohne Rückfrage. Der Timer läuft von dort aus weiter, ein pausierter bleibt pausiert, ein abgelaufener steht wieder bereit. So lässt er sich beliebig verkürzen oder verlängern. Die gesetzten Minuten gelten auch für den nächsten Start und werden gespeichert. `Umschalt+↑/↓` ändert um eine Minute, genauso.
+- **Dauer ändern:** jederzeit, auch während der Timer läuft. Der Regler in den Einstellungen zeigt die aktuellen Minuten (wie der Balken, aufgerundet); eine Änderung gilt sofort, ohne Rückfrage. Der Timer läuft von dort aus weiter, ein pausierter bleibt pausiert, ein abgelaufener steht wieder bereit. So lässt er sich beliebig verkürzen oder verlängern. Die gesetzten Minuten gelten auch für den nächsten Start und werden gespeichert. `Umschalt+↑/↓` ändert um eine Minute, genauso.
 - **Ablauf:** Der Balken leert sich stufenlos, ohne sichtbare Sprünge, wie der Sand einer Sanduhr.
 - **Bedienung:** ein Knopf mit Symbol: ▶ startet den Timer oder setzt ihn nach einer Pause fort, ⏸ hält ihn an. Ist er abgelaufen, zeigt der Knopf ↻ und startet ihn mit der zuletzt eingestellten Dauer neu.
 - **Anzeige:** die verbleibenden Minuten, immer aufgerundet. Direkt nach dem Start von 25 Minuten steht also weiter „25“. In den letzten 30 Sekunden wird in 10-Sekunden-Schritten angezeigt: 30, 20, 10.
@@ -317,16 +331,16 @@ Jeder Zustand hat eine eigene Farbe. Keine Farbe soll alarmieren, und nichts bli
 | letzte 30 Sekunden | sanftes Bernstein                |
 | abgelaufen         | kräftiges Grün als „geschafft“, voller Balken, bleibt bis zum Neustart (↻) oder Reset (`Umschalt+T`) |
 
-### Im Werkzeugbereich
+### Im Arbeitsbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich steht der Timer rechts vom Metronom: eine Sanduhr als Symbol, ein Balken in der Farbe des Zustands, der sich wie eine Sanduhr leert, mit den verbleibenden Minuten darin (in den letzten 30 Sekunden „30 s“, „20 s“, „10 s“), und daneben ▶/⏸ (abgelaufen ↻). Ein Tipp auf den Balken klappt die Einstellungen auf; dort gibt es die Minuten (Voreinstellungen und Regler).
+Siehe [Arbeitsbereich und Werkzeuge](#arbeitsbereich-und-werkzeuge). Der Timer zeigt eine Sanduhr als Symbol, ein Balken in der Farbe des Zustands, der sich wie eine Sanduhr leert, mit den verbleibenden Minuten darin (in den letzten 30 Sekunden „30 s“, „20 s“, „10 s“), und daneben ▶/⏸ (abgelaufen ↻). Ist die Kachel größer, wachsen Balken und Schrift mit. In den Einstellungen gibt es die Minuten (Voreinstellungen und Regler).
 
 ## Schritt 3: Metronom
 
 ### Funktionsumfang
 
 - **Tempo:** 30 bis 250 BPM, einstellbar per Regler, per direkter Eingabe und per Tap-Tempo
-- **Tap-Tempo:** Man tippt im Takt auf einen großen Knopf ganz unten in den Einstellungen oder drückt `Enter`, auch bei zugeklappten Einstellungen. Ab dem zweiten Tipp gilt das Tempo: der Mittelwert der Abstände der letzten bis zu 6 Tipps, auf ganze BPM gerundet. Nach mehr als 2,5 s Pause beginnt das Tippen von vorn (etwas länger als der Abstand bei 30 BPM). Läuft das Metronom, gilt das neue Tempo wie jede Tempoänderung ab dem letzten Schlag; die Eins wird nicht auf den Tipp gelegt.
+- **Tap-Tempo:** Man tippt im Takt auf einen großen Knopf ganz unten in den Einstellungen oder drückt `Enter`, auch wenn die Einstellungen nicht offen sind. Ab dem zweiten Tipp gilt das Tempo: der Mittelwert der Abstände der letzten bis zu 6 Tipps, auf ganze BPM gerundet. Nach mehr als 2,5 s Pause beginnt das Tippen von vorn (etwas länger als der Abstand bei 30 BPM). Läuft das Metronom, gilt das neue Tempo wie jede Tempoänderung ab dem letzten Schlag; die Eins wird nicht auf den Tipp gelegt.
 - **Italienische Tempobezeichnung:** Zu den BPM steht die passende Bezeichnung, in der Werkzeugleiste klein unter den BPM, in den Einstellungen neben der Überschrift „Tempo“. Die Grenzen schwanken zwischen Quellen; die App nimmt eine gängige Einteilung ohne Überschneidungen: Grave unter 40, Largo ab 40, Larghetto ab 60, Adagio ab 66, Andante ab 76, Moderato ab 108, Allegro ab 120, Vivace ab 156, Presto ab 176, Prestissimo ab 200 BPM. Die Namen sind in jeder Sprache italienisch.
 - **Tempotrainer:** Ein Automatikmodus erhöht das Tempo schrittweise, standardmäßig alle 4 Takte um 4 BPM. Unter „Erweitert“ schaltet „Tempotrainer“ ihn ein, darunter steht „alle [−] 4 [+] Takte um [−] 4 [+] BPM schneller“ (1 bis 32 Takte, 1 bis 20 BPM). Solange das Metronom läuft, steigt das Tempo nach jeweils so vielen vollen Takten auf der Eins, höchstens bis 250 BPM. Start und Einschalten beginnen die Zählung neu. Das erreichte Tempo bleibt stehen, so sieht man, wie weit man gekommen ist. Ein- und Ausschalten und beide Werte werden gespeichert.
 - **Schläge pro Takt:** 1 bis 16, einstellbar mit − und +; der erste Schlag ist betont. Daneben schaltet „Ersten Schlag betonen“ die Betonung ab und wieder an (Standard an); ohne sie klingt die Eins wie die anderen Schläge, und die Schlaganzeige hebt sie nicht hervor.
@@ -339,7 +353,7 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich steh
 - **Ändern während des Laufs:** Ein neues Tempo gilt ab dem letzten Schlag, der nächste kommt also im neuen Abstand. Liegt dieser Zeitpunkt schon zurück, kommt er sofort. Die Zählung im Takt läuft weiter. Werden die Schläge pro Takt weniger und passt der nächste Schlag nicht mehr hinein, beginnt ein neuer Takt mit der Eins. Start beginnt immer mit der Eins.
 - **Bezug der BPM:** Jeder Schlag ist ein Klick; das Tempo zählt die Schläge pro Minute. Eingestellt werden nur die Schläge pro Takt (1 bis 16), der erste ist automatisch betont. Einen Nenner wie in 6/8 gibt es nicht; die Schlaganzeige zeigt, wie viele Schläge ein Takt hat. Eine Zählung in Gruppen (z. B. 6/8 in zwei) kann später mit den Unterteilungen kommen.
 - **Tempo-Voreinstellungen:** 40 bis 200 BPM in Zwanzigern (40, 60, 80 … 200) als Knöpfe über dem Tempo-Regler, gleichmäßig über die ganze Breite verteilt; die gewählte ist markiert. − und + am Tempo-Regler gehen in Schritten von 4 BPM (im Raster 32, 36 … 120, 124 …); Ziehen und das Eingabefeld bleiben auf 1 BPM genau.
-- **Einstellungen:** zweispaltig, damit sie ohne Scrollen auf den Bildschirm passen, mit sanften Trennstrichen. Oben das Wichtigste: links Schläge pro Takt (− und +, daneben „Ersten Schlag betonen“), Unterteilung und Lautstärke (der Regler mit drei Knöpfen); rechts das Tempo (die italienische Bezeichnung, die Voreinstellungen, darunter der Regler mit − und + wie im Player, 4 BPM pro Tipp, und daneben ein Feld zur direkten Eingabe) und darunter der große Knopf für Tap-Tempo. Darunter klappt „Erweitert“ den Rest auf: links Swing (nur bei Achteln und Sechzehnteln, sonst ein Hinweis) und Tempotrainer, rechts Klang mit den eigenen Dateien. Ob „Erweitert“ offen ist, merkt sich die App. Ein Tipp auf ▶/⏸ im Werkzeugbereich klappt die Einstellungen zu und startet bzw. stoppt das Metronom.
+- **Einstellungen:** in einer breiten Kachel zweispaltig, in einer schmalen untereinander, mit sanften Trennstrichen. Oben das Wichtigste: links Schläge pro Takt (− und +, daneben „Ersten Schlag betonen“), Unterteilung und Lautstärke (der Regler mit drei Knöpfen); rechts das Tempo (die italienische Bezeichnung, die Voreinstellungen, darunter der Regler mit − und + wie im Player, 4 BPM pro Tipp, und daneben ein Feld zur direkten Eingabe) und darunter der große Knopf für Tap-Tempo. Darunter klappt „Erweitert“ den Rest auf: links Swing (nur bei Achteln und Sechzehnteln, sonst ein Hinweis) und Tempotrainer, rechts Klang mit den eigenen Dateien. Ob „Erweitert“ offen ist, merkt sich die App. Ein Tipp auf ▶/⏸ in der Kachel schaltet zurück zur Anzeige und startet bzw. stoppt das Metronom.
 
 ### Speichern
 
@@ -350,9 +364,9 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich steh
 
 Eine Reihe Punkte zeigt die Schläge des Takts, ein Punkt pro Schlag. Der aktuelle Schlag leuchtet auf. Betonte, normale und stumme Schläge sehen unterschiedlich aus. Über die Punkte stellt man auch die Betonung ein.
 
-### Im Werkzeugbereich
+### Im Arbeitsbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich zeigt das Metronom das Tempo in BPM, darunter klein die italienische Tempobezeichnung, die Schlaganzeige und Start/Stopp. Wirkt Swing, steht wie in Noten der Zusatz dabei („Allegro · Swing“). Ist der Tempotrainer an, tragen Start und Pause einen kleinen Pfeil nach oben, so sieht man auch beim Spielen, dass das Tempo steigt. Ein Tipp auf Tempo oder Schlaganzeige klappt die Einstellungen auf.
+Siehe [Arbeitsbereich und Werkzeuge](#arbeitsbereich-und-werkzeuge). In einer kleinen Kachel zeigt das Metronom das Tempo in BPM, darunter klein die italienische Tempobezeichnung, die Schlaganzeige und Start/Stopp. Wirkt Swing, steht wie in Noten der Zusatz dabei („Allegro · Swing“). Ist der Tempotrainer an, tragen Start und Pause einen kleinen Pfeil nach oben, so sieht man auch beim Spielen, dass das Tempo steigt. Ist die Kachel größer, werden Tempo und Schlaganzeige größer, und das Wichtigste der Einstellungen (Tempo mit − und +, Voreinstellungen, Tap-Tempo) steht direkt daneben.
 
 ## Schritt 4: Stimmgerät
 
@@ -369,7 +383,7 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich zeig
 - **Stimmung:** Gängige Stimmungen gibt es als Schnellauswahl: C (klingend, Standard), B (z. B. Trompete, Klarinette, Tenorsax), Es (z. B. Altsax, Baritonsax), F (z. B. Horn, Englischhorn) und A (z. B. A-Klarinette). Zusätzlich kann man eine beliebige Verschiebung in Halbtönen eingeben.
 - **Eigene Instrumente:** Wer mehrere Instrumente spielt, legt sie mit Namen und Stimmung an, z. B. „Tenorsax (B)“ oder „Altsax (Es)“. Im Stimmgerät wechselt man mit einem Klick oder Tipp zwischen ihnen. Die Liste und das zuletzt gewählte Instrument liegen in den [App-Einstellungen](#app-einstellungen).
 - **Angezeigter Ton:** groß der Ton, wie er in den Noten des Instruments steht. Klein und unauffällig darunter der klingende Ton.
-- **Hinweis:** Bei einer transponierenden Stimmung zeigt ein kleiner Hinweis wie „in B“, dass transponiert wird, auch in der eingeklappten Darstellung.
+- **Hinweis:** Bei einer transponierenden Stimmung zeigt ein kleiner Hinweis wie „in B“, dass transponiert wird, auch in der kleinsten Kachel.
 - **Nadel und Cent:** Sie bleiben gleich, die Transposition ändert nur den Tonnamen.
 - **Kein Wechsel pro Stück:** Das Instrument wechselt vorerst nicht automatisch mit dem Stück. Es bleibt das zuletzt gewählte, bis man es selbst umstellt. Eine Kopplung an das Stück über die Sidecar-Datei kann später kommen.
 
@@ -385,13 +399,14 @@ Die Anzeige hilft beim Üben von Dynamik. Sie zeigt, wie laut man gerade spielt.
 
 - **Skala:** relativer Pegel in dB. Ein absoluter Wert wäre nicht sinnvoll, weil er von Mikrofon, Abstand und Raum abhängt.
 - **Aktueller Pegel und Verlauf:** Neben dem aktuellen Pegel zeigt ein Verlauf der letzten Sekunden, wie sich die Lautstärke entwickelt. Daran erkennt man Crescendi, Decrescendi und gleichmäßig gehaltene Töne.
-- **Im Werkzeugbereich:** ein einfacher Balken für den aktuellen Pegel
-- **Eigene Komponente oder Teil des Stimmgeräts:** Das entscheidet sich beim Entwurf der Oberfläche. Lassen sich Tonhöhe, Pegel und Verlauf nicht leicht erfassbar gemeinsam darstellen, wird die Lautstärkeanzeige eine eigene Komponente. Sie bekommt dann wie alle Werkzeuge einen Platz im Werkzeugbereich, aufgeklappte Einstellungen und eigene Tastenkürzel. Das Eingabegerät teilt sie sich mit dem Stimmgerät.
+- **Im Stimmgerät:** ein einfacher Balken für den aktuellen Pegel
+- **Eigene Komponente oder Teil des Stimmgeräts:** Das entscheidet sich beim Entwurf der Oberfläche. Lassen sich Tonhöhe, Pegel und Verlauf nicht leicht erfassbar gemeinsam darstellen, wird die Lautstärkeanzeige eine eigene Komponente. Sie wird dann ein eigenes Werkzeug mit Kachel, Einstellungen und eigenen Tastenkürzeln. Das Eingabegerät teilt sie sich mit dem Stimmgerät.
 
-### Im Werkzeugbereich
+### Im Arbeitsbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Das Stimmgerät steht im Werkzeugbereich ganz links, vor dem Metronom: eine Stimmgabel als Symbol, ein Balken mit dem Ton darin, wie er in den Noten des Instruments steht (bei transponierender Stimmung mit dem Hinweis, z. B. „in E♭“), und ein Knopf mit Mikrofon zum Ein- und Ausschalten (Taste `S`). Der Balken wächst von der Mitte nach rechts, wenn der Ton zu hoch ist, und nach links, wenn er zu tief ist; 50 Cent füllen eine Hälfte. Bis 5 Cent Abweichung ist er grün, sonst ruhiges Bernstein. Die Anzeige ist geglättet, damit sie ruhig steht. Liegt ein Ton nahe der Grenze zwischen zwei Halbtönen, springt sie nicht hin und her: Ein anderer Ton gilt erst, wenn die Messung mehr als 65 Cent vom angezeigten entfernt ist oder zweimal hintereinander kommt; ein deutlich gespielter neuer Ton erscheint sofort. Bricht der Ton kurz ab (Atem, Zungenstoß), bleibt der letzte noch 0,4 s stehen. Unter dem Balken zeigt ein schmaler Balken den Pegel am Eingang (−60 dBFS bis voll); er steigt sofort und fällt langsam.
+Siehe [Arbeitsbereich und Werkzeuge](#arbeitsbereich-und-werkzeuge). In einer kleinen Kachel zeigt das Stimmgerät eine Stimmgabel als Symbol, ein Balken mit dem Ton darin, wie er in den Noten des Instruments steht (bei transponierender Stimmung mit dem Hinweis, z. B. „in E♭“), und ein Knopf mit Mikrofon zum Ein- und Ausschalten (Taste `S`). Der Balken wächst von der Mitte nach rechts, wenn der Ton zu hoch ist, und nach links, wenn er zu tief ist; 50 Cent füllen eine Hälfte. Bis 5 Cent Abweichung ist er grün, sonst ruhiges Bernstein. Die Anzeige ist geglättet, damit sie ruhig steht. Liegt ein Ton nahe der Grenze zwischen zwei Halbtönen, springt sie nicht hin und her: Ein anderer Ton gilt erst, wenn die Messung mehr als 65 Cent vom angezeigten entfernt ist oder zweimal hintereinander kommt; ein deutlich gespielter neuer Ton erscheint sofort. Bricht der Ton kurz ab (Atem, Zungenstoß), bleibt der letzte noch 0,4 s stehen. Unter dem Balken zeigt ein schmaler Balken den Pegel am Eingang (−60 dBFS bis voll); er steigt sofort und fällt langsam.
 
 - **Mikrofon:** nur offen, solange das Stimmgerät eingeschaltet ist; beim Start der App ist es aus. Lässt sich kein Eingabegerät öffnen, sagt das ein Hinweis.
-- **Aufgeklappt** (Tipp auf den Balken) stehen nur die Einstellungen: Stimmung (C, B, E♭, F, A), Kammerton (415 bis 466 Hz mit − und +, ein Tipp auf den Wert setzt auf 440 Hz zurück), Eingabegerät (Standardgerät oder ein bestimmtes) und Vorzeichen (♯ oder ♭). Jede Änderung gilt sofort.
+- **Größere Kachel:** Balken, Ton und Pegel wachsen mit.
+- **Einstellungen:** Stimmung (C, B, E♭, F, A), Kammerton (415 bis 466 Hz mit − und +, ein Tipp auf den Wert setzt auf 440 Hz zurück), Eingabegerät (Standardgerät oder ein bestimmtes) und Vorzeichen (♯ oder ♭). Jede Änderung gilt sofort.
 - **Erste Version:** chromatisch mit Balken, Stimmung als Schnellauswahl, Kammerton, Eingabegerät, Vorzeichen. Später: Nadel und Cent als Text in einer größeren Ansicht, eigene Instrumente mit Namen, freie Verschiebung in Halbtönen, Lautstärkeanzeige, Tonbezeichnung unabhängig von der Sprache.
