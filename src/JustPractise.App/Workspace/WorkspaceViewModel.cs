@@ -82,7 +82,7 @@ public sealed partial class WorkspaceViewModel
 
         if (on)
         {
-            Tiles.Add(CreateTile(_offSizes.GetValueOrDefault(tool) ?? ToolTile.Minimum(tool)));
+            Tiles.Add(CreateTile(_offSizes.GetValueOrDefault(tool) ?? WorkspaceLayout.DefaultTile(tool)));
         }
         else
         {

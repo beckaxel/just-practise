@@ -5,11 +5,11 @@ using JustPractise.Core.Workspace;
 namespace JustPractise.App.Workspace;
 
 /// <summary>
-/// Das Raster des Arbeitsbereichs: zwei Spalten gleicher Breite, die Zeilen im goldenen Schnitt niedriger als eine
+/// Das Raster des Arbeitsbereichs: sechs Spalten gleicher Breite, die Zeilen im goldenen Schnitt niedriger als eine
 /// Spalte breit. Die Kinder fließen in ihrer Reihenfolge lückenlos hinein (siehe <see cref="TileGrid"/>); ihre Größe
 /// steht in <see cref="ColumnSpanProperty"/> und <see cref="RowSpanProperty"/>. Die Höhe wächst mit den Zeilen, die
-/// Breite ist immer die verfügbare: Waagerecht wird nie gescrollt. Ist der Bereich für zwei Spalten zu schmal, gibt es
-/// nur eine.
+/// Breite ist immer die verfügbare: Waagerecht wird nie gescrollt. Ist der Bereich für sechs Spalten zu schmal, gibt es
+/// drei (im Notfall eine), und die Kacheln werden im selben Verhältnis schmaler.
 /// </summary>
 public sealed class TileGridPanel : Panel
 {
@@ -25,7 +25,7 @@ public sealed class TileGridPanel : Panel
 
     /// <summary>Schmaler als das wird keine Spalte; sonst rückt das Raster auf eine Spalte zusammen.</summary>
     public static readonly StyledProperty<double> MinColumnWidthProperty =
-        AvaloniaProperty.Register<TileGridPanel, double>(nameof(MinColumnWidth), 360);
+        AvaloniaProperty.Register<TileGridPanel, double>(nameof(MinColumnWidth), 120);
 
     static TileGridPanel()
     {
@@ -55,7 +55,7 @@ public sealed class TileGridPanel : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var width = double.IsFinite(availableSize.Width) ? availableSize.Width : 2 * MinColumnWidth + Spacing;
+        var width = double.IsFinite(availableSize.Width) ? availableSize.Width : WorkspaceLayout.Columns * (MinColumnWidth + Spacing);
         var layout = Compute(width);
         for (var i = 0; i < layout.Placements.Count; i++)
         {
@@ -79,13 +79,14 @@ public sealed class TileGridPanel : Panel
     private GridLayout Compute(double width)
     {
         var spacing = Spacing;
-        var columns = width >= WorkspaceLayout.Columns * MinColumnWidth + (WorkspaceLayout.Columns - 1) * spacing
-            ? WorkspaceLayout.Columns
-            : 1;
+        var columns = TileGrid.ColumnsFor(width, MinColumnWidth, spacing);
         var columnWidth = Math.Max(0, (width - (columns - 1) * spacing) / columns);
         var rowHeight = columnWidth / WorkspaceLayout.GoldenRatio;
         var (placements, rows) = TileGrid.Place(
-            [.. Children.Select(child => (GetColumnSpan(child), GetRowSpan(child)))], columns);
+            [.. Children.Select(child => columns == WorkspaceLayout.Columns
+                ? (GetColumnSpan(child), GetRowSpan(child))
+                : (TileGrid.Narrowed(GetColumnSpan(child), columns), GetRowSpan(child)))],
+            columns);
         var height = rows == 0 ? 0 : rows * rowHeight + (rows - 1) * spacing;
         return new GridLayout(placements, columnWidth, rowHeight, spacing, height);
     }
