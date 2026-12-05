@@ -144,8 +144,7 @@
     "expandLibrary": "Bibliothek ausklappen",
     "resize": "Ziehen, um die Breite der Bibliothek zu ändern",
     "fullScreen": "Vollbild an/aus (F11)",
-    "practice": "Übung",
-    "collapseTool": "Einklappen"
+    "practice": "Übung"
   },
   "timer": {
     "title": "Übetimer",

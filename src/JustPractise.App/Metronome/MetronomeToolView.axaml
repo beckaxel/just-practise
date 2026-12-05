@@ -1,48 +1,58 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:ws="using:JustPractise.App.Workspace"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeToolView"
              x:DataType="m:MetronomeViewModel">
   <!--
-    Das Metronom in der Werkzeugleiste: nur das Nötigste, aus Abstand lesbar. Ein Tipp auf Tempo oder Schlaganzeige
-    öffnet die Einstellungen (OpenCommand), Start/Stopp liegt direkt daneben.
+    Das Metronom in seiner Kachel: das Tempo groß, darunter die italienische Bezeichnung und die Schlaganzeige, dazu
+    − und +, Start/Stopp und Tap. Alles wächst mit der Kachel; in einer breiten Kachel stehen die Knöpfe neben der
+    Anzeige statt darunter.
   -->
   <UserControl.Styles>
     <Style Selector="Ellipse.beat">
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
     </Style>
     <Style Selector="Ellipse.beat.accent">
-      <Setter Property="Width" Value="22" />
-      <Setter Property="Height" Value="22" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
     </Style>
     <Style Selector="Ellipse.beat.current">
       <Setter Property="Fill" Value="{DynamicResource SystemAccentColor}" />
     </Style>
+    <Style Selector="RepeatButton.step, Button.big">
+      <Setter Property="MinWidth" Value="60" />
+      <Setter Property="Height" Value="60" />
+      <Setter Property="FontSize" Value="24" />
+    </Style>
+    <Style Selector="StackPanel#Layout">
+      <Setter Property="Orientation" Value="Vertical" />
+      <Setter Property="Spacing" Value="20" />
+    </Style>
+    <Style Selector="ws|ToolTileView.wide StackPanel#Layout">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="48" />
+    </Style>
   </UserControl.Styles>
 
-  <StackPanel Orientation="Horizontal" Spacing="8">
-    <Button x:Name="OpenButton" Classes="flat" MinHeight="52" Padding="10,4"
-            Command="{Binding $parent[m:MetronomeToolView].OpenCommand}"
-            ToolTip.Tip="{l:Tr metronome.open}">
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <PathIcon Data="{StaticResource TempoIcon}" Width="22" Height="22" Opacity="0.8" />
-        <!-- Tempo, darunter klein die italienische Bezeichnung -->
-        <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{Binding Bpm}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock Text="BPM" FontSize="14" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,4" />
-          </StackPanel>
-          <!-- wie in Noten: die Bezeichnung, mit Swing der Zusatz „Swing“ -->
-          <TextBlock Text="{Binding TempoCaption}" FontSize="13" FontStyle="Italic" Opacity="0.65" Margin="0,-4,0,0" />
+  <Viewbox Stretch="Uniform">
+    <StackPanel x:Name="Layout" Margin="8">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+          <TextBlock Text="{Binding Bpm}" FontSize="64" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="BPM" FontSize="20" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,12" />
         </StackPanel>
-        <ItemsControl ItemsSource="{Binding Beats}" VerticalAlignment="Center">
+        <!-- wie in Noten: die Bezeichnung, mit Swing der Zusatz „Swing“ -->
+        <TextBlock Text="{Binding TempoCaption}" FontSize="20" FontStyle="Italic" Opacity="0.65"
+                   HorizontalAlignment="Center" Margin="0,-12,0,0" Padding="2,0,6,0" />
+        <ItemsControl ItemsSource="{Binding Beats}" HorizontalAlignment="Center" MinHeight="28">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="8" />
+              <StackPanel Orientation="Horizontal" Spacing="10" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -52,20 +62,25 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-    </Button>
-    <Button x:Name="StartStopButton" Classes="accent play" VerticalAlignment="Center"
-            Command="{Binding StartStopCommand}" ToolTip.Tip="{l:Tr metronome.startStop}">
-      <!-- Mit Tempotrainer tragen Start und Pause einen Pfeil nach oben -->
-      <Panel>
-        <Panel IsVisible="{Binding !IsTrainerOn}">
-          <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsRunning}" />
-          <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsRunning}" />
-        </Panel>
-        <Panel IsVisible="{Binding IsTrainerOn}">
-          <PathIcon Data="{StaticResource TrainerPlayIcon}" IsVisible="{Binding !IsRunning}" />
-          <PathIcon Data="{StaticResource TrainerPauseIcon}" IsVisible="{Binding IsRunning}" />
-        </Panel>
-      </Panel>
-    </Button>
-  </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <RepeatButton Classes="step" Content="−" Command="{Binding SlowerCommand}" ToolTip.Tip="{l:Tr metronome.slower}" />
+        <Button Classes="accent big" MinWidth="88" Command="{Binding StartStopCommand}" ToolTip.Tip="{l:Tr metronome.startStop}">
+          <!-- Mit Tempotrainer tragen Start und Pause einen Pfeil nach oben -->
+          <Panel>
+            <Panel IsVisible="{Binding !IsTrainerOn}">
+              <PathIcon Data="{StaticResource PlayIcon}" Width="28" Height="28" IsVisible="{Binding !IsRunning}" />
+              <PathIcon Data="{StaticResource PauseIcon}" Width="28" Height="28" IsVisible="{Binding IsRunning}" />
+            </Panel>
+            <Panel IsVisible="{Binding IsTrainerOn}">
+              <PathIcon Data="{StaticResource TrainerPlayIcon}" Width="28" Height="28" IsVisible="{Binding !IsRunning}" />
+              <PathIcon Data="{StaticResource TrainerPauseIcon}" Width="28" Height="28" IsVisible="{Binding IsRunning}" />
+            </Panel>
+          </Panel>
+        </Button>
+        <RepeatButton Classes="step" Content="+" Command="{Binding FasterCommand}" ToolTip.Tip="{l:Tr metronome.faster}" />
+        <Button Classes="big" MinWidth="100" FontSize="20" FontWeight="SemiBold" Content="{l:Tr metronome.tap}"
+                Command="{Binding TapCommand}" ToolTip.Tip="{l:Tr metronome.tapTip}" />
+      </StackPanel>
+    </StackPanel>
+  </Viewbox>
 </UserControl>

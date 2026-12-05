@@ -31,6 +31,9 @@ public enum ShortcutAction
     TimerLonger,
     TimerShorter,
     TunerToggle,
+    TimerSettings,
+    MetronomeSettings,
+    TunerSettings,
 }
 
 /// <summary>
@@ -55,9 +58,17 @@ public static class Shortcut
         }
 
         var shift = modifiers == KeyModifiers.Shift;
-        if (modifiers == KeyModifiers.Control && key == Key.OemComma)
+        if (modifiers == KeyModifiers.Control)
         {
-            return ShortcutAction.OpenSettings;
+            // Strg+2 bis Strg+4: Einstellungen von Übetimer, Metronom und Stimmgerät (Strg+1 wäre der Player, der keine hat)
+            return key switch
+            {
+                Key.OemComma => ShortcutAction.OpenSettings,
+                Key.D2 or Key.NumPad2 => ShortcutAction.TimerSettings,
+                Key.D3 or Key.NumPad3 => ShortcutAction.MetronomeSettings,
+                Key.D4 or Key.NumPad4 => ShortcutAction.TunerSettings,
+                _ => null,
+            };
         }
 
         if (modifiers == KeyModifiers.None && key == Key.F11)

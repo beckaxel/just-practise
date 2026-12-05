@@ -5,7 +5,7 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Die Einstellungen des Metronoms, aufgeklappt aus der Werkzeugleiste, zweispaltig, damit sie ohne Scrollen passen:
+  <!-- Die Einstellungen des Metronoms in seiner Kachel, in einer breiten Kachel zweispaltig, in einer schmalen untereinander:
        oben das Wichtigste (links Schläge, Unterteilung, Lautstärke; rechts Tempo und Tap), darunter aufklappbar
        „Erweitert“ (links Swing und Tempotrainer, rechts Klang). Sanfte Trennstriche zwischen den Teilen. -->
   <UserControl.Resources>
@@ -49,11 +49,11 @@
 
   <StackPanel Spacing="14">
     <!-- Grundeinstellungen: links Rhythmus und Lautstärke, rechts Tempo und Tap -->
-    <Grid ColumnDefinitions="540,40,540">
-      <StackPanel Grid.Column="0" Spacing="14">
+    <c:SplitColumns>
+      <StackPanel Spacing="14">
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr metronome.beats}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
             <RepeatButton Classes="step" Content="−" Command="{Binding FewerBeatsCommand}" ToolTip.Tip="{l:Tr metronome.fewerBeats}" />
             <TextBlock Text="{Binding Meter.Beats}" FontSize="22" FontWeight="SemiBold" MinWidth="40"
                        TextAlignment="Center" VerticalAlignment="Center" />
@@ -61,7 +61,7 @@
             <!-- Ohne Mindesthöhe: Das Fluent-Theme setzt das Kästchen oben in 32 Einheiten, den Text in die Mitte -->
             <CheckBox Margin="24,0,0,0" FontSize="17" VerticalAlignment="Center" VerticalContentAlignment="Center"
                       Content="{l:Tr metronome.accentFirst}" IsChecked="{Binding AccentFirst}" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
         <!-- Unterteilung: ein Regler von 1 (ohne) bis 6 Klicks pro Schlag, daneben ihr Name; aufgebaut wie Tempo und
              Lautstärke, damit die Regler genau untereinander stehen -->
@@ -126,8 +126,8 @@
           </Grid>
         </StackPanel>
       </StackPanel>
-      <Border Grid.Column="1" Classes="divider" />
-      <StackPanel Grid.Column="2" Spacing="14">
+      <Border Classes="divider" />
+      <StackPanel Spacing="14">
         <!-- Tempo: Voreinstellungen, darunter der Regler wie im Player und daneben ein Feld zur direkten Eingabe -->
         <StackPanel Spacing="6">
           <!-- Überschrift mit der italienischen Tempobezeichnung -->
@@ -170,7 +170,7 @@
                 FontSize="22" FontWeight="SemiBold" Content="{l:Tr metronome.tap}"
                 Command="{Binding TapCommand}" ToolTip.Tip="{l:Tr metronome.tapTip}" />
       </StackPanel>
-    </Grid>
+    </c:SplitColumns>
     <Border Classes="separator" />
     <!-- Erweitert: auf- und zuklappbar; die App merkt sich, ob es offen ist -->
     <Button Classes="flat" HorizontalAlignment="Left" MinHeight="40" Padding="8,4" Command="{Binding ToggleAdvancedCommand}">
@@ -180,8 +180,8 @@
         <PathIcon Classes="small" Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding ShowAdvanced}" />
       </StackPanel>
     </Button>
-    <Grid ColumnDefinitions="540,40,540" IsVisible="{Binding ShowAdvanced}">
-      <StackPanel Grid.Column="0" Spacing="14">
+    <c:SplitColumns IsVisible="{Binding ShowAdvanced}">
+      <StackPanel Spacing="14">
         <!-- Swing: nur bei Achteln und Sechzehnteln; der Schalter ersetzt die Überschrift, der Regler wirkt nur, wenn er an
              ist. Ein Tipp auf den Wert setzt auf 60 % zurück. -->
         <StackPanel Spacing="6" IsVisible="{Binding CanSwing}">
@@ -202,8 +202,8 @@
         <StackPanel Spacing="6">
           <CheckBox FontSize="14" VerticalContentAlignment="Center" Content="{l:Tr metronome.trainer}" IsChecked="{Binding IsTrainerOn}"
                     ToolTip.Tip="{l:Tr metronome.trainerTip}" />
-          <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsTrainerOn}">
-            <StackPanel.Styles>
+          <WrapPanel ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding IsTrainerOn}">
+            <WrapPanel.Styles>
               <Style Selector="TextBlock">
                 <Setter Property="FontSize" Value="16" />
                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -214,7 +214,7 @@
                 <Setter Property="MinWidth" Value="28" />
                 <Setter Property="TextAlignment" Value="Center" />
               </Style>
-            </StackPanel.Styles>
+            </WrapPanel.Styles>
             <TextBlock Text="{l:Tr metronome.trainerEvery}" />
             <RepeatButton Classes="step" Content="−" Command="{Binding FewerTrainerBarsCommand}" ToolTip.Tip="{l:Tr metronome.fewerTrainerBars}" />
             <TextBlock Classes="number" Text="{Binding TrainerBars}" />
@@ -224,11 +224,11 @@
             <TextBlock Classes="number" Text="{Binding TrainerStepBpm}" />
             <RepeatButton Classes="step" Content="+" Command="{Binding LargerTrainerStepCommand}" ToolTip.Tip="{l:Tr metronome.largerTrainerStep}" />
             <TextBlock Text="{l:Tr metronome.trainerFaster}" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </StackPanel>
-      <Border Grid.Column="1" Classes="divider" />
-      <StackPanel Grid.Column="2" Spacing="14">
+      <Border Classes="divider" />
+      <StackPanel Spacing="14">
         <!-- Klang: ein Regler über die sieben Klangsets und die eigenen Klänge, daneben der Name; beim Wechsel ein Probeklick, wenn das Metronom steht -->
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr metronome.sound}" />
@@ -271,6 +271,6 @@
           </ItemsControl>
         </StackPanel>
       </StackPanel>
-    </Grid>
+    </c:SplitColumns>
   </StackPanel>
 </UserControl>

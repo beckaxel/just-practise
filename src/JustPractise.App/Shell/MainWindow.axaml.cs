@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -39,41 +38,7 @@ public sealed partial class MainWindow : Window
                 viewModel.Settings.AboutRequested += (_, _) => ShowAbout(_settings ?? (Window)this);
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();
                 AttachLibraryPane(viewModel.LibraryPane);
-                viewModel.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(MainWindowViewModel.IsMetronomeOpen) && viewModel.IsMetronomeOpen)
-                    {
-                        PlaceToolPanel(MetronomePanel, MetronomeTool);
-                    }
-                    else if (e.PropertyName == nameof(MainWindowViewModel.IsTimerOpen) && viewModel.IsTimerOpen)
-                    {
-                        PlaceToolPanel(TimerPanel, TimerTool);
-                    }
-                    else if (e.PropertyName == nameof(MainWindowViewModel.IsTunerOpen) && viewModel.IsTunerOpen)
-                    {
-                        PlaceToolPanel(TunerPanel, TunerTool);
-                    }
-                };
-                Dismiss.PointerPressed += (_, e) =>
-                {
-                    // Ein Tipp neben die Einstellungen schließt sie; trifft er Start/Stopp eines Werkzeugs, wird das
-                    // zugleich ausgelöst (die Knöpfe liegen unter dieser Ebene und bekommen den Tipp sonst nicht).
-                    viewModel.CloseTools();
-                    if (Hits(MetronomeTool.StartStop, e))
-                    {
-                        viewModel.Metronome.StartStop();
-                    }
-                    else if (Hits(TimerTool.StartPause, e))
-                    {
-                        viewModel.Timer.StartPause();
-                    }
-                    else if (Hits(TunerTool.Toggle, e))
-                    {
-                        viewModel.Tuner.Toggle();
-                    }
-
-                    e.Handled = true;
-                };            }
+            }
         };
     }
 
@@ -183,16 +148,4 @@ public sealed partial class MainWindow : Window
         };
         Splitter.DragCompleted += (_, _) => pane.Resized(Body.ColumnDefinitions[0].ActualWidth);
     }
-
-    /// <summary>Legt die Einstellungen eines Werkzeugs rechtsbündig direkt unter das Werkzeug.</summary>
-    private void PlaceToolPanel(Control panel, Control tool)
-    {
-        if (tool.TranslatePoint(new Point(tool.Bounds.Width, tool.Bounds.Height), Root) is { } corner)
-        {
-            panel.Margin = new Thickness(0, corner.Y + 12, Math.Max(8, Root.Bounds.Width - corner.X - 12), 0);
-        }
-    }
-
-    private static bool Hits(Control control, PointerEventArgs e) =>
-        new Rect(control.Bounds.Size).Contains(e.GetPosition(control));
 }

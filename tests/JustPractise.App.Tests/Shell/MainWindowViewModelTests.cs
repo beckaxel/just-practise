@@ -15,6 +15,7 @@ using JustPractise.App.Tests.Player;
 using JustPractise.Audio;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
+using JustPractise.Core.Workspace;
 using JustPractise.Storage;
 
 using JustPractise.App.Tests.FileBrowser;
@@ -128,16 +129,47 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void OpensOneToolAtATimeAndClosesThemAll()
+    public void StartsWithTheDefaultLayout()
     {
-        _shell.OpenMetronomeCommand.Execute(null);
-        _shell.OpenTimerCommand.Execute(null);
-        Assert.False(_shell.IsMetronomeOpen);
-        Assert.True(_shell.IsTimerOpen);
+        Assert.Equal(
+            [ToolKind.Player, ToolKind.Metronome, ToolKind.Tuner, ToolKind.Timer],
+            _shell.Workspace.Tiles.Select(tile => tile.Kind));
+        Assert.Same(_shell.Player, _shell.Workspace[ToolKind.Player]!.Tool);
+        Assert.Same(_shell.Timer, _shell.Workspace[ToolKind.Timer]!.Tool);
+    }
+
+    [Fact]
+    public void OpensTheSettingsOfSeveralToolsAndEscClosesThemAll()
+    {
+        _shell.Workspace[ToolKind.Metronome]!.ToggleSettingsCommand.Execute(null);
+        _shell.Execute(ShortcutAction.TimerSettings);
+        Assert.True(_shell.Workspace[ToolKind.Metronome]!.IsSettingsOpen);
+        Assert.True(_shell.Workspace[ToolKind.Timer]!.IsSettingsOpen);
 
         Assert.True(_shell.CloseTools());
-        Assert.False(_shell.IsTimerOpen);
+        Assert.False(_shell.Workspace[ToolKind.Metronome]!.IsSettingsOpen);
+        Assert.False(_shell.Workspace[ToolKind.Timer]!.IsSettingsOpen);
         Assert.False(_shell.CloseTools());
+    }
+
+    [Fact]
+    public void ThePlayerHasNoSettingsInItsTile()
+    {
+        var player = _shell.Workspace[ToolKind.Player]!;
+        player.ToggleSettingsCommand.Execute(null);
+
+        Assert.False(player.HasSettings);
+        Assert.False(player.IsSettingsOpen);
+    }
+
+    [Theory]
+    [InlineData(Avalonia.Input.Key.D2, ShortcutAction.TimerSettings)]
+    [InlineData(Avalonia.Input.Key.D3, ShortcutAction.MetronomeSettings)]
+    [InlineData(Avalonia.Input.Key.NumPad4, ShortcutAction.TunerSettings)]
+    public void CtrlWithANumberTogglesTheSettingsOfATool(Avalonia.Input.Key key, ShortcutAction action)
+    {
+        Assert.Equal(action, Shortcut.Match(key, Avalonia.Input.KeyModifiers.Control, null));
+        Assert.Null(Shortcut.Match(Avalonia.Input.Key.D1, Avalonia.Input.KeyModifiers.Control, null));
     }
 
     [Fact]
@@ -158,17 +190,17 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void STogglesTheTunerAndOnlyOneToolIsOpen()
+    public void STogglesTheTunerAndItsSettingsOpenWithCtrl4()
     {
         Assert.Equal(ShortcutAction.TunerToggle, Shortcut.Match(Avalonia.Input.Key.S, Avalonia.Input.KeyModifiers.None, "s"));
 
         _shell.Execute(ShortcutAction.TunerToggle);
         Assert.True(_shell.Tuner.IsUnavailable); // im Test gibt es kein Mikrofon
 
-        _shell.OpenTimerCommand.Execute(null);
-        _shell.OpenTunerCommand.Execute(null);
-        Assert.False(_shell.IsTimerOpen);
-        Assert.True(_shell.IsTunerOpen);
+        _shell.Execute(ShortcutAction.TunerSettings);
+        Assert.True(_shell.Workspace[ToolKind.Tuner]!.IsSettingsOpen);
+        _shell.Execute(ShortcutAction.TunerSettings);
+        Assert.False(_shell.Workspace[ToolKind.Tuner]!.IsSettingsOpen);
     }
 
     [Fact]
@@ -182,16 +214,6 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.Settings.OpenAboutCommand.Execute(null);
 
         Assert.Equal(2, requests);
-    }
-
-    [Fact]
-    public void OpensAndClosesTheMetronomeSettings()
-    {
-        _shell.OpenMetronomeCommand.Execute(null);
-        Assert.True(_shell.IsMetronomeOpen);
-
-        _shell.CloseMetronomeCommand.Execute(null);
-        Assert.False(_shell.IsMetronomeOpen);
     }
 
     [Fact]
