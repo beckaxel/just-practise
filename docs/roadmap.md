@@ -2,9 +2,9 @@
 
 Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittweise auszubauen. Die erste Version enthält deshalb nur einen kleinen Teil des [Funktionskonzepts](funktionen.md).
 
-## Stand (November 2026)
+## Stand (Dezember 2026)
 
-- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.6 sind veröffentlicht, rc.6 mit M4A/AAC. Danach sind im Player Wellenform, Übeabschnitte und Loop dazugekommen; sie erscheinen mit dem nächsten Release Candidate.
+- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.7 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
 - **Alle Prüfpunkte abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 
 ## Umfang der ersten Version
@@ -22,7 +22,6 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
   - Tempo 30 bis 250 BPM
   - Schläge pro Takt 1 bis 16, der erste betont
   - Tempo-Voreinstellungen 60, 90, 120 BPM
-  - betonte Eins (fest)
   - Schlaganzeige
   - eigene Lautstärke, unabhängig vom Player
   - Die letzte Einstellung wird gemerkt.
@@ -34,7 +33,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
   - Zähler für verspätete Callbacks (siehe Prüfpunkt 1), nur im Entwickler-Modus
 - **Pakete:** Windows und Linux, jeweils x64
 
-Über den ursprünglichen Umfang hinaus sind dazugekommen: die Bibliothek als Baum (Ordner entfernen, wahlweise samt Sidecar-Dateien), das Layout mit Pfadzeile, einklappbarer Bibliothek, Werkzeugbereich und Übungsbereich, Bedienung per Touch, Vollbild, gemerkte Fensterlage, kein Bildschirmschoner bei maximiertem Fenster, nur eine laufende Instanz, Desktop-Eintrag unter Linux, Updates über Velopack und „Über just practise“ mit den Lizenzen.
+Über den ursprünglichen Umfang hinaus sind dazugekommen: die Bibliothek als Baum (Ordner entfernen, wahlweise samt Sidecar-Dateien), das Layout mit Pfadzeile, einklappbarer Bibliothek, Werkzeugbereich und Übungsbereich, Bedienung per Touch, Vollbild, gemerkte Fensterlage, kein Bildschirmschoner bei maximiertem Fenster, nur eine laufende Instanz, Desktop-Eintrag unter Linux, Updates über Velopack und „Über just practise“ mit den Lizenzen. Im Player kamen Wellenform, Übeabschnitte und Loop dazu, beim Metronom Tap-Tempo, Unterteilungen, Swing, die Betonung der Eins zum Ausschalten, Lautstärken für Betonung, Schlag und Unterteilung, die italienische Tempobezeichnung, ein Tempotrainer sowie sieben Klangsets und eigene Klangdateien. Auf der Website steht eine Bedienungsanleitung mit Schnellstart, How-tos, Tastenkürzeln und kurzen Videos.
 
 ## Später
 
