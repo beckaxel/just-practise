@@ -65,9 +65,17 @@ public sealed class TileGridPanel : Panel
         return new Size(width, layout.Height);
     }
 
+    /// <summary>Spalten beim letzten Anordnen: sechs, in einem schmalen Bereich drei oder eine.</summary>
+    public int ColumnCount { get; private set; } = WorkspaceLayout.Columns;
+
+    /// <summary>Breite einer Spalte und Höhe einer Zeile beim letzten Anordnen; zum Ändern der Größe per Ziehen.</summary>
+    public Size CellSize { get; private set; }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         var layout = Compute(finalSize.Width);
+        ColumnCount = layout.Columns;
+        CellSize = new Size(layout.ColumnWidth, layout.RowHeight);
         for (var i = 0; i < layout.Placements.Count; i++)
         {
             Children[i].Arrange(layout.Rect(layout.Placements[i]));
@@ -88,10 +96,11 @@ public sealed class TileGridPanel : Panel
                 : (TileGrid.Narrowed(GetColumnSpan(child), columns), GetRowSpan(child)))],
             columns);
         var height = rows == 0 ? 0 : rows * rowHeight + (rows - 1) * spacing;
-        return new GridLayout(placements, columnWidth, rowHeight, spacing, height);
+        return new GridLayout(columns, placements, columnWidth, rowHeight, spacing, height);
     }
 
     private sealed record GridLayout(
+        int Columns,
         IReadOnlyList<TilePlacement> Placements, double ColumnWidth, double RowHeight, double Spacing, double Height)
     {
         public Rect Rect(TilePlacement placement) => new(

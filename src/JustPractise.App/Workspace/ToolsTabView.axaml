@@ -9,8 +9,14 @@
     steht als Kachel im Arbeitsbereich, ein ausgeschaltetes verschwindet daraus. Der Player ist immer an.
   -->
   <UserControl.Styles>
+    <!-- Jede Zeile lässt sich in den Arbeitsbereich ziehen; die Punkte links zeigen das -->
     <Style Selector="Grid.tool">
       <Setter Property="MinHeight" Value="56" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeAll" />
+    </Style>
+    <Style Selector="Grid.tool PathIcon.grip">
+      <Setter Property="Opacity" Value="0.45" />
     </Style>
     <Style Selector="Grid.tool PathIcon">
       <Setter Property="Width" Value="22" />
@@ -31,34 +37,46 @@
   </UserControl.Styles>
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="4" Margin="0,4,8,0">
+    <StackPanel x:Name="List" Spacing="4" Margin="0,4,8,0">
       <TextBlock Classes="hint" Margin="0,0,0,8" Text="{l:Tr tools.hint}" />
 
-      <Grid Classes="tool" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" DataContext="{Binding PlayerSwitch}" x:DataType="ws:ToolSwitchViewModel">
-        <PathIcon Data="{StaticResource PlayerIcon}" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+      <Grid Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" DataContext="{Binding PlayerSwitch}" x:DataType="ws:ToolSwitchViewModel">
+        <PathIcon Classes="grip" Data="{StaticResource DragIcon}" />
+        <PathIcon Grid.Column="1" Data="{StaticResource PlayerIcon}" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
           <TextBlock Classes="name" Text="{l:Tr player.title}" />
           <TextBlock FontSize="13" Opacity="0.6" Text="{l:Tr tools.alwaysOn}" />
         </StackPanel>
-        <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanSwitch}" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanSwitch}" />
       </Grid>
-      <Grid Classes="tool" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" DataContext="{Binding TimerSwitch}" x:DataType="ws:ToolSwitchViewModel">
-        <PathIcon Data="{StaticResource TimerIcon}" />
-        <TextBlock Grid.Column="1" Classes="name" Text="{l:Tr timer.title}" />
-        <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" />
+      <Grid Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" DataContext="{Binding TimerSwitch}" x:DataType="ws:ToolSwitchViewModel">
+        <PathIcon Classes="grip" Data="{StaticResource DragIcon}" />
+        <PathIcon Grid.Column="1" Data="{StaticResource TimerIcon}" />
+        <TextBlock Grid.Column="2" Classes="name" Text="{l:Tr timer.title}" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsOn}" />
       </Grid>
-      <Grid Classes="tool" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" DataContext="{Binding MetronomeSwitch}" x:DataType="ws:ToolSwitchViewModel">
-        <PathIcon Data="{StaticResource TempoIcon}" />
-        <TextBlock Grid.Column="1" Classes="name" Text="{l:Tr metronome.title}" />
-        <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" />
+      <Grid Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" DataContext="{Binding MetronomeSwitch}" x:DataType="ws:ToolSwitchViewModel">
+        <PathIcon Classes="grip" Data="{StaticResource DragIcon}" />
+        <PathIcon Grid.Column="1" Data="{StaticResource TempoIcon}" />
+        <TextBlock Grid.Column="2" Classes="name" Text="{l:Tr metronome.title}" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsOn}" />
       </Grid>
-      <Grid Classes="tool" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" DataContext="{Binding TunerSwitch}" x:DataType="ws:ToolSwitchViewModel">
-        <PathIcon Data="{StaticResource TuningForkIcon}" />
-        <TextBlock Grid.Column="1" Classes="name" Text="{l:Tr tuner.title}" />
-        <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" />
+      <Grid Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" DataContext="{Binding TunerSwitch}" x:DataType="ws:ToolSwitchViewModel">
+        <PathIcon Classes="grip" Data="{StaticResource DragIcon}" />
+        <PathIcon Grid.Column="1" Data="{StaticResource TuningForkIcon}" />
+        <TextBlock Grid.Column="2" Classes="name" Text="{l:Tr tuner.title}" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsOn}" />
       </Grid>
 
-      <Button Margin="0,16,0,0" MinHeight="48" HorizontalAlignment="Left" FontSize="16" Padding="16,4"
+      <!-- Anordnen: Kacheln verschieben, Größe ändern, entfernen; „Fertig“ beendet es -->
+      <Button Margin="0,16,0,0" MinHeight="48" HorizontalAlignment="Stretch" FontSize="16" Padding="16,4"
+              Classes.accent="{Binding IsArranging}" Command="{Binding ToggleArrangingCommand}">
+        <Panel>
+          <TextBlock Text="{l:Tr tools.arrange}" IsVisible="{Binding !IsArranging}" />
+          <TextBlock Text="{l:Tr tools.done}" IsVisible="{Binding IsArranging}" />
+        </Panel>
+      </Button>
+      <Button Margin="0,4,0,0" MinHeight="48" HorizontalAlignment="Stretch" FontSize="16" Padding="16,4"
               Content="{l:Tr tools.reset}" Command="{Binding ResetLayoutCommand}" />
     </StackPanel>
   </ScrollViewer>

@@ -10,6 +10,13 @@
     senkrecht. Ist die Anzeige mindestens 2,2-mal so breit wie hoch, trägt die Kachel die Klasse „wide“, und die
     Werkzeuge ordnen ihre Teile nebeneinander statt untereinander an.
   -->
+  <UserControl.Styles>
+    <Style Selector="Border.arrange.dragged">
+      <Setter Property="BorderThickness" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
   <Border CornerRadius="10" Padding="16,6,6,12" BorderThickness="1"
           Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
@@ -36,4 +43,33 @@
       </Panel>
     </DockPanel>
   </Border>
+
+  <!--
+    Im Bearbeitungsmodus liegt eine Ebene über der Kachel: Ziehen irgendwo darauf verschiebt sie, der Griff unten rechts
+    ändert die Größe (er rastet am Raster ein), das ✕ entfernt sie (nicht beim Player). Das Werkzeug darunter nimmt so
+    keine Tipps an. WorkspaceView wertet das Ziehen aus.
+  -->
+  <Border Classes="arrange" Classes.dragged="{Binding IsDragged}" IsVisible="{Binding IsArranging}"
+          CornerRadius="10" BorderThickness="2" Cursor="SizeAll" ToolTip.Tip="{l:Tr tools.move}"
+          Background="{DynamicResource ArrangeOverlayBrush}"
+          BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
+    <Panel>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+        <PathIcon Data="{StaticResource MoveIcon}" Width="36" Height="36" />
+        <TextBlock Text="{Binding $parent[ws:ToolTileView].Title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding SizeText}" FontSize="16" Opacity="0.75" HorizontalAlignment="Center" />
+      </StackPanel>
+      <Button Classes="flat" Width="48" Height="48" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Cursor="Hand" IsVisible="{Binding CanRemove}" ToolTip.Tip="{l:Tr tools.remove}"
+              Command="{Binding $parent[ws:WorkspaceView].((ws:WorkspaceViewModel)DataContext).RemoveTileCommand}"
+              CommandParameter="{Binding}">
+        <PathIcon Data="{StaticResource CloseIcon}" Width="22" Height="22" />
+      </Button>
+      <Border Classes="resizeGrip" Width="52" Height="52" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Background="Transparent" Cursor="BottomRightCorner" ToolTip.Tip="{l:Tr tools.resize}">
+        <PathIcon Data="{StaticResource ResizeIcon}" Width="26" Height="26" />
+      </Border>
+    </Panel>
+  </Border>
+  </Panel>
 </UserControl>

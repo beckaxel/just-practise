@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
@@ -16,7 +17,7 @@ namespace JustPractise.App.Workspace;
 /// „Werkzeuge“ (siehe funktionen.md, „Arbeitsbereich und Werkzeuge“). Das Layout merkt sich das gerätespezifische
 /// Gedächtnis.
 /// </summary>
-public sealed partial class WorkspaceViewModel
+public sealed partial class WorkspaceViewModel : ObservableObject
 {
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly PlayerViewModel _player;
@@ -67,6 +68,13 @@ public sealed partial class WorkspaceViewModel
 
     public ToolSwitchViewModel TunerSwitch { get; }
 
+    /// <summary>
+    /// Bearbeitungsmodus: Kacheln lassen sich verschieben, in der Größe ändern und entfernen. Sonst ist das Layout
+    /// gesperrt, damit man beim Üben per Touch nichts aus Versehen verschiebt. Die Werkzeuge laufen weiter.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsArranging { get; set; }
+
     /// <summary>Die Kachel eines Werkzeugs; <c>null</c>, wenn es nicht im Arbeitsbereich steht.</summary>
     public ToolTileViewModel? this[ToolKind tool] => Tiles.FirstOrDefault(tile => tile.Kind == tool);
 
@@ -75,24 +83,105 @@ public sealed partial class WorkspaceViewModel
     /// <summary>Schaltet ein Werkzeug ein (ans Ende, in seiner zuletzt benutzten Größe) oder aus.</summary>
     public void Switch(ToolKind tool, bool on)
     {
-        if (on == IsOn(tool) || (!on && tool == ToolKind.Player))
+        if (on)
+        {
+            if (!IsOn(tool))
+            {
+                Insert(tool, Tiles.Count);
+            }
+        }
+        else
+        {
+            Remove(tool);
+        }
+    }
+
+    /// <summary>
+    /// Schaltet ein Werkzeug an einer bestimmten Stelle ein, z. B. aus der Liste dorthin gezogen; steht es schon im
+    /// Arbeitsbereich, rückt es dorthin.
+    /// </summary>
+    public void Insert(ToolKind tool, int index)
+    {
+        if (this[tool] is { } tile)
+        {
+            Move(tile, index);
+            return;
+        }
+
+        var size = _offSizes.GetValueOrDefault(tool) ?? WorkspaceLayout.DefaultTile(tool);
+        Tiles.Insert(Math.Clamp(index, 0, Tiles.Count), CreateTile(size));
+        Changed();
+    }
+
+    /// <summary>Verschiebt eine Kachel an eine andere Stelle der Reihenfolge; die anderen rücken nach.</summary>
+    public void Move(ToolTileViewModel tile, int index)
+    {
+        var from = Tiles.IndexOf(tile);
+        var to = Math.Clamp(index, 0, Tiles.Count - 1);
+        if (from < 0 || from == to)
         {
             return;
         }
 
-        if (on)
+        Tiles.Move(from, to);
+        Changed();
+    }
+
+    /// <summary>Ändert die Größe einer Kachel, im Raster und nicht unter der Mindestgröße des Werkzeugs.</summary>
+    public void Resize(ToolTileViewModel tile, int columns, int rows)
+    {
+        ArgumentNullException.ThrowIfNull(tile);
+        if (!Tiles.Contains(tile))
         {
-            Tiles.Add(CreateTile(_offSizes.GetValueOrDefault(tool) ?? WorkspaceLayout.DefaultTile(tool)));
-        }
-        else
-        {
-            var tile = this[tool]!;
-            _offSizes[tool] = new ToolTile(tool, tile.Columns, tile.Rows);
-            tile.PropertyChanged -= OnTileChanged;
-            Tiles.Remove(tile);
-            Stop(tool);
+            return;
         }
 
+        var size = new ToolTile(tile.Kind, columns, rows).Clamped();
+        tile.Columns = size.Columns;
+        tile.Rows = size.Rows;
+    }
+
+    /// <summary>Beendet den Bearbeitungsmodus („Fertig“ oder Esc); gibt zurück, ob er an war.</summary>
+    public bool FinishArranging()
+    {
+        var was = IsArranging;
+        IsArranging = false;
+        return was;
+    }
+
+    /// <summary>Entfernt eine Kachel (das ✕ im Bearbeitungsmodus): Das Werkzeug ist dann aus.</summary>
+    [RelayCommand]
+    private void RemoveTile(ToolTileViewModel? tile)
+    {
+        if (tile is not null)
+        {
+            Remove(tile.Kind);
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleArranging() => IsArranging = !IsArranging;
+
+    partial void OnIsArrangingChanged(bool value)
+    {
+        foreach (var tile in Tiles)
+        {
+            tile.IsArranging = value;
+            tile.IsSettingsOpen = false;
+        }
+    }
+
+    private void Remove(ToolKind tool)
+    {
+        if (this[tool] is not { } tile || tool == ToolKind.Player)
+        {
+            return;
+        }
+
+        _offSizes[tool] = new ToolTile(tool, tile.Columns, tile.Rows);
+        tile.PropertyChanged -= OnTileChanged;
+        Tiles.Remove(tile);
+        Stop(tool);
         Changed();
     }
 
@@ -148,6 +237,7 @@ public sealed partial class WorkspaceViewModel
             ToolKind.Timer => (object)_timer,
             _ => throw new ArgumentOutOfRangeException(nameof(tile), tile.Tool, null),
         });
+        viewModel.IsArranging = IsArranging;
         viewModel.PropertyChanged += OnTileChanged;
         return viewModel;
     }

@@ -82,7 +82,7 @@ public sealed partial class MainWindow : Window
 
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
-            if (viewModel.CloseTools())
+            if (viewModel.Workspace.FinishArranging() || viewModel.CloseTools())
             {
                 e.Handled = true;
                 return;
