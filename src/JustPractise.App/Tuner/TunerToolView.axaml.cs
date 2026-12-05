@@ -1,16 +1,10 @@
 using System.ComponentModel;
-using System.Windows.Input;
-using Avalonia;
 using Avalonia.Controls;
 
 namespace JustPractise.App.Tuner;
 
 public sealed partial class TunerToolView : UserControl
 {
-    /// <summary>Öffnet die Einstellungen des Stimmgeräts; kommt vom Hauptfenster.</summary>
-    public static readonly StyledProperty<ICommand?> OpenCommandProperty =
-        AvaloniaProperty.Register<TunerToolView, ICommand?>(nameof(OpenCommand));
-
     private TunerViewModel? _viewModel;
 
     public TunerToolView()
@@ -32,15 +26,6 @@ public sealed partial class TunerToolView : UserControl
             UpdateFill();
         };
         Track.SizeChanged += (_, _) => UpdateFill();
-    }
-
-    /// <summary>Der Knopf An/Aus; das Hauptfenster prüft, ob ein Tipp neben den Einstellungen ihn trifft.</summary>
-    public Control Toggle => ToggleButton;
-
-    public ICommand? OpenCommand
-    {
-        get => GetValue(OpenCommandProperty);
-        set => SetValue(OpenCommandProperty, value);
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)

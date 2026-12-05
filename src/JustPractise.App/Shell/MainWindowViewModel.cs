@@ -7,12 +7,15 @@ using JustPractise.App.Player;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
+using JustPractise.App.Workspace;
+using JustPractise.Core.Workspace;
 
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Hält die Bereiche zusammen: oben die Werkzeuge (Metronom), links die Bibliothek, rechts der Übungsbereich (Player),
-/// unten die Statusleiste, dazu die Einstellungen. Führt außerdem die Tastenkürzel aus.
+/// Hält die Bereiche zusammen: oben die Pfadzeile, links die Bibliothek, rechts der Arbeitsbereich mit den Werkzeugen
+/// (Player, Metronom, Stimmgerät, Übetimer), unten die Statusleiste, dazu die Einstellungen. Führt außerdem die
+/// Tastenkürzel aus.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
@@ -42,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tuner = tuner;
         Status = status;
         Settings = settings;
+        Workspace = new WorkspaceViewModel(WorkspaceLayout.Default, player, metronome, tuner, timer);
         Browser.PropertyChanged += OnBrowserChanged;
         Browser.ReleaseSelection = Player.CloseAsync;
         Browser.RevealRequested += (_, _) => LibraryPane.Show();
@@ -53,11 +57,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MetronomeViewModel Metronome { get; }
 
-    /// <summary>Der Übetimer im Werkzeugbereich.</summary>
     public TimerViewModel Timer { get; }
 
-    /// <summary>Das Stimmgerät im Werkzeugbereich.</summary>
     public TunerViewModel Tuner { get; }
+
+    /// <summary>Der Arbeitsbereich mit den Werkzeugen als Kacheln.</summary>
+    public WorkspaceViewModel Workspace { get; }
 
     public StatusBarViewModel Status { get; }
 
@@ -68,21 +73,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Breite und Einklappen der Bibliothek.</summary>
     public LibraryPane LibraryPane { get; }
-
-    /// <summary>
-    /// Das Metronom ist zum Einstellen aufgeklappt (Tempo, Taktart, Lautstärke). In der Werkzeugleiste steht sonst nur
-    /// das Nötigste: Tempo, Schlaganzeige, Start/Stopp.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsMetronomeOpen { get; set; }
-
-    /// <summary>Der Timer ist zum Einstellen aufgeklappt.</summary>
-    [ObservableProperty]
-    public partial bool IsTimerOpen { get; set; }
-
-    /// <summary>Das Stimmgerät ist zum Einstellen aufgeklappt.</summary>
-    [ObservableProperty]
-    public partial bool IsTunerOpen { get; set; }
 
     /// <summary>Das Fenster soll die Einstellungen öffnen.</summary>
     public event EventHandler? SettingsRequested;
@@ -96,46 +86,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Das Fenster soll ins Vollbild wechseln oder es verlassen.</summary>
     public event EventHandler? FullScreenToggleRequested;
 
-    [RelayCommand]
-    private void OpenMetronome()
-    {
-        CloseTools();
-        IsMetronomeOpen = true;
-    }
-
-    [RelayCommand]
-    private void CloseMetronome() => IsMetronomeOpen = false;
-
-    [RelayCommand]
-    private void OpenTimer()
-    {
-        CloseTools();
-        IsTimerOpen = true;
-    }
-
-    [RelayCommand]
-    private void CloseTimer() => IsTimerOpen = false;
-
-    [RelayCommand]
-    private void OpenTuner()
-    {
-        CloseTools();
-        Tuner.RefreshDevices();
-        IsTunerOpen = true;
-    }
-
-    [RelayCommand]
-    private void CloseTuner() => IsTunerOpen = false;
-
-    /// <summary>Klappt jedes aufgeklappte Werkzeug zu; gibt zurück, ob eines offen war.</summary>
-    public bool CloseTools()
-    {
-        var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen;
-        IsMetronomeOpen = false;
-        IsTimerOpen = false;
-        IsTunerOpen = false;
-        return open;
-    }
+    /// <summary>Zeigt in jeder Kachel wieder die Anzeige statt der Einstellungen; gibt zurück, ob welche offen waren.</summary>
+    public bool CloseTools() => Workspace.CloseSettings();
 
     [RelayCommand]
     private void ToggleFullScreen() => FullScreenToggleRequested?.Invoke(this, EventArgs.Empty);
@@ -235,6 +187,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case ShortcutAction.TunerToggle:
                 Tuner.Toggle();
+                break;
+            case ShortcutAction.TimerSettings:
+                Workspace.ToggleSettings(ToolKind.Timer);
+                break;
+            case ShortcutAction.MetronomeSettings:
+                Workspace.ToggleSettings(ToolKind.Metronome);
+                break;
+            case ShortcutAction.TunerSettings:
+                Workspace.ToggleSettings(ToolKind.Tuner);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);

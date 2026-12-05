@@ -144,8 +144,7 @@
     "expandLibrary": "Expand library",
     "resize": "Drag to change the width of the library",
     "fullScreen": "Full screen on/off (F11)",
-    "practice": "Practice",
-    "collapseTool": "Collapse"
+    "practice": "Practice"
   },
   "timer": {
     "title": "Practice timer",

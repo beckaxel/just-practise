@@ -302,6 +302,15 @@ public sealed partial class MetronomeViewModel : ObservableObject
     /// <summary>Ändert das Tempo um <paramref name="bpm"/>, innerhalb von 30 bis 250 BPM.</summary>
     public void ChangeTempo(int bpm) => Bpm = Math.Clamp(Bpm + bpm, MinBpm, MaxBpm);
 
+    /// <summary>Schritt von − und + in der Kachel, wie bei den Knöpfen am Tempo-Regler der Einstellungen.</summary>
+    public const int ButtonStepBpm = 4;
+
+    [RelayCommand]
+    private void Slower() => ChangeTempo(-ButtonStepBpm);
+
+    [RelayCommand]
+    private void Faster() => ChangeTempo(ButtonStepBpm);
+
     [RelayCommand]
     public void StartStop()
     {
