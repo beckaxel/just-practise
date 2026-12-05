@@ -10,6 +10,31 @@ public readonly record struct TilePlacement(int Row, int Column, int Columns, in
 /// </summary>
 public static class TileGrid
 {
+    /// <summary>
+    /// Die Spaltenzahl für eine Breite: sechs, solange jede Spalte mindestens <paramref name="minColumnWidth"/> breit
+    /// ist, sonst drei, im Notfall eine.
+    /// </summary>
+    public static int ColumnsFor(double width, double minColumnWidth, double spacing)
+    {
+        foreach (var columns in (int[])[WorkspaceLayout.Columns, WorkspaceLayout.Columns / 2])
+        {
+            if ((width - (columns - 1) * spacing) / columns >= minColumnWidth)
+            {
+                return columns;
+            }
+        }
+
+        return 1;
+    }
+
+    /// <summary>
+    /// Eine Breite aus dem vollen Raster in einem schmaleren: Sie schrumpft im selben Verhältnis wie die Spaltenzahl
+    /// (aufgerundet). Die Zeilen bleiben, denn mit breiteren Spalten sind sie auch höher; so werden Kacheln in einem
+    /// schmalen Fenster nicht winzig.
+    /// </summary>
+    public static int Narrowed(int span, int columns) =>
+        Math.Max(1, (int)Math.Ceiling((double)span * columns / WorkspaceLayout.Columns));
+
     /// <summary>Die Lage jeder Kachel in derselben Reihenfolge, dazu die Zahl der belegten Zeilen.</summary>
     public static (IReadOnlyList<TilePlacement> Placements, int RowCount) Place(
         IReadOnlyList<(int Columns, int Rows)> tiles, int columns)

@@ -6,8 +6,11 @@ namespace JustPractise.Core.Workspace;
 /// </summary>
 public sealed record WorkspaceLayout
 {
-    /// <summary>Das Grundraster hat zwei Spalten.</summary>
-    public const int Columns = 2;
+    /// <summary>
+    /// Das Raster hat sechs Spalten: So gehen Hälften, Drittel und die ganze Breite, und drei Werkzeuge passen
+    /// nebeneinander.
+    /// </summary>
+    public const int Columns = 6;
 
     /// <summary>Zeilenhöhe im goldenen Schnitt zur Spaltenbreite: Zeilenhöhe = Spaltenbreite ÷ φ.</summary>
     public static readonly double GoldenRatio = (1 + Math.Sqrt(5)) / 2;
@@ -19,15 +22,19 @@ public sealed record WorkspaceLayout
     }
 
     /// <summary>
-    /// Das Grundlayout: oben der Player über beide Spalten, darunter Metronom und Stimmgerät nebeneinander, darunter der
-    /// Übetimer.
+    /// Das Grundlayout: oben der Player über die ganze Breite und vier Zeilen hoch, darunter Metronom, Stimmgerät und
+    /// Übetimer nebeneinander, je 2 × 2.
     /// </summary>
     public static WorkspaceLayout Default { get; } = new([
-        new ToolTile(ToolKind.Player, 2, 1),
-        new ToolTile(ToolKind.Metronome, 1, 1),
-        new ToolTile(ToolKind.Tuner, 1, 1),
-        new ToolTile(ToolKind.Timer, 1, 1),
+        new ToolTile(ToolKind.Player, 6, 4),
+        new ToolTile(ToolKind.Metronome, 2, 2),
+        new ToolTile(ToolKind.Tuner, 2, 2),
+        new ToolTile(ToolKind.Timer, 2, 2),
     ]);
+
+    /// <summary>Die Größe eines Werkzeugs im Grundlayout; damit kommt es beim ersten Einschalten.</summary>
+    public static ToolTile DefaultTile(ToolKind tool) =>
+        Default.Tiles.FirstOrDefault(tile => tile.Tool == tool) ?? ToolTile.Minimum(tool);
 
     /// <summary>Die Kacheln in ihrer Reihenfolge; jedes Werkzeug höchstens einmal, der Player immer.</summary>
     public IReadOnlyList<ToolTile> Tiles { get; }
@@ -58,7 +65,7 @@ public sealed record WorkspaceLayout
     /// </summary>
     public WorkspaceState ToState(IEnumerable<ToolTile> off)
     {
-        var offStates = off.Where(tile => !Contains(tile.Tool) && tile != ToolTile.Minimum(tile.Tool)).Select(TileState.From).ToList();
+        var offStates = off.Where(tile => !Contains(tile.Tool) && tile != DefaultTile(tile.Tool)).Select(TileState.From).ToList();
         return new WorkspaceState
         {
             Tiles = Tiles.SequenceEqual(Default.Tiles) ? null : [.. Tiles.Select(TileState.From)],
@@ -82,7 +89,7 @@ public sealed record WorkspaceLayout
 
         if (result.TrueForAll(tile => tile.Tool != ToolKind.Player))
         {
-            result.Insert(0, new ToolTile(ToolKind.Player, 2, 1));
+            result.Insert(0, new ToolTile(ToolKind.Player, Columns, 4));
         }
 
         return result;

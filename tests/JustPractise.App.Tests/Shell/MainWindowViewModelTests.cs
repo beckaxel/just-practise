@@ -219,8 +219,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     [Fact]
     public async Task RemembersTheLayoutAndTheLastSizeOfAToolThatIsOff()
     {
-        _shell.Workspace[ToolKind.Metronome]!.Columns = 2;
-        _shell.Workspace[ToolKind.Metronome]!.Rows = 2;
+        _shell.Workspace[ToolKind.Metronome]!.Columns = 3;
+        _shell.Workspace[ToolKind.Metronome]!.Rows = 3;
         _shell.Workspace.MetronomeSwitch.IsOn = false;
         await _memory.FlushAsync();
 
@@ -230,7 +230,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
         next.MetronomeSwitch.IsOn = true;
         var metronome = next[ToolKind.Metronome]!;
-        Assert.Equal((2, 2), (metronome.Columns, metronome.Rows));
+        Assert.Equal((3, 3), (metronome.Columns, metronome.Rows));
         Assert.Same(metronome, next.Tiles[^1]);
     }
 
@@ -238,7 +238,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     public void RestoringTheDefaultLayoutSwitchesEverythingOnAndStoresNothing()
     {
         _shell.Workspace.TunerSwitch.IsOn = false;
-        _shell.Workspace[ToolKind.Player]!.Rows = 2;
+        _shell.Workspace[ToolKind.Player]!.Rows = 5;
 
         _shell.Workspace.ResetLayoutCommand.Execute(null);
 
