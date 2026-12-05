@@ -5,12 +5,12 @@ namespace JustPractise.Core.Tests.Workspace;
 public sealed class WorkspaceLayoutTests
 {
     [Fact]
-    public void TheDefaultLayoutHasThePlayerOnTopAndAllTools()
+    public void TheDefaultLayoutHasAllToolsAboveThePlayer()
     {
         var tiles = WorkspaceLayout.Default.Tiles;
 
-        Assert.Equal([ToolKind.Player, ToolKind.Metronome, ToolKind.Tuner, ToolKind.Timer], tiles.Select(tile => tile.Tool));
-        Assert.Equal(new ToolTile(ToolKind.Player, 6, 4), tiles[0]);
+        Assert.Equal([ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer, ToolKind.Player], tiles.Select(tile => tile.Tool));
+        Assert.Equal(new ToolTile(ToolKind.Player, 6, 4), tiles[^1]);
     }
 
     [Fact]
@@ -18,7 +18,7 @@ public sealed class WorkspaceLayoutTests
     {
         var layout = new WorkspaceLayout([new ToolTile(ToolKind.Timer, 1, 1)]);
 
-        Assert.Equal([ToolKind.Player, ToolKind.Timer], layout.Tiles.Select(tile => tile.Tool));
+        Assert.Equal([ToolKind.Timer, ToolKind.Player], layout.Tiles.Select(tile => tile.Tool));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class WorkspaceLayoutTests
     public void AddsAToolAtTheEndAndRemovesItAgain()
     {
         var layout = WorkspaceLayout.Default.Without(ToolKind.Metronome);
-        Assert.Equal([ToolKind.Player, ToolKind.Tuner, ToolKind.Timer], layout.Tiles.Select(tile => tile.Tool));
+        Assert.Equal([ToolKind.Tuner, ToolKind.Timer, ToolKind.Player], layout.Tiles.Select(tile => tile.Tool));
 
         layout = layout.With(new ToolTile(ToolKind.Metronome, 3, 3));
         Assert.Equal(new ToolTile(ToolKind.Metronome, 3, 3), layout.Tiles[^1]);
@@ -96,6 +96,6 @@ public sealed class WorkspaceLayoutTests
     {
         var state = new WorkspaceState { Tiles = [new TileState { Tool = "notes", Columns = 2 }, new TileState { Tool = "tuner", Columns = 3, Rows = 2 }] };
 
-        Assert.Equal([new ToolTile(ToolKind.Player, 6, 4), new ToolTile(ToolKind.Tuner, 3, 2)], WorkspaceLayout.From(state).Tiles);
+        Assert.Equal([new ToolTile(ToolKind.Tuner, 3, 2), new ToolTile(ToolKind.Player, 6, 4)], WorkspaceLayout.From(state).Tiles);
     }
 }

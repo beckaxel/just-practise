@@ -22,14 +22,14 @@ public sealed record WorkspaceLayout
     }
 
     /// <summary>
-    /// Das Grundlayout: oben der Player über die ganze Breite und vier Zeilen hoch, darunter Metronom, Stimmgerät und
-    /// Übetimer nebeneinander, je 2 × 2.
+    /// Das Grundlayout: oben Stimmgerät, Metronom und Übetimer nebeneinander, je 2 × 2, darunter der Player über die
+    /// ganze Breite und vier Zeilen hoch.
     /// </summary>
     public static WorkspaceLayout Default { get; } = new([
-        new ToolTile(ToolKind.Player, 6, 4),
-        new ToolTile(ToolKind.Metronome, 2, 2),
         new ToolTile(ToolKind.Tuner, 2, 2),
+        new ToolTile(ToolKind.Metronome, 2, 2),
         new ToolTile(ToolKind.Timer, 2, 2),
+        new ToolTile(ToolKind.Player, 6, 4),
     ]);
 
     /// <summary>Die Größe eines Werkzeugs im Grundlayout; damit kommt es beim ersten Einschalten.</summary>
@@ -74,7 +74,7 @@ public sealed record WorkspaceLayout
     }
 
     /// <summary>
-    /// Jedes Werkzeug nur einmal (das erste zählt), jede Größe im Rahmen, und ohne Player kommt er an den Anfang.
+    /// Jedes Werkzeug nur einmal (das erste zählt), jede Größe im Rahmen, und ohne Player kommt er ans Ende.
     /// </summary>
     private static List<ToolTile> Normalize(IEnumerable<ToolTile> tiles)
     {
@@ -89,7 +89,7 @@ public sealed record WorkspaceLayout
 
         if (result.TrueForAll(tile => tile.Tool != ToolKind.Player))
         {
-            result.Insert(0, new ToolTile(ToolKind.Player, Columns, 4));
+            result.Add(new ToolTile(ToolKind.Player, Columns, 4));
         }
 
         return result;
