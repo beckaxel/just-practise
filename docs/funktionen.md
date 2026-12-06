@@ -38,7 +38,7 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 | Taste | Aktion |
 |---|---|
 | `1` bis `4` | Audioplayer, Übetimer, Metronom, Stimmgerät öffnen oder schließen |
-| `Strg+1` bis `Strg+4` | Werkzeug im Werkzeugbereich auf- oder zuklappen |
+| `Strg+1` bis `Strg+5` | Einstellungen des ersten bis fünften Werkzeugs im Werkzeugbereich auf- oder zuklappen |
 | `Strg+F` | Suche im Dateibrowser |
 | `Strg+,` | Einstellungen |
 | `F11` | Vollbild an/aus (`Esc` verlässt es ebenfalls) |
@@ -81,6 +81,12 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 | `S` | an/aus |
 | `I` | nächstes Instrument |
 
+**Tonart der Woche**
+
+| Taste | Aktion |
+|---|---|
+| `K` | nächste Karte ziehen |
+
 ## Sprache und Musiknotation
 
 Sprache der Oberfläche, Tonbezeichnungen und Akkordsymbole sind drei getrennte Einstellungen. Wer z. B. eine englische Oberfläche nutzt, kann trotzdem deutsche Tonnamen mit H wählen. Alle drei liegen in den [App-Einstellungen](#app-einstellungen) und werden mit exportiert.
@@ -110,11 +116,17 @@ Noch zeigt keine Komponente Akkorde an. Die App wird aber jetzt schon darauf vor
 
 ## Aufbau der Oberfläche
 
-Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Metronom, Stimmgerät, Übetimer) und einen Player für Playalongs. Mit der Bibliothek setzt man den Fokus auf eine Übung bzw. ein Stück; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
+Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimmgerät, Metronom, Übetimer) und einen Player für Playalongs. Mit der Bibliothek setzt man den Fokus auf eine Übung bzw. ein Stück; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
 
 - **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied klappt den Weg dorthin auf, scrollt hin und öffnet die Bibliothek, falls sie eingeklappt ist.
 - **Bibliothek:** darunter links, siehe [Dateibrowser](#dateibrowser). Ihre Breite lässt sich am Trenner zum rechten Bereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben der Überschrift klappt die Bibliothek auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite und Zustand merkt sich die App pro Rechner.
-- **Werkzeugbereich:** rechts oben, flach. Hier stehen die Werkzeuge nebeneinander, die nicht vom Stück abhängen: das Stimmgerät, das Metronom und der Übetimer. Jedes Werkzeug zeigt dort nur das Nötigste, das Metronom z. B. das Tempo, die Schlaganzeige und ▶/⏸. Ein Tipp darauf klappt es auf: Darunter erscheinen alle Einstellungen (beim Metronom Tempo, Schläge pro Takt und Lautstärke), Ein Chevron oben rechts, `Esc` oder ein Tipp daneben klappt es wieder zu. Jede Änderung gilt sofort. Die Werkzeuge stehen rechtsbündig nebeneinander; ist das Fenster dafür zu schmal, bricht der Werkzeugbereich in weitere Zeilen um, statt Werkzeuge abzuschneiden. Die Schläge pro Takt zeigt die Schlaganzeige, eine Taktart steht dort nicht.
+- **Werkzeugbereich:** rechts oben, eine Reihe Karten über dem Übungsbereich, eine Karte pro eingeschaltetem Werkzeug. Hier stehen die Werkzeuge, die nicht vom Stück abhängen.
+  - **Gleich groß, ohne Lücken:** Die Karten sind gleich hoch und teilen sich die Breite gleichmäßig. Schaltet man ein Werkzeug aus, teilen die übrigen die frei gewordene Breite unter sich auf. Größen stellt man nicht ein. Würde eine Karte zu schmal, bricht die Reihe in zwei Zeilen um, die sich die Breite ebenfalls gleichmäßig teilen; waagerecht scrollen muss man nie.
+  - **Ist kein Werkzeug an,** nimmt der Werkzeugbereich keine Höhe ein, und der Übungsbereich bekommt das ganze Fenster.
+  - **Auf der Karte:** oben klein Symbol und Name, darunter groß das Nötigste, beim Metronom z. B. Tempo, Schlaganzeige und ▶/⏸. Aus Abstand lesbar und mit dem Finger bedienbar.
+  - **Einstellungen:** Ein Tipp auf die Anzeige oder das Zahnrad klappt unter der Karte die Einstellungen auf. Ein Chevron oben rechts, `Esc` oder ein Tipp daneben klappt sie wieder zu. Jede Änderung gilt sofort.
+  - **Ein- und ausschalten:** über den Knopf „Werkzeuge“ in der Statusleiste. Er zeigt alle Werkzeuge mit einem Schalter; dort ändert man durch Ziehen auch die Reihenfolge. Ein ausgeschaltetes Werkzeug läuft nicht weiter (Metronom gestoppt, Timer pausiert, Mikrofon zu).
+  - **Grundanordnung:** Tonart der Woche, Stimmgerät, Metronom, Übetimer, alle eingeschaltet. Welche Werkzeuge an sind und ihre Reihenfolge merkt sich die App pro Rechner.
 - **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Bisher steht dort der Player; später kommen die Notenanzeige (wenn es Noten gibt) und vielleicht ganz andere Arten von Übungen dazu.
 - **Statusleiste:** unten: links das Ausgabegerät und im Entwickler-Modus die verspäteten Audio-Callbacks, rechts die Knöpfe für Info (ⓘ), Vollbild und Einstellungen.
 - **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, den Link zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
@@ -142,6 +154,7 @@ Beim Üben gibt es oft lange keine Eingabe, obwohl man auf die App schaut, z. B.
 2. Übetimer
 3. Metronom
 4. Stimmgerät
+5. Tonart der Woche
 
 Welche Teile davon in die erste Version kommen, steht in der [Roadmap zum Release Candidate](roadmap.md).
 
@@ -395,3 +408,30 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Das Stimmgerät steht i
 - **Mikrofon:** nur offen, solange das Stimmgerät eingeschaltet ist; beim Start der App ist es aus. Lässt sich kein Eingabegerät öffnen, sagt das ein Hinweis.
 - **Aufgeklappt** (Tipp auf den Balken) stehen nur die Einstellungen: Stimmung (C, B, E♭, F, A), Kammerton (415 bis 466 Hz mit − und +, ein Tipp auf den Wert setzt auf 440 Hz zurück), Eingabegerät (Standardgerät oder ein bestimmtes) und Vorzeichen (♯ oder ♭). Jede Änderung gilt sofort.
 - **Erste Version:** chromatisch mit Balken, Stimmung als Schnellauswahl, Kammerton, Eingabegerät, Vorzeichen. Später: Nadel und Cent als Text in einer größeren Ansicht, eigene Instrumente mit Namen, freie Verschiebung in Halbtönen, Lautstärkeanzeige, Tonbezeichnung unabhängig von der Sprache.
+
+## Schritt 5: Tonart der Woche
+
+Ein Werkzeug für Anfänger: Es wählt den Grundton, in dem man eine Weile übt, z. B. Tonleitern, Akkorde oder ein Lick in allen Tonarten. Das ist dieselbe Arbeit wie im Quintenzirkel, nur ohne feste Reihenfolge, damit man nicht immer mit denselben Tonarten anfängt.
+
+### Leitbild: ein Kartenstapel
+
+- **Karten:** Auf jeder Karte steht ein Ton aus dem Quintenzirkel. Der Stapel wird zu Beginn gemischt.
+- **Ziehen:** Man zieht die oberste Karte und übt mit diesem Ton, so lange man will, oft eine Woche. Ist man fertig, zieht man die nächste Karte, bis der Stapel leer ist.
+- **Neu mischen:** Ist der Stapel leer, werden beim nächsten Ziehen alle Karten wieder gemischt. Der Ton, mit dem man gerade fertig ist, liegt dabei nie oben.
+- **Übersteht jeden Neustart:** Gezogene Karte und Reihenfolge des Stapels bleiben erhalten, das ist der Sinn der Sache. Sie liegen in den [App-Einstellungen](#app-einstellungen), so geht der Stapel bei einem eigenen Speicherort in der Cloud auch auf einen anderen Rechner mit.
+
+### Funktionsumfang
+
+- **Töne in Tonart-Schreibweise, klingend:** C, G, D, A, E, H, F♯, D♭, A♭, E♭, B, F (nach der gewählten [Tonbezeichnung](#tonbezeichnungen)). Kreuz-Tonarten mit ♯, B-Tonarten mit ♭.
+- **F♯ oder G♭:** ein Wahlschalter in den Einstellungen, Standard F♯.
+- **Welche Tonarten im Stapel liegen:** In den Einstellungen stehen die zwölf Töne im Quintenzirkel zum An- und Abwählen, dazu Schnellwahlen wie „bis 1 Vorzeichen“, „bis 3 Vorzeichen“ und „alle“. Mindestens ein Ton bleibt gewählt. Abgewählte Töne verlassen den Stapel, neu gewählte werden in den restlichen Stapel gemischt; die gezogene Karte bleibt liegen, bis man die nächste zieht.
+- **Bewusst nicht dabei:** Dur oder Moll und Akkordtypen. Das Werkzeug liefert nur den Grundton, was man damit übt, entscheidet man selbst.
+
+### Im Werkzeugbereich
+
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Die Karte zeigt die gezogene Karte groß mit dem Ton, darunter versetzt der restliche Stapel, der sichtbar dünner wird, und daneben, wie viele Karten noch im Stapel liegen („noch 5“). Ein Tipp auf den Stapel oder der Knopf „Nächste Karte“ zieht die nächste (Taste `K`). Beim allerersten Mal liegt noch keine Karte offen, dann steht dort „Karte ziehen“.
+
+### Anfänger und Profis
+
+„Tonart der Woche“ ist der Modus für Anfänger. Für Profis kommt später ein Expertenmodus mit eigenem Funktionsumfang dazu. Auch er übersteht jeden Neustart.
+
