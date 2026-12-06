@@ -32,6 +32,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using JustPractise.App;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
@@ -40,6 +41,7 @@ using JustPractise.App.Shell.ScreenSaver;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
 using JustPractise.App.Updates;
+using JustPractise.App.Controls;
 using JustPractise.Audio;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Player;
@@ -381,7 +383,7 @@ internal static class Scenes
             KeysBelow: true),
 
         new("timer", "Practice timer",
-            session => GuideSession.Union(session.Bounds(session.ByName<TimerToolView>("TimerTool")), session.Bounds(session.ByName<Border>("TimerPanel"))),
+            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TimerCard")), session.Bounds(session.ByName<Border>("TimerPanel"))),
             session =>
             {
                 session.Wait(0.6);
@@ -408,7 +410,7 @@ internal static class Scenes
             KeysBelow: true),
 
         new("tuner", "Tuner",
-            session => GuideSession.Union(session.Bounds(session.ByName<TunerToolView>("TunerTool")), session.Bounds(session.ByName<Border>("TunerPanel"))),
+            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TunerCard")), session.Bounds(session.ByName<Border>("TunerPanel"))),
             session =>
             {
                 session.Wait(0.6);
@@ -426,14 +428,70 @@ internal static class Scenes
             session => session.Shell.IsTunerOpen = true,
             CloseTools,
             KeysBelow: true),
+
+        new("key-of-the-week", "Key of the week",
+            session => GuideSession.Union(
+                session.Bounds(session.ByName<ToolCard>("KeyOfTheWeekCard")), session.Bounds(session.ByName<Border>("KeyOfTheWeekPanel"))),
+            session =>
+            {
+                var tool = session.ByName<KeyOfTheWeekToolView>("KeyOfTheWeekTool");
+                session.Wait(0.8);
+                session.Tap(session.Center(GuideSession.Buttons(tool)[0]));
+                session.Wait(1.5);
+                session.Tap(session.Center(GuideSession.Buttons(tool)[^1]));
+                session.Wait(1.2);
+                session.Key(Key.K, "K", "K");
+                session.Wait(1.2);
+                session.Tap(session.Center(session.ByTip("keyOfTheWeek.open")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByKey("keyOfTheWeek.upToThree", session.Panel("KeyOfTheWeekPanel"))));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByText("G♭", session.Panel("KeyOfTheWeekPanel"))));
+                session.Wait(1);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Wait(0.6);
+                session.Tap(session.Center(GuideSession.Buttons(tool)[0]));
+                session.Wait(1.5);
+            },
+            session => session.Shell.IsKeyOfTheWeekOpen = true,
+            CloseTools,
+            KeysBelow: true),
+
+        new("tools", "Switch tools on and off",
+            session =>
+            {
+                var cards = session.Bounds(session.ByName<ToolCardPanel>("Cards"));
+                var size = session.Window.ClientSize;
+                return new Rect(cards.X, cards.Y, size.Width - cards.X, size.Height - cards.Y);
+            },
+            session =>
+            {
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByTip("tools.tip")));
+                session.Wait(0.8);
+                var menu = TopLevel.GetTopLevel(session.Window)!.GetVisualDescendants().OfType<ToolsMenu>().First();
+                IReadOnlyList<Grid> Rows() => [.. menu.GetVisualDescendants().OfType<Grid>().Where(row => row.Classes.Contains("tool")).OrderBy(row => row.Bounds.Y)];
+                Point Handle(Grid row) => session.Center(row.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("handle")));
+                Point Switch(Grid row) => session.Center(row.GetVisualDescendants().OfType<ToggleSwitch>().First());
+                session.Tap(Switch(Rows()[3]));
+                session.Wait(1.5);
+                session.Tap(Switch(Rows()[3]));
+                session.Wait(1.2);
+                session.Drag(Handle(Rows()[3]), Handle(Rows()[0]), 1.2);
+                session.Wait(1.5);
+            },
+            KeysBelow: true),
     ];
 
     /// <summary>
-    /// The metronome in the toolbar and its settings below it, measured at their tallest: with the advanced part open and
+    /// The metronome card and its settings below it, measured at their tallest: with the advanced part open and
     /// eighths, so that swing shows its slider.
     /// </summary>
     private static Rect Metronome(GuideSession session)
     {
+        // Wide enough for all tool cards in one row, so the settings open right below the metronome card.
+        session.Window.Width = 1720;
+        session.Wait(0.3);
         session.Shell.IsMetronomeOpen = true;
         if (!session.Shell.Metronome.ShowAdvanced)
         {
@@ -444,7 +502,7 @@ internal static class Scenes
         session.Shell.Metronome.SubdivisionValue = 2;
         session.Wait(0.3);
         var region = GuideSession.Union(
-            session.Bounds(session.ByName<MetronomeToolView>("MetronomeTool")), session.Bounds(session.Panel("MetronomePanel")));
+            session.Bounds(session.ByName<ToolCard>("MetronomeCard")), session.Bounds(session.Panel("MetronomePanel")));
         session.Shell.Metronome.SubdivisionValue = subdivisions;
         return region;
     }
@@ -516,6 +574,7 @@ internal sealed class GuideSession : IDisposable
             services.AddSingleton<IClickFilePicker>(new FixedPicker(Path.Combine(directory, DemoMusic.ClickFile)));
             services.AddSingleton<IScreenSaverInhibitor, NoScreenSaverInhibitor>();
             services.AddSingleton<IUpdateService, NoUpdates>();
+            services.AddSingleton(new Random(7)); // the key of the week shuffles the same way in every recording
         });
 
         _translator = _services.GetRequiredService<Translator>();
