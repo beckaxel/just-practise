@@ -5,7 +5,6 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 ## Stand (Dezember 2026)
 
 - **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.7 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
-- **Als Nächstes: freies Layout.** Die feste Werkzeugleiste entfällt. Alle Werkzeuge, auch der Player, sind Kacheln in einem Raster aus sechs Spalten, die man an- und ausschaltet, verschiebt und in der Größe ändert (siehe [Arbeitsbereich und Werkzeuge](funktionen.md#arbeitsbereich-und-werkzeuge)). Schritte: (1) Arbeitsbereich mit Raster, Kacheln und Grundlayout, Werkzeuge mit adaptivem Layout und Einstellungen in der Kachel (erledigt); (2) Seitenleiste mit den Tabs „Bibliothek“ und „Werkzeuge“, an- und ausschalten, Layout pro Rechner merken (erledigt); feineres Raster mit sechs Spalten (erledigt); (3) Bearbeitungsmodus mit Verschieben, Größe ändern und Ziehen aus der Liste; danach Website, Anleitung und Videos.
 - **Alle Prüfpunkte abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 
 ## Umfang der ersten Version

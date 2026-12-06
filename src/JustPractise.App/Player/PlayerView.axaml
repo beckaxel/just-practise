@@ -4,8 +4,7 @@
              xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Player.PlayerView"
-             x:DataType="p:PlayerViewModel"
-             xmlns:ws="using:JustPractise.App.Workspace">
+             x:DataType="p:PlayerViewModel">
   <UserControl.Resources>
     <StreamGeometry x:Key="ToStartIcon">M6,5 H8 V19 H6 Z M19,5 L9,12 L19,19 Z</StreamGeometry>
     <StreamGeometry x:Key="LoopIcon">M7,7 H17 V10 L21,6 L17,2 V5 H5 V11 H7 Z M17,17 H7 V14 L3,18 L7,22 V19 H19 V13 H17 Z</StreamGeometry>
@@ -52,48 +51,41 @@
       <Setter Property="Opacity" Value="0.75" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- So hoch muss die Kachel mindestens sein, damit nichts übereinanderliegt; sonst scrollt sie -->
-    <Style Selector="p|PlayerView">
-      <Setter Property="MinHeight" Value="480" />
-    </Style>
-    <Style Selector="ws|ToolTileView.wide p|PlayerView">
-      <Setter Property="MinHeight" Value="340" />
-    </Style>
-    <!-- Unten Knöpfe, Tempo und Lautstärke: untereinander, in einer breiten (niedrigen) Kachel nebeneinander -->
-    <Style Selector="Grid#Transport">
-      <Setter Property="Grid.Row" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-    <Style Selector="Grid#Levels">
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Grid.Column" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-    <Style Selector="ws|ToolTileView.wide Grid#Transport">
-      <Setter Property="Grid.ColumnSpan" Value="1" />
-    </Style>
-    <Style Selector="ws|ToolTileView.wide Grid#Levels">
-      <Setter Property="Grid.Row" Value="0" />
-      <Setter Property="Grid.Column" Value="1" />
-      <Setter Property="Grid.ColumnSpan" Value="1" />
-    </Style>
   </UserControl.Styles>
 
   <Panel>
     <TextBlock Text="{l:Tr player.empty}" Opacity="0.6" FontSize="18" IsVisible="{Binding !HasFile}" />
 
-    <DockPanel IsVisible="{Binding HasFile}">
+    <StackPanel IsVisible="{Binding HasFile}" Spacing="14">
       <!-- Stück und Datei -->
-      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <StackPanel>
         <TextBlock Text="{Binding File.PieceTitle, FallbackValue=''}" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         <TextBlock Text="{Binding File.FileName, FallbackValue=''}" FontSize="17" Opacity="0.65" TextTrimming="CharacterEllipsis" />
       </StackPanel>
-      <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,10" Text="{l:Tr player.loading}" IsVisible="{Binding IsLoading}" />
-      <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,10" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
+      <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.loading}" IsVisible="{Binding IsLoading}" />
+      <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
 
-      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="40" RowSpacing="14" Margin="0,14,0,0">
+      <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Darunter die
+           Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
+           mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
+      <Grid IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="150,52,Auto" ColumnSpacing="6" RowSpacing="6">
+        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="20" MinWidth="0" Padding="0" CornerRadius="0"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Classes.accent="{Binding IsWholePieceSelected}"
+                Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
+        <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1"
+                           Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
+                           Sections="{Binding Sections}" SelectedMarker="{Binding SelectedMarker}" MagnifierStart="{Binding MagnifierStart}" />
+        <p:SectionBar x:Name="Bar" Grid.Row="1" Grid.Column="1"
+                      Sections="{Binding Sections}" Duration="{Binding DurationSeconds}" SelectedMarker="{Binding SelectedMarker}" />
+        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*">
+          <TextBlock Grid.Column="0" Text="{Binding PositionText}" FontSize="20" Opacity="0.8" />
+          <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="20" Opacity="0.8" HorizontalAlignment="Right" />
+        </Grid>
+      </Grid>
+
       <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %), dazu Loop und Übemarker -->
-      <Grid x:Name="Transport" ColumnDefinitions="191*,Auto,809*" IsEnabled="{Binding IsReady}">
+      <Grid ColumnDefinitions="191*,Auto,809*" IsEnabled="{Binding IsReady}">
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
           <Button Classes="transport" Command="{Binding ToStartCommand}" ToolTip.Tip="{l:Tr player.toStart}">
             <PathIcon Data="{StaticResource ToStartIcon}" />
@@ -123,8 +115,7 @@
       </Grid>
 
       <!-- Tempo und Lautstärke untereinander, mit Beschriftung; ein Tipp auf den Wert setzt zurück -->
-      <Grid x:Name="Levels" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsEnabled="{Binding IsReady}"
-            VerticalAlignment="Center">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsEnabled="{Binding IsReady}">
         <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{l:Tr player.tempo}" />
         <c:StepSlider Grid.Row="0" Grid.Column="1"
                       Minimum="{x:Static p:PlayerViewModel.MinTempoPercent}"
@@ -145,26 +136,6 @@
                       ValueCommand="{Binding ResetVolumeCommand}" ValueTip="{l:Tr player.resetVolume}"
                       DecreaseTip="{l:Tr player.quieter}" IncreaseTip="{l:Tr player.louder}" />
       </Grid>
-      </Grid>
-
-      <!-- Wellenform des ganzen Stücks über die ganze Breite, so hoch, wie die Kachel Platz lässt: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Darunter die
-           Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
-           mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
-      <Grid IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="*,52,Auto" ColumnSpacing="6" RowSpacing="6">
-        <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="20" MinWidth="0" Padding="0" CornerRadius="0"
-                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                Classes.accent="{Binding IsWholePieceSelected}"
-                Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
-        <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1" MinHeight="48"
-                           Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
-                           Sections="{Binding Sections}" SelectedMarker="{Binding SelectedMarker}" MagnifierStart="{Binding MagnifierStart}" />
-        <p:SectionBar x:Name="Bar" Grid.Row="1" Grid.Column="1"
-                      Sections="{Binding Sections}" Duration="{Binding DurationSeconds}" SelectedMarker="{Binding SelectedMarker}" />
-        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*">
-          <TextBlock Grid.Column="0" Text="{Binding PositionText}" FontSize="20" Opacity="0.8" />
-          <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="20" Opacity="0.8" HorizontalAlignment="Right" />
-        </Grid>
-      </Grid>
-    </DockPanel>
+    </StackPanel>
   </Panel>
 </UserControl>

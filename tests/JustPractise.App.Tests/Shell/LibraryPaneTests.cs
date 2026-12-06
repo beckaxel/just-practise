@@ -5,7 +5,7 @@ using JustPractise.Storage;
 
 namespace JustPractise.App.Tests.Shell;
 
-public sealed class SidebarTests : IAsyncDisposable
+public sealed class LibraryPaneTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory _directory = new();
     private readonly List<DataFileKeeper<DeviceMemory>> _memories = [];
@@ -31,10 +31,10 @@ public sealed class SidebarTests : IAsyncDisposable
     public void StartsExpandedWithTheDefaultWidthAndSavesNothing()
     {
         var memory = Memory();
-        var pane = new Sidebar(memory);
+        var pane = new LibraryPane(memory);
 
         Assert.False(pane.IsCollapsed);
-        Assert.Equal(Sidebar.DefaultWidth, pane.Width);
+        Assert.Equal(LibraryPane.DefaultWidth, pane.Width);
         Assert.True(memory.Value.Layout.IsDefault);
     }
 
@@ -42,13 +42,13 @@ public sealed class SidebarTests : IAsyncDisposable
     public async Task CollapsesAndExpandsToTheLastWidthAndRemembersBoth()
     {
         var memory = Memory();
-        var pane = new Sidebar(memory);
+        var pane = new LibraryPane(memory);
         pane.Resized(520.4);
         pane.ToggleCommand.Execute(null);
         pane.Resized(56); // eingeklappt ändert der Trenner nichts
         await memory.FlushAsync();
 
-        var next = new Sidebar(Memory());
+        var next = new LibraryPane(Memory());
 
         Assert.True(next.IsCollapsed);
         Assert.Equal(520, next.Width);
@@ -60,40 +60,12 @@ public sealed class SidebarTests : IAsyncDisposable
     [Fact]
     public void KeepsTheWidthWithinItsLimits()
     {
-        var pane = new Sidebar(Memory());
+        var pane = new LibraryPane(Memory());
 
         pane.Resized(10);
-        Assert.Equal(Sidebar.MinWidth, pane.Width);
+        Assert.Equal(LibraryPane.MinWidth, pane.Width);
 
         pane.Resized(5000);
-        Assert.Equal(Sidebar.MaxWidth, pane.Width);
-    }
-
-    [Fact]
-    public async Task RemembersTheToolsTab()
-    {
-        var memory = Memory();
-        var pane = new Sidebar(memory);
-        Assert.True(pane.IsLibrary);
-
-        pane.ShowToolsTabCommand.Execute(null);
-        Assert.True(pane.IsTools);
-        Assert.Equal("tools", memory.Value.Layout.SidebarTab);
-        await memory.FlushAsync();
-
-        Assert.Equal(SidebarTab.Tools, new Sidebar(Memory()).Tab);
-    }
-
-    [Fact]
-    public void ShowingTheLibrarySwitchesTheTabAndExpands()
-    {
-        var pane = new Sidebar(Memory());
-        pane.ShowToolsTabCommand.Execute(null);
-        pane.ToggleCommand.Execute(null);
-
-        pane.ShowLibrary();
-
-        Assert.True(pane.IsLibrary);
-        Assert.False(pane.IsCollapsed);
+        Assert.Equal(LibraryPane.MaxWidth, pane.Width);
     }
 }

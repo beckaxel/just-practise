@@ -140,11 +140,12 @@
     "removeTip": "Remove music folder from the library"
   },
   "layout": {
-    "collapseLibrary": "Collapse the sidebar",
-    "expandLibrary": "Expand the sidebar",
-    "resize": "Drag to change the width of the sidebar",
+    "collapseLibrary": "Collapse library",
+    "expandLibrary": "Expand library",
+    "resize": "Drag to change the width of the library",
     "fullScreen": "Full screen on/off (F11)",
-    "practice": "Practice"
+    "practice": "Practice",
+    "collapseTool": "Collapse"
   },
   "timer": {
     "title": "Practice timer",
@@ -203,11 +204,5 @@
       "linux": "Linux desktop integration",
       "runtime": "Runtime"
     }
-  },
-  "tools": {
-    "title": "Tools",
-    "hint": "Tools that are on appear as tiles in the workspace.",
-    "alwaysOn": "Always on",
-    "reset": "Restore the default layout"
   }
 }

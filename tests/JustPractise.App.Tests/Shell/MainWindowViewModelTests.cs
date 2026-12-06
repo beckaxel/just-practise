@@ -9,14 +9,12 @@ using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
-using JustPractise.App.Workspace;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Tests.Metronome;
 using JustPractise.App.Tests.Player;
 using JustPractise.Audio;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
-using JustPractise.Core.Workspace;
 using JustPractise.Storage;
 
 using JustPractise.App.Tests.FileBrowser;
@@ -39,20 +37,15 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
         var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog());
         var developer = new DeveloperMode(_memory);
-        var player = new PlayerViewModel(_player);
-        var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker());
-        var timer = new TimerViewModel(TimeProvider.System, _settings);
-        var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
         _shell = new MainWindowViewModel(
             browser,
-            player,
-            metronome,
-            timer,
-            tuner,
+            new PlayerViewModel(_player),
+            new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker()),
+            new TimerViewModel(TimeProvider.System, _settings),
+            new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
-            new Sidebar(_memory),
-            new WorkspaceViewModel(_memory, player, metronome, tuner, timer),
+            new LibraryPane(_memory),
             new AboutViewModel(translator));
     }
 
@@ -121,150 +114,30 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task APathCrumbOpensTheCollapsedLibraryInItsTab()
+    public async Task APathCrumbOpensTheCollapsedLibrary()
     {
         _directory.Create(Path.Combine("Musik", "a.mp3"));
         _memory.Update(memory => memory with { MusicFolders = [_directory.File("Musik")], LastFolder = _directory.File("Musik") });
         await _shell.Browser.StartAsync();
-        _shell.Sidebar.ShowToolsTabCommand.Execute(null);
-        _shell.Sidebar.ToggleCommand.Execute(null);
-        Assert.True(_shell.Sidebar.IsCollapsed);
+        _shell.LibraryPane.ToggleCommand.Execute(null);
+        Assert.True(_shell.LibraryPane.IsCollapsed);
 
         await _shell.Browser.OpenBreadcrumbCommand.ExecuteAsync(_shell.Browser.Breadcrumbs[0]);
 
-        Assert.False(_shell.Sidebar.IsCollapsed);
-        Assert.True(_shell.Sidebar.IsLibrary);
+        Assert.False(_shell.LibraryPane.IsCollapsed);
     }
 
     [Fact]
-    public void StartsWithTheDefaultLayout()
+    public void OpensOneToolAtATimeAndClosesThemAll()
     {
-        Assert.Equal(
-            [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer, ToolKind.Player],
-            _shell.Workspace.Tiles.Select(tile => tile.Kind));
-        Assert.Same(_shell.Player, _shell.Workspace[ToolKind.Player]!.Tool);
-        Assert.Same(_shell.Timer, _shell.Workspace[ToolKind.Timer]!.Tool);
-    }
-
-    [Fact]
-    public void OpensTheSettingsOfSeveralToolsAndEscClosesThemAll()
-    {
-        _shell.Workspace[ToolKind.Metronome]!.ToggleSettingsCommand.Execute(null);
-        _shell.Execute(ShortcutAction.TimerSettings);
-        Assert.True(_shell.Workspace[ToolKind.Metronome]!.IsSettingsOpen);
-        Assert.True(_shell.Workspace[ToolKind.Timer]!.IsSettingsOpen);
+        _shell.OpenMetronomeCommand.Execute(null);
+        _shell.OpenTimerCommand.Execute(null);
+        Assert.False(_shell.IsMetronomeOpen);
+        Assert.True(_shell.IsTimerOpen);
 
         Assert.True(_shell.CloseTools());
-        Assert.False(_shell.Workspace[ToolKind.Metronome]!.IsSettingsOpen);
-        Assert.False(_shell.Workspace[ToolKind.Timer]!.IsSettingsOpen);
+        Assert.False(_shell.IsTimerOpen);
         Assert.False(_shell.CloseTools());
-    }
-
-    [Fact]
-    public void SwitchingAToolOffRemovesItsTileStopsItAndIgnoresItsShortcuts()
-    {
-        _shell.Execute(ShortcutAction.MetronomeStartStop);
-        Assert.True(_shell.Metronome.IsRunning);
-
-        _shell.Workspace.MetronomeSwitch.IsOn = false;
-
-        Assert.False(_shell.Workspace.IsOn(ToolKind.Metronome));
-        Assert.DoesNotContain(_shell.Workspace.Tiles, tile => tile.Kind == ToolKind.Metronome);
-        Assert.False(_shell.Metronome.IsRunning);
-        _shell.Execute(ShortcutAction.MetronomeStartStop);
-        Assert.False(_shell.Metronome.IsRunning);
-    }
-
-    [Fact]
-    public void SwitchingTheTimerOffPausesIt()
-    {
-        _shell.Execute(ShortcutAction.TimerStartPause);
-        _shell.Workspace.TimerSwitch.IsOn = false;
-
-        Assert.False(_shell.Timer.IsRunning);
-    }
-
-    [Fact]
-    public void ThePlayerCannotBeSwitchedOff()
-    {
-        _shell.Workspace.PlayerSwitch.IsOn = false;
-
-        Assert.True(_shell.Workspace.PlayerSwitch.IsOn);
-        Assert.False(_shell.Workspace.PlayerSwitch.CanSwitch);
-        Assert.True(_shell.Workspace.IsOn(ToolKind.Player));
-    }
-
-    [Theory]
-    [InlineData(Avalonia.Input.Key.D1, ShortcutAction.ShowPlayer)]
-    [InlineData(Avalonia.Input.Key.D2, ShortcutAction.ShowTimer)]
-    [InlineData(Avalonia.Input.Key.NumPad3, ShortcutAction.ShowMetronome)]
-    [InlineData(Avalonia.Input.Key.D4, ShortcutAction.ShowTuner)]
-    public void NumbersShowTheTools(Avalonia.Input.Key key, ShortcutAction action) =>
-        Assert.Equal(action, Shortcut.Match(key, Avalonia.Input.KeyModifiers.None, null));
-
-    [Fact]
-    public void ANumberSwitchesAToolBackOnAndAsksToScrollToIt()
-    {
-        var shown = new List<ToolKind>();
-        _shell.Workspace.ShowRequested += (_, tool) => shown.Add(tool);
-        _shell.Workspace.TimerSwitch.IsOn = false;
-
-        _shell.Execute(ShortcutAction.ShowTimer);
-
-        Assert.True(_shell.Workspace.TimerSwitch.IsOn);
-        Assert.Equal(ToolKind.Timer, _shell.Workspace.Tiles[^1].Kind);
-        Assert.Equal([ToolKind.Timer], shown);
-    }
-
-    [Fact]
-    public async Task RemembersTheLayoutAndTheLastSizeOfAToolThatIsOff()
-    {
-        _shell.Workspace[ToolKind.Metronome]!.Columns = 3;
-        _shell.Workspace[ToolKind.Metronome]!.Rows = 3;
-        _shell.Workspace.MetronomeSwitch.IsOn = false;
-        await _memory.FlushAsync();
-
-        var next = new WorkspaceViewModel(_memory, _shell.Player, _shell.Metronome, _shell.Tuner, _shell.Timer);
-        Assert.Equal([ToolKind.Tuner, ToolKind.Timer, ToolKind.Player], next.Tiles.Select(tile => tile.Kind));
-        Assert.False(next.MetronomeSwitch.IsOn);
-
-        next.MetronomeSwitch.IsOn = true;
-        var metronome = next[ToolKind.Metronome]!;
-        Assert.Equal((3, 3), (metronome.Columns, metronome.Rows));
-        Assert.Same(metronome, next.Tiles[^1]);
-    }
-
-    [Fact]
-    public void RestoringTheDefaultLayoutSwitchesEverythingOnAndStoresNothing()
-    {
-        _shell.Workspace.TunerSwitch.IsOn = false;
-        _shell.Workspace[ToolKind.Player]!.Rows = 5;
-
-        _shell.Workspace.ResetLayoutCommand.Execute(null);
-
-        Assert.Equal(WorkspaceLayout.Default.Tiles, _shell.Workspace.Tiles.Select(tile => new ToolTile(tile.Kind, tile.Columns, tile.Rows)));
-        Assert.True(_shell.Workspace.TunerSwitch.IsOn);
-        Assert.True(_memory.Value.Workspace.IsDefault);
-    }
-
-    [Fact]
-    public void ThePlayerHasNoSettingsInItsTile()
-    {
-        var player = _shell.Workspace[ToolKind.Player]!;
-        player.ToggleSettingsCommand.Execute(null);
-
-        Assert.False(player.HasSettings);
-        Assert.False(player.IsSettingsOpen);
-    }
-
-    [Theory]
-    [InlineData(Avalonia.Input.Key.D2, ShortcutAction.TimerSettings)]
-    [InlineData(Avalonia.Input.Key.D3, ShortcutAction.MetronomeSettings)]
-    [InlineData(Avalonia.Input.Key.NumPad4, ShortcutAction.TunerSettings)]
-    public void CtrlWithANumberTogglesTheSettingsOfATool(Avalonia.Input.Key key, ShortcutAction action)
-    {
-        Assert.Equal(action, Shortcut.Match(key, Avalonia.Input.KeyModifiers.Control, null));
-        Assert.Null(Shortcut.Match(Avalonia.Input.Key.D1, Avalonia.Input.KeyModifiers.Control, null));
     }
 
     [Fact]
@@ -285,17 +158,17 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void STogglesTheTunerAndItsSettingsOpenWithCtrl4()
+    public void STogglesTheTunerAndOnlyOneToolIsOpen()
     {
         Assert.Equal(ShortcutAction.TunerToggle, Shortcut.Match(Avalonia.Input.Key.S, Avalonia.Input.KeyModifiers.None, "s"));
 
         _shell.Execute(ShortcutAction.TunerToggle);
         Assert.True(_shell.Tuner.IsUnavailable); // im Test gibt es kein Mikrofon
 
-        _shell.Execute(ShortcutAction.TunerSettings);
-        Assert.True(_shell.Workspace[ToolKind.Tuner]!.IsSettingsOpen);
-        _shell.Execute(ShortcutAction.TunerSettings);
-        Assert.False(_shell.Workspace[ToolKind.Tuner]!.IsSettingsOpen);
+        _shell.OpenTimerCommand.Execute(null);
+        _shell.OpenTunerCommand.Execute(null);
+        Assert.False(_shell.IsTimerOpen);
+        Assert.True(_shell.IsTunerOpen);
     }
 
     [Fact]
@@ -309,6 +182,16 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.Settings.OpenAboutCommand.Execute(null);
 
         Assert.Equal(2, requests);
+    }
+
+    [Fact]
+    public void OpensAndClosesTheMetronomeSettings()
+    {
+        _shell.OpenMetronomeCommand.Execute(null);
+        Assert.True(_shell.IsMetronomeOpen);
+
+        _shell.CloseMetronomeCommand.Execute(null);
+        Assert.False(_shell.IsMetronomeOpen);
     }
 
     [Fact]

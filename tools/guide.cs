@@ -45,7 +45,6 @@ using JustPractise.Audio.Engine;
 using JustPractise.Audio.Player;
 using JustPractise.Audio.Tuner;
 using JustPractise.Core.Settings;
-using JustPractise.Core.Workspace;
 using JustPractise.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SoundFlow.Backends.MiniAudio;
@@ -404,7 +403,7 @@ internal static class Scenes
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
                 session.Wait(1);
             },
-            session => session.Shell.Workspace[ToolKind.Timer]!.IsSettingsOpen = true,
+            session => session.Shell.IsTimerOpen = true,
             CloseTools,
             KeysBelow: true),
 
@@ -424,7 +423,7 @@ internal static class Scenes
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TunerToolView>("TunerTool"))[^1]));
                 session.Wait(0.8);
             },
-            session => session.Shell.Workspace[ToolKind.Tuner]!.IsSettingsOpen = true,
+            session => session.Shell.IsTunerOpen = true,
             CloseTools,
             KeysBelow: true),
     ];
@@ -435,7 +434,7 @@ internal static class Scenes
     /// </summary>
     private static Rect Metronome(GuideSession session)
     {
-        session.Shell.Workspace[ToolKind.Metronome]!.IsSettingsOpen = true;
+        session.Shell.IsMetronomeOpen = true;
         if (!session.Shell.Metronome.ShowAdvanced)
         {
             session.Shell.Metronome.ToggleAdvancedCommand.Execute(null);
