@@ -429,7 +429,7 @@ Ein Werkzeug für Anfänger: Es wählt den Grundton, in dem man eine Weile übt,
 
 ### Im Werkzeugbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Die Karte zeigt die gezogene Karte groß mit dem Ton, darunter versetzt der restliche Stapel, der sichtbar dünner wird, und daneben, wie viele Karten noch im Stapel liegen („noch 5“). Ein Tipp auf den Stapel oder der Knopf „Nächste Karte“ zieht die nächste (Taste `K`). Beim allerersten Mal liegt noch keine Karte offen, dann steht dort „Karte ziehen“.
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Die Karte zeigt die gezogene Karte groß mit dem Ton, darunter versetzt der restliche Stapel, der sichtbar dünner wird, und darunter ein kleiner Fortschrittsbalken mit der Angabe, die wievielte Karte von allen gewählten offen liegt (z. B. „3 / 8“). Ein Tipp auf den Stapel oder der Knopf „Nächste Karte“ zieht die nächste (Taste `K`). Beim allerersten Mal liegt noch keine Karte offen, dann steht dort „Karte ziehen“.
 
 ### Anfänger und Profis
 
