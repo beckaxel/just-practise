@@ -19,7 +19,7 @@ public sealed class ToolArrangement
     }
 
     /// <summary>Die Grundanordnung, alle an.</summary>
-    public static IReadOnlyList<ToolKind> DefaultOrder { get; } = [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
+    public static IReadOnlyList<ToolKind> DefaultOrder { get; } = [ToolKind.KeyOfTheWeek, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
 
     public static ToolArrangement Default { get; } = new(DefaultOrder, []);
 

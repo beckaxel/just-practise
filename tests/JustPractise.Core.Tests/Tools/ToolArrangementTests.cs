@@ -4,10 +4,12 @@ namespace JustPractise.Core.Tests.Tools;
 
 public sealed class ToolArrangementTests
 {
+    private const ToolKind Key = ToolKind.KeyOfTheWeek;
+
     [Fact]
     public void ShowsAllToolsInTheDefaultOrder()
     {
-        Assert.Equal([ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer], ToolArrangement.Default.Shown);
+        Assert.Equal([Key, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer], ToolArrangement.Default.Shown);
         Assert.True(ToolArrangement.Default.ToState().IsDefault);
     }
 
@@ -16,9 +18,9 @@ public sealed class ToolArrangementTests
     {
         var arrangement = ToolArrangement.Default.Switch(ToolKind.Metronome, on: false);
 
-        Assert.Equal([ToolKind.Tuner, ToolKind.Timer], arrangement.Shown);
+        Assert.Equal([Key, ToolKind.Tuner, ToolKind.Timer], arrangement.Shown);
         Assert.False(arrangement.IsOn(ToolKind.Metronome));
-        Assert.Equal([ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer], arrangement.Switch(ToolKind.Metronome, on: true).Shown);
+        Assert.Equal([Key, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer], arrangement.Switch(ToolKind.Metronome, on: true).Shown);
     }
 
     [Fact]
@@ -34,9 +36,9 @@ public sealed class ToolArrangementTests
     }
 
     [Theory]
-    [InlineData(0, new[] { ToolKind.Timer, ToolKind.Tuner, ToolKind.Metronome })]
-    [InlineData(1, new[] { ToolKind.Tuner, ToolKind.Timer, ToolKind.Metronome })]
-    [InlineData(9, new[] { ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer })]
+    [InlineData(0, new[] { ToolKind.Timer, Key, ToolKind.Tuner, ToolKind.Metronome })]
+    [InlineData(2, new[] { Key, ToolKind.Tuner, ToolKind.Timer, ToolKind.Metronome })]
+    [InlineData(9, new[] { Key, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer })]
     public void MovesAToolToAPosition(int index, ToolKind[] expected)
     {
         Assert.Equal(expected, ToolArrangement.Default.Move(ToolKind.Timer, index).Order);
@@ -49,7 +51,7 @@ public sealed class ToolArrangementTests
 
         var state = arrangement.ToState();
 
-        Assert.Equal(["timer", "tuner", "metronome"], state.Order);
+        Assert.Equal(["timer", "keyOfTheWeek", "tuner", "metronome"], state.Order);
         Assert.Equal(["tuner"], state.Off);
         Assert.True(ToolArrangement.From(state).SameAs(arrangement));
     }
@@ -66,9 +68,9 @@ public sealed class ToolArrangementTests
     [Fact]
     public void PutsMissingToolsAtTheirDefaultPlaceAndIgnoresUnknownNames()
     {
-        var arrangement = ToolArrangement.From(new ToolsState { Order = ["timer", "laser", "timer", "tuner"], Off = ["laser"] });
+        var arrangement = ToolArrangement.From(new ToolsState { Order = ["timer", "laser", "timer", "keyOfTheWeek", "tuner"], Off = ["laser"] });
 
-        Assert.Equal([ToolKind.Timer, ToolKind.Tuner, ToolKind.Metronome], arrangement.Order);
+        Assert.Equal([ToolKind.Timer, Key, ToolKind.Tuner, ToolKind.Metronome], arrangement.Order);
         Assert.Equal(arrangement.Order, arrangement.Shown);
     }
 
@@ -77,6 +79,15 @@ public sealed class ToolArrangementTests
     {
         var arrangement = new ToolArrangement([ToolKind.Timer, ToolKind.Metronome], []);
 
-        Assert.Equal([ToolKind.Tuner, ToolKind.Timer, ToolKind.Metronome], arrangement.Order);
+        Assert.Equal([Key, ToolKind.Tuner, ToolKind.Timer, ToolKind.Metronome], arrangement.Order);
+    }
+
+    [Fact]
+    public void AddsTheKeyOfTheWeekInFrontOfAnOrderSavedBeforeItExisted()
+    {
+        var arrangement = ToolArrangement.From(new ToolsState { Order = ["timer", "tuner", "metronome"], Off = ["metronome"] });
+
+        Assert.Equal([Key, ToolKind.Timer, ToolKind.Tuner, ToolKind.Metronome], arrangement.Order);
+        Assert.True(arrangement.IsOn(Key));
     }
 }

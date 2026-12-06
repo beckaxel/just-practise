@@ -152,6 +152,18 @@
     "tip": "Werkzeuge ein- und ausschalten",
     "hint": "Zum Umsortieren an den Punkten ziehen."
   },
+  "keyOfTheWeek": {
+    "title": "Tonart der Woche",
+    "open": "Tonart der Woche einstellen",
+    "next": "Nächste Karte (K)",
+    "draw": "Karte ziehen",
+    "keys": "Tonarten im Stapel",
+    "upToOne": "bis 1 Vorzeichen",
+    "upToThree": "bis 3 Vorzeichen",
+    "all": "alle",
+    "sixth": "F♯ oder G♭",
+    "hint": "Abgewählte Tonarten verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
+  },
   "timer": {
     "title": "Übetimer",
     "open": "Timer einstellen",

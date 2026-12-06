@@ -1,0 +1,138 @@
+using System.Globalization;
+using JustPractise.App.Keys;
+using JustPractise.App.Localization;
+using JustPractise.Core.DataFiles;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Tests.Keys;
+
+public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
+{
+    private readonly TemporaryDirectory _directory = new();
+    private readonly List<DataFileKeeper<AppSettings>> _keepers = [];
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var keeper in _keepers)
+        {
+            await keeper.FlushAsync();
+        }
+
+        _directory.Dispose();
+    }
+
+    private DataFileKeeper<AppSettings> Settings()
+    {
+        var keeper = new DataFileKeeper<AppSettings>(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
+        _keepers.Add(keeper);
+        return keeper;
+    }
+
+    private static Translator Translator(string language) =>
+        new(TranslationCatalog.Load(null), language, CultureInfo.GetCultureInfo("en-US"));
+
+    [Fact]
+    public async Task StartsWithoutACardAndWithoutWritingSettings()
+    {
+        var settings = Settings();
+        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        await settings.FlushAsync();
+
+        Assert.False(keys.HasCard);
+        Assert.Equal(0, keys.Layers);
+        Assert.All(keys.Keys, key => Assert.True(key.IsSelected));
+        Assert.True(keys.IsAll);
+        Assert.False(File.Exists(_directory.File("settings.json")));
+    }
+
+    [Fact]
+    public async Task TheDeckSurvivesARestart()
+    {
+        var settings = Settings();
+        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        keys.Draw();
+        keys.Draw();
+        keys.Draw();
+        var card = keys.CardText;
+        var rest = keys.Deck.Deck;
+        await settings.FlushAsync();
+
+        var again = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(99));
+
+        Assert.Equal(card, again.CardText);
+        Assert.Equal(rest, again.Deck.Deck);
+        Assert.Equal("3 / 12", again.ProgressText);
+        Assert.Equal(0.25, again.Progress);
+    }
+
+    [Fact]
+    public void QuickSelectionChangesTheKeysAndKeepsTheOpenCard()
+    {
+        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        keys.Draw();
+        var card = keys.CardText;
+
+        keys.SelectUpToOneCommand.Execute(null);
+
+        Assert.True(keys.IsUpToOne);
+        Assert.False(keys.IsAll);
+        Assert.Equal(["C", "G", "F"], keys.Keys.Where(key => key.IsSelected).Select(key => key.Label));
+        Assert.Equal(card, keys.CardText);
+        Assert.Equal(3, keys.Deck.Total);
+    }
+
+    [Fact]
+    public void TheLastSelectedKeyCannotBeDeselected()
+    {
+        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        keys.SelectUpToOneCommand.Execute(null);
+
+        keys.Keys.Single(key => key.Label == "G").IsSelected = false;
+        keys.Keys.Single(key => key.Label == "F").IsSelected = false;
+
+        var c = keys.Keys.Single(key => key.Label == "C");
+        Assert.True(c.IsSelected);
+        Assert.False(c.CanToggle);
+        Assert.Equal([0], keys.Deck.Selected);
+
+        keys.Keys.Single(key => key.Label == "D").IsSelected = true;
+        Assert.True(c.CanToggle);
+    }
+
+    [Fact]
+    public async Task SpellsTheSixthAsChosenAndFollowsTheLanguage()
+    {
+        var settings = Settings();
+        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        Assert.Equal(["C", "G", "D", "A", "E", "H", "F♯", "D♭", "A♭", "E♭", "B", "F"], keys.Keys.Select(key => key.Label));
+
+        keys.UseFlatSixthCommand.Execute(null);
+        await settings.FlushAsync();
+
+        Assert.Equal("G♭", keys.Keys[6].Label);
+        Assert.True(new KeyOfTheWeekViewModel(Settings(), Translator("en"), new Random(1)).FlatSixth);
+        Assert.Equal("B♭", new KeyOfTheWeekViewModel(Settings(), Translator("en"), new Random(1)).Keys[10].Label);
+    }
+
+    [Fact]
+    public void TheRestOfTheDeckGetsThinner()
+    {
+        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        keys.Draw();
+        Assert.Equal(3, keys.Layers);
+
+        for (var i = 0; i < 10; i++)
+        {
+            keys.Draw();
+        }
+
+        Assert.Equal(1, keys.Layers);
+        keys.Draw();
+        Assert.Equal(0, keys.Layers);
+        Assert.Equal("12 / 12", keys.ProgressText);
+
+        keys.Draw();
+        Assert.Equal("1 / 12", keys.ProgressText);
+    }
+}

@@ -1,5 +1,6 @@
 using System.Globalization;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
@@ -44,6 +45,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker()),
             new TimerViewModel(TimeProvider.System, _settings),
             new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),
+            new KeyOfTheWeekViewModel(_settings, translator, new Random(1)),
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
             new LibraryPane(_memory),
@@ -248,17 +250,21 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.Execute(ShortcutAction.ToolSettings1);
         Assert.True(_shell.IsTimerOpen);
 
-        _shell.Execute(ShortcutAction.ToolSettings3);
+        _shell.Execute(ShortcutAction.ToolSettings4);
         Assert.True(_shell.IsMetronomeOpen);
         Assert.False(_shell.IsTimerOpen);
 
-        _shell.Execute(ShortcutAction.ToolSettings3);
+        _shell.Execute(ShortcutAction.ToolSettings4);
         Assert.False(_shell.IsMetronomeOpen);
+
+        _shell.Execute(ShortcutAction.ToolSettings2);
+        Assert.True(_shell.IsKeyOfTheWeekOpen);
     }
 
     [Fact]
     public void CountsOnlyToolsThatAreOnForThePosition()
     {
+        _shell.Tools.IsKeyOfTheWeekOn = false;
         _shell.Tools.IsTunerOn = false;
 
         _shell.Execute(ShortcutAction.ToolSettings1);
@@ -267,6 +273,34 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.CloseTools();
         _shell.Execute(ShortcutAction.ToolSettings3);
         Assert.False(_shell.IsMetronomeOpen || _shell.IsTimerOpen || _shell.IsTunerOpen);
+    }
+
+    [Fact]
+    public void DrawsTheNextCardWithK()
+    {
+        Assert.Equal(ShortcutAction.KeyOfTheWeekDraw, Shortcut.Match(Avalonia.Input.Key.K, Avalonia.Input.KeyModifiers.None, "k"));
+
+        _shell.Execute(ShortcutAction.KeyOfTheWeekDraw);
+        Assert.True(_shell.KeyOfTheWeek.HasCard);
+        Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
+
+        _shell.Tools.IsKeyOfTheWeekOn = false;
+        _shell.Execute(ShortcutAction.KeyOfTheWeekDraw);
+        Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
+    }
+
+    [Fact]
+    public void ClosesTheKeyOfTheWeekSettingsWhenItIsSwitchedOffButKeepsTheDeck()
+    {
+        _shell.KeyOfTheWeek.Draw();
+        var card = _shell.KeyOfTheWeek.CardText;
+        _shell.ToggleToolSettings(ToolKind.KeyOfTheWeek);
+        Assert.True(_shell.IsKeyOfTheWeekOpen);
+
+        _shell.Tools.IsKeyOfTheWeekOn = false;
+
+        Assert.False(_shell.IsKeyOfTheWeekOpen);
+        Assert.Equal(card, _shell.KeyOfTheWeek.CardText);
     }
 
     private sealed class NoInput : IAudioInput

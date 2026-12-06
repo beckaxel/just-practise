@@ -21,11 +21,17 @@ public sealed partial class ToolArea : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTunerOn), nameof(IsMetronomeOn), nameof(IsTimerOn), nameof(HasTools))]
+    [NotifyPropertyChangedFor(nameof(IsKeyOfTheWeekOn), nameof(IsTunerOn), nameof(IsMetronomeOn), nameof(IsTimerOn), nameof(HasTools))]
     public partial ToolArrangement Arrangement { get; private set; }
 
     /// <summary>Mindestens ein Werkzeug ist an; sonst nimmt der Werkzeugbereich keine Höhe ein.</summary>
     public bool HasTools => Arrangement.Shown.Count > 0;
+
+    public bool IsKeyOfTheWeekOn
+    {
+        get => Arrangement.IsOn(ToolKind.KeyOfTheWeek);
+        set => Switch(ToolKind.KeyOfTheWeek, value);
+    }
 
     public bool IsTunerOn
     {
