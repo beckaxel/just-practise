@@ -56,6 +56,10 @@ public sealed partial class MainWindow : Window
                     {
                         PlaceToolPanel(TunerPanel, TunerCard);
                     }
+                    else if (e.PropertyName == nameof(MainWindowViewModel.IsKeyOfTheWeekOpen) && viewModel.IsKeyOfTheWeekOpen)
+                    {
+                        PlaceToolPanel(KeyOfTheWeekPanel, KeyOfTheWeekCard);
+                    }
                 };
                 Dismiss.PointerPressed += (_, e) =>
                 {
@@ -74,9 +78,14 @@ public sealed partial class MainWindow : Window
                     {
                         viewModel.Tuner.Toggle();
                     }
+                    else if (KeyOfTheWeekTool.DrawTargets.Any(target => Hits(target, e)))
+                    {
+                        viewModel.KeyOfTheWeek.Draw();
+                    }
 
                     e.Handled = true;
-                };            }
+                };
+            }
         };
     }
 
@@ -192,6 +201,7 @@ public sealed partial class MainWindow : Window
     {
         var cards = new Dictionary<ToolKind, Control>
         {
+            [ToolKind.KeyOfTheWeek] = KeyOfTheWeekCard,
             [ToolKind.Tuner] = TunerCard,
             [ToolKind.Metronome] = MetronomeCard,
             [ToolKind.Timer] = TimerCard,

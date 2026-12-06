@@ -152,6 +152,18 @@
     "tip": "Switch tools on and off",
     "hint": "Drag by the dots to reorder."
   },
+  "keyOfTheWeek": {
+    "title": "Key of the week",
+    "open": "Set up key of the week",
+    "next": "Next card (K)",
+    "draw": "Draw a card",
+    "keys": "Keys in the deck",
+    "upToOne": "up to 1 accidental",
+    "upToThree": "up to 3 accidentals",
+    "all": "all",
+    "sixth": "F♯ or G♭",
+    "hint": "Keys you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
+  },
   "timer": {
     "title": "Practice timer",
     "open": "Adjust the timer",

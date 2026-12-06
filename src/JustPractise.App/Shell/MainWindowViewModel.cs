@@ -2,6 +2,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Keys;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Shortcuts;
@@ -29,6 +30,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         MetronomeViewModel metronome,
         TimerViewModel timer,
         TunerViewModel tuner,
+        KeyOfTheWeekViewModel keyOfTheWeek,
         StatusBarViewModel status,
         SettingsViewModel settings,
         LibraryPane libraryPane,
@@ -43,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Metronome = metronome;
         Timer = timer;
         Tuner = tuner;
+        KeyOfTheWeek = keyOfTheWeek;
         Status = status;
         Settings = settings;
         Browser.PropertyChanged += OnBrowserChanged;
@@ -68,6 +71,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Das Stimmgerät im Werkzeugbereich.</summary>
     public TunerViewModel Tuner { get; }
+
+    /// <summary>Die Tonart der Woche im Werkzeugbereich.</summary>
+    public KeyOfTheWeekViewModel KeyOfTheWeek { get; }
 
     public StatusBarViewModel Status { get; }
 
@@ -96,6 +102,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Das Stimmgerät ist zum Einstellen aufgeklappt.</summary>
     [ObservableProperty]
     public partial bool IsTunerOpen { get; set; }
+
+    /// <summary>Die Tonart der Woche ist zum Einstellen aufgeklappt.</summary>
+    [ObservableProperty]
+    public partial bool IsKeyOfTheWeekOpen { get; set; }
 
     /// <summary>Das Fenster soll die Einstellungen öffnen.</summary>
     public event EventHandler? SettingsRequested;
@@ -140,10 +150,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void CloseTuner() => IsTunerOpen = false;
 
+    [RelayCommand]
+    private void OpenKeyOfTheWeek()
+    {
+        CloseTools();
+        IsKeyOfTheWeekOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseKeyOfTheWeek() => IsKeyOfTheWeekOpen = false;
+
     /// <summary>Klappt jedes aufgeklappte Werkzeug zu; gibt zurück, ob eines offen war.</summary>
     public bool CloseTools()
     {
-        var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen;
+        var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen || IsKeyOfTheWeekOpen;
+        IsKeyOfTheWeekOpen = false;
         IsMetronomeOpen = false;
         IsTimerOpen = false;
         IsTunerOpen = false;
@@ -157,6 +178,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             ToolKind.Tuner => IsTunerOpen,
             ToolKind.Metronome => IsMetronomeOpen,
+            ToolKind.KeyOfTheWeek => IsKeyOfTheWeekOpen,
             _ => IsTimerOpen,
         };
         if (open)
@@ -173,6 +195,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ToolKind.Metronome:
                 OpenMetronome();
                 break;
+            case ToolKind.KeyOfTheWeek:
+                OpenKeyOfTheWeek();
+                break;
             default:
                 OpenTimer();
                 break;
@@ -181,7 +206,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Ein ausgeschaltetes Werkzeug läuft nicht unsichtbar weiter: Metronom gestoppt, Timer pausiert, Mikrofon zu,
-    /// seine Einstellungen zu.
+    /// seine Einstellungen zu. Der Stapel der Tonart der Woche bleibt, wie er liegt.
     /// </summary>
     private void StopSwitchedOff()
     {
@@ -201,6 +226,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Timer.StartPause();
             }
+        }
+
+        if (!Tools.IsKeyOfTheWeekOn)
+        {
+            IsKeyOfTheWeekOpen = false;
         }
 
         if (!Tools.IsTunerOn)
@@ -328,6 +358,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ShortcutAction.TunerToggle:
                 Tuner.Toggle();
                 break;
+            case ShortcutAction.KeyOfTheWeekDraw:
+                KeyOfTheWeek.Draw();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }
@@ -339,6 +372,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             or ShortcutAction.MetronomeMuchFaster or ShortcutAction.MetronomeMuchSlower or ShortcutAction.MetronomeTap => ToolKind.Metronome,
         ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => ToolKind.Timer,
         ShortcutAction.TunerToggle => ToolKind.Tuner,
+        ShortcutAction.KeyOfTheWeekDraw => ToolKind.KeyOfTheWeek,
         _ => null,
     };
 

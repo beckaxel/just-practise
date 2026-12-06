@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Keys.KeyOfTheWeekToolView"
+             x:DataType="k:KeyOfTheWeekViewModel">
+  <!--
+    Die Tonart der Woche im Werkzeugbereich: die offene Karte groß mit dem Ton, darunter versetzt der restliche Stapel,
+    der dünner wird, daneben ein kleiner Balken mit „3 / 8“. Ein Tipp auf den Stapel oder „Nächste Karte“ zieht die
+    nächste; die Einstellungen öffnet das Zahnrad der Karte.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Width" Value="100" />
+      <Setter Property="Height" Value="72" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+    <Style Selector="Border.card.top">
+      <Setter Property="BoxShadow" Value="0 2 6 0 #40000000" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+    <!-- Der Stapel: die hinteren Karten liegen versetzt darunter, je weniger übrig sind, desto weniger -->
+    <Button x:Name="DeckButton" Classes="flat" Padding="2" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+      <Panel Width="112" Height="84">
+        <Border Classes="card" Margin="12,12,0,0" IsVisible="{Binding ShowsLayer3}" />
+        <Border Classes="card" Margin="8,8,0,0" IsVisible="{Binding ShowsLayer2}" />
+        <Border Classes="card" Margin="4,4,0,0" IsVisible="{Binding ShowsLayer1}" />
+        <Border Classes="card top">
+          <Panel>
+            <TextBlock x:Name="CardLabel" Text="{Binding CardText}" IsVisible="{Binding HasCard}" FontSize="36" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <TextBlock Text="{l:Tr keyOfTheWeek.draw}" IsVisible="{Binding !HasCard}" FontSize="15" TextWrapping="Wrap"
+                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" />
+          </Panel>
+        </Border>
+      </Panel>
+    </Button>
+
+    <!-- Fortschritt: die wievielte Karte von allen gewählten offen liegt -->
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6" IsVisible="{Binding HasCard}">
+      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" />
+      <TextBlock Text="{Binding ProgressText}" FontSize="14" Opacity="0.7" TextWrapping="NoWrap" />
+    </StackPanel>
+
+    <Button x:Name="DrawButton" Grid.Column="2" Classes="accent play" Width="56" VerticalAlignment="Center"
+            Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+      <PathIcon Data="{StaticResource NextIcon}" />
+    </Button>
+  </Grid>
+</UserControl>

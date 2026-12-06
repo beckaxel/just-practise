@@ -24,6 +24,9 @@
     <StreamGeometry x:Key="ToolsIcon">M3,4 H11 V11 H3 Z M13,4 H21 V11 H13 Z M3,13 H11 V20 H3 Z M13,13 H21 V20 H13 Z M5,6 V9 H9 V6 Z M15,6 V9 H19 V6 Z M5,15 V18 H9 V15 Z M15,15 V18 H19 V15 Z</StreamGeometry>
     <!-- Griff zum Ziehen: sechs Punkte -->
     <StreamGeometry x:Key="DragIcon">M9,5 A1.5,1.5 0 1 1 9,8 A1.5,1.5 0 1 1 9,5 Z M15,5 A1.5,1.5 0 1 1 15,8 A1.5,1.5 0 1 1 15,5 Z M9,10.5 A1.5,1.5 0 1 1 9,13.5 A1.5,1.5 0 1 1 9,10.5 Z M15,10.5 A1.5,1.5 0 1 1 15,13.5 A1.5,1.5 0 1 1 15,10.5 Z M9,16 A1.5,1.5 0 1 1 9,19 A1.5,1.5 0 1 1 9,16 Z M15,16 A1.5,1.5 0 1 1 15,19 A1.5,1.5 0 1 1 15,16 Z</StreamGeometry>
+    <!-- Zwei Karten übereinander: die Tonart der Woche -->
+    <StreamGeometry x:Key="CardsIcon">M8,2 H20 V18 H18 V4 H8 Z M4,6 H16 V22 H4 Z M6,8 V20 H14 V8 Z</StreamGeometry>
+    <StreamGeometry x:Key="NextIcon">M5,5 L14,12 L5,19 Z M16,5 H19 V19 H16 Z</StreamGeometry>
     <StreamGeometry x:Key="TempoIcon">M9,2 H15 L20,22 H4 Z M10.5,4 H13.5 L17.3,20 H6.7 Z M11.2,18 L15.5,6.5 L16.6,7 L12.6,18.5 Z</StreamGeometry>
 
       <!--

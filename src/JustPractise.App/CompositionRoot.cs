@@ -4,6 +4,7 @@ using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
+using JustPractise.App.Keys;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
@@ -67,6 +68,7 @@ public static class CompositionRoot
         services.AddSingleton<IMetronome, AudioMetronome>();
         services.AddSingleton<MetronomeViewModel>();
         services.AddSingleton<TimerViewModel>();
+        services.AddSingleton<KeyOfTheWeekViewModel>();
 
         services.AddSingleton<IUpdateService, VelopackUpdateService>();
         services.AddSingleton<UpdatesViewModel>();

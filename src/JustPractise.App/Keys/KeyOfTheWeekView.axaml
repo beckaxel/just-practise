@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Keys.KeyOfTheWeekView"
+             x:DataType="k:KeyOfTheWeekViewModel">
+  <!-- Die Einstellungen der Tonart der Woche: welche Töne im Stapel liegen, dazu F♯ oder G♭ -->
+  <UserControl.Styles>
+    <Style Selector="Button.choice">
+      <Setter Property="MinWidth" Value="60" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+    <Style Selector="ToggleButton.key">
+      <Setter Property="Height" Value="52" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="16" Width="560">
+    <!-- Die zwölf Töne im Quintenzirkel, darüber die Schnellwahlen -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.keys}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+        <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+        <Button Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllCommand}" />
+      </StackPanel>
+      <ItemsControl x:Name="KeyList" ItemsSource="{Binding Keys}" Margin="0,4,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="k:KeyChoice">
+            <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="hint" Text="{l:Tr keyOfTheWeek.hint}" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.sixth}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="choice" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
+        <Button Classes="choice" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

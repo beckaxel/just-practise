@@ -1,4 +1,5 @@
 using JustPractise.Core.DataFiles;
+using JustPractise.Core.Keys;
 using JustPractise.Core.Metronome;
 using JustPractise.Core.Settings;
 
@@ -122,5 +123,43 @@ public sealed class SettingsTests
 
         Assert.Equal(device.MusicFolders, read.MusicFolders);
         Assert.Equal(device.LastFolder, read.LastFolder);
+    }
+
+    [Fact]
+    public void ReadsTheKeyOfTheWeekFromTheConceptExample()
+    {
+        var json = """
+            {
+              "format": 1,
+              "keyOfTheWeek": { "keys": ["C", "G", "D", "F", "Bb"], "flatSixth": false, "current": "G", "deck": ["F", "C"] }
+            }
+            """;
+
+        var deck = AppDataFiles.Settings.Read(json).Value.KeyOfTheWeek.ToDeck();
+
+        Assert.Equal([0, 7, 2, 10, 5], deck.Selected);
+        Assert.Equal(7, deck.Current);
+        Assert.Equal([5, 0], deck.Deck);
+        Assert.Equal(3, deck.Position);
+    }
+
+    [Fact]
+    public void WritesTheKeyOfTheWeekOnlyOnceACardIsDrawn()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.KeyOfTheWeek.WithDeck(KeyDeck.Fresh).IsDefault);
+
+        var withCard = settings with
+        {
+            KeyOfTheWeek = settings.KeyOfTheWeek.WithFlatSixth(true).WithDeck(new KeyDeck(KeyDeck.Circle, 6, [1])),
+        };
+        var json = AppDataFiles.Settings.Write(withCard);
+
+        Assert.Contains("\"current\": \"Gb\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"keys\"", json, StringComparison.Ordinal);
+        var read = AppDataFiles.Settings.Read(json).Value.KeyOfTheWeek;
+        Assert.True(read.EffectiveFlatSixth);
+        Assert.Equal(6, read.ToDeck().Current);
+        Assert.Equal([1], read.ToDeck().Deck);
     }
 }

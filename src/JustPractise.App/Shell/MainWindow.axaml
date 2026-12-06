@@ -7,6 +7,7 @@
         xmlns:m="using:JustPractise.App.Metronome"
         xmlns:t="using:JustPractise.App.Timer"
         xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:k="using:JustPractise.App.Keys"
         xmlns:c="using:JustPractise.App.Controls"
         x:Class="JustPractise.App.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
@@ -177,6 +178,10 @@
           Reihenfolge setzt MainWindow.axaml.cs. Ist keins an, nimmt der Bereich keine Höhe ein.
         -->
         <c:ToolCardPanel x:Name="Cards" DockPanel.Dock="Top" Margin="8,8,16,0" IsVisible="{Binding Tools.HasTools}">
+          <c:ToolCard x:Name="KeyOfTheWeekCard" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}"
+                      OpenCommand="{Binding OpenKeyOfTheWeekCommand}" OpenTip="{l:Tr keyOfTheWeek.open}" IsVisible="{Binding Tools.IsKeyOfTheWeekOn}">
+            <k:KeyOfTheWeekToolView x:Name="KeyOfTheWeekTool" DataContext="{Binding KeyOfTheWeek}" />
+          </c:ToolCard>
           <c:ToolCard x:Name="TunerCard" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}"
                       OpenCommand="{Binding OpenTunerCommand}" OpenTip="{l:Tr tuner.open}" IsVisible="{Binding Tools.IsTunerOn}">
             <tu:TunerToolView x:Name="TunerTool" DataContext="{Binding Tuner}"
@@ -216,6 +221,7 @@
         <Binding Path="IsMetronomeOpen" />
         <Binding Path="IsTimerOpen" />
         <Binding Path="IsTunerOpen" />
+        <Binding Path="IsKeyOfTheWeekOpen" />
       </MultiBinding>
     </Panel.IsVisible>
   </Panel>
@@ -249,6 +255,22 @@
         </Button>
       </Grid>
       <tu:TunerView DataContext="{Binding Tuner}" />
+    </StackPanel>
+  </Border>
+  <!-- Die Tonart der Woche zum Einstellen, genauso -->
+  <Border x:Name="KeyOfTheWeekPanel" IsVisible="{Binding IsKeyOfTheWeekOpen}"
+          VerticalAlignment="Top"
+          Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
+          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="toolTitle" Text="{l:Tr keyOfTheWeek.title}" />
+        <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseKeyOfTheWeekCommand}" ToolTip.Tip="{l:Tr layout.collapseTool}">
+          <PathIcon Data="{StaticResource ChevronUpIcon}" />
+        </Button>
+      </Grid>
+      <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" />
     </StackPanel>
   </Border>
   <!-- Der Übetimer zum Einstellen, genauso -->

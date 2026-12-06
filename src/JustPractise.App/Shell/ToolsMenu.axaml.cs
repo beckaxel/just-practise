@@ -22,6 +22,7 @@ public sealed partial class ToolsMenu : UserControl
         InitializeComponent();
         _rows = new()
         {
+            [ToolKind.KeyOfTheWeek] = KeyOfTheWeekRow,
             [ToolKind.Tuner] = TunerRow,
             [ToolKind.Metronome] = MetronomeRow,
             [ToolKind.Timer] = TimerRow,
