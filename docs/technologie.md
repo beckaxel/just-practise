@@ -222,7 +222,7 @@ Beispiel:
 
 ### Einstellungen und gerätespezifisches Gedächtnis
 
-- **Gerätespezifisches Gedächtnis:** liegt als `device.json` im Anwendungsdatenordner des Systems (Linux `~/.config/just-practise`, Windows `%APPDATA%\just-practise`, macOS `~/Library/Application Support/just-practise`). Es bleibt immer lokal und enthält die Musikordner, den Speicherort der Einstellungen, die zuletzt gewählte Stelle der Bibliothek (`lastFolder`), was im Bibliotheksbaum aufgeklappt und gewählt war (`library`: `expandedFolders`, `expandedPieces`, `selectedFile`), das Eingabegerät des Stimmgeräts (`inputDevice`, ohne Angabe das Standardgerät), die Zustände der Komponenten, den Entwickler-Modus (`developer.enabled`) und die Lage des Hauptfensters (`window`: Position in Bildschirmpixeln, Größe des Inhalts in geräteunabhängigen Einheiten, maximiert ja/nein). Bildschirme und ihre Anordnung gehören zum Rechner, deshalb steht die Fensterlage hier und nicht in den Einstellungen.
+- **Gerätespezifisches Gedächtnis:** liegt als `device.json` im Anwendungsdatenordner des Systems (Linux `~/.config/just-practise`, Windows `%APPDATA%\just-practise`, macOS `~/Library/Application Support/just-practise`). Es bleibt immer lokal und enthält die Musikordner, den Speicherort der Einstellungen, die zuletzt gewählte Stelle der Bibliothek (`lastFolder`), was im Bibliotheksbaum aufgeklappt und gewählt war (`library`: `expandedFolders`, `expandedPieces`, `selectedFile`), das Eingabegerät des Stimmgeräts (`inputDevice`, ohne Angabe das Standardgerät), welche Werkzeuge im Werkzeugbereich in welcher Reihenfolge stehen (`tools`, ohne Angabe die Grundanordnung), die Zustände der Komponenten, den Entwickler-Modus (`developer.enabled`) und die Lage des Hauptfensters (`window`: Position in Bildschirmpixeln, Größe des Inhalts in geräteunabhängigen Einheiten, maximiert ja/nein). Bildschirme und ihre Anordnung gehören zum Rechner, deshalb steht die Fensterlage hier und nicht in den Einstellungen.
 - **Caches** (z. B. Wellenformen) liegen getrennt im Cache-Ordner des Systems (Linux `~/.cache/just-practise`, Windows `%LOCALAPPDATA%\just-practise`, macOS `~/Library/Caches/just-practise`). Sie dürfen jederzeit gelöscht werden.
 - **Einstellungen:** als `settings.json`, ohne eigenen Speicherort ebenfalls im Anwendungsdatenordner. Mit eigenem Speicherort in einem vom Nutzer gewählten Ordner, z. B. in einem Cloud-Ordner.
 
@@ -249,12 +249,14 @@ Beispiel für `settings.json` (gekürzt):
     "instruments": [ { "name": "Tenorsax", "transposeSemitones": -14 } ],
     "selectedInstrument": "Tenorsax"
   },
+  "keyOfTheWeek": { "keys": ["C", "G", "D", "F", "Bb"], "flatSixth": false, "current": "G", "deck": ["F", "C"] },
   "shortcuts": { "metronome.toggle": "N" }
 }
 ```
 
 - **Gliederung:** ein Abschnitt pro Bereich (Sprache, Komponenten, Tastenkürzel). Abschnitte, die ganz auf Standardwerten stehen, und leere Listen werden nicht geschrieben.
 - **Lautstärke und Klang des Metronoms:** stehen neben `current`, nicht in einer Einstellung: `volumeDb` (Schläge), `accentVolumeDb` und `subdivisionVolumeDb`, dazu `sound` (Klangset, z. B. `woodblock`; `custom` für eigene Dateien mit `customAccentFile`, `customBeatFile`, `customSubdivisionFile` als absolute Pfade). Eine benannte Einstellung ändert Lautstärke und Klang also nicht. Liegt die Einstellungsdatei in einem Cloud-Ordner, kann ein Pfad auf einem anderen Rechner fehlen; dort klingt dann der Klick, und die App zeigt das an.
+- **Tonart der Woche:** `keys` sind die gewählten Töne (ohne Angabe alle zwölf), `flatSixth` wählt G♭ statt F♯, `current` ist die gezogene Karte und `deck` der restliche Stapel von oben nach unten. Die Töne stehen als klingende Tonklassen mit englischen Namen und `b`/`#` in der Datei, unabhängig von der Tonbezeichnung der Oberfläche.
 - **Tastenkürzel:** Gespeichert werden nur die vom Nutzer geänderten Kürzel. Neue Standardkürzel aus Updates kommen so automatisch an.
 - **Instrumente** werden über ihren Namen angesprochen. Der Name muss eindeutig sein.
 - **Export und Import** betreffen nur die Einstellungen. Die Exportdatei ist eine Kopie von `settings.json` mit der Endung `.jpsettings`, ein eigenes Format gibt es nicht. Ein Import ersetzt die Einstellungen komplett und läuft durch dieselbe Migration wie das Lesen.
