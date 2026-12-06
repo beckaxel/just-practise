@@ -1,15 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tu="using:JustPractise.App.Tuner"
-             xmlns:ws="using:JustPractise.App.Workspace"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Tuner.TunerToolView"
              x:DataType="tu:TunerViewModel">
   <!--
-    Das Stimmgerät in seiner Kachel: der Ton in einem Balken, der von der Mitte aus nach rechts wächst, wenn der Ton zu
-    hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün. Darunter der Pegel am
-    Eingang und der Knopf, der das Mikrofon an- und ausschaltet. Alles wächst mit der Kachel; in einer breiten Kachel
-    steht der Knopf daneben.
+    Das Stimmgerät im Werkzeugbereich: der Ton in einem Balken, der von der Mitte aus nach rechts wächst, wenn der Ton
+    zu hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün. Ein Tipp darauf
+    öffnet die Einstellungen (OpenCommand); daneben schaltet ein Knopf das Mikrofon an und aus.
   -->
   <UserControl.Styles>
     <Style Selector="Border.fill">
@@ -21,20 +19,15 @@
     <Style Selector="TextBlock.off">
       <Setter Property="Opacity" Value="0.45" />
     </Style>
-    <Style Selector="StackPanel#Layout">
-      <Setter Property="Orientation" Value="Vertical" />
-      <Setter Property="Spacing" Value="20" />
-    </Style>
-    <Style Selector="ws|ToolTileView.wide StackPanel#Layout">
-      <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Spacing" Value="32" />
-    </Style>
   </UserControl.Styles>
 
-  <Viewbox Stretch="Uniform">
-    <StackPanel x:Name="Layout" Margin="8">
-      <StackPanel Spacing="8" VerticalAlignment="Center">
-        <Border x:Name="Track" Width="380" Height="96" CornerRadius="10" ClipToBounds="True" UseLayoutRounding="False"
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Classes="flat" MinHeight="52" Padding="6,4"
+            Command="{Binding $parent[tu:TunerToolView].OpenCommand}" ToolTip.Tip="{l:Tr tuner.open}">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <PathIcon Data="{StaticResource TuningForkIcon}" Width="22" Height="22" Opacity="0.8" />
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+        <Border x:Name="Track" Width="200" Height="36" CornerRadius="6" ClipToBounds="True" UseLayoutRounding="False"
                 Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
           <Panel>
             <Grid ColumnDefinitions="*,*">
@@ -46,31 +39,32 @@
             <!-- Die Mitte: hier ist der Ton sauber -->
             <Border Width="2" HorizontalAlignment="Center" Opacity="0.5"
                     Background="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="{Binding NoteName}" FontSize="52" FontWeight="SemiBold" VerticalAlignment="Center"
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Text="{Binding NoteName}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
                          Classes.off="{Binding !IsOn}" />
-              <TextBlock Text="{Binding Hint}" FontSize="20" Opacity="0.75" VerticalAlignment="Bottom" Margin="0,0,0,12"
+              <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.75" VerticalAlignment="Bottom" Margin="0,0,0,4"
                          IsVisible="{Binding HasHint}" />
             </StackPanel>
           </Panel>
         </Border>
         <!-- Der Pegel am Eingang: schmal, steigt sofort, fällt langsam -->
-        <Border x:Name="LevelTrack" Height="10" CornerRadius="5" ClipToBounds="True" UseLayoutRounding="False"
+        <Border x:Name="LevelTrack" Height="6" CornerRadius="3" ClipToBounds="True" UseLayoutRounding="False"
                 Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-          <Border x:Name="LevelFill" HorizontalAlignment="Left" Width="0" CornerRadius="5" UseLayoutRounding="False"
+          <Border x:Name="LevelFill" HorizontalAlignment="Left" Width="0" CornerRadius="3" UseLayoutRounding="False"
                   Background="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
         </Border>
+        </StackPanel>
       </StackPanel>
-      <Button x:Name="ToggleButton" Classes.accent="{Binding IsOn}" Width="100" Height="64"
-              HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding ToggleCommand}">
-        <ToolTip.Tip>
-          <Panel>
-            <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
-            <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
-          </Panel>
-        </ToolTip.Tip>
-        <PathIcon Data="{StaticResource MicrophoneIcon}" Width="28" Height="28" />
-      </Button>
-    </StackPanel>
-  </Viewbox>
+    </Button>
+    <Button x:Name="ToggleButton" Classes="play" Classes.accent="{Binding IsOn}" VerticalAlignment="Center"
+            Command="{Binding ToggleCommand}">
+      <ToolTip.Tip>
+        <Panel>
+          <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
+          <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
+        </Panel>
+      </ToolTip.Tip>
+      <PathIcon Data="{StaticResource MicrophoneIcon}" />
+    </Button>
+  </StackPanel>
 </UserControl>
