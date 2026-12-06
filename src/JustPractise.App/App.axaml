@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:JustPractise.App.Controls"
              x:Class="JustPractise.App.App"
              RequestedThemeVariant="Default">
   <Application.Resources>
@@ -17,6 +18,12 @@
     <StreamGeometry x:Key="MicrophoneIcon">M12,2 A3,3 0 0 1 15,5 V11 A3,3 0 0 1 9,11 V5 A3,3 0 0 1 12,2 Z M6,10 H8 V11 A4,4 0 0 0 16,11 V10 H18 V11 A6,6 0 0 1 13,16.9 V20 H16 V22 H8 V20 H11 V16.9 A6,6 0 0 1 6,11 Z</StreamGeometry>
     <!-- Sanduhr für den Übetimer -->
     <StreamGeometry x:Key="TimerIcon">M6,2 H18 V4 H17 V7 C17,9.2 15.4,10.9 13.6,12 C15.4,13.1 17,14.8 17,17 V20 H18 V22 H6 V20 H7 V17 C7,14.8 8.6,13.1 10.4,12 C8.6,10.9 7,9.2 7,7 V4 H6 Z M9,4 V7 C9,8.6 10.4,9.9 12,10.8 C13.6,9.9 15,8.6 15,7 V4 Z M9,20 H15 V17 C15,15.4 13.6,14.1 12,13.2 C10.4,14.1 9,15.4 9,17 Z</StreamGeometry>
+    <!-- Zahnrad: Einstellungen der App und der Werkzeuge -->
+    <StreamGeometry x:Key="SettingsIcon">M19.4,13 C19.5,12.7 19.5,12.3 19.5,12 C19.5,11.7 19.5,11.3 19.4,11 L21.5,9.4 L19.5,5.9 L17,6.9 C16.5,6.5 15.9,6.1 15.3,5.9 L14.9,3.2 H10.9 L10.5,5.9 C9.9,6.1 9.3,6.5 8.8,6.9 L6.3,5.9 L4.3,9.4 L6.4,11 C6.3,11.3 6.3,11.7 6.3,12 C6.3,12.3 6.3,12.7 6.4,13 L4.3,14.6 L6.3,18.1 L8.8,17.1 C9.3,17.5 9.9,17.9 10.5,18.1 L10.9,20.8 H14.9 L15.3,18.1 C15.9,17.9 16.5,17.5 17,17.1 L19.5,18.1 L21.5,14.6 Z M12.9,15 A3,3 0 1 1 12.9,9 A3,3 0 1 1 12.9,15 Z</StreamGeometry>
+    <!-- Vier Karten: der Knopf „Werkzeuge“ in der Statusleiste -->
+    <StreamGeometry x:Key="ToolsIcon">M3,4 H11 V11 H3 Z M13,4 H21 V11 H13 Z M3,13 H11 V20 H3 Z M13,13 H21 V20 H13 Z M5,6 V9 H9 V6 Z M15,6 V9 H19 V6 Z M5,15 V18 H9 V15 Z M15,15 V18 H19 V15 Z</StreamGeometry>
+    <!-- Griff zum Ziehen: sechs Punkte -->
+    <StreamGeometry x:Key="DragIcon">M9,5 A1.5,1.5 0 1 1 9,8 A1.5,1.5 0 1 1 9,5 Z M15,5 A1.5,1.5 0 1 1 15,8 A1.5,1.5 0 1 1 15,5 Z M9,10.5 A1.5,1.5 0 1 1 9,13.5 A1.5,1.5 0 1 1 9,10.5 Z M15,10.5 A1.5,1.5 0 1 1 15,13.5 A1.5,1.5 0 1 1 15,10.5 Z M9,16 A1.5,1.5 0 1 1 9,19 A1.5,1.5 0 1 1 9,16 Z M15,16 A1.5,1.5 0 1 1 15,19 A1.5,1.5 0 1 1 15,16 Z</StreamGeometry>
     <StreamGeometry x:Key="TempoIcon">M9,2 H15 L20,22 H4 Z M10.5,4 H13.5 L17.3,20 H6.7 Z M11.2,18 L15.5,6.5 L16.6,7 L12.6,18.5 Z</StreamGeometry>
 
       <!--
@@ -84,6 +91,34 @@
     <Style Selector="PathIcon.small">
       <Setter Property="Width" Value="14" />
       <Setter Property="Height" Value="14" />
+    </Style>
+    <!--
+      Werkzeugkarte: oben klein Symbol, Name und Zahnrad, darunter groß das Werkzeug. Aus Abstand lesbar, mit dem
+      Finger bedienbar.
+    -->
+    <Style Selector="c|ToolCard">
+      <Setter Property="Padding" Value="16,6,12,14" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border CornerRadius="10" Padding="{TemplateBinding Padding}" BorderThickness="1"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <PathIcon Data="{TemplateBinding Icon}" Width="18" Height="18" Opacity="0.7" />
+                <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" FontSize="15" FontWeight="SemiBold"
+                           Opacity="0.75" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="2" Classes="flat" Width="44" Height="44" Command="{TemplateBinding OpenCommand}"
+                        ToolTip.Tip="{TemplateBinding OpenTip}">
+                  <PathIcon Data="{StaticResource SettingsIcon}" Width="20" Height="20" Opacity="0.8" />
+                </Button>
+              </Grid>
+              <ContentPresenter Content="{TemplateBinding Content}" VerticalContentAlignment="Center"
+                                HorizontalContentAlignment="Stretch" />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
     </Style>
     <Style Selector="TextBlock.hint">
       <Setter Property="Opacity" Value="0.6" />

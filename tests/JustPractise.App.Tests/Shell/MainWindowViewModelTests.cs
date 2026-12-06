@@ -15,6 +15,7 @@ using JustPractise.App.Tests.Player;
 using JustPractise.Audio;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
+using JustPractise.Core.Tools;
 using JustPractise.Storage;
 
 using JustPractise.App.Tests.FileBrowser;
@@ -46,6 +47,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
             new LibraryPane(_memory),
+            new ToolArea(_memory),
             new AboutViewModel(translator));
     }
 
@@ -204,6 +206,67 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
         Assert.Equal(1, requests);
         Assert.Equal(ShortcutAction.ToggleFullScreen, Shortcut.Match(Avalonia.Input.Key.F11, Avalonia.Input.KeyModifiers.None, null));
+    }
+
+    [Fact]
+    public void StopsTheMetronomeAndClosesItsSettingsWhenItIsSwitchedOff()
+    {
+        _shell.Execute(ShortcutAction.MetronomeStartStop);
+        _shell.OpenMetronomeCommand.Execute(null);
+
+        _shell.Tools.IsMetronomeOn = false;
+
+        Assert.False(_metronome.IsRunning);
+        Assert.False(_shell.IsMetronomeOpen);
+    }
+
+    [Fact]
+    public void PausesTheTimerWhenItIsSwitchedOff()
+    {
+        _shell.Execute(ShortcutAction.TimerStartPause);
+
+        _shell.Tools.IsTimerOn = false;
+
+        Assert.False(_shell.Timer.IsRunning);
+    }
+
+    [Fact]
+    public void IgnoresTheShortcutsOfAToolThatIsOff()
+    {
+        _shell.Tools.IsMetronomeOn = false;
+
+        _shell.Execute(ShortcutAction.MetronomeStartStop);
+
+        Assert.False(_metronome.IsRunning);
+    }
+
+    [Fact]
+    public void OpensTheSettingsOfTheToolAtAPositionAndClosesThemAgain()
+    {
+        _shell.Tools.Move(ToolKind.Timer, 0);
+
+        _shell.Execute(ShortcutAction.ToolSettings1);
+        Assert.True(_shell.IsTimerOpen);
+
+        _shell.Execute(ShortcutAction.ToolSettings3);
+        Assert.True(_shell.IsMetronomeOpen);
+        Assert.False(_shell.IsTimerOpen);
+
+        _shell.Execute(ShortcutAction.ToolSettings3);
+        Assert.False(_shell.IsMetronomeOpen);
+    }
+
+    [Fact]
+    public void CountsOnlyToolsThatAreOnForThePosition()
+    {
+        _shell.Tools.IsTunerOn = false;
+
+        _shell.Execute(ShortcutAction.ToolSettings1);
+        Assert.True(_shell.IsMetronomeOpen);
+
+        _shell.CloseTools();
+        _shell.Execute(ShortcutAction.ToolSettings3);
+        Assert.False(_shell.IsMetronomeOpen || _shell.IsTimerOpen || _shell.IsTunerOpen);
     }
 
     private sealed class NoInput : IAudioInput

@@ -7,11 +7,12 @@ using JustPractise.App.Player;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Hält die Bereiche zusammen: oben die Werkzeuge (Metronom), links die Bibliothek, rechts der Übungsbereich (Player),
+/// Hält die Bereiche zusammen: oben die Werkzeugkarten, links die Bibliothek, rechts der Übungsbereich (Player),
 /// unten die Statusleiste, dazu die Einstellungen. Führt außerdem die Tastenkürzel aus.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
@@ -31,8 +32,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         StatusBarViewModel status,
         SettingsViewModel settings,
         LibraryPane libraryPane,
+        ToolArea tools,
         AboutViewModel about)
     {
+        Tools = tools;
         About = about;
         LibraryPane = libraryPane;
         Browser = browser;
@@ -45,6 +48,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Browser.PropertyChanged += OnBrowserChanged;
         Browser.ReleaseSelection = Player.CloseAsync;
         Browser.RevealRequested += (_, _) => LibraryPane.Show();
+        Tools.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ToolArea.Arrangement))
+            {
+                StopSwitchedOff();
+            }
+        };
     }
 
     public FileBrowserViewModel Browser { get; }
@@ -65,6 +75,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Inhalt von „Über just practise“.</summary>
     public AboutViewModel About { get; }
+
+    /// <summary>Welche Werkzeugkarten in welcher Reihenfolge über dem Übungsbereich stehen.</summary>
+    public ToolArea Tools { get; }
 
     /// <summary>Breite und Einklappen der Bibliothek.</summary>
     public LibraryPane LibraryPane { get; }
@@ -137,6 +150,69 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return open;
     }
 
+    /// <summary>Klappt die Einstellungen eines Werkzeugs auf oder, wenn sie offen sind, zu.</summary>
+    public void ToggleToolSettings(ToolKind tool)
+    {
+        var open = tool switch
+        {
+            ToolKind.Tuner => IsTunerOpen,
+            ToolKind.Metronome => IsMetronomeOpen,
+            _ => IsTimerOpen,
+        };
+        if (open)
+        {
+            CloseTools();
+            return;
+        }
+
+        switch (tool)
+        {
+            case ToolKind.Tuner:
+                OpenTuner();
+                break;
+            case ToolKind.Metronome:
+                OpenMetronome();
+                break;
+            default:
+                OpenTimer();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Ein ausgeschaltetes Werkzeug läuft nicht unsichtbar weiter: Metronom gestoppt, Timer pausiert, Mikrofon zu,
+    /// seine Einstellungen zu.
+    /// </summary>
+    private void StopSwitchedOff()
+    {
+        if (!Tools.IsMetronomeOn)
+        {
+            IsMetronomeOpen = false;
+            if (Metronome.IsRunning)
+            {
+                Metronome.StartStop();
+            }
+        }
+
+        if (!Tools.IsTimerOn)
+        {
+            IsTimerOpen = false;
+            if (Timer.IsRunning)
+            {
+                Timer.StartPause();
+            }
+        }
+
+        if (!Tools.IsTunerOn)
+        {
+            IsTunerOpen = false;
+            if (Tuner.IsOn)
+            {
+                Tuner.Toggle();
+            }
+        }
+    }
+
     [RelayCommand]
     private void ToggleFullScreen() => FullScreenToggleRequested?.Invoke(this, EventArgs.Empty);
 
@@ -156,6 +232,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Führt ein Tastenkürzel aus, egal welcher Bereich den Fokus hat.</summary>
     public void Execute(ShortcutAction action)
     {
+        // Kürzel eines ausgeschalteten Werkzeugs wirken nicht: Es soll nichts unsichtbar laufen.
+        if (ToolOf(action) is { } tool && !Tools.IsOn(tool))
+        {
+            return;
+        }
+
+        if (action is >= ShortcutAction.ToolSettings1 and <= ShortcutAction.ToolSettings5)
+        {
+            if (Tools.ShownAt(action - ShortcutAction.ToolSettings1) is { } shown)
+            {
+                ToggleToolSettings(shown);
+            }
+
+            return;
+        }
+
         switch (action)
         {
             case ShortcutAction.PlayPause:
@@ -240,6 +332,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }
     }
+
+    private static ToolKind? ToolOf(ShortcutAction action) => action switch
+    {
+        ShortcutAction.MetronomeStartStop or ShortcutAction.MetronomeFaster or ShortcutAction.MetronomeSlower
+            or ShortcutAction.MetronomeMuchFaster or ShortcutAction.MetronomeMuchSlower or ShortcutAction.MetronomeTap => ToolKind.Metronome,
+        ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => ToolKind.Timer,
+        ShortcutAction.TunerToggle => ToolKind.Tuner,
+        _ => null,
+    };
 
     /// <summary>Eine im Browser gewählte Datei lädt der Player.</summary>
     private void OnBrowserChanged(object? sender, PropertyChangedEventArgs e)

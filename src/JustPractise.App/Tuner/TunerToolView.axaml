@@ -21,13 +21,11 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Orientation="Horizontal" Spacing="8">
-    <Button Classes="flat" MinHeight="52" Padding="6,4"
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+    <Button Classes="flat" Padding="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
             Command="{Binding $parent[tu:TunerToolView].OpenCommand}" ToolTip.Tip="{l:Tr tuner.open}">
-      <StackPanel Orientation="Horizontal" Spacing="10">
-        <PathIcon Data="{StaticResource TuningForkIcon}" Width="22" Height="22" Opacity="0.8" />
-        <StackPanel Spacing="4" VerticalAlignment="Center">
-        <Border x:Name="Track" Width="200" Height="36" CornerRadius="6" ClipToBounds="True" UseLayoutRounding="False"
+      <StackPanel Spacing="6">
+        <Border x:Name="Track" Height="56" CornerRadius="8" ClipToBounds="True" UseLayoutRounding="False"
                 Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
           <Panel>
             <Grid ColumnDefinitions="*,*">
@@ -40,23 +38,22 @@
             <Border Width="2" HorizontalAlignment="Center" Opacity="0.5"
                     Background="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="{Binding NoteName}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
+              <TextBlock Text="{Binding NoteName}" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"
                          Classes.off="{Binding !IsOn}" />
-              <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.75" VerticalAlignment="Bottom" Margin="0,0,0,4"
+              <TextBlock Text="{Binding Hint}" FontSize="14" Opacity="0.75" VerticalAlignment="Bottom" Margin="0,0,0,5"
                          IsVisible="{Binding HasHint}" />
             </StackPanel>
           </Panel>
         </Border>
         <!-- Der Pegel am Eingang: schmal, steigt sofort, fällt langsam -->
-        <Border x:Name="LevelTrack" Height="6" CornerRadius="3" ClipToBounds="True" UseLayoutRounding="False"
+        <Border x:Name="LevelTrack" Height="8" CornerRadius="4" ClipToBounds="True" UseLayoutRounding="False"
                 Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-          <Border x:Name="LevelFill" HorizontalAlignment="Left" Width="0" CornerRadius="3" UseLayoutRounding="False"
+          <Border x:Name="LevelFill" HorizontalAlignment="Left" Width="0" CornerRadius="4" UseLayoutRounding="False"
                   Background="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
         </Border>
-        </StackPanel>
       </StackPanel>
     </Button>
-    <Button x:Name="ToggleButton" Classes="play" Classes.accent="{Binding IsOn}" VerticalAlignment="Center"
+    <Button x:Name="ToggleButton" Grid.Column="1" Classes="play" Classes.accent="{Binding IsOn}" VerticalAlignment="Center"
             Command="{Binding ToggleCommand}">
       <ToolTip.Tip>
         <Panel>
@@ -66,5 +63,5 @@
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource MicrophoneIcon}" />
     </Button>
-  </StackPanel>
+  </Grid>
 </UserControl>

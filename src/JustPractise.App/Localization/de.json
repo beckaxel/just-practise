@@ -147,6 +147,11 @@
     "practice": "Übung",
     "collapseTool": "Einklappen"
   },
+  "tools": {
+    "title": "Werkzeuge",
+    "tip": "Werkzeuge ein- und ausschalten",
+    "hint": "Zum Umsortieren an den Punkten ziehen."
+  },
   "timer": {
     "title": "Übetimer",
     "open": "Timer einstellen",

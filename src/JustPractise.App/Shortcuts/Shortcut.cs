@@ -31,6 +31,13 @@ public enum ShortcutAction
     TimerLonger,
     TimerShorter,
     TunerToggle,
+
+    /// <summary>Strg+1 bis Strg+5: die Einstellungen des ersten bis fünften Werkzeugs im Werkzeugbereich.</summary>
+    ToolSettings1,
+    ToolSettings2,
+    ToolSettings3,
+    ToolSettings4,
+    ToolSettings5,
 }
 
 /// <summary>
@@ -58,6 +65,11 @@ public static class Shortcut
         if (modifiers == KeyModifiers.Control && key == Key.OemComma)
         {
             return ShortcutAction.OpenSettings;
+        }
+
+        if (modifiers == KeyModifiers.Control && ToolPosition(key) is { } position)
+        {
+            return ShortcutAction.ToolSettings1 + position;
         }
 
         if (modifiers == KeyModifiers.None && key == Key.F11)
@@ -96,6 +108,14 @@ public static class Shortcut
             _ => null,
         };
     }
+
+    /// <summary>Ziffern 1 bis 5, oben auf der Tastatur oder auf dem Ziffernblock, als Stelle ab 0.</summary>
+    private static int? ToolPosition(Key key) => key switch
+    {
+        >= Key.D1 and <= Key.D5 => key - Key.D1,
+        >= Key.NumPad1 and <= Key.NumPad5 => key - Key.NumPad1,
+        _ => null,
+    };
 
     /// <summary>In einem Textfeld wirken nur Kürzel mit Strg; die anderen Tasten gehen in das Feld.</summary>
     public static bool WorksInTextInput(KeyModifiers modifiers) => modifiers.HasFlag(KeyModifiers.Control);

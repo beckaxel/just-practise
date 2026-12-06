@@ -24,36 +24,38 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Orientation="Horizontal" Spacing="8">
-    <Button x:Name="OpenButton" Classes="flat" MinHeight="52" Padding="10,4"
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+    <Button x:Name="OpenButton" Classes="flat" Padding="6,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
             Command="{Binding $parent[m:MetronomeToolView].OpenCommand}"
             ToolTip.Tip="{l:Tr metronome.open}">
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <PathIcon Data="{StaticResource TempoIcon}" Width="22" Height="22" Opacity="0.8" />
-        <!-- Tempo, darunter klein die italienische Bezeichnung -->
-        <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{Binding Bpm}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock Text="BPM" FontSize="14" Opacity="0.65" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+      <StackPanel Spacing="8">
+        <!-- Tempo, daneben klein BPM und die italienische Bezeichnung -->
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding Bpm}" FontSize="40" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="BPM" FontSize="14" Opacity="0.65" />
+            <!-- wie in Noten: die Bezeichnung, mit Swing der Zusatz „Swing“; rechts Platz für die kursive Schrift -->
+            <TextBlock Text="{Binding TempoCaption}" FontSize="14" FontStyle="Italic" Opacity="0.65" Padding="0,0,4,0" />
           </StackPanel>
-          <!-- wie in Noten: die Bezeichnung, mit Swing der Zusatz „Swing“ -->
-          <TextBlock Text="{Binding TempoCaption}" FontSize="13" FontStyle="Italic" Opacity="0.65" Margin="0,-4,0,0" />
         </StackPanel>
-        <ItemsControl ItemsSource="{Binding Beats}" VerticalAlignment="Center">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="8" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="m:BeatDot">
-              <Ellipse Classes="beat" Classes.accent="{Binding IsAccent}" Classes.current="{Binding IsCurrent}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Bei vielen Schlägen wird die Anzeige kleiner, statt abgeschnitten zu werden -->
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <ItemsControl ItemsSource="{Binding Beats}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:BeatDot">
+                <Ellipse Classes="beat" Classes.accent="{Binding IsAccent}" Classes.current="{Binding IsCurrent}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Viewbox>
       </StackPanel>
     </Button>
-    <Button x:Name="StartStopButton" Classes="accent play" VerticalAlignment="Center"
+    <Button x:Name="StartStopButton" Grid.Column="1" Classes="accent play" VerticalAlignment="Center"
             Command="{Binding StartStopCommand}" ToolTip.Tip="{l:Tr metronome.startStop}">
       <!-- Mit Tempotrainer tragen Start und Pause einen Pfeil nach oben -->
       <Panel>
@@ -67,5 +69,5 @@
         </Panel>
       </Panel>
     </Button>
-  </StackPanel>
+  </Grid>
 </UserControl>

@@ -26,6 +26,9 @@ public sealed class ShortcutTests
     [InlineData(Key.Subtract, KeyModifiers.None, "-", ShortcutAction.MetronomeSlower)]
     [InlineData(Key.OemMinus, KeyModifiers.Shift, "_", ShortcutAction.MetronomeMuchSlower)]
     [InlineData(Key.OemComma, KeyModifiers.Control, ",", ShortcutAction.OpenSettings)]
+    [InlineData(Key.D1, KeyModifiers.Control, "1", ShortcutAction.ToolSettings1)]
+    [InlineData(Key.D3, KeyModifiers.Control, "3", ShortcutAction.ToolSettings3)]
+    [InlineData(Key.NumPad5, KeyModifiers.Control, "5", ShortcutAction.ToolSettings5)]
     public void FollowsTheDefaultBindings(Key key, KeyModifiers modifiers, string? symbol, ShortcutAction expected) =>
         Assert.Equal(expected, Shortcut.Match(key, modifiers, symbol));
 

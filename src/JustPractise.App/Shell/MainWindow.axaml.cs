@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using JustPractise.App.Shortcuts;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Shell;
 
@@ -39,19 +41,20 @@ public sealed partial class MainWindow : Window
                 viewModel.Settings.AboutRequested += (_, _) => ShowAbout(_settings ?? (Window)this);
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();
                 AttachLibraryPane(viewModel.LibraryPane);
+                AttachTools(viewModel.Tools);
                 viewModel.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MainWindowViewModel.IsMetronomeOpen) && viewModel.IsMetronomeOpen)
                     {
-                        PlaceToolPanel(MetronomePanel, MetronomeTool);
+                        PlaceToolPanel(MetronomePanel, MetronomeCard);
                     }
                     else if (e.PropertyName == nameof(MainWindowViewModel.IsTimerOpen) && viewModel.IsTimerOpen)
                     {
-                        PlaceToolPanel(TimerPanel, TimerTool);
+                        PlaceToolPanel(TimerPanel, TimerCard);
                     }
                     else if (e.PropertyName == nameof(MainWindowViewModel.IsTunerOpen) && viewModel.IsTunerOpen)
                     {
-                        PlaceToolPanel(TunerPanel, TunerTool);
+                        PlaceToolPanel(TunerPanel, TunerCard);
                     }
                 };
                 Dismiss.PointerPressed += (_, e) =>
@@ -184,12 +187,46 @@ public sealed partial class MainWindow : Window
         Splitter.DragCompleted += (_, _) => pane.Resized(Body.ColumnDefinitions[0].ActualWidth);
     }
 
-    /// <summary>Legt die Einstellungen eines Werkzeugs rechtsbündig direkt unter das Werkzeug.</summary>
-    private void PlaceToolPanel(Control panel, Control tool)
+    /// <summary>Stellt die Werkzeugkarten in die Reihenfolge des Werkzeugbereichs, jetzt und nach jeder Änderung.</summary>
+    private void AttachTools(ToolArea tools)
     {
-        if (tool.TranslatePoint(new Point(tool.Bounds.Width, tool.Bounds.Height), Root) is { } corner)
+        var cards = new Dictionary<ToolKind, Control>
         {
-            panel.Margin = new Thickness(0, corner.Y + 12, Math.Max(8, Root.Bounds.Width - corner.X - 12), 0);
+            [ToolKind.Tuner] = TunerCard,
+            [ToolKind.Metronome] = MetronomeCard,
+            [ToolKind.Timer] = TimerCard,
+        };
+        ToolsMenu.Arrange(Cards.Children, cards, tools.Arrangement.Order);
+        tools.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ToolArea.Arrangement))
+            {
+                ToolsMenu.Arrange(Cards.Children, cards, tools.Arrangement.Order);
+            }
+        };
+    }
+
+    /// <summary>
+    /// Legt die Einstellungen eines Werkzeugs direkt unter seine Karte: bei einer Karte in der linken Hälfte
+    /// linksbündig mit ihr, sonst rechtsbündig.
+    /// </summary>
+    private void PlaceToolPanel(Control panel, Control card)
+    {
+        if (card.TranslatePoint(default, Root) is not { } topLeft)
+        {
+            return;
+        }
+
+        var top = topLeft.Y + card.Bounds.Height + 8;
+        if (topLeft.X + card.Bounds.Width / 2 < Root.Bounds.Width / 2)
+        {
+            panel.HorizontalAlignment = HorizontalAlignment.Left;
+            panel.Margin = new Thickness(Math.Max(8, topLeft.X), top, 0, 0);
+        }
+        else
+        {
+            panel.HorizontalAlignment = HorizontalAlignment.Right;
+            panel.Margin = new Thickness(0, top, Math.Max(8, Root.Bounds.Width - topLeft.X - card.Bounds.Width), 0);
         }
     }
 

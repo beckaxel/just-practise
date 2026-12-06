@@ -5,7 +5,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 ## Stand (Dezember 2026)
 
 - **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.7 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
-- **Als Nächstes: Werkzeugkarten und Tonart der Woche.** Die Werkzeuge stehen als gleich große Karten in einer Reihe über dem Player, lassen sich ein- und ausschalten und umsortieren (siehe [Aufbau der Oberfläche](funktionen.md#aufbau-der-oberfläche)). Dazu kommt als neues Werkzeug für Anfänger die [Tonart der Woche](funktionen.md#schritt-5-tonart-der-woche). Schritte: (1) Kartenreihe mit Stimmgerät, Metronom und Übetimer; (2) Tonart der Woche; danach Website, Anleitung und Videos.
+- **Als Nächstes: Werkzeugkarten und Tonart der Woche.** Die Werkzeuge stehen als gleich große Karten in einer Reihe über dem Player, lassen sich ein- und ausschalten und umsortieren (siehe [Aufbau der Oberfläche](funktionen.md#aufbau-der-oberfläche)). Dazu kommt als neues Werkzeug für Anfänger die [Tonart der Woche](funktionen.md#schritt-5-tonart-der-woche). Schritte: (1) Kartenreihe mit Stimmgerät, Metronom und Übetimer (erledigt); (2) Tonart der Woche; danach Website, Anleitung und Videos.
 - **Alle Prüfpunkte abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 
 ## Umfang der ersten Version

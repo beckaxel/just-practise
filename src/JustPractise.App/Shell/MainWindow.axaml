@@ -7,6 +7,7 @@
         xmlns:m="using:JustPractise.App.Metronome"
         xmlns:t="using:JustPractise.App.Timer"
         xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:c="using:JustPractise.App.Controls"
         x:Class="JustPractise.App.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
         Title="{l:Tr app.title}"
@@ -14,7 +15,6 @@
         Width="1000" Height="700"
         MinWidth="640" MinHeight="480">
   <Window.Resources>
-    <StreamGeometry x:Key="SettingsIcon">M19.4,13 C19.5,12.7 19.5,12.3 19.5,12 C19.5,11.7 19.5,11.3 19.4,11 L21.5,9.4 L19.5,5.9 L17,6.9 C16.5,6.5 15.9,6.1 15.3,5.9 L14.9,3.2 H10.9 L10.5,5.9 C9.9,6.1 9.3,6.5 8.8,6.9 L6.3,5.9 L4.3,9.4 L6.4,11 C6.3,11.3 6.3,11.7 6.3,12 C6.3,12.3 6.3,12.7 6.4,13 L4.3,14.6 L6.3,18.1 L8.8,17.1 C9.3,17.5 9.9,17.9 10.5,18.1 L10.9,20.8 H14.9 L15.3,18.1 C15.9,17.9 16.5,17.5 17,17.1 L19.5,18.1 L21.5,14.6 Z M12.9,15 A3,3 0 1 1 12.9,9 A3,3 0 1 1 12.9,15 Z</StreamGeometry>
     <StreamGeometry x:Key="InfoIcon">M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M11,10 H13 V17 H11 Z M11,7 H13 V9 H11 Z</StreamGeometry>
     <StreamGeometry x:Key="FullScreenIcon">M3,3 H10 V5 H5 V10 H3 Z M14,3 H21 V10 H19 V5 H14 Z M3,14 H5 V19 H10 V21 H3 Z M19,14 H21 V21 H14 V19 H19 Z</StreamGeometry>
     <StreamGeometry x:Key="CollapseIcon">M15.4,5 L8.4,12 L15.4,19 L16.8,17.6 L11.2,12 L16.8,6.4 Z</StreamGeometry>
@@ -104,6 +104,18 @@
         <TextBlock Grid.Column="1" DataContext="{Binding Status}" x:DataType="shell:StatusBarViewModel"
                    Text="{Binding LateText}" IsVisible="{Binding HasLateCallbacks}" Opacity="0.7" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+          <!-- Werkzeuge ein- und ausschalten und umsortieren; auch da, wenn keins an ist -->
+          <Button Classes="flat" Height="48" Padding="10,4" ToolTip.Tip="{l:Tr tools.tip}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource ToolsIcon}" Width="20" Height="20" />
+              <TextBlock Text="{l:Tr tools.title}" />
+            </StackPanel>
+            <Button.Flyout>
+              <Flyout Placement="TopEdgeAlignedRight">
+                <shell:ToolsMenu DataContext="{Binding Tools}" />
+              </Flyout>
+            </Button.Flyout>
+          </Button>
           <Button Classes="flat tool" Command="{Binding OpenAboutCommand}" ToolTip.Tip="{l:Tr about.title}">
             <PathIcon Data="{StaticResource InfoIcon}" />
           </Button>
@@ -161,23 +173,26 @@
 
       <DockPanel Grid.Column="2">
         <!--
-          Werkzeugbereich: Werkzeuge, die nicht vom Stück abhängen, nebeneinander (bisher das Metronom, später Timer und
-          Stimmgerät). Jedes zeigt nur das Nötigste; ein Tipp klappt seine Einstellungen auf.
+          Werkzeugbereich: eine Karte pro eingeschaltetem Werkzeug, gleich groß, die Breite gleichmäßig geteilt. Die
+          Reihenfolge setzt MainWindow.axaml.cs. Ist keins an, nimmt der Bereich keine Höhe ein.
         -->
-        <Border DockPanel.Dock="Top" Classes="toolbar">
-          <!--
-            Rechtsbündig: Stimmgerät, Metronom, Übetimer. Ist das Fenster zu schmal für alle nebeneinander, bricht der
-            Bereich in eine weitere Zeile um, statt Werkzeuge abzuschneiden.
-          -->
-          <WrapPanel ItemsAlignment="End" ItemSpacing="28" LineSpacing="6">
+        <c:ToolCardPanel x:Name="Cards" DockPanel.Dock="Top" Margin="8,8,16,0" IsVisible="{Binding Tools.HasTools}">
+          <c:ToolCard x:Name="TunerCard" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}"
+                      OpenCommand="{Binding OpenTunerCommand}" OpenTip="{l:Tr tuner.open}" IsVisible="{Binding Tools.IsTunerOn}">
             <tu:TunerToolView x:Name="TunerTool" DataContext="{Binding Tuner}"
                               OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenTunerCommand}" />
+          </c:ToolCard>
+          <c:ToolCard x:Name="MetronomeCard" Title="{l:Tr metronome.title}" Icon="{StaticResource TempoIcon}"
+                      OpenCommand="{Binding OpenMetronomeCommand}" OpenTip="{l:Tr metronome.open}" IsVisible="{Binding Tools.IsMetronomeOn}">
             <m:MetronomeToolView x:Name="MetronomeTool" DataContext="{Binding Metronome}"
                                  OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenMetronomeCommand}" />
+          </c:ToolCard>
+          <c:ToolCard x:Name="TimerCard" Title="{l:Tr timer.title}" Icon="{StaticResource TimerIcon}"
+                      OpenCommand="{Binding OpenTimerCommand}" OpenTip="{l:Tr timer.open}" IsVisible="{Binding Tools.IsTimerOn}">
             <t:TimerToolView x:Name="TimerTool" DataContext="{Binding Timer}"
                              OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenTimerCommand}" />
-          </WrapPanel>
-        </Border>
+          </c:ToolCard>
+        </c:ToolCardPanel>
 
         <!-- Übungsbereich: bisher der Player, später auch Noten und andere Übungen -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -205,7 +220,7 @@
     </Panel.IsVisible>
   </Panel>
   <Border x:Name="MetronomePanel" IsVisible="{Binding IsMetronomeOpen}"
-          HorizontalAlignment="Right" VerticalAlignment="Top"
+          VerticalAlignment="Top"
           Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
           Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
@@ -222,7 +237,7 @@
   </Border>
   <!-- Das Stimmgerät zum Einstellen, genauso -->
   <Border x:Name="TunerPanel" IsVisible="{Binding IsTunerOpen}"
-          HorizontalAlignment="Right" VerticalAlignment="Top"
+          VerticalAlignment="Top"
           Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
           Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
@@ -238,7 +253,7 @@
   </Border>
   <!-- Der Übetimer zum Einstellen, genauso -->
   <Border x:Name="TimerPanel" IsVisible="{Binding IsTimerOpen}"
-          HorizontalAlignment="Right" VerticalAlignment="Top"
+          VerticalAlignment="Top"
           Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
           Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
