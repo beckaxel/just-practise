@@ -6,7 +6,7 @@
              x:DataType="tu:TunerViewModel">
   <!--
     Das Stimmgerät im Werkzeugbereich: der Ton in einem Balken, der von der Mitte aus nach rechts wächst, wenn der Ton
-    zu hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün; zwei Striche grenzen diesen Bereich ein. Ein Tipp darauf
+    zu hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün; zwei Striche grenzen diesen Bereich ein, und ist der Ton sauber, ist der ganze Bereich grün. Ein Tipp darauf
     öffnet die Einstellungen (OpenCommand); daneben schaltet ein Knopf das Mikrofon an und aus.
   -->
   <UserControl.Styles>
@@ -14,6 +14,10 @@
       <Setter Property="Background" Value="{DynamicResource TunerOffBrush}" />
     </Style>
     <Style Selector="Border.fill.inTune">
+      <Setter Property="Background" Value="{DynamicResource TunerInTuneBrush}" />
+    </Style>
+    <!-- Ist der Ton sauber, leuchtet der ganze Bereich zwischen den Strichen grün, auch aus Abstand gut zu sehen -->
+    <Style Selector="Border.zone.inTune">
       <Setter Property="Background" Value="{DynamicResource TunerInTuneBrush}" />
     </Style>
     <Style Selector="TextBlock.off">
@@ -39,6 +43,7 @@
               Bereich ist also ein Zehntel der Breite, daher 9 : 2 : 9.
             -->
             <Grid x:Name="InTuneZone" ColumnDefinitions="9*,2*,9*">
+              <Border Grid.Column="1" Classes="zone" Classes.inTune="{Binding IsInTune}" UseLayoutRounding="False" />
               <Border Grid.Column="1" BorderThickness="2,0,2,0" Opacity="0.5"
                       BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             </Grid>
