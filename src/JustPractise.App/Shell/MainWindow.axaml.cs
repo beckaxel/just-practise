@@ -13,6 +13,7 @@ public sealed partial class MainWindow : Window
     private SettingsWindow? _settings;
     private WindowState _beforeMinimized = WindowState.Normal;
     private WindowState _beforeFullScreen = WindowState.Normal;
+    private readonly Dictionary<Control, Control> _placed = [];
 
     public MainWindow()
     {
@@ -218,26 +219,50 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Legt die Einstellungen eines Werkzeugs direkt unter seine Karte: bei einer Karte in der linken Hälfte
-    /// linksbündig mit ihr, sonst rechtsbündig.
+    /// linksbündig mit ihr, sonst rechtsbündig. Sie bleiben immer ganz im Fenster; reicht der Platz unter der Karte
+    /// nicht, rücken sie nach oben über die Karten. Ändert sich ihre Größe (z. B. „Erweitert“), wird neu gelegt.
     /// </summary>
     private void PlaceToolPanel(Control panel, Control card)
     {
+        if (!_placed.ContainsKey(panel))
+        {
+            panel.SizeChanged += (_, _) =>
+            {
+                if (panel.IsVisible && _placed.TryGetValue(panel, out var current))
+                {
+                    PlaceToolPanel(panel, current);
+                }
+            };
+        }
+
+        _placed[panel] = card;
         if (card.TranslatePoint(default, Root) is not { } topLeft)
         {
             return;
         }
 
-        var top = topLeft.Y + card.Bounds.Height + 8;
-        if (topLeft.X + card.Bounds.Width / 2 < Root.Bounds.Width / 2)
+        const double gap = 8;
+        // Die natürliche Größe, nicht die vom Fenster schon eingeengte; der Außenabstand zählt nicht mit.
+        panel.Measure(Size.Infinity);
+        var margin = panel.Margin;
+        var size = new Size(
+            Math.Max(0, panel.DesiredSize.Width - margin.Left - margin.Right),
+            Math.Max(0, panel.DesiredSize.Height - margin.Top - margin.Bottom));
+        if (size.Width <= 0)
         {
-            panel.HorizontalAlignment = HorizontalAlignment.Left;
-            panel.Margin = new Thickness(Math.Max(8, topLeft.X), top, 0, 0);
+            return; // noch unsichtbar; SizeChanged legt sie, sobald sie erscheinen
         }
-        else
-        {
-            panel.HorizontalAlignment = HorizontalAlignment.Right;
-            panel.Margin = new Thickness(0, top, Math.Max(8, Root.Bounds.Width - topLeft.X - card.Bounds.Width), 0);
-        }
+
+        var left = topLeft.X + card.Bounds.Width / 2 < Root.Bounds.Width / 2
+            ? topLeft.X
+            : topLeft.X + card.Bounds.Width - size.Width;
+        var top = topLeft.Y + card.Bounds.Height + gap;
+        panel.HorizontalAlignment = HorizontalAlignment.Left;
+        panel.Margin = new Thickness(
+            Math.Clamp(left, gap, Math.Max(gap, Root.Bounds.Width - size.Width - gap)),
+            Math.Clamp(top, gap, Math.Max(gap, Root.Bounds.Height - size.Height - gap)),
+            0,
+            0);
     }
 
     private static bool Hits(Control control, PointerEventArgs e) =>
