@@ -6,7 +6,7 @@
              x:DataType="tu:TunerViewModel">
   <!--
     Das Stimmgerät im Werkzeugbereich: der Ton in einem Balken, der von der Mitte aus nach rechts wächst, wenn der Ton
-    zu hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün. Ein Tipp darauf
+    zu hoch ist, und nach links, wenn er zu tief ist. Sauber (höchstens 5 Cent) ist der Balken grün; zwei Striche grenzen diesen Bereich ein. Ein Tipp darauf
     öffnet die Einstellungen (OpenCommand); daneben schaltet ein Knopf das Mikrofon an und aus.
   -->
   <UserControl.Styles>
@@ -34,9 +34,14 @@
               <Border x:Name="Sharp" Grid.Column="1" Classes="fill" Classes.inTune="{Binding IsInTune}"
                       HorizontalAlignment="Left" Width="0" UseLayoutRounding="False" />
             </Grid>
-            <!-- Die Mitte: hier ist der Ton sauber -->
-            <Border Width="2" HorizontalAlignment="Center" Opacity="0.5"
-                    Background="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <!--
+              Der grüne Bereich: zwei Striche bei ±5 Cent (TunerViewModel.InTuneCents). 50 Cent füllen eine Hälfte, der
+              Bereich ist also ein Zehntel der Breite, daher 9 : 2 : 9.
+            -->
+            <Grid x:Name="InTuneZone" ColumnDefinitions="9*,2*,9*">
+              <Border Grid.Column="1" BorderThickness="2,0,2,0" Opacity="0.5"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            </Grid>
             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
               <TextBlock Text="{Binding NoteName}" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"
                          Classes.off="{Binding !IsOn}" />
