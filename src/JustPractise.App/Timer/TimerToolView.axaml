@@ -26,25 +26,22 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Orientation="Horizontal" Spacing="8">
-    <Button Classes="flat" MinHeight="52" Padding="6,4"
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+    <Button Classes="flat" Padding="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
             Command="{Binding $parent[t:TimerToolView].OpenCommand}" ToolTip.Tip="{l:Tr timer.open}">
-      <StackPanel Orientation="Horizontal" Spacing="10">
-      <PathIcon Data="{StaticResource TimerIcon}" Width="22" Height="22" Opacity="0.8" />
-      <Border x:Name="Track" Width="180" Height="40" CornerRadius="6" ClipToBounds="True" UseLayoutRounding="False"
+      <Border x:Name="Track" Height="64" CornerRadius="8" ClipToBounds="True" UseLayoutRounding="False"
               Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
         <Panel>
           <Border x:Name="Fill" Classes="fill" HorizontalAlignment="Left" UseLayoutRounding="False"
                   Classes.running="{Binding IsRunningPhase}" Classes.paused="{Binding IsPaused}"
                   Classes.last="{Binding IsLastSeconds}" Classes.finished="{Binding IsFinished}" />
-          <TextBlock Text="{Binding DisplayText}" FontSize="22" FontWeight="SemiBold"
+          <TextBlock Text="{Binding DisplayText}" FontSize="30" FontWeight="SemiBold"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
                      Foreground="{DynamicResource TimerTextBrush}" />
         </Panel>
       </Border>
-      </StackPanel>
     </Button>
-    <Button x:Name="StartPauseButton" Classes="accent play" VerticalAlignment="Center"
+    <Button x:Name="StartPauseButton" Grid.Column="1" Classes="accent play" VerticalAlignment="Center"
             Command="{Binding StartPauseCommand}">
       <ToolTip.Tip>
         <Panel>
@@ -59,5 +56,5 @@
         <PathIcon Data="{StaticResource RestartIcon}" IsVisible="{Binding IsFinished}" />
       </Panel>
     </Button>
-  </StackPanel>
+  </Grid>
 </UserControl>

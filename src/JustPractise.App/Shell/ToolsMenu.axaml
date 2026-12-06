@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Shell.ToolsMenu"
+             x:DataType="shell:ToolArea">
+  <!--
+    Alle Werkzeuge mit einem Schalter, in der Reihenfolge des Werkzeugbereichs. An den Punkten links zieht man ein
+    Werkzeug an eine andere Stelle. Die Zeilen ordnet ToolsMenu.axaml.cs nach der Reihenfolge.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Grid.tool">
+      <Setter Property="Height" Value="56" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Grid.tool.dragged">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+    </Style>
+    <Style Selector="Border.handle">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeNorthSouth" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Width="320" Spacing="4">
+    <TextBlock Text="{l:Tr tools.title}" FontSize="18" FontWeight="SemiBold" Margin="8,4" />
+    <StackPanel x:Name="Rows">
+      <Grid x:Name="TunerRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+        <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
+        <PathIcon Grid.Column="1" Data="{StaticResource TuningForkIcon}" Width="20" Height="20" />
+        <TextBlock Grid.Column="2" Text="{l:Tr tuner.title}" FontSize="16" VerticalAlignment="Center" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsTunerOn}" OnContent="" OffContent="" MinWidth="0" />
+      </Grid>
+      <Grid x:Name="MetronomeRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+        <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
+        <PathIcon Grid.Column="1" Data="{StaticResource TempoIcon}" Width="20" Height="20" />
+        <TextBlock Grid.Column="2" Text="{l:Tr metronome.title}" FontSize="16" VerticalAlignment="Center" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsMetronomeOn}" OnContent="" OffContent="" MinWidth="0" />
+      </Grid>
+      <Grid x:Name="TimerRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+        <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
+        <PathIcon Grid.Column="1" Data="{StaticResource TimerIcon}" Width="20" Height="20" />
+        <TextBlock Grid.Column="2" Text="{l:Tr timer.title}" FontSize="16" VerticalAlignment="Center" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsTimerOn}" OnContent="" OffContent="" MinWidth="0" />
+      </Grid>
+    </StackPanel>
+    <TextBlock Classes="hint" Text="{l:Tr tools.hint}" />
+  </StackPanel>
+</UserControl>

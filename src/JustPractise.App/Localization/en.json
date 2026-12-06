@@ -147,6 +147,11 @@
     "practice": "Practice",
     "collapseTool": "Collapse"
   },
+  "tools": {
+    "title": "Tools",
+    "tip": "Switch tools on and off",
+    "hint": "Drag by the dots to reorder."
+  },
   "timer": {
     "title": "Practice timer",
     "open": "Adjust the timer",

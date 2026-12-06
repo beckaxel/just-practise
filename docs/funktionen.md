@@ -332,7 +332,7 @@ Jeder Zustand hat eine eigene Farbe. Keine Farbe soll alarmieren, und nichts bli
 
 ### Im Werkzeugbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich steht der Timer rechts vom Metronom: eine Sanduhr als Symbol, ein Balken in der Farbe des Zustands, der sich wie eine Sanduhr leert, mit den verbleibenden Minuten darin (in den letzten 30 Sekunden „30 s“, „20 s“, „10 s“), und daneben ▶/⏸ (abgelaufen ↻). Ein Tipp auf den Balken klappt die Einstellungen auf; dort gibt es die Minuten (Voreinstellungen und Regler).
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Auf seiner Karte (Symbol: Sanduhr) zeigt der Timer einen Balken über die Breite der Karte in der Farbe des Zustands, der sich wie eine Sanduhr leert, mit den verbleibenden Minuten darin (in den letzten 30 Sekunden „30 s“, „20 s“, „10 s“), und daneben ▶/⏸ (abgelaufen ↻). Ein Tipp auf den Balken klappt die Einstellungen auf; dort gibt es die Minuten (Voreinstellungen und Regler).
 
 ## Schritt 3: Metronom
 
@@ -365,7 +365,7 @@ Eine Reihe Punkte zeigt die Schläge des Takts, ein Punkt pro Schlag. Der aktuel
 
 ### Im Werkzeugbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Im Werkzeugbereich zeigt das Metronom das Tempo in BPM, darunter klein die italienische Tempobezeichnung, die Schlaganzeige und Start/Stopp. Wirkt Swing, steht wie in Noten der Zusatz dabei („Allegro · Swing“). Ist der Tempotrainer an, tragen Start und Pause einen kleinen Pfeil nach oben, so sieht man auch beim Spielen, dass das Tempo steigt. Ein Tipp auf Tempo oder Schlaganzeige klappt die Einstellungen auf.
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Auf seiner Karte zeigt das Metronom groß das Tempo in BPM, daneben klein die italienische Tempobezeichnung, darunter die Schlaganzeige und rechts Start/Stopp. Wirkt Swing, steht wie in Noten der Zusatz dabei („Allegro · Swing“). Ist der Tempotrainer an, tragen Start und Pause einen kleinen Pfeil nach oben, so sieht man auch beim Spielen, dass das Tempo steigt. Ein Tipp auf Tempo oder Schlaganzeige klappt die Einstellungen auf.
 
 ## Schritt 4: Stimmgerät
 
@@ -403,7 +403,7 @@ Die Anzeige hilft beim Üben von Dynamik. Sie zeigt, wie laut man gerade spielt.
 
 ### Im Werkzeugbereich
 
-Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Das Stimmgerät steht im Werkzeugbereich ganz links, vor dem Metronom: eine Stimmgabel als Symbol, ein Balken mit dem Ton darin, wie er in den Noten des Instruments steht (bei transponierender Stimmung mit dem Hinweis, z. B. „in E♭“), und ein Knopf mit Mikrofon zum Ein- und Ausschalten (Taste `S`). Der Balken wächst von der Mitte nach rechts, wenn der Ton zu hoch ist, und nach links, wenn er zu tief ist; 50 Cent füllen eine Hälfte. Bis 5 Cent Abweichung ist er grün, sonst ruhiges Bernstein. Die Anzeige ist geglättet, damit sie ruhig steht. Liegt ein Ton nahe der Grenze zwischen zwei Halbtönen, springt sie nicht hin und her: Ein anderer Ton gilt erst, wenn die Messung mehr als 65 Cent vom angezeigten entfernt ist oder zweimal hintereinander kommt; ein deutlich gespielter neuer Ton erscheint sofort. Bricht der Ton kurz ab (Atem, Zungenstoß), bleibt der letzte noch 0,4 s stehen. Unter dem Balken zeigt ein schmaler Balken den Pegel am Eingang (−60 dBFS bis voll); er steigt sofort und fällt langsam.
+Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Auf seiner Karte (Symbol: Stimmgabel) zeigt das Stimmgerät einen Balken über die Breite der Karte mit dem Ton darin, wie er in den Noten des Instruments steht (bei transponierender Stimmung mit dem Hinweis, z. B. „in E♭“), und ein Knopf mit Mikrofon zum Ein- und Ausschalten (Taste `S`). Der Balken wächst von der Mitte nach rechts, wenn der Ton zu hoch ist, und nach links, wenn er zu tief ist; 50 Cent füllen eine Hälfte. Bis 5 Cent Abweichung ist er grün, sonst ruhiges Bernstein. Die Anzeige ist geglättet, damit sie ruhig steht. Liegt ein Ton nahe der Grenze zwischen zwei Halbtönen, springt sie nicht hin und her: Ein anderer Ton gilt erst, wenn die Messung mehr als 65 Cent vom angezeigten entfernt ist oder zweimal hintereinander kommt; ein deutlich gespielter neuer Ton erscheint sofort. Bricht der Ton kurz ab (Atem, Zungenstoß), bleibt der letzte noch 0,4 s stehen. Unter dem Balken zeigt ein schmaler Balken den Pegel am Eingang (−60 dBFS bis voll); er steigt sofort und fällt langsam.
 
 - **Mikrofon:** nur offen, solange das Stimmgerät eingeschaltet ist; beim Start der App ist es aus. Lässt sich kein Eingabegerät öffnen, sagt das ein Hinweis.
 - **Aufgeklappt** (Tipp auf den Balken) stehen nur die Einstellungen: Stimmung (C, B, E♭, F, A), Kammerton (415 bis 466 Hz mit − und +, ein Tipp auf den Wert setzt auf 440 Hz zurück), Eingabegerät (Standardgerät oder ein bestimmtes) und Vorzeichen (♯ oder ♭). Jede Änderung gilt sofort.

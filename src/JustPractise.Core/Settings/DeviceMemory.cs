@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Placement;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.Core.Settings;
 
@@ -33,6 +34,9 @@ public sealed record DeviceMemory
 
     /// <summary>Aufteilung des Hauptfensters, z. B. die Breite der Bibliothek.</summary>
     public LayoutState Layout { get; init; } = LayoutState.Default;
+
+    /// <summary>Welche Werkzeuge im Werkzeugbereich an sind und in welcher Reihenfolge.</summary>
+    public ToolsState Tools { get; init; } = ToolsState.Default;
 
     /// <summary>Lage des Hauptfensters beim letzten Beenden; <c>null</c> vor dem ersten Beenden.</summary>
     public WindowPlacement? Window { get; init; }
