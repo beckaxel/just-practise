@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tr="using:JustPractise.App.Trainings"
+             x:Class="JustPractise.App.Trainings.TrainingListView"
+             x:DataType="tr:TrainingsViewModel">
+  <!-- Die Liste der Trainings auf der linken Seite; das gewählte steht im Übungsbereich -->
+  <UserControl.Styles>
+    <Style Selector="Button.training">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+  </UserControl.Styles>
+
+  <ItemsControl ItemsSource="{Binding Items}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <StackPanel Spacing="4" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="tr:TrainingItem">
+        <Button Classes="flat training" Classes.accent="{Binding IsSelected}"
+                Command="{Binding $parent[UserControl].((tr:TrainingsViewModel)DataContext).SelectCommand}"
+                CommandParameter="{Binding}">
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" FontSize="14" Opacity="0.7" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

@@ -481,6 +481,30 @@ internal static class Scenes
                 session.Wait(1.5);
             },
             KeysBelow: true),
+
+        new("scales", "Practise scales",
+            session => new Rect(session.Window.ClientSize),
+            session =>
+            {
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByKey("trainings.title")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByKey("trainings.start")));
+                session.Wait(2);
+                session.Key(Key.N, "N", "N");
+                session.Wait(2);
+                session.Tap(session.Center(session.ByTip("trainings.settings")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByKey("trainings.scale.dorian")));
+                session.Wait(1);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Wait(0.6);
+                session.Key(Key.N, "N", "N");
+                session.Wait(2);
+                session.Tap(session.Center(session.ByKey("browser.title")));
+                session.Wait(1);
+            },
+            Ready: session => session.Shell.LibraryPane.ShowLibrary()),
     ];
 
     /// <summary>

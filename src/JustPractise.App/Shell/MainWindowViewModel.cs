@@ -7,13 +7,14 @@ using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Timer;
+using JustPractise.App.Trainings;
 using JustPractise.App.Tuner;
 using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Hält die Bereiche zusammen: oben die Werkzeugkarten, links die Bibliothek, rechts der Übungsbereich (Player),
+/// Hält die Bereiche zusammen: oben die Werkzeugkarten, links Bibliothek oder Trainings, rechts der Übungsbereich (Player oder Training),
 /// unten die Statusleiste, dazu die Einstellungen. Führt außerdem die Tastenkürzel aus.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
@@ -35,8 +36,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SettingsViewModel settings,
         LibraryPane libraryPane,
         ToolArea tools,
-        AboutViewModel about)
+        AboutViewModel about,
+        TrainingsViewModel trainings)
     {
+        Trainings = trainings;
         Tools = tools;
         About = about;
         LibraryPane = libraryPane;
@@ -51,6 +54,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Browser.PropertyChanged += OnBrowserChanged;
         Browser.ReleaseSelection = Player.CloseAsync;
         Browser.RevealRequested += (_, _) => LibraryPane.Show();
+        LibraryPane.PropertyChanged += (_, e) =>
+        {
+            // Wählt man die Trainings, pausiert der Player; zurück in der Bibliothek steht er an derselben Stelle.
+            if (e.PropertyName == nameof(LibraryPane.IsTrainings) && LibraryPane.IsTrainings && Player.IsPlaying)
+            {
+                Player.PlayPause();
+            }
+        };
         Tools.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ToolArea.Arrangement))
@@ -65,6 +76,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public PlayerViewModel Player { get; }
 
     public MetronomeViewModel Metronome { get; }
+
+    /// <summary>Die Trainings, die statt des Players im Übungsbereich stehen, wenn der Reiter „Trainings“ gewählt ist.</summary>
+    public TrainingsViewModel Trainings { get; }
 
     /// <summary>Der Übetimer im Werkzeugbereich.</summary>
     public TimerViewModel Timer { get; }
@@ -85,7 +99,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Welche Werkzeugkarten in welcher Reihenfolge über dem Übungsbereich stehen.</summary>
     public ToolArea Tools { get; }
 
-    /// <summary>Breite und Einklappen der Bibliothek.</summary>
+    /// <summary>Breite, Einklappen und Reiter der linken Seite.</summary>
     public LibraryPane LibraryPane { get; }
 
     /// <summary>
@@ -164,6 +178,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool CloseTools()
     {
         var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen || IsKeyOfTheWeekOpen;
+        open |= Trainings.CloseSettings();
         IsKeyOfTheWeekOpen = false;
         IsMetronomeOpen = false;
         IsTimerOpen = false;
@@ -241,6 +256,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Tuner.Toggle();
             }
         }
+    }
+
+    /// <summary>Ein Tipp auf „Trainings“ in der Pfadzeile: zeigt die Liste der Trainings, auch bei eingeklappter Seite.</summary>
+    [RelayCommand]
+    private void OpenTrainingList()
+    {
+        LibraryPane.ShowTrainings();
+        LibraryPane.Show();
     }
 
     [RelayCommand]
@@ -360,6 +383,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case ShortcutAction.KeyOfTheWeekDraw:
                 KeyOfTheWeek.Draw();
+                break;
+            case ShortcutAction.TrainingNext:
+                // Nur, wenn ein Training zu sehen ist: Es soll nichts unsichtbar weiterschalten.
+                if (LibraryPane.IsTrainings)
+                {
+                    Trainings.Next();
+                }
+
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);

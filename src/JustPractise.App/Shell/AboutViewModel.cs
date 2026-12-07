@@ -31,6 +31,7 @@ public sealed partial class AboutViewModel(Translator translator)
         new("HarfBuzzSharp / HarfBuzz", "about.purpose.text", "MIT", new("https://harfbuzz.github.io")),
         new("ANGLE", "about.purpose.graphicsWindows", "BSD-3-Clause", new("https://chromium.googlesource.com/angle/angle")),
         new("Inter", "about.purpose.font", "SIL OFL 1.1", new("https://github.com/rsms/inter")),
+        new("Bravura", "about.purpose.notation", "SIL OFL 1.1", new("https://github.com/steinbergmedia/bravura")),
         new("SoundFlow / miniaudio", "about.purpose.audio", "MIT", new("https://github.com/LSXPrime/SoundFlow")),
         new("signalsmith-stretch", "about.purpose.stretch", "MIT", new("https://github.com/Signalsmith-Audio/signalsmith-stretch")),
         new("FFmpeg", "about.purpose.aac", "LGPL 2.1+", new("https://ffmpeg.org")),

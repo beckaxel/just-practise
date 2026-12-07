@@ -164,6 +164,65 @@
     "sixth": "F♯ oder G♭",
     "hint": "Abgewählte Tonarten verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
   },
+  "trainings": {
+    "title": "Trainings",
+    "settings": "Training einstellen",
+    "start": "Start",
+    "next": "Nächste Aufgabe (N)",
+    "root": "Grundton",
+    "rootRandom": "zufällig",
+    "noCard": "Bei der Tonart der Woche liegt noch keine Karte offen. Bis du eine ziehst, ist der Grundton zufällig.",
+    "keys": "Grundtöne",
+    "scaleKinds": "Tonleitern",
+    "rhythms": "Rhythmen",
+    "phrasings": "Phrasierungen",
+    "phrasingHint": "Es kommen nur Kombinationen, die zum Rhythmus passen, bei Triolen z. B. Gruppen von drei.",
+    "patterns": "Ablauf",
+    "scales": {
+      "title": "Tonleitern",
+      "description": "mit wechselndem Rhythmus und Phrasierung",
+      "intro": "Spiel die Tonleiter im angezeigten Rhythmus und mit der Phrasierung. Das Tempo gibt das Metronom vor."
+    },
+    "scale": {
+      "major": "Dur",
+      "naturalMinor": "Moll (natürlich)",
+      "harmonicMinor": "Moll (harmonisch)",
+      "melodicMinor": "Moll (melodisch)",
+      "dorian": "Dorisch",
+      "phrygian": "Phrygisch",
+      "lydian": "Lydisch",
+      "mixolydian": "Mixolydisch",
+      "locrian": "Lokrisch",
+      "majorPentatonic": "Dur-Pentatonik",
+      "minorPentatonic": "Moll-Pentatonik",
+      "blues": "Blues"
+    },
+    "rhythm": {
+      "quarters": "Viertel",
+      "eighths": "Achtel",
+      "swingEighths": "Swing-Achtel",
+      "triplets": "Triolen",
+      "sixteenths": "Sechzehntel",
+      "dottedEighthSixteenth": "punktierte Achtel + Sechzehntel",
+      "quarterTwoEighths": "Viertel + zwei Achtel"
+    },
+    "phrasing": {
+      "allSlurred": "alles gebunden",
+      "allTongued": "alles gestoßen",
+      "twoSlurredTwoTongued": "2 gebunden + 2 gestoßen",
+      "twoTonguedTwoSlurred": "2 gestoßen + 2 gebunden",
+      "oneTonguedThreeSlurred": "1 gestoßen + 3 gebunden",
+      "threeSlurredOneTongued": "3 gebunden + 1 gestoßen",
+      "accentEverySecond": "Akzent auf jedem 2. Ton",
+      "accentEveryThird": "Akzent auf jedem 3. Ton",
+      "accentEveryFourth": "Akzent auf jedem 4. Ton"
+    },
+    "pattern": {
+      "upDown": "auf und ab",
+      "thirds": "in Terzen",
+      "groupsOfFour": "in Vierergruppen (1-2-3-4, 2-3-4-5, …)"
+    }
+  },
   "timer": {
     "title": "Übetimer",
     "open": "Timer einstellen",
@@ -212,6 +271,7 @@
       "text": "Schriftsatz",
       "graphicsWindows": "Grafik unter Windows",
       "font": "Schrift",
+      "notation": "Notenschrift",
       "audio": "Audio",
       "stretch": "Tempo ohne Änderung der Tonhöhe",
       "aac": "M4A- und AAC-Dateien lesen",

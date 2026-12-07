@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Keys;
 using JustPractise.Core.Metronome;
+using JustPractise.Core.Trainings;
 
 namespace JustPractise.Core.Settings;
 
@@ -23,6 +24,8 @@ public sealed record AppSettings
     public TunerSettings Tuner { get; init; } = TunerSettings.Default;
 
     public KeyOfTheWeekSettings KeyOfTheWeek { get; init; } = KeyOfTheWeekSettings.Default;
+
+    public TrainingSettings Trainings { get; init; } = TrainingSettings.Default;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }

@@ -164,6 +164,65 @@
     "sixth": "F♯ or G♭",
     "hint": "Keys you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
   },
+  "trainings": {
+    "title": "Trainings",
+    "settings": "Set up the training",
+    "start": "Start",
+    "next": "Next task (N)",
+    "root": "Root",
+    "rootRandom": "random",
+    "noCard": "No card of the key of the week is drawn yet. Until you draw one, the root is random.",
+    "keys": "Roots",
+    "scaleKinds": "Scales",
+    "rhythms": "Rhythms",
+    "phrasings": "Phrasings",
+    "phrasingHint": "Only combinations that fit the rhythm come up, for triplets e.g. groups of three.",
+    "patterns": "Pattern",
+    "scales": {
+      "title": "Scales",
+      "description": "with changing rhythm and phrasing",
+      "intro": "Play the scale in the rhythm and with the phrasing shown. The metronome sets the tempo."
+    },
+    "scale": {
+      "major": "Major",
+      "naturalMinor": "Natural minor",
+      "harmonicMinor": "Harmonic minor",
+      "melodicMinor": "Melodic minor",
+      "dorian": "Dorian",
+      "phrygian": "Phrygian",
+      "lydian": "Lydian",
+      "mixolydian": "Mixolydian",
+      "locrian": "Locrian",
+      "majorPentatonic": "Major pentatonic",
+      "minorPentatonic": "Minor pentatonic",
+      "blues": "Blues"
+    },
+    "rhythm": {
+      "quarters": "Quarter notes",
+      "eighths": "Eighth notes",
+      "swingEighths": "Swing eighths",
+      "triplets": "Triplets",
+      "sixteenths": "Sixteenth notes",
+      "dottedEighthSixteenth": "Dotted eighth + sixteenth",
+      "quarterTwoEighths": "Quarter + two eighths"
+    },
+    "phrasing": {
+      "allSlurred": "all slurred",
+      "allTongued": "all tongued",
+      "twoSlurredTwoTongued": "2 slurred + 2 tongued",
+      "twoTonguedTwoSlurred": "2 tongued + 2 slurred",
+      "oneTonguedThreeSlurred": "1 tongued + 3 slurred",
+      "threeSlurredOneTongued": "3 slurred + 1 tongued",
+      "accentEverySecond": "accent on every 2nd note",
+      "accentEveryThird": "accent on every 3rd note",
+      "accentEveryFourth": "accent on every 4th note"
+    },
+    "pattern": {
+      "upDown": "up and down",
+      "thirds": "in thirds",
+      "groupsOfFour": "in groups of four (1-2-3-4, 2-3-4-5, …)"
+    }
+  },
   "timer": {
     "title": "Practice timer",
     "open": "Adjust the timer",
@@ -212,6 +271,7 @@
       "text": "Text shaping",
       "graphicsWindows": "Graphics on Windows",
       "font": "Font",
+      "notation": "Music notation",
       "audio": "Audio",
       "stretch": "Tempo without changing the pitch",
       "aac": "Reading M4A and AAC files",
