@@ -8,12 +8,12 @@ using JustPractise.Core.Trainings;
 namespace JustPractise.App.Trainings;
 
 /// <summary>
-/// Zeichnet einen Takt Rhythmus mit Phrasierung auf einer Linie: Notenköpfe, Hälse, Balken, Punkte, Akzente,
+/// Zeichnet einen Takt Rhythmus mit Phrasierung auf einer Linie: Notenköpfe, Hälse, Balken, Punkte der Verlängerung, Akzente,
 /// Bögen, bei Triolen die 3, bei Swing ein Hinweis davor, und Wiederholungszeichen, weil sich das Muster wiederholt.
 /// </summary>
 /// <remarks>
 /// Die Zeichen kommen aus der Notenschrift Bravura (SMuFL). Alle Maße stehen in Zwischenräumen (<c>sp</c>), wie in der
-/// Spezifikation; die Schriftgröße ist vier Zwischenräume. Die Hälse zeigen nach oben, Punkte, Akzente und Bögen
+/// Spezifikation; die Schriftgröße ist vier Zwischenräume. Die Hälse zeigen nach oben, Akzente und Bögen
 /// stehen deshalb unter den Köpfen.
 /// </remarks>
 public sealed class RhythmLineControl : Control
@@ -28,7 +28,6 @@ public sealed class RhythmLineControl : Control
 
     private const string NoteheadBlack = "";
     private const string AugmentationDot = "";
-    private const string StaccatoBelow = "";
     private const string AccentBelow = "";
     private const string Tuplet3 = "";
 
@@ -41,7 +40,6 @@ public sealed class RhythmLineControl : Control
     private const double BeamGap = 0.25;
     private const double LineThickness = 0.13;
     private const double SlurThickness = 0.22;
-    private const double StaccatoWidth = 0.336;
     private const double AccentWidth = 1.356;
     private const double TupletWidth = 1.2;
 
@@ -122,14 +120,9 @@ public sealed class RhythmLineControl : Control
                 DrawGlyph(context, AugmentationDot, x[i] + ((NoteheadWidth + 0.35) * sp), y - (0.5 * sp), sp, brush);
             }
 
-            switch (note.Articulation)
+            if (note.Articulation == Articulation.Accent)
             {
-                case Articulation.Staccato:
-                    DrawGlyph(context, StaccatoBelow, x[i] + (((NoteheadWidth - StaccatoWidth) / 2) * sp), y + (1.1 * sp), sp, brush);
-                    break;
-                case Articulation.Accent:
-                    DrawGlyph(context, AccentBelow, x[i] + (((NoteheadWidth - AccentWidth) / 2) * sp), y + (1.1 * sp), sp, brush);
-                    break;
+                DrawGlyph(context, AccentBelow, x[i] + (((NoteheadWidth - AccentWidth) / 2) * sp), y + (1.1 * sp), sp, brush);
             }
         }
 

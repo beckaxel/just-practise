@@ -31,8 +31,7 @@ public sealed class RhythmLineTests
 
         Assert.Equal([true, false, false, false, true, false, false, false], line.Notes.Select(note => note.SlurStart));
         Assert.Equal([false, true, false, false, false, true, false, false], line.Notes.Select(note => note.SlurEnd));
-        Assert.Equal(Articulation.Staccato, line.Notes[2].Articulation);
-        Assert.Equal(Articulation.None, line.Notes[0].Articulation);
+        Assert.All(line.Notes, note => Assert.Equal(Articulation.None, note.Articulation));
     }
 
     [Fact]
