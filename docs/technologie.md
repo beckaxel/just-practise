@@ -73,6 +73,13 @@ Die Entscheidung steht unter dem Vorbehalt der [Prüfpunkte für den Prototyp](#
 - Tonhöhenerkennung in Echtzeit und eine flüssig animierte Nadel
 - Messen des Pegels für die Lautstärkeanzeige
 
+### Aus den Trainings
+
+- MIDI-Eingang unter Linux, Windows und macOS, mit Anstecken während des Laufs
+- Notenschrift für eine Zeile Rhythmus mit Bögen, Punkten und Akzenten
+- Tonhöhenerkennung wie beim Stimmgerät, dazu das Erkennen stabiler Einzeltöne
+- Logik für Tonleitern, Intervalle und Akkorde mit richtiger Schreibweise (Core, gut testbar)
+
 ### Aus künftigen Funktionen
 
 - Notenanzeige: PDFs und Bilder rendern
@@ -94,6 +101,8 @@ Die Lizenzen sind vor dem Einsatz am jeweiligen Paket zu prüfen.
 | Tonhöhenerkennung | eigene Umsetzung des McLeod-Verfahrens (MPM) oder von YIN in C# | – |
 | Pegelmessung | eigene Berechnung (RMS, Spitzenwert) | – |
 | Ton- und Akkordlogik | eigene Komponente; als Grundlage zu prüfen: [DryWetMIDI](https://github.com/melanchall/drywetmidi) (Noten, Akkorde, Skalen) | MIT |
+| MIDI-Eingang | zu klären in Prüfpunkt 11; Kandidat: [RtMidi](https://github.com/thestk/rtmidi) (C++, ALSA, WinMM, CoreMIDI) über seine C-Schnittstelle und P/Invoke. DryWetMIDI scheidet für Geräte aus, es unterstützt sie nur unter Windows und macOS. | MIT-artig |
+| Notenschrift für Trainings | Schrift [Bravura](https://github.com/steinbergmedia/bravura) (SMuFL), eine Zeile selbst gezeichnet mit Avalonia/Skia | SIL OFL 1.1 |
 | Übersetzungen (Platzhalter, Mehrzahl) | [MessageFormat.NET](https://github.com/jeffijoe/messageformat.net), Laden der Sprachdateien selbst umgesetzt | MIT |
 | MVVM | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MIT |
 | Dependency Injection | [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime) | MIT |
@@ -509,6 +518,12 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
     - **Kein `libfuse2` nötig:** Das AppImage von 0.1.0-rc.5 nutzt die neue Laufzeit [type2-runtime](https://github.com/AppImage/type2-runtime) (Commit 3d17002). Sie ist statisch gebaut (keine einzige gemeinsame Bibliothek) und bringt libfuse 3, squashfuse, zstd und zlib selbst mit. Sie braucht nur das Programm `fusermount` oder `fusermount3` im PATH, also das Paket `fuse3`. Das ist auf Desktop-Systemen praktisch immer da, unter Debian 13 etwa als Abhängigkeit von `xdg-desktop-portal` und `flatpak`. Fehlt es, meldet das AppImage „No suitable fusermount binary found“ und startet mit `--appimage-extract-and-run` trotzdem. Geprüft durch Untersuchen der Datei, ohne frisches System.
     - **Lizenzen der Laufzeit:** Die Laufzeit nennt ihre Bestandteile (MIT, musl, libfuse unter LGPL 2, squashfuse, zstd, zlib) samt Quellcode selbst (`--appimage-help`); sie kommt mit Velopack ins Paket.
     - **arm64:** Die CI baut und testet seit Prüfpunkt 4 auch auf Linux, Windows und macOS mit arm64 (macOS nur Apple Silicon): `jpstretch`, FFmpeg und `jpaac` bauen dort, die Audio-Tests laden sie und laufen durch. Ob die App auf einem ARM-Gerät startet und spielt, ist mangels Gerät ungeprüft; Pakete gibt es vorerst nur für x64.
+
+11. **MIDI-Eingang (für die Trainings):** Empfängt die App Noten von einem MIDI-Keyboard bzw. E-Piano über USB unter Linux (ALSA, auch unter PipeWire) und Windows? Geprüft mit einem kleinen Programm unter `prototypes/MidiCheck`:
+    - **Bibliothek:** RtMidi über seine C-Schnittstelle, gebaut mit CMake unter `native/`, im Vergleich zu eigenem P/Invoke direkt auf den ALSA-Sequencer und WinMM. Kriterien: Aufwand, Größe, Bau in der CI für alle Plattformen, Lizenz.
+    - **Geräte:** Auflisten, Anstecken und Abziehen während des Laufs, mehrere Geräte. Unter Windows: Kann die App das Gerät öffnen, während ein anderes Programm es nutzt (WinMM öffnet Geräte exklusiv)?
+    - **Daten:** Note-on mit Anschlagstärke 0 gilt als Note-off, Running Status, Pedal und andere Nachrichten werden ignoriert.
+    - **Thread:** Die Noten kommen auf einem eigenen Thread an und gehen ohne Sperren an die Oberfläche.
 
 ## Offene Punkte
 
