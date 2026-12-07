@@ -4,9 +4,10 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 ## Stand (Dezember 2026)
 
-- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.7 sind veröffentlicht, rc.8 ist vorbereitet. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
-- **rc.8: Werkzeugkarten und Tonart der Woche.** Die Werkzeuge stehen als gleich große Karten über dem Player, lassen sich ein- und ausschalten und umsortieren (siehe [Aufbau der Oberfläche](funktionen.md#aufbau-der-oberfläche)). Dazu kommt als neues Werkzeug für Anfänger die [Tonart der Woche](funktionen.md#schritt-5-tonart-der-woche), und das Stimmgerät grenzt den grünen Bereich mit zwei Strichen ein. Website, Anleitung und Videos sind dafür vorbereitet und gehen mit rc.8 online.
-- **Alle Prüfpunkte abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
+- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.8 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
+- **rc.8: Werkzeugkarten und Tonart der Woche** (veröffentlicht). Die Werkzeuge stehen als gleich große Karten über dem Player, lassen sich ein- und ausschalten und umsortieren (siehe [Aufbau der Oberfläche](funktionen.md#aufbau-der-oberfläche)). Dazu kommt als neues Werkzeug für Anfänger die [Tonart der Woche](funktionen.md#schritt-5-tonart-der-woche), und das Stimmgerät grenzt den grünen Bereich mit zwei Strichen ein. Website, Anleitung und Videos zeigen das.
+- **Prüfpunkte 1 bis 10 abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
+- **Als Nächstes: Trainings.** Ein neuer Reiter „Trainings“ neben der Bibliothek mit drei Trainings, die den Player im Übungsbereich ersetzen: Tonleitern mit wechselndem Rhythmus und Phrasierung, Intervalle und Akkorde mit Kontrolle über MIDI oder das Mikrofon (siehe [Schritt 6: Trainings](funktionen.md#schritt-6-trainings)). Vorher klärt [Prüfpunkt 11](technologie.md#prüfpunkte-für-den-prototyp) den MIDI-Eingang.
 
 ## Umfang der ersten Version
 
