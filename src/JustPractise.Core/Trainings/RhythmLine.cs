@@ -1,10 +1,9 @@
 namespace JustPractise.Core.Trainings;
 
-/// <summary>Zeichen an einer Note: gestoßen (Punkt) oder betont (Akzent).</summary>
+/// <summary>Zeichen an einer Note. Gestoßen heißt nur: mit Zunge, ohne Bogen; es bekommt kein Zeichen.</summary>
 public enum Articulation
 {
     None,
-    Staccato,
     Accent,
 }
 
@@ -12,7 +11,7 @@ public enum Articulation
 /// <param name="Value">der Notenwert</param>
 /// <param name="Start">Beginn im Takt in Zwölfteln eines Viertels (ein Takt hat 48)</param>
 /// <param name="Beam">Noten mit derselben Nummer hängen an einem Balken; <c>null</c> heißt ohne Balken (Viertel)</param>
-/// <param name="Articulation">Punkt oder Akzent</param>
+/// <param name="Articulation">Akzent oder nichts</param>
 /// <param name="SlurStart">hier beginnt ein Bogen</param>
 /// <param name="SlurEnd">hier endet ein Bogen</param>
 public sealed record RhythmNote(NoteValue Value, int Start, int? Beam, Articulation Articulation, bool SlurStart, bool SlurEnd);
@@ -59,7 +58,7 @@ public sealed record RhythmLine(IReadOnlyList<RhythmNote> Notes, bool Swing, boo
         return phrasing switch
         {
             Phrasing.AllSlurred => (Articulation.None, index == 0, index == count - 1),
-            Phrasing.AllTongued => (Articulation.Staccato, false, false),
+            Phrasing.AllTongued => Tongued,
             Phrasing.TwoSlurredTwoTongued => position < 2 ? Slur(position, 0, 1) : Tongued,
             Phrasing.TwoTonguedTwoSlurred => position < 2 ? Tongued : Slur(position, 2, 3),
             Phrasing.OneTonguedThreeSlurred => position == 0 ? Tongued : Slur(position, 1, 3),
@@ -68,7 +67,7 @@ public sealed record RhythmLine(IReadOnlyList<RhythmNote> Notes, bool Swing, boo
         };
     }
 
-    private static (Articulation, bool, bool) Tongued => (Articulation.Staccato, false, false);
+    private static (Articulation, bool, bool) Tongued => (Articulation.None, false, false);
 
     private static (Articulation, bool, bool) Slur(int position, int first, int last) =>
         (Articulation.None, position == first, position == last);
