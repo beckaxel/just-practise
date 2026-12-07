@@ -7,6 +7,7 @@ using JustPractise.App.Player;
 using JustPractise.App.Shell;
 using JustPractise.App.Tests.Updates;
 using JustPractise.App.Timer;
+using JustPractise.App.Trainings;
 using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
@@ -39,18 +40,20 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
         var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog());
         var developer = new DeveloperMode(_memory);
+        var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
         _shell = new MainWindowViewModel(
             browser,
             new PlayerViewModel(_player),
             new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker()),
             new TimerViewModel(TimeProvider.System, _settings),
             new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),
-            new KeyOfTheWeekViewModel(_settings, translator, new Random(1)),
+            keyOfTheWeek,
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
             new LibraryPane(_memory),
             new ToolArea(_memory),
-            new AboutViewModel(translator));
+            new AboutViewModel(translator),
+            new TrainingsViewModel(_memory, translator, new ScaleTrainingViewModel(_settings, translator, keyOfTheWeek, new Random(2))));
     }
 
     public async ValueTask DisposeAsync()
@@ -93,6 +96,54 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         Assert.Equal(-1, _player.VolumeDb);
         Assert.True(_metronome.IsRunning);
         Assert.Equal(129, _metronome.Bpm);
+    }
+
+    [Fact]
+    public async Task PausesThePlayerWhenTheTrainingsAreChosen()
+    {
+        await _shell.Player.OpenAsync(new PieceFile(_directory.Path, "Blues", "Blues.mp3"));
+        _shell.Execute(ShortcutAction.PlayPause);
+        Assert.True(_shell.Player.IsPlaying);
+
+        _shell.LibraryPane.ShowTrainingsCommand.Execute(null);
+
+        Assert.False(_shell.Player.IsPlaying);
+        Assert.Contains("pause", _player.Calls);
+        Assert.Equal("trainings", _memory.Value.Layout.Sidebar);
+    }
+
+    [Fact]
+    public void NextTaskWorksOnlyWhileATrainingIsShown()
+    {
+        _shell.Execute(ShortcutAction.TrainingNext);
+        Assert.False(_shell.Trainings.Scales.HasTask);
+
+        _shell.LibraryPane.ShowTrainingsCommand.Execute(null);
+        _shell.Execute(ShortcutAction.TrainingNext);
+
+        Assert.True(_shell.Trainings.Scales.HasTask);
+        Assert.NotNull(_shell.Trainings.Scales.Line);
+    }
+
+    [Fact]
+    public void TheTrainingsCrumbOpensTheListEvenWhenCollapsed()
+    {
+        _shell.LibraryPane.ToggleCommand.Execute(null);
+
+        _shell.OpenTrainingListCommand.Execute(null);
+
+        Assert.False(_shell.LibraryPane.IsCollapsed);
+        Assert.True(_shell.LibraryPane.IsTrainings);
+        Assert.Equal("Scales", _shell.Trainings.SelectedTitle);
+    }
+
+    [Fact]
+    public void EscClosesTheTrainingSettings()
+    {
+        _shell.Trainings.Scales.IsSettingsOpen = true;
+
+        Assert.True(_shell.CloseTools());
+        Assert.False(_shell.Trainings.Scales.IsSettingsOpen);
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
 using JustPractise.App.Keys;
 using JustPractise.App.Timer;
+using JustPractise.App.Trainings;
 using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
@@ -69,6 +70,8 @@ public static class CompositionRoot
         services.AddSingleton<MetronomeViewModel>();
         services.AddSingleton<TimerViewModel>();
         services.AddSingleton<KeyOfTheWeekViewModel>();
+        services.AddSingleton<ScaleTrainingViewModel>();
+        services.AddSingleton<TrainingsViewModel>();
 
         services.AddSingleton<IUpdateService, VelopackUpdateService>();
         services.AddSingleton<UpdatesViewModel>();

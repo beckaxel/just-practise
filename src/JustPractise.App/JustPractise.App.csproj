@@ -37,6 +37,7 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.png" />
+    <AvaloniaResource Include="Assets\Fonts\Bravura.otf" />
     <EmbeddedResource Include="Localization\*.json" LogicalName="Localization.%(Filename)%(Extension)" />
     <!-- Lizenztexte: im Fenster „Über just practise“ angezeigt und als Dateien neben der App ausgeliefert -->
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" />

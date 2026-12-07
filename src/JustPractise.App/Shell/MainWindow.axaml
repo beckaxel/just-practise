@@ -9,6 +9,7 @@
         xmlns:tu="using:JustPractise.App.Tuner"
         xmlns:k="using:JustPractise.App.Keys"
         xmlns:c="using:JustPractise.App.Controls"
+        xmlns:tr="using:JustPractise.App.Trainings"
         x:Class="JustPractise.App.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
         Title="{l:Tr app.title}"
@@ -23,6 +24,8 @@
     <StreamGeometry x:Key="RefreshIcon">M12,4 A8,8 0 1 0 20,12 H18 A6,6 0 1 1 12,6 V9 L16,5 L12,1 Z</StreamGeometry>
     <StreamGeometry x:Key="ChevronUpIcon">M5,15.4 L12,8.4 L19,15.4 L17.6,16.8 L12,11.2 L6.4,16.8 Z</StreamGeometry>
     <StreamGeometry x:Key="ExpandIcon">M8.6,5 L15.6,12 L8.6,19 L7.2,17.6 L12.8,12 L7.2,6.4 Z</StreamGeometry>
+    <StreamGeometry x:Key="LibraryIcon">M2,5 H10 L12,7 H22 V20 H2 Z M4,9 V18 H20 V9 Z</StreamGeometry>
+    <StreamGeometry x:Key="TrainingIcon">M3,6 H21 V7 H3 Z M3,10 H21 V11 H3 Z M3,14 H21 V15 H3 Z M3,18 H21 V19 H3 Z M7.5,14.5 A2.5,2 -20 1 1 7.5,18.5 A2.5,2 -20 1 1 7.5,14.5 Z M9.5,6.5 H10.5 V16.5 H9.5 Z M15.5,10.5 A2.5,2 -20 1 1 15.5,14.5 A2.5,2 -20 1 1 15.5,10.5 Z M17.5,2.5 H18.5 V12.5 H17.5 Z M9.5,2.5 H18.5 V5 H9.5 Z</StreamGeometry>
   </Window.Resources>
 
   <Window.Styles>
@@ -62,6 +65,29 @@
     <Style Selector="Button.tool PathIcon">
       <Setter Property="Width" Value="20" />
       <Setter Property="Height" Value="20" />
+    </Style>
+    <!-- Reiter der linken Seite: wie die Überschrift, der gewählte hervorgehoben -->
+    <Style Selector="Button.tab">
+      <Setter Property="Height" Value="48" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Button.tab:not(.tool)">
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="Button.tab.selected">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <Style Selector="Button.crumb">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.statusbar">
       <Setter Property="Padding" Value="12,2" />
@@ -130,9 +156,16 @@
       </Grid>
     </Border>
 
-    <!-- Oberste Zeile über die ganze Breite: wo die gewählte Stelle in der Bibliothek liegt -->
+    <!-- Oberste Zeile über die ganze Breite: wo die gewählte Stelle in der Bibliothek liegt, oder das gewählte Training -->
     <Border DockPanel.Dock="Top" Classes="pathbar" MinHeight="52">
-      <fb:BreadcrumbBar DataContext="{Binding Browser}" />
+      <Panel>
+        <fb:BreadcrumbBar DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding LibraryPane.IsTrainings}">
+          <Button Classes="flat crumb" Content="{l:Tr trainings.title}" Command="{Binding OpenTrainingListCommand}" />
+          <TextBlock Text="›" FontSize="20" Opacity="0.5" VerticalAlignment="Center" Margin="2,0" />
+          <Button Classes="flat crumb" Content="{Binding Trainings.SelectedTitle}" Command="{Binding OpenTrainingListCommand}" />
+        </StackPanel>
+      </Panel>
     </Border>
 
     <!-- Links die Bibliothek (verstellbar, einklappbar), rechts oben die Werkzeuge, darunter der Übungsbereich -->
@@ -141,31 +174,48 @@
         <!-- Ausgeklappt -->
         <Border Classes="panel" Padding="16,8,8,16" IsVisible="{Binding !LibraryPane.IsCollapsed}">
           <DockPanel>
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,4">
-              <TextBlock Classes="section" Text="{l:Tr browser.title}" />
-              <Button Grid.Column="1" Classes="flat tool" Command="{Binding Browser.AddMusicFolderCommand}"
-                      ToolTip.Tip="{l:Tr browser.addFolder}">
+            <!-- Die Reiter Bibliothek und Trainings; bei der Bibliothek dazu Ordner hinzufügen und aktualisieren -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,4">
+              <Button Classes="flat tab" Classes.selected="{Binding !LibraryPane.IsTrainings}"
+                      Command="{Binding LibraryPane.ShowLibraryCommand}" Content="{l:Tr browser.title}" />
+              <Button Grid.Column="1" Classes="flat tab" Classes.selected="{Binding LibraryPane.IsTrainings}"
+                      Command="{Binding LibraryPane.ShowTrainingsCommand}" Content="{l:Tr trainings.title}" />
+              <Button Grid.Column="3" Classes="flat tool" Command="{Binding Browser.AddMusicFolderCommand}"
+                      ToolTip.Tip="{l:Tr browser.addFolder}" IsVisible="{Binding !LibraryPane.IsTrainings}">
                 <PathIcon Data="{StaticResource PlusIcon}" />
               </Button>
-              <Button Grid.Column="2" Classes="flat tool" Command="{Binding Browser.RefreshCommand}"
-                      ToolTip.Tip="{l:Tr browser.refresh}">
+              <Button Grid.Column="4" Classes="flat tool" Command="{Binding Browser.RefreshCommand}"
+                      ToolTip.Tip="{l:Tr browser.refresh}" IsVisible="{Binding !LibraryPane.IsTrainings}">
                 <PathIcon Data="{StaticResource RefreshIcon}" />
               </Button>
-              <Button Grid.Column="3" Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}"
+              <Button Grid.Column="5" Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}"
                       ToolTip.Tip="{l:Tr layout.collapseLibrary}">
                 <PathIcon Data="{StaticResource CollapseIcon}" />
               </Button>
             </Grid>
-            <fb:FileBrowserView DataContext="{Binding Browser}" />
+            <Panel>
+              <fb:FileBrowserView DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
+              <tr:TrainingListView DataContext="{Binding Trainings}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" Margin="0,4,0,0" />
+            </Panel>
           </DockPanel>
         </Border>
         <!-- Eingeklappt: schmale Leiste mit einem Knopf zum Ausklappen -->
         <Border Padding="4,8" IsVisible="{Binding LibraryPane.IsCollapsed}"
                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-          <Button Classes="flat tool" VerticalAlignment="Top" HorizontalAlignment="Center"
-                  Command="{Binding LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
-            <PathIcon Data="{StaticResource ExpandIcon}" />
-          </Button>
+          <StackPanel Spacing="8" VerticalAlignment="Top" HorizontalAlignment="Center">
+            <Button Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
+              <PathIcon Data="{StaticResource ExpandIcon}" />
+            </Button>
+            <!-- Auch eingeklappt lässt sich zwischen Bibliothek und Trainings wechseln -->
+            <Button Classes="flat tool tab" Classes.selected="{Binding !LibraryPane.IsTrainings}"
+                    Command="{Binding LibraryPane.ShowLibraryCommand}" ToolTip.Tip="{l:Tr browser.title}">
+              <PathIcon Data="{StaticResource LibraryIcon}" />
+            </Button>
+            <Button Classes="flat tool tab" Classes.selected="{Binding LibraryPane.IsTrainings}"
+                    Command="{Binding LibraryPane.ShowTrainingsCommand}" ToolTip.Tip="{l:Tr trainings.title}">
+              <PathIcon Data="{StaticResource TrainingIcon}" />
+            </Button>
+          </StackPanel>
         </Border>
       </Panel>
 
@@ -199,10 +249,13 @@
           </c:ToolCard>
         </c:ToolCardPanel>
 
-        <!-- Übungsbereich: bisher der Player, später auch Noten und andere Übungen -->
+        <!-- Übungsbereich: der Player oder, wenn der Reiter „Trainings“ gewählt ist, das Training -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <Border Classes="panel" Padding="24,16">
-            <p:PlayerView DataContext="{Binding Player}" />
+            <Panel>
+              <p:PlayerView DataContext="{Binding Player}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
+              <tr:ScaleTrainingView DataContext="{Binding Trainings.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
+            </Panel>
           </Border>
         </ScrollViewer>
       </DockPanel>
