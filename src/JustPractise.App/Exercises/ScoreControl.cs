@@ -265,21 +265,16 @@ public sealed class ScoreControl : Control
                 continue;
             }
 
-            if (item.Accidental is { } accidental)
-            {
-                paint.Glyph(AccidentalGlyph(accidental), heads[i] - AccidentalWidth(accidental) - 0.25, note.Step);
-            }
-
-            DrawHead(paint, note.Step, item.Length, heads[i]);
+            DrawNote(paint, item, note, heads[i]);
             if (item.Length >= 8)
             {
                 continue;
             }
 
-            var beamed = item.BeamedWithNext && i + 1 < bar.Events.Count && bar.Events[i + 1].Note is { } next;
-            if (beamed)
+            if (item.BeamedWithNext && i + 1 < bar.Events.Count && bar.Events[i + 1] is { Note: { } other } second)
             {
-                var other = bar.Events[i + 1].Note!.Value;
+                // Die zweite Achtel bekommt Kopf und Vorzeichen hier, ihren Hals der Balken.
+                DrawNote(paint, second, other, heads[i + 1]);
                 DrawBeamedPair(context, paint, note.Step, heads[i], other.Step, heads[i + 1]);
                 i++;
                 continue;
@@ -294,6 +289,17 @@ public sealed class ScoreControl : Control
         }
 
         return x;
+    }
+
+    /// <summary>Vorzeichen und Kopf einer Note, ohne Hals.</summary>
+    private static void DrawNote(Painter paint, ScoreEvent item, WrittenNote note, double x)
+    {
+        if (item.Accidental is { } accidental)
+        {
+            paint.Glyph(AccidentalGlyph(accidental), x - AccidentalWidth(accidental) - 0.25, note.Step);
+        }
+
+        DrawHead(paint, note.Step, item.Length, x);
     }
 
     private static void DrawHead(Painter paint, int step, int length, double x)
@@ -313,7 +319,7 @@ public sealed class ScoreControl : Control
             paint.Ledger(x, headWidth, s);
         }
 
-        if (length == 6)
+        if (length is 3 or 6)
         {
             // Der Punkt steht im Zwischenraum, bei einer Note auf der Linie also eine halbe Stufe höher.
             var dotStep = step % 2 == 0 ? step + 1 : step;

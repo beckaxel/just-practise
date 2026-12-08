@@ -168,7 +168,7 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
         Assert.Equal(2, _settings.Value.Exercises.Scales.EffectiveOctaves);
         Assert.True(scales.Levels[4].IsSelected);
         Assert.True(scales.IsTwoOctaves);
-        Assert.Equal(29, scales.Score!.Bars.Sum(bar => bar.Events.Count(item => !item.IsRest)));
+        Assert.Equal(30, scales.Score!.Bars.Sum(bar => bar.Events.Count(item => !item.IsRest)));
         Assert.StartsWith("Synkopen", scales.LevelText, StringComparison.Ordinal);
     }
 

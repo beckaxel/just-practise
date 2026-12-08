@@ -31,8 +31,9 @@ public static class ScaleNotes
     private const int HighestFree = 39;
 
     /// <summary>
-    /// Die Töne auf und ab über eine oder zwei Oktaven, vom Grundton bis zum Grundton. Die Oktave ist so gewählt, dass
-    /// möglichst wenige Hilfslinien nötig sind; bei Gleichstand die tiefere.
+    /// Die Töne auf und ab über eine oder zwei Oktaven, vom Grundton bis zum Grundton; der obere Grundton steht zweimal
+    /// da, als Ende der ersten und Anfang der zweiten Hälfte. Die Oktave ist so gewählt, dass möglichst wenige
+    /// Hilfslinien nötig sind; bei Gleichstand die tiefere.
     /// </summary>
     /// <param name="root">der Grundton, wie er geschrieben wird</param>
     public static IReadOnlyList<WrittenNote> UpAndDown(
@@ -73,6 +74,8 @@ public static class ScaleNotes
             notes.AddRange(up.Select(degree => Note(rootStep, rootMidi, degree, octave)));
         }
 
+        // Der obere Grundton schließt die Phrase aufwärts und beginnt die abwärts: Er steht zweimal da.
+        notes.Add(new WrittenNote(rootStep + (7 * octaves), root.Alter));
         notes.Add(new WrittenNote(rootStep + (7 * octaves), root.Alter));
         for (var octave = octaves - 1; octave >= 0; octave--)
         {
