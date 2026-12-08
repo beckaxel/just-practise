@@ -68,7 +68,7 @@ public sealed record ScaleExercise(
         var fits = rhythm is not null && rhythm.Count(item => !item.IsRest) == notes.Count;
         var events = keep && fits
             ? rhythm!
-            : ScaleRhythm.Generate(notes.Count, [.. settings.EffectiveElements], settings.EffectiveLevel, fits ? rhythm : null, random);
+            : ScaleRhythm.Generate([notes.Count / 2, notes.Count / 2], [.. settings.EffectiveElements], settings.EffectiveLevel, fits ? rhythm : null, random);
         var fifths = settings.EffectiveAccidentalsAtNotes ? 0 : ScaleKinds.KeySignature(written, kind, flatSixth);
         return new ScaleExercise(Mod(soundingRoot), kind, transposition, root, events, ScaleScore.Build(notes, events, fifths));
     }

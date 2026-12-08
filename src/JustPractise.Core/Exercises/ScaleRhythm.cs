@@ -15,8 +15,8 @@ public enum RhythmElement
 public readonly record struct RhythmEvent(int Start, int Length, bool IsRest);
 
 /// <summary>
-/// Erzeugt Rhythmen im 4/4-Takt für eine Tonleiter: Die Töne gehen immer in ganzen Takten auf, der letzte beginnt
-/// auf einem Schlag und klingt bis zum Taktende. Die Stufe (1 bis 5) bestimmt, wie komplex es wird.
+/// Erzeugt Rhythmen im 4/4-Takt für eine Tonleiter: Jede Phrase (aufwärts, abwärts) geht in ganzen Takten auf, ihr
+/// letzter Ton klingt bis zum Taktende. Die Stufe (1 bis 5) bestimmt, wie komplex es wird.
 /// </summary>
 public static class ScaleRhythm
 {
@@ -51,19 +51,25 @@ public static class ScaleRhythm
     ];
 
     /// <summary>
-    /// Ein neuer Rhythmus für <paramref name="notes"/> Töne, nach Möglichkeit ein anderer als
-    /// <paramref name="previous"/>. Ohne gewählten Notenwert gelten Viertel.
+    /// Ein neuer Rhythmus für Phrasen mit so vielen Tönen wie in <paramref name="phrases"/> (z. B. aufwärts und
+    /// abwärts), nach Möglichkeit ein anderer als <paramref name="previous"/>. Jede Phrase beginnt mit einem neuen
+    /// Takt, ihr letzter Ton klingt bis zum Taktende. Ohne gewählten Notenwert gelten Viertel.
     /// </summary>
     public static IReadOnlyList<RhythmEvent> Generate(
-        int notes,
+        IReadOnlyList<int> phrases,
         IReadOnlyCollection<RhythmElement> elements,
         int level,
         IReadOnlyList<RhythmEvent>? previous,
         Random random)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(notes, 1);
+        ArgumentNullException.ThrowIfNull(phrases);
         ArgumentNullException.ThrowIfNull(elements);
         ArgumentNullException.ThrowIfNull(random);
+        if (phrases.Count == 0 || phrases.Any(notes => notes < 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(phrases), "Every phrase needs at least one note.");
+        }
+
         level = Math.Clamp(level, MinLevel, MaxLevel);
         var chosen = elements.ToHashSet();
         if (!chosen.Overlaps([RhythmElement.Half, RhythmElement.Quarter, RhythmElement.Eighth]))
@@ -74,7 +80,7 @@ public static class ScaleRhythm
         IReadOnlyList<RhythmEvent>? fallback = null;
         for (var attempt = 0; attempt < 400; attempt++)
         {
-            var rhythm = level == 1 || attempt >= 300 ? Uniform(notes, chosen, random) : Build(notes, chosen, level, random);
+            var rhythm = level == 1 || attempt >= 300 ? Uniform(phrases, chosen, random) : Build(phrases, chosen, level, random);
             if (rhythm is null)
             {
                 continue;
@@ -87,28 +93,46 @@ public static class ScaleRhythm
             }
         }
 
-        return fallback ?? Uniform(notes, [RhythmElement.Quarter], random)!;
+        return fallback ?? Uniform(phrases, [RhythmElement.Quarter], random)!;
     }
 
-    /// <summary>Stufe 1: ein Notenwert durchgehend.</summary>
-    private static List<RhythmEvent>? Uniform(int notes, HashSet<RhythmElement> chosen, Random random)
+    /// <summary>
+    /// Wo der letzte Ton einer Phrase beginnen darf: auf einem Schlag, auf der letzten Achtel des Takts (dann ist er
+    /// eine Achtel) oder auf „3 und“ (dann eine punktierte Viertel). So geht es ohne Überbindung bis zum Taktende.
+    /// </summary>
+    private static bool CanEnd(int position) => position % 2 == 0 || position % Bar is 5 or 7;
+
+    /// <summary>Stufe 1: ein Notenwert durchgehend, in allen Phrasen derselbe.</summary>
+    private static List<RhythmEvent>? Uniform(IReadOnlyList<int> phrases, HashSet<RhythmElement> chosen, Random random)
     {
-        int[] lengths = [.. new[] { (RhythmElement.Half, 4), (RhythmElement.Quarter, 2), (RhythmElement.Eighth, 1) }
-            .Where(value => chosen.Contains(value.Item1)).Select(value => value.Item2)];
+        var lengths = new[] { (RhythmElement.Half, 4), (RhythmElement.Quarter, 2), (RhythmElement.Eighth, 1) }
+            .Where(value => chosen.Contains(value.Item1) && phrases.All(notes => CanEnd((notes - 1) * value.Item2)))
+            .Select(value => value.Item2)
+            .ToArray();
+        if (lengths.Length == 0)
+        {
+            return null;
+        }
+
         var length = lengths[random.Next(lengths.Length)];
         var events = new List<RhythmEvent>();
         var position = 0;
-        for (var i = 0; i < notes - 1; i++)
+        foreach (var notes in phrases)
         {
-            events.Add(new RhythmEvent(position, length, false));
-            position += length;
+            for (var i = 0; i < notes - 1; i++)
+            {
+                events.Add(new RhythmEvent(position, length, false));
+                position += length;
+            }
+
+            position = Finish(events, position);
         }
 
-        return Finish(events, position);
+        return events;
     }
 
-    /// <summary>Stufen 2 bis 5: Bausteine Takt für Takt, bei Stufe 2 ein Takt, der sich wiederholt.</summary>
-    private static List<RhythmEvent>? Build(int notes, HashSet<RhythmElement> chosen, int level, Random random)
+    /// <summary>Stufen 2 bis 5: Bausteine Takt für Takt, bei Stufe 2 ein Takt, der sich in allen Phrasen wiederholt.</summary>
+    private static List<RhythmEvent>? Build(IReadOnlyList<int> phrases, HashSet<RhythmElement> chosen, int level, Random random)
     {
         var cells = Cells.Where(cell => cell.MinLevel <= level && cell.Needs.All(chosen.Contains)).ToArray();
         if (!cells.Any(cell => cell.Notes > 0))
@@ -119,21 +143,33 @@ public static class ScaleRhythm
         var pattern = level == 2 ? Pattern(cells, random) : null;
         var events = new List<RhythmEvent>();
         var position = 0;
+        foreach (var notes in phrases)
+        {
+            var end = Phrase(events, position, notes, cells, level, pattern, random);
+            if (end is not { } next)
+            {
+                return null;
+            }
+
+            position = next;
+        }
+
+        return events;
+    }
+
+    /// <summary>Eine Phrase ab <paramref name="start"/> (Taktanfang); gibt zurück, wo die nächste beginnt.</summary>
+    private static int? Phrase(List<RhythmEvent> events, int start, int notes, Cell[] cells, int level, List<Cell>? pattern, Random random)
+    {
+        var first = events.Count;
+        var position = start;
         var count = 0;
         var index = 0;
         Cell? last = null;
         while (count < notes - 1)
         {
-            Cell? cell;
-            if (pattern is not null)
-            {
-                cell = pattern[index++ % pattern.Count];
-            }
-            else
-            {
-                cell = Pick(cells, position, level, last, events.Count == 0, random);
-            }
-
+            var cell = pattern is not null
+                ? pattern[index++ % pattern.Count]
+                : Pick(cells, position, level, last, events.Count == first, random);
             if (cell is null || count + cell.Notes > notes - 1)
             {
                 return null;
@@ -151,14 +187,14 @@ public static class ScaleRhythm
             last = cell;
         }
 
-        // Pausen hinter dem letzten Ton vor dem Schluss gehören nicht dazu; der Schluss beginnt auf einem Schlag.
-        while (events.Count > 0 && events[^1].IsRest)
+        // Pausen hinter dem letzten Ton vor dem Schluss gehören nicht dazu.
+        while (events.Count > first && events[^1].IsRest)
         {
             position = events[^1].Start;
             events.RemoveAt(events.Count - 1);
         }
 
-        return position % 2 == 0 ? Finish(events, position) : null;
+        return CanEnd(position) ? Finish(events, position) : null;
     }
 
     /// <summary>Stufe 2: ein Takt aus Bausteinen auf den Schlägen, mit mindestens zwei verschiedenen, wenn es geht.</summary>
@@ -230,11 +266,11 @@ public static class ScaleRhythm
         return fitting[^1];
     }
 
-    /// <summary>Der letzte Ton beginnt auf einem Schlag und klingt bis zum Taktende.</summary>
-    private static List<RhythmEvent> Finish(List<RhythmEvent> events, int position)
+    /// <summary>Der letzte Ton der Phrase klingt bis zum Taktende; gibt den Anfang des nächsten Takts zurück.</summary>
+    private static int Finish(List<RhythmEvent> events, int position)
     {
         var rest = Bar - (position % Bar);
         events.Add(new RhythmEvent(position, rest, false));
-        return events;
+        return position + rest;
     }
 }

@@ -9,15 +9,16 @@ public sealed class ScaleExerciseTests
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     private static readonly int[] EighthOrQuarter = [1, 2];
     private static readonly int[] COrG = [0, 7];
+    private static readonly int[] ValidEnds = [0, 2, 4, 5, 6, 7];
     private static string Names(IEnumerable<WrittenNote> notes) =>
         string.Join(" ", notes.Select(note => note.Spelled.Name(NoteNaming.English) + note.Octave));
 
     [Fact]
-    public void WritesOneOctaveUpAndDownWithoutLedgerLinesWherePossible()
+    public void WritesOneOctaveUpAndDownWithTheTopRootTwice()
     {
         var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(7, ScaleKind.Major, false), ScaleKind.Major, 1);
 
-        Assert.Equal("G4 A4 B4 C5 D5 E5 F♯5 G5 F♯5 E5 D5 C5 B4 A4 G4", Names(notes));
+        Assert.Equal("G4 A4 B4 C5 D5 E5 F♯5 G5 G5 F♯5 E5 D5 C5 B4 A4 G4", Names(notes));
     }
 
     [Fact]
@@ -25,18 +26,19 @@ public sealed class ScaleExerciseTests
     {
         var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Major, false), ScaleKind.Major, 1);
 
-        Assert.Equal(15, notes.Count);
+        Assert.Equal(16, notes.Count);
         Assert.Equal("C4", Names(notes.Take(1)));
-        Assert.Equal("C5", Names(notes.Skip(7).Take(1)));
+        Assert.Equal("C5 C5", Names(notes.Skip(7).Take(2)));
     }
 
     [Fact]
-    public void WritesTwoOctavesWith29Notes()
+    public void WritesTwoOctavesWith30Notes()
     {
         var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Major, false), ScaleKind.Major, 2);
 
-        Assert.Equal(29, notes.Count);
+        Assert.Equal(30, notes.Count);
         Assert.Equal(notes[0].Midi + 24, notes[14].Midi);
+        Assert.Equal(notes[14], notes[15]);
         Assert.Equal(notes[0], notes[^1]);
     }
 
@@ -44,13 +46,13 @@ public sealed class ScaleExerciseTests
     public void GoesDownTheMelodicMinorNaturalAndTheBluesWithAFlatFifth()
     {
         var melodic = ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.MelodicMinor, false), ScaleKind.MelodicMinor, 1);
-        Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 G5 F5 E5 D5 C5 B4 A4", Names(melodic));
+        Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 A5 G5 F5 E5 D5 C5 B4 A4", Names(melodic));
 
         var jazz = ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.MelodicMinor, false), ScaleKind.MelodicMinor, 1, MelodicMinorDown.AsUp);
-        Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 G♯5 F♯5 E5 D5 C5 B4 A4", Names(jazz));
+        Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 A5 G♯5 F♯5 E5 D5 C5 B4 A4", Names(jazz));
 
         var blues = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Blues, false), ScaleKind.Blues, 1);
-        Assert.Equal("C4 E♭4 F4 F♯4 G4 B♭4 C5 B♭4 G4 G♭4 F4 E♭4 C4", Names(blues));
+        Assert.Equal("C4 E♭4 F4 F♯4 G4 B♭4 C5 C5 B♭4 G4 G♭4 F4 E♭4 C4", Names(blues));
     }
 
     [Theory]
@@ -70,7 +72,7 @@ public sealed class ScaleExerciseTests
         var data = new TheoryData<int, int>();
         foreach (var level in new[] { 1, 2, 3, 4, 5 })
         {
-            foreach (var count in new[] { 11, 13, 15, 29 })
+            foreach (var count in new[] { 6, 7, 8, 11, 13, 15 })
             {
                 data.Add(level, count);
             }
@@ -81,14 +83,14 @@ public sealed class ScaleExerciseTests
 
     [Theory]
     [MemberData(nameof(LevelsAndCounts))]
-    public void FillsWholeBarsAndEndsOnABeat(int level, int count)
+    public void FillsWholeBarsInEveryPhrase(int level, int count)
     {
         var random = new Random(level * 100 + count);
         for (var i = 0; i < 50; i++)
         {
-            var rhythm = ScaleRhythm.Generate(count, ScaleRhythm.AllElements.ToList(), level, null, random);
+            var rhythm = ScaleRhythm.Generate([count, count], ScaleRhythm.AllElements.ToList(), level, null, random);
 
-            Assert.Equal(count, rhythm.Count(item => !item.IsRest));
+            Assert.Equal(2 * count, rhythm.Count(item => !item.IsRest));
             Assert.False(rhythm[0].IsRest);
             var position = 0;
             foreach (var item in rhythm)
@@ -99,8 +101,17 @@ public sealed class ScaleExerciseTests
             }
 
             Assert.Equal(0, position % ScaleRhythm.Bar);
-            Assert.Equal(0, rhythm[^1].Start % 2);
-            Assert.False(rhythm[^1].IsRest);
+
+            // Die zweite Phrase beginnt mit einem Ton am Taktanfang; davor klingt der letzte Ton der ersten bis zum Taktende.
+            var notes = rhythm.Where(item => !item.IsRest).ToList();
+            var second = notes[count];
+            Assert.Equal(0, second.Start % ScaleRhythm.Bar);
+            Assert.Equal(second.Start, notes[count - 1].Start + notes[count - 1].Length);
+            foreach (var end in new[] { notes[count - 1], notes[^1] })
+            {
+                Assert.Contains(end.Start % ScaleRhythm.Bar, ValidEnds);
+                Assert.Equal(0, (end.Start + end.Length) % ScaleRhythm.Bar);
+            }
         }
     }
 
@@ -113,8 +124,10 @@ public sealed class ScaleExerciseTests
         var random = new Random(level);
         for (var i = 0; i < 100; i++)
         {
-            var rhythm = ScaleRhythm.Generate(15, ScaleRhythm.AllElements.ToList(), level, null, random);
-            foreach (var item in rhythm.Where(item => !item.IsRest).SkipLast(1))
+            var rhythm = ScaleRhythm.Generate([8, 8], ScaleRhythm.AllElements.ToList(), level, null, random);
+            // Der Schlusston jeder Phrase klingt bis zum Taktende und zählt nicht als Synkope.
+            var notes = rhythm.Where(item => !item.IsRest).ToList();
+            foreach (var item in notes.Where((_, index) => index is not (7 or 15)))
             {
                 var inBar = item.Start % ScaleRhythm.Bar;
                 Assert.True(item.Length == 1 || inBar % item.Length == 0, $"{item} is syncopated at level {level}");
@@ -127,7 +140,7 @@ public sealed class ScaleExerciseTests
     {
         var random = new Random(5);
         var syncopated = Enumerable.Range(0, 50)
-            .Select(_ => ScaleRhythm.Generate(29, ScaleRhythm.AllElements.ToList(), 5, null, random))
+            .Select(_ => ScaleRhythm.Generate([15, 15], ScaleRhythm.AllElements.ToList(), 5, null, random))
             .Count(rhythm => rhythm.SkipLast(1).Any(item => !item.IsRest && item.Length >= 2 && item.Start % item.Length != 0));
 
         Assert.True(syncopated > 25, $"only {syncopated} of 50");
@@ -139,10 +152,10 @@ public sealed class ScaleExerciseTests
         var random = new Random(1);
         for (var i = 0; i < 30; i++)
         {
-            var rhythm = ScaleRhythm.Generate(15, ScaleRhythm.AllElements.ToList(), 1, null, random);
+            var rhythm = ScaleRhythm.Generate([8, 8], ScaleRhythm.AllElements.ToList(), 1, null, random);
 
             Assert.DoesNotContain(rhythm, item => item.IsRest);
-            Assert.Single(rhythm.SkipLast(1).Select(item => item.Length).Distinct());
+            Assert.Single(rhythm.Take(7).Concat(rhythm.Skip(8).Take(7)).Select(item => item.Length).Distinct());
         }
     }
 
@@ -152,10 +165,10 @@ public sealed class ScaleExerciseTests
         var random = new Random(3);
         for (var i = 0; i < 50; i++)
         {
-            var rhythm = ScaleRhythm.Generate(15, [RhythmElement.Quarter, RhythmElement.Eighth], 5, null, random);
+            var rhythm = ScaleRhythm.Generate([8, 8], [RhythmElement.Quarter, RhythmElement.Eighth], 5, null, random);
 
             Assert.DoesNotContain(rhythm, item => item.IsRest);
-            Assert.All(rhythm.SkipLast(1), item => Assert.Contains(item.Length, EighthOrQuarter));
+            Assert.All(rhythm.Take(7).Concat(rhythm.Skip(8).Take(7)), item => Assert.Contains(item.Length, EighthOrQuarter));
         }
     }
 
@@ -166,7 +179,7 @@ public sealed class ScaleExerciseTests
         IReadOnlyList<RhythmEvent>? previous = null;
         for (var i = 0; i < 50; i++)
         {
-            var rhythm = ScaleRhythm.Generate(15, ScaleRhythm.AllElements.ToList(), 3, previous, random);
+            var rhythm = ScaleRhythm.Generate([8, 8], ScaleRhythm.AllElements.ToList(), 3, previous, random);
             if (previous is not null)
             {
                 Assert.False(rhythm.SequenceEqual(previous));
@@ -180,13 +193,13 @@ public sealed class ScaleExerciseTests
     public void WritesTheAccidentalAgainInEveryBar()
     {
         var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.HarmonicMinor, false), ScaleKind.HarmonicMinor, 1);
-        var quarters = Enumerable.Range(0, 14).Select(i => new RhythmEvent(i * 2, 2, false)).Append(new RhythmEvent(28, 4, false)).ToList();
+        var quarters = ScaleRhythm.Generate([8, 8], [RhythmElement.Quarter], 1, null, new Random(1));
 
         var score = ScaleScore.Build(notes, quarters, ScaleKinds.KeySignature(9, ScaleKind.HarmonicMinor, false));
 
         Assert.Equal(0, score.Fifths);
         Assert.Equal(4, score.Bars.Count);
-        // A H C D | E F G♯ A | G♯ F E D | C H A: Das G♯ steht in zwei Takten, also zweimal mit Kreuz.
+        // A H C D | E F G♯ A | A G♯ F E | D C H A: Das G♯ steht in zwei Takten, also zweimal mit Kreuz.
         Assert.Equal([null, 1, 1, null], score.Bars.Select(bar => bar.Events.Select(item => item.Accidental).SingleOrDefault(accidental => accidental is not null)));
     }
 
@@ -194,15 +207,18 @@ public sealed class ScaleExerciseTests
     public void CancelsAnAccidentalWithANatural()
     {
         var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Blues, false), ScaleKind.Blues, 1);
-        var eighths = Enumerable.Range(0, 12).Select(i => new RhythmEvent(i, 1, false)).Append(new RhythmEvent(12, 4, false)).ToList();
+        var eighths = ScaleRhythm.Generate([7, 7], [RhythmElement.Eighth], 1, null, new Random(1));
 
         var score = ScaleScore.Build(notes, eighths, 0);
 
-        // C E♭ F F♯ G B♭ C B♭ | G G♭ F E♭ C: Das F nach dem F♯ im ersten Takt bekommt kein Zeichen, es ist ein anderer Takt.
-        var first = score.Bars[0].Events;
-        Assert.Equal([null, -1, null, 1, null, -1, null, null], first.Select(item => item.Accidental));
-        var second = score.Bars[1].Events;
-        Assert.Equal([null, -1, null, -1, null], second.Select(item => item.Accidental));
+        // C E♭ F F♯ G B♭ C. | C B♭ G G♭ F E♭ C.: Das F im zweiten Takt braucht kein Auflösungszeichen, es ist ein neuer Takt.
+        Assert.Equal([null, -1, null, 1, null, -1, null], score.Bars[0].Events.Select(item => item.Accidental));
+        Assert.Equal([null, -1, null, -1, null, -1, null], score.Bars[1].Events.Select(item => item.Accidental));
+        Assert.Equal(2, score.Bars[0].Events[^1].Length);
+
+        // Bei sechs Tönen je Phrase (Pentatonik) bleibt für den Schluss eine punktierte Viertel auf „3 und“.
+        var pentatonic = ScaleRhythm.Generate([6, 6], [RhythmElement.Eighth], 1, null, new Random(1));
+        Assert.Equal(new RhythmEvent(5, 3, false), pentatonic[5]);
     }
 
     [Fact]
