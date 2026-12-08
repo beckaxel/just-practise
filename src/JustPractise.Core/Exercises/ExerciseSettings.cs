@@ -54,6 +54,9 @@ public sealed record ScaleExerciseSettings : IDataSection
     /// <summary>Die rhythmischen Elemente; leer heißt alle.</summary>
     public IReadOnlyList<string> Elements { get; init; } = [];
 
+    /// <summary>Moll melodisch abwärts wie aufwärts (<c>asUp</c>, Jazz); ohne Angabe abwärts natürlich (klassisch).</summary>
+    public string? MelodicMinorDown { get; init; }
+
     /// <summary>Vorzeichen vor den Noten statt als Vorzeichnung; ohne Angabe die Vorzeichnung.</summary>
     public bool? AccidentalsAtNotes { get; init; }
 
@@ -103,12 +106,16 @@ public sealed record ScaleExerciseSettings : IDataSection
     }
 
     [JsonIgnore]
+    public MelodicMinorDown EffectiveMelodicMinorDown =>
+        Enum.TryParse<MelodicMinorDown>(MelodicMinorDown, ignoreCase: true, out var down) && Enum.IsDefined(down) ? down : Exercises.MelodicMinorDown.Natural;
+
+    [JsonIgnore]
     public bool EffectiveAccidentalsAtNotes => AccidentalsAtNotes ?? false;
 
     [JsonIgnore]
     public bool IsDefault =>
         Root is null && Keys.Count == 0 && Scale is null && Scales.Count == 0 && Octaves is null && Level is null
-        && Elements.Count == 0 && AccidentalsAtNotes is null && Unknown is not { Count: > 0 };
+        && Elements.Count == 0 && MelodicMinorDown is null && AccidentalsAtNotes is null && Unknown is not { Count: > 0 };
 
     public static bool IsNoteValue(RhythmElement element) =>
         element is RhythmElement.Half or RhythmElement.Quarter or RhythmElement.Eighth;
@@ -154,6 +161,9 @@ public sealed record ScaleExerciseSettings : IDataSection
         var chosen = elements.ToList();
         return chosen.Any(IsNoteValue) ? this with { Elements = Store(chosen, ScaleRhythm.AllElements, ScaleRhythm.AllElements) } : this;
     }
+
+    public ScaleExerciseSettings WithMelodicMinorDown(MelodicMinorDown down) =>
+        this with { MelodicMinorDown = down == Exercises.MelodicMinorDown.Natural ? null : JsonNamingPolicy.CamelCase.ConvertName(down.ToString()) };
 
     public ScaleExerciseSettings WithAccidentalsAtNotes(bool atNotes) => this with { AccidentalsAtNotes = atNotes ? true : null };
 

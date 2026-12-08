@@ -140,6 +140,16 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     [ObservableProperty]
     public partial string LevelText { get; private set; } = "";
 
+    /// <summary>Moll melodisch kann vorkommen; dann steht die Wahl, wie es abwärts geht.</summary>
+    [ObservableProperty]
+    public partial bool ShowsMelodicMinorDown { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsMelodicMinorDownNatural { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsMelodicMinorDownAsUp { get; private set; }
+
     [ObservableProperty]
     public partial bool IsKeySignature { get; private set; }
 
@@ -202,6 +212,12 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
             Change(scales => scales.WithLevel(choice.Level));
         }
     }
+
+    [RelayCommand]
+    private void UseMelodicMinorDownNatural() => Change(scales => scales.WithMelodicMinorDown(MelodicMinorDown.Natural), rewriteOnly: true);
+
+    [RelayCommand]
+    private void UseMelodicMinorDownAsUp() => Change(scales => scales.WithMelodicMinorDown(MelodicMinorDown.AsUp), rewriteOnly: true);
 
     [RelayCommand]
     private void UseKeySignature() => Change(scales => scales.WithAccidentalsAtNotes(false), rewriteOnly: true);
@@ -356,6 +372,9 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         IsOneOctave = settings.EffectiveOctaves == 1;
         IsTwoOctaves = settings.EffectiveOctaves == 2;
         LevelText = _translator.Get($"exercises.level.{settings.EffectiveLevel}");
+        ShowsMelodicMinorDown = fixedScale is { } only ? only == ScaleKind.MelodicMinor : settings.EffectiveScales.Contains(ScaleKind.MelodicMinor);
+        IsMelodicMinorDownNatural = settings.EffectiveMelodicMinorDown == MelodicMinorDown.Natural;
+        IsMelodicMinorDownAsUp = settings.EffectiveMelodicMinorDown == MelodicMinorDown.AsUp;
         IsKeySignature = !settings.EffectiveAccidentalsAtNotes;
         IsAccidentalsAtNotes = settings.EffectiveAccidentalsAtNotes;
     }

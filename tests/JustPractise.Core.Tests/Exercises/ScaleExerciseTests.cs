@@ -46,6 +46,9 @@ public sealed class ScaleExerciseTests
         var melodic = ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.MelodicMinor, false), ScaleKind.MelodicMinor, 1);
         Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 G5 F5 E5 D5 C5 B4 A4", Names(melodic));
 
+        var jazz = ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.MelodicMinor, false), ScaleKind.MelodicMinor, 1, MelodicMinorDown.AsUp);
+        Assert.Equal("A4 B4 C5 D5 E5 F♯5 G♯5 A5 G♯5 F♯5 E5 D5 C5 B4 A4", Names(jazz));
+
         var blues = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Blues, false), ScaleKind.Blues, 1);
         Assert.Equal("C4 E♭4 F4 F♯4 G4 B♭4 C5 B♭4 G4 G♭4 F4 E♭4 C4", Names(blues));
     }
@@ -286,8 +289,10 @@ public sealed class ScaleExerciseTests
             .WithLevel(ScaleRhythm.DefaultLevel)
             .WithOctaves(1)
             .WithElements(ScaleRhythm.AllElements)
-            .WithAccidentalsAtNotes(false);
+            .WithAccidentalsAtNotes(false)
+            .WithMelodicMinorDown(MelodicMinorDown.Natural);
         Assert.True(settings.IsDefault);
+        Assert.Equal(MelodicMinorDown.AsUp, settings.WithMelodicMinorDown(MelodicMinorDown.AsUp).EffectiveMelodicMinorDown);
 
         var changed = settings.WithFixedRoot(3, false).WithLevel(4).WithElements([RhythmElement.Quarter, RhythmElement.QuarterRest]);
         var json = JsonSerializer.Serialize(changed, Web);

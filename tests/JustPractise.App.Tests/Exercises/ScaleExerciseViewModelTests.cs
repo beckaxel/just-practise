@@ -140,6 +140,23 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void LetsTheMelodicMinorGoDownAsUp()
+    {
+        var (scales, _) = Create("en");
+        Assert.True(scales.ShowsMelodicMinorDown);
+        Only(scales.Scales, ScaleKind.Dorian);
+        Assert.False(scales.ShowsMelodicMinorDown);
+        Only(scales.Scales, ScaleKind.MelodicMinor);
+        var rhythm = scales.Score!.Bars.Select(bar => bar.Events.Count).ToList();
+
+        scales.UseMelodicMinorDownAsUpCommand.Execute(null);
+
+        Assert.True(scales.IsMelodicMinorDownAsUp);
+        Assert.Equal(MelodicMinorDown.AsUp, _settings.Value.Exercises.Scales.EffectiveMelodicMinorDown);
+        Assert.Equal(rhythm, scales.Score!.Bars.Select(bar => bar.Events.Count).ToList());
+    }
+
+    [Fact]
     public void ChangesLevelAndRange()
     {
         var (scales, _) = Create();

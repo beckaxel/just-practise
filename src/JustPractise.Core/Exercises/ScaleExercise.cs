@@ -64,7 +64,7 @@ public sealed record ScaleExercise(
     {
         var written = Mod(soundingRoot + transposition);
         var root = ScaleKinds.Root(written, kind, flatSixth);
-        var notes = ScaleNotes.UpAndDown(root, kind, settings.EffectiveOctaves);
+        var notes = ScaleNotes.UpAndDown(root, kind, settings.EffectiveOctaves, settings.EffectiveMelodicMinorDown);
         var fits = rhythm is not null && rhythm.Count(item => !item.IsRest) == notes.Count;
         var events = keep && fits
             ? rhythm!

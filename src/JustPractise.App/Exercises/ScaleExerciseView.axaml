@@ -153,6 +153,14 @@
           </Panel>
         </StackPanel>
 
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsMelodicMinorDown}">
+          <TextBlock Classes="label" Text="{l:Tr exercises.melodicMinorDown}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsMelodicMinorDownNatural}" Content="{l:Tr exercises.melodicNatural}" Command="{Binding UseMelodicMinorDownNaturalCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsMelodicMinorDownAsUp}" Content="{l:Tr exercises.melodicAsUp}" Command="{Binding UseMelodicMinorDownAsUpCommand}" />
+          </StackPanel>
+        </StackPanel>
+
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr exercises.range}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
