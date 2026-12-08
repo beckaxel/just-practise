@@ -244,13 +244,14 @@ public sealed class ScaleExerciseTests
     }
 
     [Fact]
-    public void TransposesForTheInstrument()
+    public void TakesTheChosenRootAsWrittenWhateverTheTransposition()
     {
-        var settings = ScaleExerciseSettings.Default.WithFixedRoot(0, flatSixth: false).WithFixedScale(ScaleKind.Major);
+        var settings = ScaleExerciseSettings.Default.WithFixedRoot(9, flatSixth: false).WithFixedScale(ScaleKind.Major);
 
         var exercise = ScaleExercise.Next(settings, null, 9, flatSixth: false, null, new Random(1));
 
-        Assert.Equal(0, exercise.SoundingRoot);
+        Assert.Equal(9, exercise.Root);
+        Assert.Equal(9, exercise.Transposition);
         Assert.Equal("A", exercise.WrittenRoot.Name(NoteNaming.English));
         Assert.Equal(3, exercise.Score.Fifths);
     }
@@ -271,12 +272,13 @@ public sealed class ScaleExerciseTests
     {
         var settings = ScaleExerciseSettings.Default.WithKeyOfTheWeekRoot();
         var exercise = ScaleExercise.Next(settings, 5, 0, false, null, new Random(4));
-        Assert.Equal(5, exercise.SoundingRoot);
+        Assert.Equal(5, exercise.Root);
 
         var rewritten = exercise.Rewrite(settings.WithAccidentalsAtNotes(true), 2, false, new Random(4));
 
         Assert.Equal(exercise.Rhythm, rewritten.Rhythm);
-        Assert.Equal("G", rewritten.WrittenRoot.Name(NoteNaming.English));
+        Assert.Equal("F", rewritten.WrittenRoot.Name(NoteNaming.English));
+        Assert.Equal(2, rewritten.Transposition);
     }
 
     [Fact]
@@ -288,10 +290,10 @@ public sealed class ScaleExerciseTests
         for (var i = 0; i < 20; i++)
         {
             var exercise = ScaleExercise.Next(settings, null, 0, false, previous, random);
-            Assert.Contains(exercise.SoundingRoot, COrG);
+            Assert.Contains(exercise.Root, COrG);
             if (previous is not null)
             {
-                Assert.NotEqual(previous.SoundingRoot, exercise.SoundingRoot);
+                Assert.NotEqual(previous.Root, exercise.Root);
             }
 
             previous = exercise;
