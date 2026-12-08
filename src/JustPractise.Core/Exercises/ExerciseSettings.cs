@@ -20,36 +20,52 @@ public sealed record ExerciseSettings : IDataSection
 }
 
 /// <summary>
-/// Die Tonleiterübung: woher der Grundton kommt und was gewählt ist. Eine leere Liste heißt Standard; die Namen
-/// stehen englisch in der Datei, unbekannte (z. B. aus einer neueren Version) zählen nicht.
+/// Die Tonleiterübung: woher Grundton und Tonleiter kommen, Umfang, Stufe, Elemente und Vorzeichen. Eine leere Liste
+/// heißt Standard; die Namen stehen englisch in der Datei, unbekannte (z. B. aus einer neueren Version) zählen nicht.
 /// </summary>
 public sealed record ScaleExerciseSettings : IDataSection
 {
+    /// <summary>Der Wert von <see cref="Root"/> für den Ton der Tonart der Woche.</summary>
+    public const string KeyOfTheWeekRoot = "week";
+
     public static ScaleExerciseSettings Default { get; } = new();
 
-    /// <summary>Immer der Ton der Tonart der Woche statt eines zufälligen; <c>null</c> heißt zufällig.</summary>
-    public bool? UseKeyOfTheWeek { get; init; }
+    /// <summary>
+    /// Der Grundton: ein fester wie <c>Eb</c>, <c>week</c> für den Ton der Tonart der Woche; <c>null</c> heißt zufällig
+    /// aus <see cref="Keys"/>.
+    /// </summary>
+    public string? Root { get; init; }
 
     /// <summary>Die Grundtöne zur Auswahl wie <c>Eb</c>; leer heißt alle zwölf.</summary>
     public IReadOnlyList<string> Keys { get; init; } = [];
 
+    /// <summary>Eine feste Tonleiter wie <c>dorian</c>; <c>null</c> heißt zufällig aus <see cref="Scales"/>.</summary>
+    public string? Scale { get; init; }
+
     /// <summary>Die Arten von Tonleitern; leer heißt Dur und die drei Moll.</summary>
     public IReadOnlyList<string> Scales { get; init; } = [];
 
-    /// <summary>Die Rhythmen; leer heißt alle.</summary>
-    public IReadOnlyList<string> Rhythms { get; init; } = [];
+    /// <summary>Eine oder zwei Oktaven; ohne Angabe eine.</summary>
+    public int? Octaves { get; init; }
 
-    /// <summary>Die Phrasierungen; leer heißt alle.</summary>
-    public IReadOnlyList<string> Phrasings { get; init; } = [];
+    /// <summary>Die Stufe von 1 (einfach) bis 5; ohne Angabe 2.</summary>
+    public int? Level { get; init; }
 
-    /// <summary>Die Abläufe; leer heißt nur „auf und ab“.</summary>
-    public IReadOnlyList<string> Patterns { get; init; } = [];
+    /// <summary>Die rhythmischen Elemente; leer heißt alle.</summary>
+    public IReadOnlyList<string> Elements { get; init; } = [];
+
+    /// <summary>Vorzeichen vor den Noten statt als Vorzeichnung; ohne Angabe die Vorzeichnung.</summary>
+    public bool? AccidentalsAtNotes { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool EffectiveUseKeyOfTheWeek => UseKeyOfTheWeek ?? false;
+    public bool UsesKeyOfTheWeek => Root == KeyOfTheWeekRoot;
+
+    /// <summary>Der feste Grundton als Tonklasse; <c>null</c>, wenn er zufällig ist oder von der Tonart der Woche kommt.</summary>
+    [JsonIgnore]
+    public int? FixedRoot => UsesKeyOfTheWeek ? null : KeyName.FromFile(Root);
 
     [JsonIgnore]
     public IReadOnlyList<int> EffectiveKeys
@@ -61,24 +77,48 @@ public sealed record ScaleExerciseSettings : IDataSection
         }
     }
 
+    /// <summary>Die feste Tonleiter; <c>null</c>, wenn sie zufällig ist.</summary>
+    [JsonIgnore]
+    public ScaleKind? FixedScale =>
+        Enum.TryParse<ScaleKind>(Scale, ignoreCase: true, out var kind) && Enum.IsDefined(kind) ? kind : null;
+
     [JsonIgnore]
     public IReadOnlyList<ScaleKind> EffectiveScales => Parse(Scales, ScaleKinds.All, ScaleKinds.Default);
 
     [JsonIgnore]
-    public IReadOnlyList<Rhythm> EffectiveRhythms => Parse(Rhythms, Exercises.Rhythms.All, Exercises.Rhythms.All);
+    public int EffectiveOctaves => Math.Clamp(Octaves ?? 1, 1, 2);
 
     [JsonIgnore]
-    public IReadOnlyList<Phrasing> EffectivePhrasings => Parse(Phrasings, Exercises.Rhythms.AllPhrasings, Exercises.Rhythms.AllPhrasings);
+    public int EffectiveLevel => Math.Clamp(Level ?? ScaleRhythm.DefaultLevel, ScaleRhythm.MinLevel, ScaleRhythm.MaxLevel);
+
+    /// <summary>Die gewählten Elemente; ohne einen Notenwert darunter alle.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<RhythmElement> EffectiveElements
+    {
+        get
+        {
+            var elements = Parse(Elements, ScaleRhythm.AllElements, ScaleRhythm.AllElements);
+            return elements.Any(IsNoteValue) ? elements : [.. ScaleRhythm.AllElements];
+        }
+    }
 
     [JsonIgnore]
-    public IReadOnlyList<ScalePattern> EffectivePatterns => Parse(Patterns, Exercises.Rhythms.AllPatterns, Exercises.Rhythms.DefaultPatterns);
+    public bool EffectiveAccidentalsAtNotes => AccidentalsAtNotes ?? false;
 
     [JsonIgnore]
     public bool IsDefault =>
-        UseKeyOfTheWeek is null && Keys.Count == 0 && Scales.Count == 0 && Rhythms.Count == 0 && Phrasings.Count == 0
-        && Patterns.Count == 0 && Unknown is not { Count: > 0 };
+        Root is null && Keys.Count == 0 && Scale is null && Scales.Count == 0 && Octaves is null && Level is null
+        && Elements.Count == 0 && AccidentalsAtNotes is null && Unknown is not { Count: > 0 };
 
-    public ScaleExerciseSettings WithUseKeyOfTheWeek(bool use) => this with { UseKeyOfTheWeek = use ? true : null };
+    public static bool IsNoteValue(RhythmElement element) =>
+        element is RhythmElement.Half or RhythmElement.Quarter or RhythmElement.Eighth;
+
+    /// <summary>Grundton zufällig aus <see cref="Keys"/>.</summary>
+    public ScaleExerciseSettings WithRandomRoot() => this with { Root = null };
+
+    public ScaleExerciseSettings WithKeyOfTheWeekRoot() => this with { Root = KeyOfTheWeekRoot };
+
+    public ScaleExerciseSettings WithFixedRoot(int root, bool flatSixth) => this with { Root = KeyName.ToFile(root, flatSixth) };
 
     /// <summary>Die Grundtöne; alle zwölf oder keiner wird nicht gespeichert.</summary>
     public ScaleExerciseSettings WithKeys(IEnumerable<int> keys)
@@ -91,17 +131,31 @@ public sealed record ScaleExerciseSettings : IDataSection
         };
     }
 
+    /// <summary>Eine feste Tonleiter, oder <c>null</c> für zufällig aus <see cref="Scales"/>.</summary>
+    public ScaleExerciseSettings WithFixedScale(ScaleKind? kind) =>
+        this with { Scale = kind is { } value ? JsonNamingPolicy.CamelCase.ConvertName(value.ToString()) : null };
+
     public ScaleExerciseSettings WithScales(IEnumerable<ScaleKind> scales) =>
         this with { Scales = Store(scales, ScaleKinds.All, ScaleKinds.Default) };
 
-    public ScaleExerciseSettings WithRhythms(IEnumerable<Rhythm> rhythms) =>
-        this with { Rhythms = Store(rhythms, Exercises.Rhythms.All, Exercises.Rhythms.All) };
+    public ScaleExerciseSettings WithOctaves(int octaves) =>
+        this with { Octaves = Math.Clamp(octaves, 1, 2) == 1 ? null : 2 };
 
-    public ScaleExerciseSettings WithPhrasings(IEnumerable<Phrasing> phrasings) =>
-        this with { Phrasings = Store(phrasings, Exercises.Rhythms.AllPhrasings, Exercises.Rhythms.AllPhrasings) };
+    public ScaleExerciseSettings WithLevel(int level)
+    {
+        var clamped = Math.Clamp(level, ScaleRhythm.MinLevel, ScaleRhythm.MaxLevel);
+        return this with { Level = clamped == ScaleRhythm.DefaultLevel ? null : clamped };
+    }
 
-    public ScaleExerciseSettings WithPatterns(IEnumerable<ScalePattern> patterns) =>
-        this with { Patterns = Store(patterns, Exercises.Rhythms.AllPatterns, Exercises.Rhythms.DefaultPatterns) };
+    /// <summary>Die Elemente; ohne einen Notenwert darunter bleibt die bisherige Wahl.</summary>
+    public ScaleExerciseSettings WithElements(IEnumerable<RhythmElement> elements)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+        var chosen = elements.ToList();
+        return chosen.Any(IsNoteValue) ? this with { Elements = Store(chosen, ScaleRhythm.AllElements, ScaleRhythm.AllElements) } : this;
+    }
+
+    public ScaleExerciseSettings WithAccidentalsAtNotes(bool atNotes) => this with { AccidentalsAtNotes = atNotes ? true : null };
 
     private static List<T> Parse<T>(IReadOnlyList<string> names, IReadOnlyList<T> all, IReadOnlyList<T> fallback)
         where T : struct, Enum

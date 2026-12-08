@@ -62,6 +62,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Player.PlayPause();
             }
         };
+        Tuner.PropertyChanged += (_, e) =>
+        {
+            // Die Tonleiterübung schreibt in der Stimmung des Stimmgeräts.
+            if (e.PropertyName == nameof(TunerViewModel.Transposition))
+            {
+                Exercises.Scales.OnTranspositionChanged();
+            }
+        };
         Tools.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ToolArea.Arrangement))

@@ -113,16 +113,32 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void NextTaskWorksOnlyWhileAExerciseIsShown()
+    public void NewRhythmWorksOnlyWhileAnExerciseIsShown()
     {
+        var first = _shell.Exercises.Scales.Score;
         _shell.Execute(ShortcutAction.ExerciseNext);
-        Assert.False(_shell.Exercises.Scales.HasTask);
+        Assert.Same(first, _shell.Exercises.Scales.Score);
 
         _shell.LibraryPane.ShowExercisesCommand.Execute(null);
         _shell.Execute(ShortcutAction.ExerciseNext);
 
-        Assert.True(_shell.Exercises.Scales.HasTask);
-        Assert.NotNull(_shell.Exercises.Scales.Line);
+        Assert.NotSame(first, _shell.Exercises.Scales.Score);
+    }
+
+    [Fact]
+    public void WritesTheScaleForTheTunersTransposition()
+    {
+        _settings.Update(settings => settings with
+        {
+            Exercises = settings.Exercises with { Scales = settings.Exercises.Scales.WithFixedRoot(0, false).WithFixedScale(Core.Exercises.ScaleKind.Major) },
+        });
+        _shell.Exercises.Scales.Next();
+        Assert.Equal("C Major", _shell.Exercises.Scales.TitleText);
+
+        _shell.Tuner.Transposition = 9;
+
+        Assert.Equal("A Major", _shell.Exercises.Scales.TitleText);
+        Assert.Equal("in E♭ · sounding C Major", _shell.Exercises.Scales.TranspositionText);
     }
 
     [Fact]

@@ -37,10 +37,43 @@ public static class ScaleKinds
     /// </summary>
     /// <param name="root">der Grundton als Tonklasse, 0 = C</param>
     /// <param name="flatSixth">bei Gleichstand die B-Tonart (G♭-Dur, E♭-Moll) statt der Kreuz-Tonart</param>
-    public static SpelledNote Root(int root, ScaleKind kind, bool flatSixth)
+    public static SpelledNote Root(int root, ScaleKind kind, bool flatSixth) => Parent(root, kind, flatSixth).Root;
+
+    /// <summary>
+    /// Die Vorzeichnung der zugehörigen Dur-Tonart als Quinten: positiv Kreuze, negativ Be. D-Dorisch hat keine,
+    /// A-Moll harmonisch auch keine (das G♯ steht vor der Note), C-Blues die drei Be von C-Moll.
+    /// </summary>
+    public static int KeySignature(int root, ScaleKind kind, bool flatSixth) => Parent(root, kind, flatSixth).Fifths;
+
+    /// <summary>
+    /// Die Stufen der Tonleiter vom Grundton bis vor die Oktave: wie viele Stammtöne und Halbtöne über dem Grundton.
+    /// Abwärts gelten bei Moll melodisch die Töne von Moll natürlich und beim Blues ♭5 statt ♯4.
+    /// </summary>
+    public static IReadOnlyList<(int Letters, int Semitones)> Degrees(ScaleKind kind, bool descending) => kind switch
+    {
+        ScaleKind.Major => Seven(0, 2, 4, 5, 7, 9, 11),
+        ScaleKind.NaturalMinor => Seven(0, 2, 3, 5, 7, 8, 10),
+        ScaleKind.HarmonicMinor => Seven(0, 2, 3, 5, 7, 8, 11),
+        ScaleKind.MelodicMinor => descending ? Seven(0, 2, 3, 5, 7, 8, 10) : Seven(0, 2, 3, 5, 7, 9, 11),
+        ScaleKind.Dorian => Seven(0, 2, 3, 5, 7, 9, 10),
+        ScaleKind.Phrygian => Seven(0, 1, 3, 5, 7, 8, 10),
+        ScaleKind.Lydian => Seven(0, 2, 4, 6, 7, 9, 11),
+        ScaleKind.Mixolydian => Seven(0, 2, 4, 5, 7, 9, 10),
+        ScaleKind.Locrian => Seven(0, 1, 3, 5, 6, 8, 10),
+        ScaleKind.MajorPentatonic => [(0, 0), (1, 2), (2, 4), (4, 7), (5, 9)],
+        ScaleKind.MinorPentatonic => [(0, 0), (2, 3), (3, 5), (4, 7), (6, 10)],
+        _ => descending
+            ? [(0, 0), (2, 3), (3, 5), (4, 6), (4, 7), (6, 10)]
+            : [(0, 0), (2, 3), (3, 5), (3, 6), (4, 7), (6, 10)],
+    };
+
+    private static (int Letters, int Semitones)[] Seven(params int[] semitones) =>
+        [.. semitones.Select((semitone, letter) => (letter, semitone))];
+
+    private static (SpelledNote Root, int Fifths) Parent(int root, ScaleKind kind, bool flatSixth)
     {
         var degree = ParentDegree(kind);
-        SpelledNote? best = null;
+        (SpelledNote Root, int Fifths)? best = null;
         var bestScore = int.MaxValue;
         for (var fifths = -7; fifths <= 7; fifths++)
         {
@@ -56,12 +89,12 @@ public static class ScaleKinds
             var score = (Math.Abs(fifths) * 100) + (Math.Abs(note.Alter) * 10) + tie;
             if (score < bestScore)
             {
-                best = note;
+                best = (note, fifths);
                 bestScore = score;
             }
         }
 
-        return best ?? SpelledNote.On(0, root);
+        return best ?? (SpelledNote.On(0, root), 0);
     }
 
     /// <summary>Die Stufe in der zugehörigen Dur-Tonleiter, auf der die Tonleiter beginnt (Dorisch auf der 2.).</summary>

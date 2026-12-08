@@ -1,6 +1,10 @@
 {
-  "language": { "name": "Deutsch" },
-  "app": { "title": "just practise" },
+  "language": {
+    "name": "Deutsch"
+  },
+  "app": {
+    "title": "just practise"
+  },
   "browser": {
     "title": "Bibliothek",
     "musicFolders": "Musikordner",
@@ -167,21 +171,39 @@
   "exercises": {
     "title": "Übungen",
     "settings": "Übung einstellen",
-    "start": "Start",
-    "next": "Nächste Aufgabe (N)",
+    "next": "Neuer Rhythmus (N)",
     "root": "Grundton",
-    "rootRandom": "zufällig",
+    "random": "zufällig",
+    "fixed": "fest",
     "noCard": "Bei der Tonart der Woche liegt noch keine Karte offen. Bis du eine ziehst, ist der Grundton zufällig.",
-    "keys": "Grundtöne",
-    "scaleKinds": "Tonleitern",
-    "rhythms": "Rhythmen",
-    "phrasings": "Phrasierungen",
-    "phrasingHint": "Es kommen nur Kombinationen, die zum Rhythmus passen, bei Triolen z. B. Gruppen von drei.",
-    "patterns": "Ablauf",
+    "scaleKinds": "Tonleiter",
+    "range": "Umfang",
+    "oneOctave": "eine Oktave",
+    "twoOctaves": "zwei Oktaven",
+    "levelTitle": "Stufe",
+    "elements": "Rhythmische Elemente",
+    "accidentals": "Vorzeichen",
+    "keySignature": "als Vorzeichnung",
+    "atNotes": "vor den Noten",
     "scales": {
       "title": "Tonleitern",
-      "description": "mit wechselndem Rhythmus und Phrasierung",
-      "intro": "Spiel die Tonleiter im angezeigten Rhythmus und mit der Phrasierung. Das Tempo gibt das Metronom vor."
+      "description": "in wechselnden Rhythmen, ausgeschrieben in Noten",
+      "transposed": "in {key} · klingend {scale}"
+    },
+    "level": {
+      "1": "Ein Notenwert durchgehend, keine Pausen.",
+      "2": "Ein Takt aus Halben, Vierteln, Achteln und Pausen auf den Schlägen, der sich wiederholt.",
+      "3": "Jeder Takt neu, dazu Achtelpausen: Töne auch auf „und“.",
+      "4": "Dazu einzelne Synkopen: Achtel – Viertel – Achtel, Halbe auf Schlag 2.",
+      "5": "Synkopen häufiger, auch nach einer Achtelpause."
+    },
+    "element": {
+      "half": "Halbe",
+      "halfRest": "halbe Pause",
+      "quarter": "Viertel",
+      "quarterRest": "Viertelpause",
+      "eighth": "Achtel",
+      "eighthRest": "Achtelpause"
     },
     "scale": {
       "major": "Dur",
@@ -196,31 +218,6 @@
       "majorPentatonic": "Dur-Pentatonik",
       "minorPentatonic": "Moll-Pentatonik",
       "blues": "Blues"
-    },
-    "rhythm": {
-      "quarters": "Viertel",
-      "eighths": "Achtel",
-      "swingEighths": "Swing-Achtel",
-      "triplets": "Triolen",
-      "sixteenths": "Sechzehntel",
-      "dottedEighthSixteenth": "punktierte Achtel + Sechzehntel",
-      "quarterTwoEighths": "Viertel + zwei Achtel"
-    },
-    "phrasing": {
-      "allSlurred": "alles gebunden",
-      "allTongued": "alles gestoßen",
-      "twoSlurredTwoTongued": "2 gebunden + 2 gestoßen",
-      "twoTonguedTwoSlurred": "2 gestoßen + 2 gebunden",
-      "oneTonguedThreeSlurred": "1 gestoßen + 3 gebunden",
-      "threeSlurredOneTongued": "3 gebunden + 1 gestoßen",
-      "accentEverySecond": "Akzent auf jedem 2. Ton",
-      "accentEveryThird": "Akzent auf jedem 3. Ton",
-      "accentEveryFourth": "Akzent auf jedem 4. Ton"
-    },
-    "pattern": {
-      "upDown": "auf und ab",
-      "thirds": "in Terzen",
-      "groupsOfFour": "in Vierergruppen (1-2-3-4, 2-3-4-5, …)"
     }
   },
   "timer": {

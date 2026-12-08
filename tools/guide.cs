@@ -488,17 +488,17 @@ internal static class Scenes
             {
                 session.Wait(0.8);
                 session.Tap(session.Center(session.ByKey("exercises.title")));
-                session.Wait(1);
-                session.Tap(session.Center(session.ByKey("exercises.start")));
                 session.Wait(2);
                 session.Key(Key.N, "N", "N");
                 session.Wait(2);
                 session.Tap(session.Center(session.ByTip("exercises.settings")));
                 session.Wait(1);
+                session.Tap(session.Center(session.ByKey("exercises.fixed")));
+                session.Wait(0.6);
                 session.Tap(session.Center(session.ByKey("exercises.scale.dorian")));
                 session.Wait(1);
                 session.Key(Key.Escape, "Esc", "Esc");
-                session.Wait(0.6);
+                session.Wait(2);
                 session.Key(Key.N, "N", "N");
                 session.Wait(2);
                 session.Tap(session.Center(session.ByKey("browser.title")));

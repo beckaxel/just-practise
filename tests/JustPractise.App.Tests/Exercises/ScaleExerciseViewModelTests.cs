@@ -33,51 +33,126 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
         return (new ScaleExerciseViewModel(_settings, translator, keys, new Random(2)), keys);
     }
 
+    private static void Only(IEnumerable<Choice> choices, Enum value)
+    {
+        choices.Single(choice => choice.Value.Equals(value)).IsSelected = true;
+        foreach (var choice in choices.Where(choice => !choice.Value.Equals(value)))
+        {
+            choice.IsSelected = false;
+        }
+    }
+
     [Fact]
-    public async Task StartsWithoutATaskAndWithoutWritingSettings()
+    public async Task ShowsAScaleRightAwayWithoutWritingSettings()
     {
         var (scales, _) = Create();
         await _settings.FlushAsync();
 
-        Assert.False(scales.HasTask);
-        Assert.Null(scales.Line);
+        Assert.NotNull(scales.Score);
+        Assert.NotEmpty(scales.TitleText);
+        Assert.False(scales.HasTranspositionText);
         Assert.False(File.Exists(_directory.File("settings.json")));
+        Assert.True(scales.IsRandomRoot);
+        Assert.True(scales.IsRandomScale);
+        Assert.True(scales.IsOneOctave);
+        Assert.True(scales.IsKeySignature);
         Assert.Equal(4, scales.Scales.Count(choice => choice.IsSelected));
-        Assert.All(scales.Rhythms, choice => Assert.True(choice.IsSelected));
-        Assert.Equal([ScalePattern.UpDown], scales.Patterns.Where(choice => choice.IsSelected).Select(choice => (ScalePattern)choice.Value));
+        Assert.All(scales.Elements, choice => Assert.True(choice.IsSelected));
+        Assert.Equal([2], scales.Levels.Where(level => level.IsSelected).Select(level => level.Level));
     }
 
     [Fact]
-    public void ShowsATaskInWordsAndNotes()
+    public void DrawsTheChosenScaleAndANewRhythmEachTime()
     {
         var (scales, _) = Create();
-        scales.Scales.Single(choice => (ScaleKind)choice.Value == ScaleKind.Dorian).IsSelected = true;
-        foreach (var choice in scales.Scales.Where(choice => (ScaleKind)choice.Value != ScaleKind.Dorian))
-        {
-            choice.IsSelected = false;
-        }
+        Only(scales.Scales, ScaleKind.Dorian);
 
+        var before = scales.Score;
         scales.Next();
 
-        Assert.True(scales.HasTask);
         Assert.EndsWith(" Dorisch", scales.TitleText, StringComparison.Ordinal);
-        Assert.Contains(" · ", scales.RhythmText, StringComparison.Ordinal);
-        Assert.Equal("auf und ab", scales.PatternText);
-        Assert.NotNull(scales.Line);
+        Assert.NotSame(before, scales.Score);
         Assert.Equal([ScaleKind.Dorian], _settings.Value.Exercises.Scales.EffectiveScales);
     }
 
     [Fact]
-    public void KeepsAtLeastOneChoiceInEveryList()
+    public void FixesRootAndScaleToWhatIsShown()
+    {
+        var (scales, _) = Create("en");
+        var title = scales.TitleText;
+
+        scales.UseFixedRootCommand.Execute(null);
+        scales.UseFixedScaleCommand.Execute(null);
+        for (var i = 0; i < 10; i++)
+        {
+            scales.Next();
+            Assert.Equal(title, scales.TitleText);
+        }
+
+        Assert.True(scales.IsFixedRoot);
+        Assert.True(scales.IsFixedScale);
+        Assert.Single(scales.FixedRoots, root => root.IsSelected);
+        Assert.Single(scales.FixedScales, kind => kind.IsSelected);
+    }
+
+    [Fact]
+    public void ChoosesAnotherFixedRootAndScale()
+    {
+        var (scales, _) = Create("en");
+        scales.UseFixedRootCommand.Execute(null);
+        scales.UseFixedScaleCommand.Execute(null);
+
+        scales.FixedRoots.Single(root => root.Key == 2).IsSelected = true;
+        scales.FixedScales.Single(choice => (ScaleKind)choice.Value == ScaleKind.Mixolydian).IsSelected = true;
+
+        Assert.Equal("D Mixolydian", scales.TitleText);
+        Assert.Equal([2], scales.FixedRoots.Where(root => root.IsSelected).Select(root => root.Key));
+        Assert.Equal(ScaleKind.Mixolydian, _settings.Value.Exercises.Scales.FixedScale);
+    }
+
+    [Fact]
+    public void KeepsAtLeastOneNoteValue()
     {
         var (scales, _) = Create();
-        foreach (var choice in scales.Patterns)
+        foreach (var choice in scales.Elements)
         {
             choice.IsSelected = false;
         }
 
-        Assert.Single(scales.Patterns, choice => choice.IsSelected);
-        Assert.False(scales.Patterns.Single(choice => choice.IsSelected).CanToggle);
+        var left = scales.Elements.Where(choice => choice.IsSelected).ToList();
+        Assert.Single(left);
+        Assert.False(left[0].CanToggle);
+        Assert.True(ScaleExerciseSettings.IsNoteValue((RhythmElement)left[0].Value));
+    }
+
+    [Fact]
+    public void KeepsTheRhythmWhenOnlyTheAccidentalsMove()
+    {
+        var (scales, _) = Create();
+        var bars = scales.Score!.Bars.Select(bar => bar.Events.Select(item => (item.Start, item.Length)).ToList()).ToList();
+
+        scales.UseAccidentalsAtNotesCommand.Execute(null);
+
+        Assert.Equal(0, scales.Score!.Fifths);
+        Assert.Equal(bars, scales.Score.Bars.Select(bar => bar.Events.Select(item => (item.Start, item.Length)).ToList()).ToList());
+        Assert.True(scales.IsAccidentalsAtNotes);
+        Assert.True(_settings.Value.Exercises.Scales.EffectiveAccidentalsAtNotes);
+    }
+
+    [Fact]
+    public void ChangesLevelAndRange()
+    {
+        var (scales, _) = Create();
+
+        scales.SelectLevelCommand.Execute(scales.Levels[4]);
+        scales.UseTwoOctavesCommand.Execute(null);
+
+        Assert.Equal(5, _settings.Value.Exercises.Scales.EffectiveLevel);
+        Assert.Equal(2, _settings.Value.Exercises.Scales.EffectiveOctaves);
+        Assert.True(scales.Levels[4].IsSelected);
+        Assert.True(scales.IsTwoOctaves);
+        Assert.Equal(29, scales.Score!.Bars.Sum(bar => bar.Events.Count(item => !item.IsRest)));
+        Assert.StartsWith("Synkopen", scales.LevelText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,7 +160,6 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     {
         var (scales, keys) = Create("en");
         keys.Draw();
-        var card = keys.CardText;
         scales.UseKeyOfTheWeekRootCommand.Execute(null);
 
         for (var i = 0; i < 20; i++)
@@ -94,10 +168,22 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
             Assert.Equal(keys.Deck.Current, KeyNamePitch(scales.TitleText));
         }
 
-        Assert.True(_settings.Value.Exercises.Scales.EffectiveUseKeyOfTheWeek);
-        Assert.False(scales.ShowsKeys);
+        Assert.True(_settings.Value.Exercises.Scales.UsesKeyOfTheWeek);
+        Assert.True(scales.IsKeyOfTheWeekRoot);
+        Assert.False(scales.IsRandomRoot);
         Assert.False(scales.ShowsNoCardHint);
-        Assert.NotEmpty(card);
+    }
+
+    [Fact]
+    public void FollowsANewCardOfTheKeyOfTheWeek()
+    {
+        var (scales, keys) = Create("en");
+        keys.Draw();
+        scales.UseKeyOfTheWeekRootCommand.Execute(null);
+
+        keys.Draw();
+
+        Assert.Equal(keys.Deck.Current, KeyNamePitch(scales.TitleText));
     }
 
     [Fact]
@@ -120,9 +206,14 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     {
         var (scales, _) = Create(language);
 
-        var labels = scales.Scales.Concat(scales.Rhythms).Concat(scales.Phrasings).Concat(scales.Patterns).Select(choice => choice.Label);
+        var labels = scales.Scales.Concat(scales.FixedScales).Concat(scales.Elements).Select(choice => choice.Label).Append(scales.LevelText);
+        foreach (var level in scales.Levels)
+        {
+            scales.SelectLevelCommand.Execute(level);
+            labels = labels.Append(scales.LevelText);
+        }
 
-        Assert.All(labels, label => Assert.DoesNotContain("exercises.", label, StringComparison.Ordinal));
+        Assert.All(labels.ToList(), label => Assert.DoesNotContain("exercises.", label, StringComparison.Ordinal));
     }
 
     [Fact]

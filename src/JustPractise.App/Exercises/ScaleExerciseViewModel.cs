@@ -4,17 +4,29 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
+using JustPractise.Core.Exercises;
 using JustPractise.Core.Keys;
 using JustPractise.Core.Settings;
-using JustPractise.Core.Exercises;
 using JustPractise.Core.Tuner;
 using JustPractise.Storage;
 
 namespace JustPractise.App.Exercises;
 
+/// <summary>Eine Stufe von 1 bis 5 zur Auswahl.</summary>
+public sealed partial class LevelChoice(int level) : ObservableObject
+{
+    public int Level { get; } = level;
+
+    public string Label { get; } = level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+}
+
 /// <summary>
-/// Die Tonleiterübung: stellt eine Aufgabe nach der anderen aus Tonleiter, Rhythmus, Phrasierung und Ablauf. Die
-/// App prüft nichts, sie sorgt nur für Abwechslung. Das Tempo kommt vom Metronom.
+/// Die Tonleiterübung: keine Aufgabe, sondern ein Vorschlag. Sie schreibt eine Tonleiter in einem Rhythmus aus, der das
+/// Üben abwechslungsreicher macht; „Neuer Rhythmus“ erzeugt den nächsten und zieht neu, was auf „zufällig“ steht. Die
+/// App prüft nichts, das Tempo kommt vom Metronom.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
 public sealed partial class ScaleExerciseViewModel : ObservableObject
@@ -23,7 +35,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     private readonly Translator _translator;
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly Random _random;
-    private ScaleTask? _task;
+    private ScaleExercise _exercise;
     private bool _applying;
 
     public ScaleExerciseViewModel(
@@ -41,62 +53,67 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         _random = random ?? Random.Shared;
 
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, _ => OnChoiceChanged()))];
+        FixedRoots = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, OnFixedRootChanged))];
         Scales = [.. ScaleKinds.All.Select(kind => new Choice(kind, OnChoiceChanged))];
-        Rhythms = [.. Core.Exercises.Rhythms.All.Select(rhythm => new Choice(rhythm, OnChoiceChanged))];
-        Phrasings = [.. Core.Exercises.Rhythms.AllPhrasings.Select(phrasing => new Choice(phrasing, OnChoiceChanged))];
-        Patterns = [.. Core.Exercises.Rhythms.AllPatterns.Select(pattern => new Choice(pattern, OnChoiceChanged))];
-        UseKeyOfTheWeek = settings.Value.Exercises.Scales.EffectiveUseKeyOfTheWeek;
+        FixedScales = [.. ScaleKinds.All.Select(kind => new Choice(kind, OnChoiceChanged))];
+        Elements = [.. ScaleRhythm.AllElements.Select(element => new Choice(element, OnChoiceChanged))];
+        Levels = [.. Enumerable.Range(ScaleRhythm.MinLevel, ScaleRhythm.MaxLevel).Select(level => new LevelChoice(level))];
 
+        _exercise = Draw(null);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
         ShowChoices();
-        ShowTask();
+        ShowExercise();
     }
 
+    /// <summary>Die Grundtöne, aus denen zufällig gezogen wird.</summary>
     public IReadOnlyList<KeyChoice> Keys { get; }
 
+    /// <summary>Die Grundtöne zur festen Wahl; genau einer ist gewählt.</summary>
+    public IReadOnlyList<KeyChoice> FixedRoots { get; }
+
+    /// <summary>Die Arten, aus denen zufällig gezogen wird.</summary>
     public IReadOnlyList<Choice> Scales { get; }
 
-    public IReadOnlyList<Choice> Rhythms { get; }
+    /// <summary>Die Arten zur festen Wahl; genau eine ist gewählt.</summary>
+    public IReadOnlyList<Choice> FixedScales { get; }
 
-    public IReadOnlyList<Choice> Phrasings { get; }
+    public IReadOnlyList<Choice> Elements { get; }
 
-    public IReadOnlyList<Choice> Patterns { get; }
+    public IReadOnlyList<LevelChoice> Levels { get; }
 
-    /// <summary>Es steht eine Aufgabe da; vor dem ersten „Start“ noch nicht.</summary>
-    [ObservableProperty]
-    public partial bool HasTask { get; private set; }
-
-    /// <summary>Grundton und Tonleiter, z. B. „D Dorisch“.</summary>
+    /// <summary>Grundton und Tonleiter, wie das Instrument sie liest, z. B. „D Dorisch“.</summary>
     [ObservableProperty]
     public partial string TitleText { get; private set; } = "";
 
-    /// <summary>Rhythmus und Phrasierung in Worten, z. B. „Achtel · 2 gebunden + 2 gestoßen“, klein unter den Noten.</summary>
+    /// <summary>Bei transponierender Stimmung, z. B. „in E♭ · klingend F Dur“; sonst leer.</summary>
     [ObservableProperty]
-    public partial string RhythmText { get; private set; } = "";
+    [NotifyPropertyChangedFor(nameof(HasTranspositionText))]
+    public partial string TranspositionText { get; private set; } = "";
 
-    /// <summary>Der Ablauf, z. B. „in Terzen“.</summary>
-    [ObservableProperty]
-    public partial string PatternText { get; private set; } = "";
+    public bool HasTranspositionText => TranspositionText.Length > 0;
 
-    /// <summary>Rhythmus und Phrasierung in Notenschrift.</summary>
+    /// <summary>Die Tonleiter im Rhythmus als Noten.</summary>
     [ObservableProperty]
-    public partial RhythmLine? Line { get; private set; }
+    public partial ScaleScore? Score { get; private set; }
 
     /// <summary>Die Einstellungen sind aufgeklappt.</summary>
     [ObservableProperty]
     public partial bool IsSettingsOpen { get; set; }
 
-    /// <summary>Immer der Ton der Tonart der Woche statt eines zufälligen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsKeys), nameof(ShowsNoCardHint))]
-    public partial bool UseKeyOfTheWeek { get; set; }
+    [NotifyPropertyChangedFor(nameof(ShowsNoCardHint))]
+    public partial bool IsRandomRoot { get; private set; }
 
-    /// <summary>Die Grundtöne stehen zur Wahl, solange sie zufällig kommen.</summary>
-    public bool ShowsKeys => !UseKeyOfTheWeek;
+    [ObservableProperty]
+    public partial bool IsFixedRoot { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsNoCardHint))]
+    public partial bool IsKeyOfTheWeekRoot { get; private set; }
 
     /// <summary>Die Tonart der Woche soll gelten, es liegt aber noch keine Karte offen.</summary>
-    public bool ShowsNoCardHint => UseKeyOfTheWeek && _keyOfTheWeek.Deck.Current is null;
+    public bool ShowsNoCardHint => IsKeyOfTheWeekRoot && _keyOfTheWeek.Deck.Current is null;
 
     [ObservableProperty]
     public partial bool IsUpToOne { get; private set; }
@@ -107,100 +124,194 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsAllKeys { get; private set; }
 
-    /// <summary>Die nächste Aufgabe (Taste N, „Start“ oder „Nächste Aufgabe“).</summary>
+    [ObservableProperty]
+    public partial bool IsRandomScale { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsFixedScale { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsOneOctave { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsTwoOctaves { get; private set; }
+
+    /// <summary>Was die gewählte Stufe bringt, in einem Satz.</summary>
+    [ObservableProperty]
+    public partial string LevelText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsKeySignature { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsAccidentalsAtNotes { get; private set; }
+
+    private ScaleExerciseSettings Saved => _settings.Value.Exercises.Scales;
+
+    private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
+
+    /// <summary>Ein neuer Rhythmus; was auf „zufällig“ steht, wird neu gezogen (Taste N).</summary>
     [RelayCommand]
     public void Next()
     {
-        var settings = _settings.Value.Exercises.Scales;
-        IReadOnlyList<int> roots = UseKeyOfTheWeek && _keyOfTheWeek.Deck.Current is { } key ? [key] : settings.EffectiveKeys;
-        _task = ScaleTaskPicker.Next(
-            roots, settings.EffectiveScales, settings.EffectiveRhythms, settings.EffectivePhrasings, settings.EffectivePatterns, _task, _random);
-        ShowTask();
+        _exercise = Draw(_exercise);
+        ShowExercise();
     }
+
+    /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: dieselbe Tonleiter, neu geschrieben.</summary>
+    public void OnTranspositionChanged() => Rewrite();
 
     [RelayCommand]
     private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
 
     [RelayCommand]
-    private void UseRandomRoot() => UseKeyOfTheWeek = false;
+    private void UseRandomRoot() => Change(scales => scales.WithRandomRoot());
 
     [RelayCommand]
-    private void UseKeyOfTheWeekRoot() => UseKeyOfTheWeek = true;
+    private void UseFixedRoot() => Change(scales => scales.WithFixedRoot(_exercise.SoundingRoot, _keyOfTheWeek.FlatSixth), rewriteOnly: true);
 
     [RelayCommand]
-    private void SelectUpToOne() => SelectKeys(KeyDeck.UpToOneAccidental);
+    private void UseKeyOfTheWeekRoot() => Change(scales => scales.WithKeyOfTheWeekRoot());
 
     [RelayCommand]
-    private void SelectUpToThree() => SelectKeys(KeyDeck.UpToThreeAccidentals);
+    private void SelectUpToOne() => Change(scales => scales.WithKeys(KeyDeck.UpToOneAccidental));
 
     [RelayCommand]
-    private void SelectAllKeys() => SelectKeys(KeyDeck.Circle);
+    private void SelectUpToThree() => Change(scales => scales.WithKeys(KeyDeck.UpToThreeAccidentals));
 
-    partial void OnUseKeyOfTheWeekChanged(bool value)
+    [RelayCommand]
+    private void SelectAllKeys() => Change(scales => scales.WithKeys(KeyDeck.Circle));
+
+    [RelayCommand]
+    private void UseRandomScale() => Change(scales => scales.WithFixedScale(null));
+
+    [RelayCommand]
+    private void UseFixedScale() => Change(scales => scales.WithFixedScale(_exercise.Kind), rewriteOnly: true);
+
+    [RelayCommand]
+    private void UseOneOctave() => Change(scales => scales.WithOctaves(1));
+
+    [RelayCommand]
+    private void UseTwoOctaves() => Change(scales => scales.WithOctaves(2));
+
+    [RelayCommand]
+    private void SelectLevel(LevelChoice? choice)
     {
-        if (Keys is null)
+        if (choice is not null)
         {
-            return; // noch im Konstruktor
+            Change(scales => scales.WithLevel(choice.Level));
         }
-
-        Update(scales => scales.WithUseKeyOfTheWeek(value));
     }
 
-    private void SelectKeys(IReadOnlyList<int> keys)
+    [RelayCommand]
+    private void UseKeySignature() => Change(scales => scales.WithAccidentalsAtNotes(false), rewriteOnly: true);
+
+    [RelayCommand]
+    private void UseAccidentalsAtNotes() => Change(scales => scales.WithAccidentalsAtNotes(true), rewriteOnly: true);
+
+    /// <summary>
+    /// Ändert die Einstellungen; jede Änderung gilt sofort. Was nur die Schreibweise betrifft oder festhält, was gerade
+    /// dasteht, behält Tonleiter und Rhythmus; alles andere bringt eine neue Tonleiter.
+    /// </summary>
+    private void Change(Func<ScaleExerciseSettings, ScaleExerciseSettings> change, bool rewriteOnly = false)
     {
-        Update(scales => scales.WithKeys(keys));
+        var before = Saved;
+        _settings.Update(settings =>
+        {
+            var scales = change(settings.Exercises.Scales);
+            return scales == settings.Exercises.Scales
+                ? settings
+                : settings with { Exercises = settings.Exercises with { Scales = scales } };
+        });
+        if (Saved == before)
+        {
+            return;
+        }
+
         ShowChoices();
+        if (rewriteOnly)
+        {
+            Rewrite();
+        }
+        else
+        {
+            Next();
+        }
     }
 
     /// <summary>Etwas wurde an- oder abgewählt: alle Listen auf einmal übernehmen.</summary>
     private void OnChoiceChanged()
     {
-        if (_applying || Keys is null || Scales is null || Rhythms is null || Phrasings is null || Patterns is null)
+        if (_applying || Keys is null || FixedRoots is null || Scales is null || FixedScales is null || Elements is null || Levels is null)
         {
             return;
         }
 
-        Update(scales => scales
+        var fixedScale = Saved.FixedScale is { } current
+            ? FixedScales.Where(choice => choice.IsSelected).Select(choice => (ScaleKind)choice.Value).FirstOrDefault(kind => kind != current, current)
+            : (ScaleKind?)null;
+        Change(scales => scales
             .WithKeys(Keys.Where(key => key.IsSelected).Select(key => key.Key))
             .WithScales(Selected<ScaleKind>(Scales))
-            .WithRhythms(Selected<Rhythm>(Rhythms))
-            .WithPhrasings(Selected<Phrasing>(Phrasings))
-            .WithPatterns(Selected<ScalePattern>(Patterns)));
+            .WithFixedScale(fixedScale)
+            .WithElements(Selected<RhythmElement>(Elements)));
         ShowChoices();
     }
 
-    private void Update(Func<ScaleExerciseSettings, ScaleExerciseSettings> change) => _settings.Update(settings =>
+    /// <summary>Ein fester Grundton wurde angetippt: Er gilt, die übrigen gehen aus.</summary>
+    private void OnFixedRootChanged(KeyChoice choice)
     {
-        var scales = change(settings.Exercises.Scales);
-        return scales == settings.Exercises.Scales
-            ? settings
-            : settings with { Exercises = settings.Exercises with { Scales = scales } };
-    });
+        if (_applying || !choice.IsSelected)
+        {
+            return;
+        }
+
+        Change(scales => scales.WithFixedRoot(choice.Key, _keyOfTheWeek.FlatSixth));
+        ShowChoices();
+    }
+
+    private ScaleExercise Draw(ScaleExercise? previous) =>
+        ScaleExercise.Next(Saved, _keyOfTheWeek.Deck.Current, Transposition, _keyOfTheWeek.FlatSixth, previous, _random);
+
+    private void Rewrite()
+    {
+        _exercise = _exercise.Rewrite(Saved, Transposition, _keyOfTheWeek.FlatSixth, _random);
+        ShowExercise();
+    }
 
     private static IEnumerable<T> Selected<T>(IEnumerable<Choice> choices)
         where T : struct, Enum => choices.Where(choice => choice.IsSelected).Select(choice => (T)choice.Value);
 
     private NoteNaming Naming => _translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
 
-    private void ShowTask()
+    private void ShowExercise()
     {
-        HasTask = _task is not null;
-        if (_task is not { } task)
+        var kind = Text(ScalePrefix, _exercise.Kind);
+        TitleText = $"{_exercise.WrittenRoot.Name(Naming)} {kind}";
+        if (_exercise.Transposition == 0)
         {
-            return;
+            TranspositionText = "";
+        }
+        else
+        {
+            var instrument = KeyName.Display(-_exercise.Transposition, _keyOfTheWeek.FlatSixth, Naming);
+            var sounding = ScaleKinds.Root(_exercise.SoundingRoot, _exercise.Kind, _keyOfTheWeek.FlatSixth).Name(Naming);
+            TranspositionText = _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
+            {
+                ["key"] = instrument,
+                ["scale"] = $"{sounding} {kind}",
+            });
         }
 
-        var root = ScaleKinds.Root(task.Root, task.Scale, _keyOfTheWeek.FlatSixth).Name(Naming);
-        TitleText = $"{root} {Text(ScalePrefix, task.Scale)}";
-        RhythmText = $"{Text(RhythmPrefix, task.Rhythm)} · {Text(PhrasingPrefix, task.Phrasing)}";
-        PatternText = Text(PatternPrefix, task.Pattern);
-        Line = task.Line;
+        Score = _exercise.Score;
     }
 
     private void ShowChoices()
     {
-        var settings = _settings.Value.Exercises.Scales;
+        var settings = Saved;
         var keys = settings.EffectiveKeys;
+        var fixedRoot = settings.FixedRoot;
+        var fixedScale = settings.FixedScale;
         _applying = true;
         foreach (var choice in Keys)
         {
@@ -209,15 +320,44 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
             choice.CanToggle = !(choice.IsSelected && keys.Count == 1);
         }
 
+        foreach (var choice in FixedRoots)
+        {
+            choice.Label = KeyName.Display(choice.Key, _keyOfTheWeek.FlatSixth, Naming);
+            choice.IsSelected = choice.Key == fixedRoot;
+            choice.CanToggle = !choice.IsSelected;
+        }
+
         Show(Scales, settings.EffectiveScales, ScalePrefix);
-        Show(Rhythms, settings.EffectiveRhythms, RhythmPrefix);
-        Show(Phrasings, settings.EffectivePhrasings, PhrasingPrefix);
-        Show(Patterns, settings.EffectivePatterns, PatternPrefix);
+        Show<ScaleKind>(FixedScales, fixedScale is { } kind ? [kind] : [], ScalePrefix);
+        Show(Elements, settings.EffectiveElements, ElementPrefix);
+
+        // Mindestens ein Notenwert bleibt gewählt.
+        var noteValues = settings.EffectiveElements.Count(ScaleExerciseSettings.IsNoteValue);
+        foreach (var choice in Elements)
+        {
+            choice.CanToggle = !(choice.IsSelected && noteValues == 1 && ScaleExerciseSettings.IsNoteValue((RhythmElement)choice.Value));
+        }
+
+        foreach (var level in Levels)
+        {
+            level.IsSelected = level.Level == settings.EffectiveLevel;
+        }
+
         _applying = false;
 
+        IsRandomRoot = fixedRoot is null && !settings.UsesKeyOfTheWeek;
+        IsFixedRoot = fixedRoot is not null;
+        IsKeyOfTheWeekRoot = settings.UsesKeyOfTheWeek;
         IsUpToOne = SameKeys(keys, KeyDeck.UpToOneAccidental);
         IsUpToThree = SameKeys(keys, KeyDeck.UpToThreeAccidentals);
         IsAllKeys = keys.Count == KeyDeck.Circle.Count;
+        IsRandomScale = fixedScale is null;
+        IsFixedScale = fixedScale is not null;
+        IsOneOctave = settings.EffectiveOctaves == 1;
+        IsTwoOctaves = settings.EffectiveOctaves == 2;
+        LevelText = _translator.Get($"exercises.level.{settings.EffectiveLevel}");
+        IsKeySignature = !settings.EffectiveAccidentalsAtNotes;
+        IsAccidentalsAtNotes = settings.EffectiveAccidentalsAtNotes;
     }
 
     private void Show<T>(IReadOnlyList<Choice> choices, IReadOnlyList<T> selected, string prefix)
@@ -235,11 +375,9 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     private static bool SameKeys(IReadOnlyList<int> keys, IReadOnlyList<int> other) =>
         keys.Count == other.Count && other.All(keys.Contains);
 
-    /// <summary>Die Texte der Arten, Rhythmen, Phrasierungen und Abläufe stehen unter diesen Schlüsseln plus Name.</summary>
+    /// <summary>Die Texte der Arten und Elemente stehen unter diesen Schlüsseln plus Name.</summary>
     private const string ScalePrefix = "exercises.scale.";
-    private const string RhythmPrefix = "exercises.rhythm.";
-    private const string PhrasingPrefix = "exercises.phrasing.";
-    private const string PatternPrefix = "exercises.pattern.";
+    private const string ElementPrefix = "exercises.element.";
 
     private string Text<T>(string prefix, T value)
         where T : struct, Enum => _translator.Get(prefix + Name(value));
@@ -252,7 +390,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         if (e.PropertyName == nameof(Translator.Language))
         {
             ShowChoices();
-            ShowTask();
+            ShowExercise();
         }
     }
 
@@ -261,11 +399,15 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
         {
             ShowChoices();
-            ShowTask();
+            Rewrite();
         }
-        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.HasCard))
+        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText))
         {
             OnPropertyChanged(nameof(ShowsNoCardHint));
+            if (Saved.UsesKeyOfTheWeek)
+            {
+                Next();
+            }
         }
     }
 }

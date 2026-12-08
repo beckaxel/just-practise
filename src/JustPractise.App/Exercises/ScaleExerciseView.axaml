@@ -6,8 +6,8 @@
              x:Class="JustPractise.App.Exercises.ScaleExerciseView"
              x:DataType="tr:ScaleExerciseViewModel">
   <!--
-    Die Tonleiterübung im Übungsbereich: groß die Tonleiter, darunter Rhythmus und Phrasierung in Notenschrift,
-    der Ablauf und der Knopf für die nächste Aufgabe. Das Zahnrad klappt statt der Aufgabe die Einstellungen auf.
+    Die Tonleiterübung im Übungsbereich: groß Grundton und Tonleiter, darunter die ganze Tonleiter in Noten und der
+    Knopf für einen neuen Rhythmus. Das Zahnrad klappt statt der Noten die Einstellungen auf.
   -->
   <UserControl.Styles>
     <Style Selector="TextBlock.label">
@@ -18,6 +18,7 @@
     <Style Selector="Button.choice">
       <Setter Property="MinWidth" Value="60" />
       <Setter Property="Height" Value="48" />
+      <Setter Property="Padding" Value="14,0" />
       <Setter Property="FontSize" Value="17" />
     </Style>
     <Style Selector="ToggleButton.option">
@@ -35,6 +36,11 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="FontSize" Value="20" />
       <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Das einzige gewählte lässt sich nicht abwählen, soll aber gewählt aussehen und nicht grau -->
+    <Style Selector="ToggleButton:checked:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundChecked}" />
+      <Setter Property="Foreground" Value="{DynamicResource ToggleButtonForegroundChecked}" />
     </Style>
     <Style Selector="Button.next">
       <Setter Property="MinWidth" Value="280" />
@@ -57,47 +63,45 @@
     </Grid>
 
     <Panel>
-      <!-- Die Aufgabe -->
-      <StackPanel Spacing="20" IsVisible="{Binding !IsSettingsOpen}" VerticalAlignment="Center" Margin="0,12">
-        <StackPanel Spacing="12" IsVisible="{Binding !HasTask}" HorizontalAlignment="Center" MaxWidth="640">
-          <TextBlock Text="{l:Tr exercises.scales.intro}" FontSize="20" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8" />
-        </StackPanel>
-        <StackPanel Spacing="12" IsVisible="{Binding HasTask}">
-          <TextBlock Text="{Binding TitleText}" FontSize="64" FontWeight="SemiBold" HorizontalAlignment="Center"
-                     TextWrapping="Wrap" TextAlignment="Center" />
-          <tr:RhythmLineControl Line="{Binding Line}" Height="150" MaxWidth="1100" HorizontalAlignment="Stretch" Margin="12,0" />
-          <TextBlock Text="{Binding RhythmText}" FontSize="17" Opacity="0.65" HorizontalAlignment="Center"
-                     TextWrapping="Wrap" TextAlignment="Center" />
-          <TextBlock Text="{Binding PatternText}" FontSize="26" HorizontalAlignment="Center" TextWrapping="Wrap"
-                     TextAlignment="Center" />
-        </StackPanel>
-        <Button Classes="next accent" Command="{Binding NextCommand}">
-          <Panel>
-            <TextBlock Text="{l:Tr exercises.start}" IsVisible="{Binding !HasTask}" />
-            <TextBlock Text="{l:Tr exercises.next}" IsVisible="{Binding HasTask}" />
-          </Panel>
-        </Button>
-      </StackPanel>
+      <!-- Die Tonleiter in Noten -->
+      <Grid RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding !IsSettingsOpen}" Margin="0,0,0,12">
+        <TextBlock Text="{Binding TitleText}" FontSize="48" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="{Binding TranspositionText}" IsVisible="{Binding HasTranspositionText}" FontSize="17"
+                   Opacity="0.65" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+        <tr:ScoreControl Grid.Row="2" Score="{Binding Score}" Margin="12,16" VerticalAlignment="Center" />
+        <Button Grid.Row="3" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
+      </Grid>
 
-      <!-- Die Einstellungen: jede Änderung gilt ab der nächsten Aufgabe -->
-      <StackPanel Spacing="20" IsVisible="{Binding IsSettingsOpen}" MaxWidth="900" HorizontalAlignment="Left">
+      <!-- Die Einstellungen: jede Änderung gilt sofort -->
+      <ScrollViewer IsVisible="{Binding IsSettingsOpen}" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,16,16">
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr exercises.root}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="choice" Classes.accent="{Binding !UseKeyOfTheWeek}" Content="{l:Tr exercises.rootRandom}" Command="{Binding UseRandomRootCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding UseKeyOfTheWeek}" Content="{l:Tr keyOfTheWeek.title}" Command="{Binding UseKeyOfTheWeekRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsRandomRoot}" Content="{l:Tr exercises.random}" Command="{Binding UseRandomRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsFixedRoot}" Content="{l:Tr exercises.fixed}" Command="{Binding UseFixedRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsKeyOfTheWeekRoot}" Content="{l:Tr keyOfTheWeek.title}" Command="{Binding UseKeyOfTheWeekRootCommand}" />
           </StackPanel>
           <TextBlock Classes="hint" Text="{l:Tr exercises.noCard}" IsVisible="{Binding ShowsNoCardHint}" />
-        </StackPanel>
-
-        <StackPanel Spacing="6" IsVisible="{Binding ShowsKeys}">
-          <TextBlock Classes="label" Text="{l:Tr exercises.keys}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsRandomRoot}">
             <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
             <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
             <Button Classes="choice" Classes.accent="{Binding IsAllKeys}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllKeysCommand}" />
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Keys}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left">
+          <ItemsControl ItemsSource="{Binding Keys}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsRandomRoot}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="k:KeyChoice">
+                <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding FixedRoots}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsFixedRoot}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
@@ -113,6 +117,12 @@
 
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr exercises.scaleKinds}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsRandomScale}" Content="{l:Tr exercises.random}" Command="{Binding UseRandomScaleCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsFixedScale}" Content="{l:Tr exercises.fixed}" Command="{Binding UseFixedScaleCommand}" />
+          </StackPanel>
+          <Panel>
+            <Panel IsVisible="{Binding IsRandomScale}">
           <ItemsControl ItemsSource="{Binding Scales}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -125,11 +135,9 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.rhythms}" />
-          <ItemsControl ItemsSource="{Binding Rhythms}">
+            </Panel>
+            <Panel IsVisible="{Binding IsFixedScale}">
+          <ItemsControl ItemsSource="{Binding FixedScales}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="4" ColumnSpacing="8" RowSpacing="8" />
@@ -141,11 +149,40 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+            </Panel>
+          </Panel>
         </StackPanel>
 
         <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.phrasings}" />
-          <ItemsControl ItemsSource="{Binding Phrasings}">
+          <TextBlock Classes="label" Text="{l:Tr exercises.range}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsOneOctave}" Content="{l:Tr exercises.oneOctave}" Command="{Binding UseOneOctaveCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsTwoOctaves}" Content="{l:Tr exercises.twoOctaves}" Command="{Binding UseTwoOctavesCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.levelTitle}" />
+          <ItemsControl ItemsSource="{Binding Levels}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="tr:LevelChoice">
+                <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+                        Command="{Binding $parent[UserControl].((tr:ScaleExerciseViewModel)DataContext).SelectLevelCommand}"
+                        CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="hint" Text="{Binding LevelText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.elements}" />
+          <ItemsControl ItemsSource="{Binding Elements}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="3" ColumnSpacing="8" RowSpacing="8" />
@@ -157,25 +194,17 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Classes="hint" Text="{l:Tr exercises.phrasingHint}" />
         </StackPanel>
 
         <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.patterns}" />
-          <ItemsControl ItemsSource="{Binding Patterns}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="3" ColumnSpacing="8" RowSpacing="8" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="tr:Choice">
-                <ToggleButton Classes="option" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <TextBlock Classes="label" Text="{l:Tr exercises.accidentals}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsKeySignature}" Content="{l:Tr exercises.keySignature}" Command="{Binding UseKeySignatureCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsAccidentalsAtNotes}" Content="{l:Tr exercises.atNotes}" Command="{Binding UseAccidentalsAtNotesCommand}" />
+          </StackPanel>
         </StackPanel>
       </StackPanel>
+      </ScrollViewer>
     </Panel>
   </DockPanel>
 </UserControl>
