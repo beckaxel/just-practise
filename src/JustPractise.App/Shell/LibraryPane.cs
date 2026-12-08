@@ -6,7 +6,7 @@ using JustPractise.Storage;
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Die linke Seite neben dem Übungsbereich mit den Reitern Bibliothek und Trainings: per Trenner verstellbar und mit
+/// Die linke Seite neben dem Übungsbereich mit den Reitern Bibliothek und Übungen: per Trenner verstellbar und mit
 /// einem Knopf auf eine schmale Leiste einklappbar; ausgeklappt hat sie wieder die letzte Breite. Breite, Zustand und
 /// Reiter merkt sich das gerätespezifische Gedächtnis.
 /// </summary>
@@ -28,10 +28,10 @@ public sealed partial class LibraryPane : ObservableObject
         var layout = memory.Value.Layout;
         Width = Math.Clamp(layout.LibraryWidth ?? DefaultWidth, MinWidth, MaxWidth);
         IsCollapsed = layout.LibraryCollapsed;
-        IsTrainings = layout.Sidebar == TrainingsTab;
+        IsExercises = layout.Sidebar == ExercisesTab;
     }
 
-    private const string TrainingsTab = "trainings";
+    private const string ExercisesTab = "exercises";
 
     /// <summary>Die Breite im ausgeklappten Zustand.</summary>
     public double Width { get; private set; }
@@ -39,9 +39,9 @@ public sealed partial class LibraryPane : ObservableObject
     [ObservableProperty]
     public partial bool IsCollapsed { get; private set; }
 
-    /// <summary>Der Reiter „Trainings“ ist gewählt; im Übungsbereich steht dann das Training statt des Players.</summary>
+    /// <summary>Der Reiter „Übungen“ ist gewählt; im Übungsbereich steht dann die Übung statt des Players.</summary>
     [ObservableProperty]
-    public partial bool IsTrainings { get; private set; }
+    public partial bool IsExercises { get; private set; }
 
     /// <summary>Nach dem Ziehen am Trenner: die neue Breite merken.</summary>
     public void Resized(double width)
@@ -66,20 +66,20 @@ public sealed partial class LibraryPane : ObservableObject
 
     /// <summary>Wechselt zum Reiter „Bibliothek“.</summary>
     [RelayCommand]
-    public void ShowLibrary() => SetTab(trainings: false);
+    public void ShowLibrary() => SetTab(exercises: false);
 
-    /// <summary>Wechselt zum Reiter „Trainings“.</summary>
+    /// <summary>Wechselt zum Reiter „Übungen“.</summary>
     [RelayCommand]
-    public void ShowTrainings() => SetTab(trainings: true);
+    public void ShowExercises() => SetTab(exercises: true);
 
-    private void SetTab(bool trainings)
+    private void SetTab(bool exercises)
     {
-        if (IsTrainings == trainings)
+        if (IsExercises == exercises)
         {
             return;
         }
 
-        IsTrainings = trainings;
+        IsExercises = exercises;
         Save();
     }
 
@@ -96,7 +96,7 @@ public sealed partial class LibraryPane : ObservableObject
         {
             LibraryWidth = Width == DefaultWidth ? null : Width,
             LibraryCollapsed = IsCollapsed,
-            Sidebar = IsTrainings ? TrainingsTab : null,
+            Sidebar = IsExercises ? ExercisesTab : null,
         };
         return layout == value.Layout ? value : value with { Layout = layout };
     });

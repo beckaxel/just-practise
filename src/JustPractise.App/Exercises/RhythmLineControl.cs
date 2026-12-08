@@ -3,9 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 
-namespace JustPractise.App.Trainings;
+namespace JustPractise.App.Exercises;
 
 /// <summary>
 /// Zeichnet einen Takt Rhythmus mit Phrasierung auf einer Linie: Notenköpfe, Hälse, Balken, Punkte der Verlängerung, Akzente,

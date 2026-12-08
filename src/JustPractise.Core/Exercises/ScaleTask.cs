@@ -1,6 +1,6 @@
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
-/// <summary>Eine Aufgabe des Tonleiter-Trainings: welche Tonleiter, in welchem Rhythmus, wie phrasiert, in welcher Folge.</summary>
+/// <summary>Eine Aufgabe der Tonleiterübung: welche Tonleiter, in welchem Rhythmus, wie phrasiert, in welcher Folge.</summary>
 /// <param name="Root">der Grundton als Tonklasse, 0 = C</param>
 public sealed record ScaleTask(int Root, ScaleKind Scale, Rhythm Rhythm, Phrasing Phrasing, ScalePattern Pattern)
 {

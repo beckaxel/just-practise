@@ -1,20 +1,20 @@
 using System.Globalization;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
-using JustPractise.App.Trainings;
+using JustPractise.App.Exercises;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 using JustPractise.Storage;
 
-namespace JustPractise.App.Tests.Trainings;
+namespace JustPractise.App.Tests.Exercises;
 
-public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
+public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory _directory = new();
     private readonly DataFileKeeper<AppSettings> _settings;
 
-    public ScaleTrainingViewModelTests() =>
+    public ScaleExerciseViewModelTests() =>
         _settings = new DataFileKeeper<AppSettings>(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
 
     public async ValueTask DisposeAsync()
@@ -26,11 +26,11 @@ public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
     private static Translator Translator(string language) =>
         new(TranslationCatalog.Load(null), language, CultureInfo.GetCultureInfo("en-US"));
 
-    private (ScaleTrainingViewModel Scales, KeyOfTheWeekViewModel Keys) Create(string language = "de")
+    private (ScaleExerciseViewModel Scales, KeyOfTheWeekViewModel Keys) Create(string language = "de")
     {
         var translator = Translator(language);
         var keys = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
-        return (new ScaleTrainingViewModel(_settings, translator, keys, new Random(2)), keys);
+        return (new ScaleExerciseViewModel(_settings, translator, keys, new Random(2)), keys);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
         Assert.Contains(" · ", scales.RhythmText, StringComparison.Ordinal);
         Assert.Equal("auf und ab", scales.PatternText);
         Assert.NotNull(scales.Line);
-        Assert.Equal([ScaleKind.Dorian], _settings.Value.Trainings.Scales.EffectiveScales);
+        Assert.Equal([ScaleKind.Dorian], _settings.Value.Exercises.Scales.EffectiveScales);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
             Assert.Equal(keys.Deck.Current, KeyNamePitch(scales.TitleText));
         }
 
-        Assert.True(_settings.Value.Trainings.Scales.EffectiveUseKeyOfTheWeek);
+        Assert.True(_settings.Value.Exercises.Scales.EffectiveUseKeyOfTheWeek);
         Assert.False(scales.ShowsKeys);
         Assert.False(scales.ShowsNoCardHint);
         Assert.NotEmpty(card);
@@ -122,7 +122,7 @@ public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
 
         var labels = scales.Scales.Concat(scales.Rhythms).Concat(scales.Phrasings).Concat(scales.Patterns).Select(choice => choice.Label);
 
-        Assert.All(labels, label => Assert.DoesNotContain("trainings.", label, StringComparison.Ordinal));
+        Assert.All(labels, label => Assert.DoesNotContain("exercises.", label, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class ScaleTrainingViewModelTests : IAsyncDisposable
 
         Assert.True(scales.IsUpToOne);
         Assert.Equal([0, 7, 5], scales.Keys.Where(key => key.IsSelected).Select(key => key.Key));
-        Assert.Equal([0, 7, 5], _settings.Value.Trainings.Scales.EffectiveKeys);
+        Assert.Equal([0, 7, 5], _settings.Value.Exercises.Scales.EffectiveKeys);
     }
 
     /// <summary>Die Tonklasse des Grundtons am Anfang eines Titels wie „E♭ Major“.</summary>

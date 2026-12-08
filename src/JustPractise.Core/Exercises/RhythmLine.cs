@@ -1,4 +1,4 @@
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
 /// <summary>Zeichen an einer Note. Gestoßen heißt nur: mit Zunge, ohne Bogen; es bekommt kein Zeichen.</summary>
 public enum Articulation

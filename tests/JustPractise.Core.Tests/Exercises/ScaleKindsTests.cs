@@ -1,7 +1,7 @@
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 using JustPractise.Core.Tuner;
 
-namespace JustPractise.Core.Tests.Trainings;
+namespace JustPractise.Core.Tests.Exercises;
 
 public sealed class ScaleKindsTests
 {

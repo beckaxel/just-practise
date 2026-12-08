@@ -7,14 +7,14 @@ using JustPractise.App.Metronome;
 using JustPractise.App.Player;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Timer;
-using JustPractise.App.Trainings;
+using JustPractise.App.Exercises;
 using JustPractise.App.Tuner;
 using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Hält die Bereiche zusammen: oben die Werkzeugkarten, links Bibliothek oder Trainings, rechts der Übungsbereich (Player oder Training),
+/// Hält die Bereiche zusammen: oben die Werkzeugkarten, links Bibliothek oder Übungen, rechts der Übungsbereich (Player oder Übung),
 /// unten die Statusleiste, dazu die Einstellungen. Führt außerdem die Tastenkürzel aus.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
@@ -37,9 +37,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         LibraryPane libraryPane,
         ToolArea tools,
         AboutViewModel about,
-        TrainingsViewModel trainings)
+        ExercisesViewModel exercises)
     {
-        Trainings = trainings;
+        Exercises = exercises;
         Tools = tools;
         About = about;
         LibraryPane = libraryPane;
@@ -56,8 +56,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Browser.RevealRequested += (_, _) => LibraryPane.Show();
         LibraryPane.PropertyChanged += (_, e) =>
         {
-            // Wählt man die Trainings, pausiert der Player; zurück in der Bibliothek steht er an derselben Stelle.
-            if (e.PropertyName == nameof(LibraryPane.IsTrainings) && LibraryPane.IsTrainings && Player.IsPlaying)
+            // Wählt man die Übungen, pausiert der Player; zurück in der Bibliothek steht er an derselben Stelle.
+            if (e.PropertyName == nameof(LibraryPane.IsExercises) && LibraryPane.IsExercises && Player.IsPlaying)
             {
                 Player.PlayPause();
             }
@@ -77,8 +77,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MetronomeViewModel Metronome { get; }
 
-    /// <summary>Die Trainings, die statt des Players im Übungsbereich stehen, wenn der Reiter „Trainings“ gewählt ist.</summary>
-    public TrainingsViewModel Trainings { get; }
+    /// <summary>Die Übungen, die statt des Players im Übungsbereich stehen, wenn der Reiter „Übungen“ gewählt ist.</summary>
+    public ExercisesViewModel Exercises { get; }
 
     /// <summary>Der Übetimer im Werkzeugbereich.</summary>
     public TimerViewModel Timer { get; }
@@ -178,7 +178,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool CloseTools()
     {
         var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen || IsKeyOfTheWeekOpen;
-        open |= Trainings.CloseSettings();
+        open |= Exercises.CloseSettings();
         IsKeyOfTheWeekOpen = false;
         IsMetronomeOpen = false;
         IsTimerOpen = false;
@@ -258,11 +258,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Ein Tipp auf „Trainings“ in der Pfadzeile: zeigt die Liste der Trainings, auch bei eingeklappter Seite.</summary>
+    /// <summary>Ein Tipp auf „Übungen“ in der Pfadzeile: zeigt die Liste der Übungen, auch bei eingeklappter Seite.</summary>
     [RelayCommand]
-    private void OpenTrainingList()
+    private void OpenExerciseList()
     {
-        LibraryPane.ShowTrainings();
+        LibraryPane.ShowExercises();
         LibraryPane.Show();
     }
 
@@ -384,11 +384,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             case ShortcutAction.KeyOfTheWeekDraw:
                 KeyOfTheWeek.Draw();
                 break;
-            case ShortcutAction.TrainingNext:
-                // Nur, wenn ein Training zu sehen ist: Es soll nichts unsichtbar weiterschalten.
-                if (LibraryPane.IsTrainings)
+            case ShortcutAction.ExerciseNext:
+                // Nur, wenn eine Übung zu sehen ist: Es soll nichts unsichtbar weiterschalten.
+                if (LibraryPane.IsExercises)
                 {
-                    Trainings.Next();
+                    Exercises.Next();
                 }
 
                 break;

@@ -3,14 +3,14 @@ using System.Text.Json.Serialization;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Keys;
 
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
-/// <summary>Die Trainings in <c>settings.json</c>, jedes in seinem eigenen Abschnitt.</summary>
-public sealed record TrainingSettings : IDataSection
+/// <summary>Die Übungen in <c>settings.json</c>, jede in ihrem eigenen Abschnitt.</summary>
+public sealed record ExerciseSettings : IDataSection
 {
-    public static TrainingSettings Default { get; } = new();
+    public static ExerciseSettings Default { get; } = new();
 
-    public ScaleTrainingSettings Scales { get; init; } = ScaleTrainingSettings.Default;
+    public ScaleExerciseSettings Scales { get; init; } = ScaleExerciseSettings.Default;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -20,12 +20,12 @@ public sealed record TrainingSettings : IDataSection
 }
 
 /// <summary>
-/// Das Tonleiter-Training: woher der Grundton kommt und was gewählt ist. Eine leere Liste heißt Standard; die Namen
+/// Die Tonleiterübung: woher der Grundton kommt und was gewählt ist. Eine leere Liste heißt Standard; die Namen
 /// stehen englisch in der Datei, unbekannte (z. B. aus einer neueren Version) zählen nicht.
 /// </summary>
-public sealed record ScaleTrainingSettings : IDataSection
+public sealed record ScaleExerciseSettings : IDataSection
 {
-    public static ScaleTrainingSettings Default { get; } = new();
+    public static ScaleExerciseSettings Default { get; } = new();
 
     /// <summary>Immer der Ton der Tonart der Woche statt eines zufälligen; <c>null</c> heißt zufällig.</summary>
     public bool? UseKeyOfTheWeek { get; init; }
@@ -65,23 +65,23 @@ public sealed record ScaleTrainingSettings : IDataSection
     public IReadOnlyList<ScaleKind> EffectiveScales => Parse(Scales, ScaleKinds.All, ScaleKinds.Default);
 
     [JsonIgnore]
-    public IReadOnlyList<Rhythm> EffectiveRhythms => Parse(Rhythms, Trainings.Rhythms.All, Trainings.Rhythms.All);
+    public IReadOnlyList<Rhythm> EffectiveRhythms => Parse(Rhythms, Exercises.Rhythms.All, Exercises.Rhythms.All);
 
     [JsonIgnore]
-    public IReadOnlyList<Phrasing> EffectivePhrasings => Parse(Phrasings, Trainings.Rhythms.AllPhrasings, Trainings.Rhythms.AllPhrasings);
+    public IReadOnlyList<Phrasing> EffectivePhrasings => Parse(Phrasings, Exercises.Rhythms.AllPhrasings, Exercises.Rhythms.AllPhrasings);
 
     [JsonIgnore]
-    public IReadOnlyList<ScalePattern> EffectivePatterns => Parse(Patterns, Trainings.Rhythms.AllPatterns, Trainings.Rhythms.DefaultPatterns);
+    public IReadOnlyList<ScalePattern> EffectivePatterns => Parse(Patterns, Exercises.Rhythms.AllPatterns, Exercises.Rhythms.DefaultPatterns);
 
     [JsonIgnore]
     public bool IsDefault =>
         UseKeyOfTheWeek is null && Keys.Count == 0 && Scales.Count == 0 && Rhythms.Count == 0 && Phrasings.Count == 0
         && Patterns.Count == 0 && Unknown is not { Count: > 0 };
 
-    public ScaleTrainingSettings WithUseKeyOfTheWeek(bool use) => this with { UseKeyOfTheWeek = use ? true : null };
+    public ScaleExerciseSettings WithUseKeyOfTheWeek(bool use) => this with { UseKeyOfTheWeek = use ? true : null };
 
     /// <summary>Die Grundtöne; alle zwölf oder keiner wird nicht gespeichert.</summary>
-    public ScaleTrainingSettings WithKeys(IEnumerable<int> keys)
+    public ScaleExerciseSettings WithKeys(IEnumerable<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         var chosen = keys.Select(key => ((key % 12) + 12) % 12).ToHashSet();
@@ -91,17 +91,17 @@ public sealed record ScaleTrainingSettings : IDataSection
         };
     }
 
-    public ScaleTrainingSettings WithScales(IEnumerable<ScaleKind> scales) =>
+    public ScaleExerciseSettings WithScales(IEnumerable<ScaleKind> scales) =>
         this with { Scales = Store(scales, ScaleKinds.All, ScaleKinds.Default) };
 
-    public ScaleTrainingSettings WithRhythms(IEnumerable<Rhythm> rhythms) =>
-        this with { Rhythms = Store(rhythms, Trainings.Rhythms.All, Trainings.Rhythms.All) };
+    public ScaleExerciseSettings WithRhythms(IEnumerable<Rhythm> rhythms) =>
+        this with { Rhythms = Store(rhythms, Exercises.Rhythms.All, Exercises.Rhythms.All) };
 
-    public ScaleTrainingSettings WithPhrasings(IEnumerable<Phrasing> phrasings) =>
-        this with { Phrasings = Store(phrasings, Trainings.Rhythms.AllPhrasings, Trainings.Rhythms.AllPhrasings) };
+    public ScaleExerciseSettings WithPhrasings(IEnumerable<Phrasing> phrasings) =>
+        this with { Phrasings = Store(phrasings, Exercises.Rhythms.AllPhrasings, Exercises.Rhythms.AllPhrasings) };
 
-    public ScaleTrainingSettings WithPatterns(IEnumerable<ScalePattern> patterns) =>
-        this with { Patterns = Store(patterns, Trainings.Rhythms.AllPatterns, Trainings.Rhythms.DefaultPatterns) };
+    public ScaleExerciseSettings WithPatterns(IEnumerable<ScalePattern> patterns) =>
+        this with { Patterns = Store(patterns, Exercises.Rhythms.AllPatterns, Exercises.Rhythms.DefaultPatterns) };
 
     private static List<T> Parse<T>(IReadOnlyList<string> names, IReadOnlyList<T> all, IReadOnlyList<T> fallback)
         where T : struct, Enum

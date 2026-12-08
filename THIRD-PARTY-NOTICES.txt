@@ -22,7 +22,7 @@ Contents:
   15. Tmds.DBus.Protocol 0.94.1 (Linux desktop integration) – MIT
   16. .NET runtime and Microsoft.Extensions.DependencyInjection 10.0.15 (included in the self-contained app) – MIT
   17. FFmpeg 9.1 (reading M4A and AAC files, as the separate libraries avformat, avcodec and avutil) – LGPL 2.1 or later
-  18. Bravura 1.482 (music font for the trainings) – SIL Open Font License 1.1
+  18. Bravura 1.482 (music font for the exercises) – SIL Open Font License 1.1
 
 
 ================================================================================
@@ -2803,7 +2803,7 @@ That's all there is to it!
 
 
 ================================================================================
-18. Bravura 1.482 (music font for the trainings)
+18. Bravura 1.482 (music font for the exercises)
 Project: https://github.com/steinbergmedia/bravura
 License: SIL Open Font License 1.1
 ================================================================================

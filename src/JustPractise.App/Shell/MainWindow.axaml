@@ -9,7 +9,7 @@
         xmlns:tu="using:JustPractise.App.Tuner"
         xmlns:k="using:JustPractise.App.Keys"
         xmlns:c="using:JustPractise.App.Controls"
-        xmlns:tr="using:JustPractise.App.Trainings"
+        xmlns:tr="using:JustPractise.App.Exercises"
         x:Class="JustPractise.App.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
         Title="{l:Tr app.title}"
@@ -25,7 +25,7 @@
     <StreamGeometry x:Key="ChevronUpIcon">M5,15.4 L12,8.4 L19,15.4 L17.6,16.8 L12,11.2 L6.4,16.8 Z</StreamGeometry>
     <StreamGeometry x:Key="ExpandIcon">M8.6,5 L15.6,12 L8.6,19 L7.2,17.6 L12.8,12 L7.2,6.4 Z</StreamGeometry>
     <StreamGeometry x:Key="LibraryIcon">M2,5 H10 L12,7 H22 V20 H2 Z M4,9 V18 H20 V9 Z</StreamGeometry>
-    <StreamGeometry x:Key="TrainingIcon">M3,6 H21 V7 H3 Z M3,10 H21 V11 H3 Z M3,14 H21 V15 H3 Z M3,18 H21 V19 H3 Z M7.5,14.5 A2.5,2 -20 1 1 7.5,18.5 A2.5,2 -20 1 1 7.5,14.5 Z M9.5,6.5 H10.5 V16.5 H9.5 Z M15.5,10.5 A2.5,2 -20 1 1 15.5,14.5 A2.5,2 -20 1 1 15.5,10.5 Z M17.5,2.5 H18.5 V12.5 H17.5 Z M9.5,2.5 H18.5 V5 H9.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="ExerciseIcon">M3,6 H21 V7 H3 Z M3,10 H21 V11 H3 Z M3,14 H21 V15 H3 Z M3,18 H21 V19 H3 Z M7.5,14.5 A2.5,2 -20 1 1 7.5,18.5 A2.5,2 -20 1 1 7.5,14.5 Z M9.5,6.5 H10.5 V16.5 H9.5 Z M15.5,10.5 A2.5,2 -20 1 1 15.5,14.5 A2.5,2 -20 1 1 15.5,10.5 Z M17.5,2.5 H18.5 V12.5 H17.5 Z M9.5,2.5 H18.5 V5 H9.5 Z</StreamGeometry>
   </Window.Resources>
 
   <Window.Styles>
@@ -156,14 +156,14 @@
       </Grid>
     </Border>
 
-    <!-- Oberste Zeile über die ganze Breite: wo die gewählte Stelle in der Bibliothek liegt, oder das gewählte Training -->
+    <!-- Oberste Zeile über die ganze Breite: wo die gewählte Stelle in der Bibliothek liegt, oder die gewählte Übung -->
     <Border DockPanel.Dock="Top" Classes="pathbar" MinHeight="52">
       <Panel>
-        <fb:BreadcrumbBar DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding LibraryPane.IsTrainings}">
-          <Button Classes="flat crumb" Content="{l:Tr trainings.title}" Command="{Binding OpenTrainingListCommand}" />
+        <fb:BreadcrumbBar DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding LibraryPane.IsExercises}">
+          <Button Classes="flat crumb" Content="{l:Tr exercises.title}" Command="{Binding OpenExerciseListCommand}" />
           <TextBlock Text="›" FontSize="20" Opacity="0.5" VerticalAlignment="Center" Margin="2,0" />
-          <Button Classes="flat crumb" Content="{Binding Trainings.SelectedTitle}" Command="{Binding OpenTrainingListCommand}" />
+          <Button Classes="flat crumb" Content="{Binding Exercises.SelectedTitle}" Command="{Binding OpenExerciseListCommand}" />
         </StackPanel>
       </Panel>
     </Border>
@@ -174,18 +174,18 @@
         <!-- Ausgeklappt -->
         <Border Classes="panel" Padding="16,8,8,16" IsVisible="{Binding !LibraryPane.IsCollapsed}">
           <DockPanel>
-            <!-- Die Reiter Bibliothek und Trainings; bei der Bibliothek dazu Ordner hinzufügen und aktualisieren -->
+            <!-- Die Reiter Bibliothek und Übungen; bei der Bibliothek dazu Ordner hinzufügen und aktualisieren -->
             <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,4">
-              <Button Classes="flat tab" Classes.selected="{Binding !LibraryPane.IsTrainings}"
+              <Button Classes="flat tab" Classes.selected="{Binding !LibraryPane.IsExercises}"
                       Command="{Binding LibraryPane.ShowLibraryCommand}" Content="{l:Tr browser.title}" />
-              <Button Grid.Column="1" Classes="flat tab" Classes.selected="{Binding LibraryPane.IsTrainings}"
-                      Command="{Binding LibraryPane.ShowTrainingsCommand}" Content="{l:Tr trainings.title}" />
+              <Button Grid.Column="1" Classes="flat tab" Classes.selected="{Binding LibraryPane.IsExercises}"
+                      Command="{Binding LibraryPane.ShowExercisesCommand}" Content="{l:Tr exercises.title}" />
               <Button Grid.Column="3" Classes="flat tool" Command="{Binding Browser.AddMusicFolderCommand}"
-                      ToolTip.Tip="{l:Tr browser.addFolder}" IsVisible="{Binding !LibraryPane.IsTrainings}">
+                      ToolTip.Tip="{l:Tr browser.addFolder}" IsVisible="{Binding !LibraryPane.IsExercises}">
                 <PathIcon Data="{StaticResource PlusIcon}" />
               </Button>
               <Button Grid.Column="4" Classes="flat tool" Command="{Binding Browser.RefreshCommand}"
-                      ToolTip.Tip="{l:Tr browser.refresh}" IsVisible="{Binding !LibraryPane.IsTrainings}">
+                      ToolTip.Tip="{l:Tr browser.refresh}" IsVisible="{Binding !LibraryPane.IsExercises}">
                 <PathIcon Data="{StaticResource RefreshIcon}" />
               </Button>
               <Button Grid.Column="5" Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}"
@@ -194,8 +194,8 @@
               </Button>
             </Grid>
             <Panel>
-              <fb:FileBrowserView DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
-              <tr:TrainingListView DataContext="{Binding Trainings}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" Margin="0,4,0,0" />
+              <fb:FileBrowserView DataContext="{Binding Browser}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
+              <tr:ExerciseListView DataContext="{Binding Exercises}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" Margin="0,4,0,0" />
             </Panel>
           </DockPanel>
         </Border>
@@ -206,14 +206,14 @@
             <Button Classes="flat tool" Command="{Binding LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
               <PathIcon Data="{StaticResource ExpandIcon}" />
             </Button>
-            <!-- Auch eingeklappt lässt sich zwischen Bibliothek und Trainings wechseln -->
-            <Button Classes="flat tool tab" Classes.selected="{Binding !LibraryPane.IsTrainings}"
+            <!-- Auch eingeklappt lässt sich zwischen Bibliothek und Übungen wechseln -->
+            <Button Classes="flat tool tab" Classes.selected="{Binding !LibraryPane.IsExercises}"
                     Command="{Binding LibraryPane.ShowLibraryCommand}" ToolTip.Tip="{l:Tr browser.title}">
               <PathIcon Data="{StaticResource LibraryIcon}" />
             </Button>
-            <Button Classes="flat tool tab" Classes.selected="{Binding LibraryPane.IsTrainings}"
-                    Command="{Binding LibraryPane.ShowTrainingsCommand}" ToolTip.Tip="{l:Tr trainings.title}">
-              <PathIcon Data="{StaticResource TrainingIcon}" />
+            <Button Classes="flat tool tab" Classes.selected="{Binding LibraryPane.IsExercises}"
+                    Command="{Binding LibraryPane.ShowExercisesCommand}" ToolTip.Tip="{l:Tr exercises.title}">
+              <PathIcon Data="{StaticResource ExerciseIcon}" />
             </Button>
           </StackPanel>
         </Border>
@@ -249,12 +249,12 @@
           </c:ToolCard>
         </c:ToolCardPanel>
 
-        <!-- Übungsbereich: der Player oder, wenn der Reiter „Trainings“ gewählt ist, das Training -->
+        <!-- Übungsbereich: der Player oder, wenn der Reiter „Übungen“ gewählt ist, die Übung -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <Border Classes="panel" Padding="24,16">
             <Panel>
-              <p:PlayerView DataContext="{Binding Player}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
-              <tr:ScaleTrainingView DataContext="{Binding Trainings.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsTrainings}" />
+              <p:PlayerView DataContext="{Binding Player}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
+              <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
             </Panel>
           </Border>
         </ScrollViewer>

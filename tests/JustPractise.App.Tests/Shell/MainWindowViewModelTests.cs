@@ -7,7 +7,7 @@ using JustPractise.App.Player;
 using JustPractise.App.Shell;
 using JustPractise.App.Tests.Updates;
 using JustPractise.App.Timer;
-using JustPractise.App.Trainings;
+using JustPractise.App.Exercises;
 using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
@@ -53,7 +53,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new LibraryPane(_memory),
             new ToolArea(_memory),
             new AboutViewModel(translator),
-            new TrainingsViewModel(_memory, translator, new ScaleTrainingViewModel(_settings, translator, keyOfTheWeek, new Random(2))));
+            new ExercisesViewModel(_memory, translator, new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2))));
     }
 
     public async ValueTask DisposeAsync()
@@ -99,51 +99,51 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task PausesThePlayerWhenTheTrainingsAreChosen()
+    public async Task PausesThePlayerWhenTheExercisesAreChosen()
     {
         await _shell.Player.OpenAsync(new PieceFile(_directory.Path, "Blues", "Blues.mp3"));
         _shell.Execute(ShortcutAction.PlayPause);
         Assert.True(_shell.Player.IsPlaying);
 
-        _shell.LibraryPane.ShowTrainingsCommand.Execute(null);
+        _shell.LibraryPane.ShowExercisesCommand.Execute(null);
 
         Assert.False(_shell.Player.IsPlaying);
         Assert.Contains("pause", _player.Calls);
-        Assert.Equal("trainings", _memory.Value.Layout.Sidebar);
+        Assert.Equal("exercises", _memory.Value.Layout.Sidebar);
     }
 
     [Fact]
-    public void NextTaskWorksOnlyWhileATrainingIsShown()
+    public void NextTaskWorksOnlyWhileAExerciseIsShown()
     {
-        _shell.Execute(ShortcutAction.TrainingNext);
-        Assert.False(_shell.Trainings.Scales.HasTask);
+        _shell.Execute(ShortcutAction.ExerciseNext);
+        Assert.False(_shell.Exercises.Scales.HasTask);
 
-        _shell.LibraryPane.ShowTrainingsCommand.Execute(null);
-        _shell.Execute(ShortcutAction.TrainingNext);
+        _shell.LibraryPane.ShowExercisesCommand.Execute(null);
+        _shell.Execute(ShortcutAction.ExerciseNext);
 
-        Assert.True(_shell.Trainings.Scales.HasTask);
-        Assert.NotNull(_shell.Trainings.Scales.Line);
+        Assert.True(_shell.Exercises.Scales.HasTask);
+        Assert.NotNull(_shell.Exercises.Scales.Line);
     }
 
     [Fact]
-    public void TheTrainingsCrumbOpensTheListEvenWhenCollapsed()
+    public void TheExercisesCrumbOpensTheListEvenWhenCollapsed()
     {
         _shell.LibraryPane.ToggleCommand.Execute(null);
 
-        _shell.OpenTrainingListCommand.Execute(null);
+        _shell.OpenExerciseListCommand.Execute(null);
 
         Assert.False(_shell.LibraryPane.IsCollapsed);
-        Assert.True(_shell.LibraryPane.IsTrainings);
-        Assert.Equal("Scales", _shell.Trainings.SelectedTitle);
+        Assert.True(_shell.LibraryPane.IsExercises);
+        Assert.Equal("Scales", _shell.Exercises.SelectedTitle);
     }
 
     [Fact]
-    public void EscClosesTheTrainingSettings()
+    public void EscClosesTheExerciseSettings()
     {
-        _shell.Trainings.Scales.IsSettingsOpen = true;
+        _shell.Exercises.Scales.IsSettingsOpen = true;
 
         Assert.True(_shell.CloseTools());
-        Assert.False(_shell.Trainings.Scales.IsSettingsOpen);
+        Assert.False(_shell.Exercises.Scales.IsSettingsOpen);
     }
 
     [Fact]

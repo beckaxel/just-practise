@@ -164,9 +164,9 @@
     "sixth": "F♯ or G♭",
     "hint": "Keys you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
   },
-  "trainings": {
-    "title": "Trainings",
-    "settings": "Set up the training",
+  "exercises": {
+    "title": "Exercises",
+    "settings": "Set up the exercise",
     "start": "Start",
     "next": "Next task (N)",
     "root": "Root",

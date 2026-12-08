@@ -87,7 +87,7 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 |---|---|
 | `K` | nächste Karte ziehen |
 
-**Trainings**
+**Übungen**
 
 | Taste | Aktion |
 |---|---|
@@ -123,10 +123,10 @@ Noch zeigt keine Komponente Akkorde an. Die App wird aber jetzt schon darauf vor
 
 ## Aufbau der Oberfläche
 
-Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimmgerät, Metronom, Übetimer), einen Player für Playalongs und [Trainings](#schritt-6-trainings) für einzelne Aufgaben. Mit der Bibliothek oder einem Training setzt man den Fokus auf eine Übung bzw. ein Stück; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
+Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimmgerät, Metronom, Übetimer), einen Player für Playalongs und [Übungen](#schritt-6-übungen) für einzelne Aufgaben. Mit der Bibliothek oder einer Übung setzt man den Fokus auf ein Stück bzw. eine Aufgabe; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
 
-- **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied klappt den Weg dorthin auf, scrollt hin und öffnet die Bibliothek, falls sie eingeklappt ist. Ist ein Training gewählt, zeigt sie es, z. B. `Trainings › Intervalle`; ein Tipp auf „Trainings“ öffnet die Liste der Trainings.
-- **Linke Seite:** darunter links, mit zwei Reitern oben: **Bibliothek** (siehe [Dateibrowser](#dateibrowser)) und **Trainings** (die Liste der [Trainings](#schritt-6-trainings)). Der gewählte Reiter bleibt pro Rechner gemerkt. Ihre Breite lässt sich am Trenner zum rechten Bereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben den Reitern klappt die linke Seite auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite und Zustand merkt sich die App pro Rechner.
+- **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied klappt den Weg dorthin auf, scrollt hin und öffnet die Bibliothek, falls sie eingeklappt ist. Ist eine Übung gewählt, steht sie dort, z. B. `Übungen › Intervalle`; ein Tipp auf „Übungen“ öffnet die Liste der Übungen.
+- **Linke Seite:** darunter links, mit zwei Reitern oben: **Bibliothek** (siehe [Dateibrowser](#dateibrowser)) und **Übungen** (die Liste der [Übungen](#schritt-6-übungen)). Der gewählte Reiter bleibt pro Rechner gemerkt. Ihre Breite lässt sich am Trenner zum rechten Bereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben den Reitern klappt die linke Seite auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite und Zustand merkt sich die App pro Rechner.
 - **Werkzeugbereich:** rechts oben, eine Reihe Karten über dem Übungsbereich, eine Karte pro eingeschaltetem Werkzeug. Hier stehen die Werkzeuge, die nicht vom Stück abhängen.
   - **Gleich groß, ohne Lücken:** Die Karten sind gleich hoch und teilen sich die Breite gleichmäßig. Schaltet man ein Werkzeug aus, teilen die übrigen die frei gewordene Breite unter sich auf. Größen stellt man nicht ein. Würde eine Karte zu schmal, bricht die Reihe in zwei Zeilen um, die sich die Breite ebenfalls gleichmäßig teilen; waagerecht scrollen muss man nie.
   - **Ist kein Werkzeug an,** nimmt der Werkzeugbereich keine Höhe ein, und der Übungsbereich bekommt das ganze Fenster.
@@ -134,7 +134,7 @@ Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimm
   - **Einstellungen:** Ein Tipp auf die Anzeige oder das Zahnrad klappt unter der Karte die Einstellungen auf. Ein Chevron oben rechts, `Esc` oder ein Tipp daneben klappt sie wieder zu. Jede Änderung gilt sofort.
   - **Ein- und ausschalten:** über den Knopf „Werkzeuge“ in der Statusleiste. Er zeigt alle Werkzeuge mit einem Schalter; dort ändert man durch Ziehen auch die Reihenfolge. Ein ausgeschaltetes Werkzeug läuft nicht weiter (Metronom gestoppt, Timer pausiert, Mikrofon zu).
   - **Grundanordnung:** Tonart der Woche, Stimmgerät, Metronom, Übetimer, alle eingeschaltet. Welche Werkzeuge an sind und ihre Reihenfolge merkt sich die App pro Rechner.
-- **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Dort steht der Player, oder, wenn ein Training gewählt ist, das Training. Die Werkzeuge bleiben dabei, wie sie sind. Später kommt die Notenanzeige dazu (wenn es Noten gibt).
+- **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Dort steht der Player, oder, wenn eine Übung gewählt ist, die Übung. Die Werkzeuge bleiben dabei, wie sie sind. Später kommt die Notenanzeige dazu (wenn es Noten gibt).
 - **Statusleiste:** unten: links das Ausgabegerät und im Entwickler-Modus die verspäteten Audio-Callbacks, rechts die Knöpfe für Info (ⓘ), Vollbild und Einstellungen.
 - **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, den Link zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
 
@@ -162,7 +162,7 @@ Beim Üben gibt es oft lange keine Eingabe, obwohl man auf die App schaut, z. B.
 3. Metronom
 4. Stimmgerät
 5. Tonart der Woche
-6. Trainings
+6. Übungen
 
 Welche Teile davon in die erste Version kommen, steht in der [Roadmap zum Release Candidate](roadmap.md).
 
@@ -443,16 +443,16 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Die Karte zeigt die gez
 
 „Tonart der Woche“ ist der Modus für Anfänger. Für Profis kommt später ein Expertenmodus mit eigenem Funktionsumfang dazu. Auch er übersteht jeden Neustart.
 
-## Schritt 6: Trainings
+## Schritt 6: Übungen
 
-Ein Training unterstützt bei einer konkreten Aufgabe: Es stellt eine Aufgabe nach der anderen, abwechslungsreich und ohne dass man sich selbst etwas ausdenken muss. Bei Intervallen und Akkorden hört bzw. liest es mit und sagt, ob es stimmt.
+Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe nach der anderen, abwechslungsreich und ohne dass man sich selbst etwas ausdenken muss. Bei Intervallen und Akkorden hört bzw. liest sie mit und sagt, ob es stimmt.
 
-### Rahmen für alle Trainings
+### Rahmen für alle Übungen
 
-- **Auswahl:** im Reiter „Trainings“ der linken Seite (siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche)): Tonleitern, Intervalle, Akkorde. Die Pfadzeile zeigt das gewählte Training, z. B. `Trainings › Akkorde`.
-- **Im Übungsbereich:** Das Training ersetzt den Player, die Werkzeugkarten bleiben. Wählt man ein Training, pausiert der Player. Wechselt man zurück zur Bibliothek, steht der Player mit der zuletzt gewählten Datei wieder da, an derselben Stelle.
+- **Auswahl:** im Reiter „Übungen“ der linken Seite (siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche)): Tonleitern, Intervalle, Akkorde. Die Pfadzeile zeigt die gewählte Übung, z. B. `Übungen › Akkorde`.
+- **Im Übungsbereich:** Die Übung ersetzt den Player, die Werkzeugkarten bleiben. Wählt man eine Übung, pausiert der Player. Wechselt man zurück zur Bibliothek, steht der Player mit der zuletzt gewählten Datei wieder da, an derselben Stelle.
 - **Aufgabe:** groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „Nächste Aufgabe“ (Taste `N`). Beim ersten Mal steht dort „Start“. Eine neue Aufgabe ist nie genau dieselbe wie die vorige.
-- **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), das zuletzt gewählte Training und die Eingabe im gerätespezifischen Gedächtnis.
+- **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), die zuletzt gewählte Übung und die Eingabe im gerätespezifischen Gedächtnis.
 - **Grundton:** wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
 - **Schreibweise:** Ton- und Akkordnamen kommen aus der eigenen Komponente in Core und folgen der gewählten [Tonbezeichnung](#tonbezeichnungen) und den [Akkordsymbolen](#akkordsymbole). Sie sind musikalisch richtig geschrieben: Die kleine Septime von C ist B♭ (deutsch B), nicht A♯; die übermäßige Undezime von C ist F♯, nicht G♭.
 - **Transponierende Instrumente:** Die Aufgaben stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A), über MIDI gilt C.
@@ -467,7 +467,7 @@ Die Tonleiter spielt man selbst, die App prüft nichts. Sie sorgt für Abwechslu
 - **Rhythmen** zum An- und Abwählen: Viertel, Achtel, Swing-Achtel, Triolen, Sechzehntel, punktierte Achtel mit Sechzehntel, Viertel mit zwei Achteln.
 - **Phrasierungen** zum An- und Abwählen: alles gebunden, alles gestoßen, 2 gebunden + 2 gestoßen, 2 gestoßen + 2 gebunden, 1 gestoßen + 3 gebunden, 3 gebunden + 1 gestoßen, Akzent auf jeder zweiten, dritten oder vierten Note. Die App kombiniert nur, was zusammenpasst; bei Triolen z. B. Gruppen von drei.
 - **Ablauf:** auf und ab (Standard), in Terzen, in Vierergruppen (1-2-3-4, 2-3-4-5, …). Zum An- und Abwählen wie die anderen.
-- **Tempo:** kommt vom [Metronom](#schritt-3-metronom) im Werkzeugbereich. Das Training stellt es nicht selbst.
+- **Tempo:** kommt vom [Metronom](#schritt-3-metronom) im Werkzeugbereich. Die Übung stellt es nicht selbst.
 - **Umfang:** wählt man selbst, je nach Instrument (eine Oktave, zwei, der ganze Tonumfang).
 
 ### Intervalle
@@ -494,13 +494,13 @@ Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 
 ### Eingabe: MIDI oder Mikrofon
 
-- **Wahl:** In den Einstellungen der Trainings: automatisch (Standard), MIDI oder Mikrofon. Automatisch heißt: MIDI, wenn ein MIDI-Gerät angeschlossen ist, sonst das Mikrofon. Ein kleines Symbol neben der Aufgabe zeigt, worüber gerade gehört wird.
+- **Wahl:** In den Einstellungen der Übungen: automatisch (Standard), MIDI oder Mikrofon. Automatisch heißt: MIDI, wenn ein MIDI-Gerät angeschlossen ist, sonst das Mikrofon. Ein kleines Symbol neben der Aufgabe zeigt, worüber gerade gehört wird.
 - **MIDI:** Keyboard, E-Piano oder anderes Gerät mit MIDI über USB. Zählen nur die angeschlagenen Tasten (Note-on), Pedal und Anschlagstärke spielen keine Rolle. Ein Gerät wird erkannt, wenn man es während des Laufs ansteckt; bei mehreren wählt man eines aus. Die Auswahl gehört zum gerätespezifischen Gedächtnis.
-- **Mikrofon:** dasselbe Eingabegerät und dieselbe Tonerkennung wie das [Stimmgerät](#schritt-4-stimmgerät). Ein Ton zählt, wenn er kurz stabil steht, damit Anblasen und Zungenstoß keinen falschen Ton melden. Das Mikrofon ist nur offen, solange ein Training mit Kontrolle läuft, also nach „Start“ und bis man das Training verlässt; beim Start der App ist es zu.
+- **Mikrofon:** dasselbe Eingabegerät und dieselbe Tonerkennung wie das [Stimmgerät](#schritt-4-stimmgerät). Ein Ton zählt, wenn er kurz stabil steht, damit Anblasen und Zungenstoß keinen falschen Ton melden. Das Mikrofon ist nur offen, solange eine Übung mit Kontrolle läuft, also nach „Start“ und bis man die Übung verlässt; beim Start der App ist es zu.
 
 ### Später
 
 - Tonleitern auch ausgeschrieben mit Tonhöhen, im Schlüssel des Instruments
 - Akkorde mit Optionen (9, 11, 13 und Alterationen) und Voicings
 - Intervalle abwärts und Intervalle hören (die App spielt, man erkennt)
-- Weitere Trainings, z. B. Licks oder Patterns durch alle Tonarten
+- Weitere Übungen, z. B. Licks oder Patterns durch alle Tonarten

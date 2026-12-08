@@ -33,8 +33,8 @@ public enum ShortcutAction
     TunerToggle,
     KeyOfTheWeekDraw,
 
-    /// <summary>N: die nächste Aufgabe im gewählten Training.</summary>
-    TrainingNext,
+    /// <summary>N: die nächste Aufgabe in der gewählten Übung.</summary>
+    ExerciseNext,
 
     /// <summary>Strg+1 bis Strg+5: die Einstellungen des ersten bis fünften Werkzeugs im Werkzeugbereich.</summary>
     ToolSettings1,
@@ -110,7 +110,7 @@ public static class Shortcut
             Key.T => ShortcutAction.TimerStartPause,
             Key.S => ShortcutAction.TunerToggle,
             Key.K => ShortcutAction.KeyOfTheWeekDraw,
-            Key.N => ShortcutAction.TrainingNext,
+            Key.N => ShortcutAction.ExerciseNext,
             _ => null,
         };
     }
