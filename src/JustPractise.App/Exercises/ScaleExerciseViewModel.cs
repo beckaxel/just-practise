@@ -168,7 +168,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         ShowExercise();
     }
 
-    /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: dieselbe Tonleiter, neu geschrieben.</summary>
+    /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: dieselben Noten, nur der Hinweis, wie sie klingen, ist neu.</summary>
     public void OnTranspositionChanged() => Rewrite();
 
     [RelayCommand]
@@ -178,7 +178,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     private void UseRandomRoot() => Change(scales => scales.WithRandomRoot());
 
     [RelayCommand]
-    private void UseFixedRoot() => Change(scales => scales.WithFixedRoot(_exercise.SoundingRoot, _keyOfTheWeek.FlatSixth), rewriteOnly: true);
+    private void UseFixedRoot() => Change(scales => scales.WithFixedRoot(_exercise.Root, _keyOfTheWeek.FlatSixth), rewriteOnly: true);
 
     [RelayCommand]
     private void UseKeyOfTheWeekRoot() => Change(scales => scales.WithKeyOfTheWeekRoot());
@@ -311,7 +311,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
         else
         {
             var instrument = KeyName.Display(-_exercise.Transposition, _keyOfTheWeek.FlatSixth, Naming);
-            var sounding = ScaleKinds.Root(_exercise.SoundingRoot, _exercise.Kind, _keyOfTheWeek.FlatSixth).Name(Naming);
+            var sounding = ScaleKinds.Root(_exercise.Root - _exercise.Transposition, _exercise.Kind, _keyOfTheWeek.FlatSixth).Name(Naming);
             TranspositionText = _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
             {
                 ["key"] = instrument,

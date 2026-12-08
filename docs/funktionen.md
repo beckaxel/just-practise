@@ -455,7 +455,7 @@ Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe na
 - **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), die zuletzt gewählte Übung und die Eingabe im gerätespezifischen Gedächtnis.
 - **Grundton** (Intervalle und Akkorde): wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
 - **Schreibweise:** Ton- und Akkordnamen kommen aus der eigenen Komponente in Core und folgen der gewählten [Tonbezeichnung](#tonbezeichnungen) und den [Akkordsymbolen](#akkordsymbole). Sie sind musikalisch richtig geschrieben: Die kleine Septime von C ist B♭ (deutsch B), nicht A♯; die übermäßige Undezime von C ist F♯, nicht G♭.
-- **Transponierende Instrumente:** Die Aufgaben stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A), über MIDI gilt C.
+- **Transponierende Instrumente** (Intervalle und Akkorde): Die Aufgaben stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A), über MIDI gilt C.
 - **Kein Stress:** keine Punkte, keine Bestenliste, nichts wird über die Sitzung hinaus gezählt. Wie beim [Übetimer](#leitgedanke-kein-stress) geht es ums Üben, nicht um eine Prüfung.
 
 ### Tonleitern
@@ -477,7 +477,7 @@ Hier gibt es keine Aufgaben, die man erledigt, und die App prüft nichts. Sie sc
   5. Synkopen häufiger, auch nach einer Achtelpause
   Was die gewählten Elemente nicht hergeben, fällt weg; mit nur Vierteln bleibt also jede Stufe gleichmäßig.
 - **Noten:** immer im Violinschlüssel, über mehrere Zeilen, wenn es nicht in eine passt. Die Oktave ist so gewählt, dass möglichst wenige Hilfslinien nötig sind. Achtel sind je Schlag mit Balken verbunden. Vorzeichen wahlweise als **Vorzeichnung** am Zeilenanfang (Standard) oder **vor den Noten**; im Takt gilt ein Vorzeichen bis zum Taktstrich, wie üblich. Die Vorzeichnung ist die der zugehörigen Dur-Tonart (D Dorisch: keine; A Moll harmonisch: keine, das G♯ steht vor der Note).
-- **Transponierende Instrumente:** Grundton und Tonart der Woche sind klingend gemeint. Name und Noten stehen in der Stimmung des [Stimmgeräts](#transponierende-instrumente), so wie das Instrument sie liest, mit einem Hinweis wie „in E♭ · klingend C Dur“.
+- **Transponierende Instrumente:** Der gewählte Grundton (fest, zufällig oder die Tonart der Woche) ist der notierte, so wie das Instrument ihn liest. Ist am [Stimmgerät](#transponierende-instrumente) eine transponierende Stimmung gewählt, sagt ein Hinweis unter dem Namen, wie die Tonleiter klingt, z. B. bei A Dur „in E♭ · klingend C Dur“.
 - **Tempo:** kommt vom [Metronom](#schritt-3-metronom) im Werkzeugbereich. Die Übung stellt es nicht selbst.
 
 ### Intervalle

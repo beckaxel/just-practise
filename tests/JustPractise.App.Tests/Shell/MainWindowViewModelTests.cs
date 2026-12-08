@@ -126,7 +126,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void WritesTheScaleForTheTunersTransposition()
+    public void KeepsTheWrittenScaleAndSaysHowItSoundsForTheTunersTransposition()
     {
         _settings.Update(settings => settings with
         {
@@ -137,8 +137,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
         _shell.Tuner.Transposition = 9;
 
-        Assert.Equal("A Major", _shell.Exercises.Scales.TitleText);
-        Assert.Equal("in E♭ · sounding C Major", _shell.Exercises.Scales.TranspositionText);
+        Assert.Equal("C Major", _shell.Exercises.Scales.TitleText);
+        Assert.Equal("in E♭ · sounding E♭ Major", _shell.Exercises.Scales.TranspositionText);
     }
 
     [Fact]

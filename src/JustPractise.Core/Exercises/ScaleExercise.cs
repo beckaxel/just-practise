@@ -1,14 +1,14 @@
 namespace JustPractise.Core.Exercises;
 
 /// <summary>
-/// Eine Tonleiter im Rhythmus, so wie die Übung sie zeigt: klingender Grundton und Art, dazu Name und Noten in der
-/// Stimmung des Instruments.
+/// Eine Tonleiter im Rhythmus, so wie die Übung sie zeigt. Der gewählte Grundton ist der notierte, so wie das
+/// Instrument ihn liest; die Stimmung sagt nur, wie er klingt.
 /// </summary>
-/// <param name="SoundingRoot">der klingende Grundton als Tonklasse, 0 = C</param>
+/// <param name="Root">der notierte Grundton als Tonklasse, 0 = C</param>
 /// <param name="Transposition">Halbtöne, die der notierte Ton über dem klingenden liegt (E♭-Instrument: 9)</param>
-/// <param name="WrittenRoot">der Grundton, wie das Instrument ihn liest</param>
+/// <param name="WrittenRoot">der notierte Grundton mit Vorzeichen</param>
 public sealed record ScaleExercise(
-    int SoundingRoot,
+    int Root,
     ScaleKind Kind,
     int Transposition,
     SpelledNote WrittenRoot,
@@ -37,7 +37,7 @@ public sealed record ScaleExercise(
 
         var count = roots.Count * kinds.Count;
         var index = random.Next(count);
-        if (previous is not null && count > 1 && roots[index / kinds.Count] == previous.SoundingRoot && kinds[index % kinds.Count] == previous.Kind)
+        if (previous is not null && count > 1 && roots[index / kinds.Count] == previous.Root && kinds[index % kinds.Count] == previous.Kind)
         {
             index = (index + 1 + random.Next(count - 1)) % count;
         }
@@ -46,14 +46,15 @@ public sealed record ScaleExercise(
     }
 
     /// <summary>
-    /// Dieselbe Tonleiter neu geschrieben, z. B. nach einer anderen Stimmung oder Vorzeichen vor den Noten. Der
+    /// Dieselbe Tonleiter neu geschrieben, z. B. mit Vorzeichen vor den Noten oder nach einer anderen Stimmung (dann
+    /// ändert sich nur, wie sie klingt). Der
     /// Rhythmus bleibt, solange die Zahl der Töne gleich ist.
     /// </summary>
     public ScaleExercise Rewrite(ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random) =>
-        Create(SoundingRoot, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random);
+        Create(Root, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random);
 
     private static ScaleExercise Create(
-        int soundingRoot,
+        int writtenRoot,
         ScaleKind kind,
         ScaleExerciseSettings settings,
         int transposition,
@@ -62,7 +63,7 @@ public sealed record ScaleExercise(
         bool keep,
         Random random)
     {
-        var written = Mod(soundingRoot + transposition);
+        var written = Mod(writtenRoot);
         var root = ScaleKinds.Root(written, kind, flatSixth);
         var notes = ScaleNotes.UpAndDown(root, kind, settings.EffectiveOctaves, settings.EffectiveMelodicMinorDown);
         var fits = rhythm is not null && rhythm.Count(item => !item.IsRest) == notes.Count;
@@ -70,7 +71,7 @@ public sealed record ScaleExercise(
             ? rhythm!
             : ScaleRhythm.Generate([notes.Count / 2, notes.Count / 2], [.. settings.EffectiveElements], settings.EffectiveLevel, fits ? rhythm : null, random);
         var fifths = settings.EffectiveAccidentalsAtNotes ? 0 : ScaleKinds.KeySignature(written, kind, flatSixth);
-        return new ScaleExercise(Mod(soundingRoot), kind, transposition, root, events, ScaleScore.Build(notes, events, fifths));
+        return new ScaleExercise(written, kind, transposition, root, events, ScaleScore.Build(notes, events, fifths));
     }
 
     private static int Mod(int value) => ((value % 12) + 12) % 12;
