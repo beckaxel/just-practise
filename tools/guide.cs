@@ -183,7 +183,7 @@ internal static class Scenes
             session =>
             {
                 session.Wait(0.8);
-                session.Tap(session.Center(session.ByTip("browser.addFolder")));
+                session.Tap(session.Center(session.ByKey("browser.chooseFolder")));
                 session.Wait(0.8);
                 session.Tap(session.Center(session.ByText(DemoMusic.Piece)));
                 session.Wait(0.6);
