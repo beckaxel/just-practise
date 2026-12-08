@@ -1,6 +1,6 @@
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
-/// <summary>Die Arten von Tonleitern im Tonleiter-Training.</summary>
+/// <summary>Die Arten von Tonleitern in der Tonleiterübung.</summary>
 public enum ScaleKind
 {
     Major,

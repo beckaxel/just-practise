@@ -1,11 +1,11 @@
 using System.Text;
 using JustPractise.Core.Tuner;
 
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
 /// <summary>
 /// Ein Ton mit Stammton und Vorzeichen, so wie er in Noten steht: E♯ und F sind derselbe Ton, aber verschieden
-/// geschrieben. Die Trainings brauchen das, damit Namen musikalisch richtig sind (D♯-Moll in einer Kreuz-Tonart).
+/// geschrieben. Die Übungen brauchen das, damit Namen musikalisch richtig sind (D♯-Moll in einer Kreuz-Tonart).
 /// </summary>
 /// <param name="Letter">Stammton von 0 = C bis 6 = H (englisch B)</param>
 /// <param name="Alter">Vorzeichen: +1 = ♯, −1 = ♭, 0 = ohne</param>

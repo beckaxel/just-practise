@@ -164,9 +164,9 @@
     "sixth": "F♯ oder G♭",
     "hint": "Abgewählte Tonarten verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
   },
-  "trainings": {
-    "title": "Trainings",
-    "settings": "Training einstellen",
+  "exercises": {
+    "title": "Übungen",
+    "settings": "Übung einstellen",
     "start": "Start",
     "next": "Nächste Aufgabe (N)",
     "root": "Grundton",

@@ -73,7 +73,7 @@ Die Entscheidung steht unter dem Vorbehalt der [Prüfpunkte für den Prototyp](#
 - Tonhöhenerkennung in Echtzeit und eine flüssig animierte Nadel
 - Messen des Pegels für die Lautstärkeanzeige
 
-### Aus den Trainings
+### Aus den Übungen
 
 - MIDI-Eingang unter Linux, Windows und macOS, mit Anstecken während des Laufs
 - Notenschrift für eine Zeile Rhythmus mit Bögen, Punkten und Akzenten
@@ -102,7 +102,7 @@ Die Lizenzen sind vor dem Einsatz am jeweiligen Paket zu prüfen.
 | Pegelmessung | eigene Berechnung (RMS, Spitzenwert) | – |
 | Ton- und Akkordlogik | eigene Komponente; als Grundlage zu prüfen: [DryWetMIDI](https://github.com/melanchall/drywetmidi) (Noten, Akkorde, Skalen) | MIT |
 | MIDI-Eingang | zu klären in Prüfpunkt 11; Kandidat: [RtMidi](https://github.com/thestk/rtmidi) (C++, ALSA, WinMM, CoreMIDI) über seine C-Schnittstelle und P/Invoke. DryWetMIDI scheidet für Geräte aus, es unterstützt sie nur unter Windows und macOS. | MIT-artig |
-| Notenschrift für Trainings | Schrift [Bravura](https://github.com/steinbergmedia/bravura) (SMuFL), eine Zeile selbst gezeichnet mit Avalonia/Skia | SIL OFL 1.1 |
+| Notenschrift für Übungen | Schrift [Bravura](https://github.com/steinbergmedia/bravura) (SMuFL), eine Zeile selbst gezeichnet mit Avalonia/Skia | SIL OFL 1.1 |
 | Übersetzungen (Platzhalter, Mehrzahl) | [MessageFormat.NET](https://github.com/jeffijoe/messageformat.net), Laden der Sprachdateien selbst umgesetzt | MIT |
 | MVVM | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MIT |
 | Dependency Injection | [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime) | MIT |
@@ -147,7 +147,7 @@ just-practise/
 - **Namensraum:** `JustPractise`
 - **Austauschbare Audio-Engine:** Die Engine steckt hinter einer eigenen Schnittstelle. Der Rest der App kennt SoundFlow nicht, die Engine bleibt austauschbar.
 - **Signalverarbeitung ohne Engine:** Tonhöhenerkennung, Pegelmessung und Klickerzeugung arbeiten nur auf Puffern. Getestet wird mit erzeugten Signalen (z. B. Sinus mit 440 Hz).
-- **App nach Funktionen gegliedert:** `Shell/` (Hauptfenster), `FileBrowser/`, `Player/`, `Timer/`, `Metronome/`, `Tuner/`, `Keys/` (Tonart der Woche), `Trainings/`, statt nach Art (`Views/`, `ViewModels/`). Alles zu einer Komponente liegt zusammen. Bedienelemente, die mehrere Komponenten gleich nutzen (z. B. `StepSlider` für Tempo und Lautstärke), liegen in `Controls/`.
+- **App nach Funktionen gegliedert:** `Shell/` (Hauptfenster), `FileBrowser/`, `Player/`, `Timer/`, `Metronome/`, `Tuner/`, `Keys/` (Tonart der Woche), `Exercises/`, statt nach Art (`Views/`, `ViewModels/`). Alles zu einer Komponente liegt zusammen. Bedienelemente, die mehrere Komponenten gleich nutzen (z. B. `StepSlider` für Tempo und Lautstärke), liegen in `Controls/`.
 - **Gemeinsame Einstellungen** in `Directory.Build.props`: Nullable aktiv, Warnungen als Fehler, Analyzer aktiv. Paketversionen stehen zentral in `Directory.Packages.props`.
 
 ### Nativer Code
@@ -519,7 +519,7 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
     - **Lizenzen der Laufzeit:** Die Laufzeit nennt ihre Bestandteile (MIT, musl, libfuse unter LGPL 2, squashfuse, zstd, zlib) samt Quellcode selbst (`--appimage-help`); sie kommt mit Velopack ins Paket.
     - **arm64:** Die CI baut und testet seit Prüfpunkt 4 auch auf Linux, Windows und macOS mit arm64 (macOS nur Apple Silicon): `jpstretch`, FFmpeg und `jpaac` bauen dort, die Audio-Tests laden sie und laufen durch. Ob die App auf einem ARM-Gerät startet und spielt, ist mangels Gerät ungeprüft; Pakete gibt es vorerst nur für x64.
 
-11. **MIDI-Eingang (für die Trainings):** Empfängt die App Noten von einem MIDI-Keyboard bzw. E-Piano über USB unter Linux (ALSA, auch unter PipeWire) und Windows? Geprüft mit einem kleinen Programm unter `prototypes/MidiCheck`:
+11. **MIDI-Eingang (für die Übungen):** Empfängt die App Noten von einem MIDI-Keyboard bzw. E-Piano über USB unter Linux (ALSA, auch unter PipeWire) und Windows? Geprüft mit einem kleinen Programm unter `prototypes/MidiCheck`:
     - **Bibliothek:** RtMidi über seine C-Schnittstelle, gebaut mit CMake unter `native/`, im Vergleich zu eigenem P/Invoke direkt auf den ALSA-Sequencer und WinMM. Kriterien: Aufwand, Größe, Bau in der CI für alle Plattformen, Lizenz.
     - **Geräte:** Auflisten, Anstecken und Abziehen während des Laufs, mehrere Geräte. Unter Windows: Kann die App das Gerät öffnen, während ein anderes Programm es nutzt (WinMM öffnet Geräte exklusiv)?
     - **Daten:** Note-on mit Anschlagstärke 0 gilt als Note-off, Running Status, Pedal und andere Nachrichten werden ignoriert.

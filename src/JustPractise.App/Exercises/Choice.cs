@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace JustPractise.App.Trainings;
+namespace JustPractise.App.Exercises;
 
-/// <summary>Etwas zum An- und Abwählen in den Einstellungen eines Trainings, z. B. eine Art von Tonleiter.</summary>
+/// <summary>Etwas zum An- und Abwählen in den Einstellungen einer Übung, z. B. eine Art von Tonleiter.</summary>
 /// <remarks>Nicht generisch, weil Avalonia in <c>x:DataType</c> keine generischen Typen auflöst.</remarks>
 public sealed partial class Choice(Enum value, Action changed) : ObservableObject
 {

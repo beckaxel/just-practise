@@ -92,15 +92,15 @@ public sealed record LayoutState : IDataSection
     /// <summary>Die Bibliothek ist auf eine schmale Leiste eingeklappt; ausgeklappt hat sie wieder <see cref="LibraryWidth"/>.</summary>
     public bool LibraryCollapsed { get; init; }
 
-    /// <summary>Der Reiter der linken Seite: <c>trainings</c>; <c>null</c> heißt Bibliothek.</summary>
+    /// <summary>Der Reiter der linken Seite: <c>exercises</c>; <c>null</c> heißt Bibliothek.</summary>
     public string? Sidebar { get; init; }
 
-    /// <summary>Das zuletzt gewählte Training, z. B. <c>scales</c>; <c>null</c> heißt das erste.</summary>
-    public string? Training { get; init; }
+    /// <summary>Die zuletzt gewählte Übung, z. B. <c>scales</c>; <c>null</c> heißt das erste.</summary>
+    public string? Exercise { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && Sidebar is null && Training is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && Sidebar is null && Exercise is null && Unknown is not { Count: > 0 };
 }

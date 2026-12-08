@@ -6,18 +6,18 @@ using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Keys;
 using JustPractise.Core.Settings;
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 using JustPractise.Core.Tuner;
 using JustPractise.Storage;
 
-namespace JustPractise.App.Trainings;
+namespace JustPractise.App.Exercises;
 
 /// <summary>
-/// Das Tonleiter-Training: stellt eine Aufgabe nach der anderen aus Tonleiter, Rhythmus, Phrasierung und Ablauf. Die
+/// Die Tonleiterübung: stellt eine Aufgabe nach der anderen aus Tonleiter, Rhythmus, Phrasierung und Ablauf. Die
 /// App prüft nichts, sie sorgt nur für Abwechslung. Das Tempo kommt vom Metronom.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
-public sealed partial class ScaleTrainingViewModel : ObservableObject
+public sealed partial class ScaleExerciseViewModel : ObservableObject
 {
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly Translator _translator;
@@ -26,7 +26,7 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
     private ScaleTask? _task;
     private bool _applying;
 
-    public ScaleTrainingViewModel(
+    public ScaleExerciseViewModel(
         DataFileKeeper<AppSettings> settings,
         Translator translator,
         KeyOfTheWeekViewModel keyOfTheWeek,
@@ -42,10 +42,10 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
 
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, _ => OnChoiceChanged()))];
         Scales = [.. ScaleKinds.All.Select(kind => new Choice(kind, OnChoiceChanged))];
-        Rhythms = [.. Core.Trainings.Rhythms.All.Select(rhythm => new Choice(rhythm, OnChoiceChanged))];
-        Phrasings = [.. Core.Trainings.Rhythms.AllPhrasings.Select(phrasing => new Choice(phrasing, OnChoiceChanged))];
-        Patterns = [.. Core.Trainings.Rhythms.AllPatterns.Select(pattern => new Choice(pattern, OnChoiceChanged))];
-        UseKeyOfTheWeek = settings.Value.Trainings.Scales.EffectiveUseKeyOfTheWeek;
+        Rhythms = [.. Core.Exercises.Rhythms.All.Select(rhythm => new Choice(rhythm, OnChoiceChanged))];
+        Phrasings = [.. Core.Exercises.Rhythms.AllPhrasings.Select(phrasing => new Choice(phrasing, OnChoiceChanged))];
+        Patterns = [.. Core.Exercises.Rhythms.AllPatterns.Select(pattern => new Choice(pattern, OnChoiceChanged))];
+        UseKeyOfTheWeek = settings.Value.Exercises.Scales.EffectiveUseKeyOfTheWeek;
 
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
@@ -111,7 +111,7 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
     [RelayCommand]
     public void Next()
     {
-        var settings = _settings.Value.Trainings.Scales;
+        var settings = _settings.Value.Exercises.Scales;
         IReadOnlyList<int> roots = UseKeyOfTheWeek && _keyOfTheWeek.Deck.Current is { } key ? [key] : settings.EffectiveKeys;
         _task = ScaleTaskPicker.Next(
             roots, settings.EffectiveScales, settings.EffectiveRhythms, settings.EffectivePhrasings, settings.EffectivePatterns, _task, _random);
@@ -169,12 +169,12 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
         ShowChoices();
     }
 
-    private void Update(Func<ScaleTrainingSettings, ScaleTrainingSettings> change) => _settings.Update(settings =>
+    private void Update(Func<ScaleExerciseSettings, ScaleExerciseSettings> change) => _settings.Update(settings =>
     {
-        var scales = change(settings.Trainings.Scales);
-        return scales == settings.Trainings.Scales
+        var scales = change(settings.Exercises.Scales);
+        return scales == settings.Exercises.Scales
             ? settings
-            : settings with { Trainings = settings.Trainings with { Scales = scales } };
+            : settings with { Exercises = settings.Exercises with { Scales = scales } };
     });
 
     private static IEnumerable<T> Selected<T>(IEnumerable<Choice> choices)
@@ -199,7 +199,7 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
 
     private void ShowChoices()
     {
-        var settings = _settings.Value.Trainings.Scales;
+        var settings = _settings.Value.Exercises.Scales;
         var keys = settings.EffectiveKeys;
         _applying = true;
         foreach (var choice in Keys)
@@ -236,10 +236,10 @@ public sealed partial class ScaleTrainingViewModel : ObservableObject
         keys.Count == other.Count && other.All(keys.Contains);
 
     /// <summary>Die Texte der Arten, Rhythmen, Phrasierungen und Abläufe stehen unter diesen Schlüsseln plus Name.</summary>
-    private const string ScalePrefix = "trainings.scale.";
-    private const string RhythmPrefix = "trainings.rhythm.";
-    private const string PhrasingPrefix = "trainings.phrasing.";
-    private const string PatternPrefix = "trainings.pattern.";
+    private const string ScalePrefix = "exercises.scale.";
+    private const string RhythmPrefix = "exercises.rhythm.";
+    private const string PhrasingPrefix = "exercises.phrasing.";
+    private const string PatternPrefix = "exercises.pattern.";
 
     private string Text<T>(string prefix, T value)
         where T : struct, Enum => _translator.Get(prefix + Name(value));

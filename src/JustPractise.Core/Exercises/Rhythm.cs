@@ -1,4 +1,4 @@
-namespace JustPractise.Core.Trainings;
+namespace JustPractise.Core.Exercises;
 
 /// <summary>Die Rhythmen, in denen man eine Tonleiter spielt.</summary>
 public enum Rhythm

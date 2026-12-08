@@ -4,18 +4,18 @@ using JustPractise.App.Localization;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 
-namespace JustPractise.App.Trainings;
+namespace JustPractise.App.Exercises;
 
-/// <summary>Die Trainings, die es gibt.</summary>
-public enum TrainingKind
+/// <summary>Die Übungen, die es gibt.</summary>
+public enum ExerciseKind
 {
     Scales,
 }
 
-/// <summary>Ein Eintrag in der Liste der Trainings auf der linken Seite.</summary>
-public sealed partial class TrainingItem(TrainingKind kind) : ObservableObject
+/// <summary>Ein Eintrag in der Liste der Übungen auf der linken Seite.</summary>
+public sealed partial class ExerciseItem(ExerciseKind kind) : ObservableObject
 {
-    public TrainingKind Kind { get; } = kind;
+    public ExerciseKind Kind { get; } = kind;
 
     [ObservableProperty]
     public partial string Title { get; set; } = "";
@@ -28,25 +28,25 @@ public sealed partial class TrainingItem(TrainingKind kind) : ObservableObject
 }
 
 /// <summary>
-/// Der Reiter „Trainings“: die Liste der Trainings und das gewählte, das im Übungsbereich statt des Players steht.
+/// Der Reiter „Übungen“: die Liste der Übungen und die gewählte, die im Übungsbereich statt des Players steht.
 /// Das zuletzt gewählte merkt sich das gerätespezifische Gedächtnis.
 /// </summary>
-public sealed partial class TrainingsViewModel : ObservableObject
+public sealed partial class ExercisesViewModel : ObservableObject
 {
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
 
-    public TrainingsViewModel(DataFileKeeper<DeviceMemory> memory, Translator translator, ScaleTrainingViewModel scales)
+    public ExercisesViewModel(DataFileKeeper<DeviceMemory> memory, Translator translator, ScaleExerciseViewModel scales)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(translator);
         _memory = memory;
         _translator = translator;
         Scales = scales;
-        Items = [.. Enum.GetValues<TrainingKind>().Select(kind => new TrainingItem(kind))];
-        Selected = Enum.TryParse<TrainingKind>(memory.Value.Layout.Training, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
+        Items = [.. Enum.GetValues<ExerciseKind>().Select(kind => new ExerciseItem(kind))];
+        Selected = Enum.TryParse<ExerciseKind>(memory.Value.Layout.Exercise, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
             ? kind
-            : TrainingKind.Scales;
+            : ExerciseKind.Scales;
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
@@ -57,41 +57,41 @@ public sealed partial class TrainingsViewModel : ObservableObject
         Show();
     }
 
-    public IReadOnlyList<TrainingItem> Items { get; }
+    public IReadOnlyList<ExerciseItem> Items { get; }
 
-    public ScaleTrainingViewModel Scales { get; }
+    public ScaleExerciseViewModel Scales { get; }
 
     [ObservableProperty]
-    public partial TrainingKind Selected { get; private set; }
+    public partial ExerciseKind Selected { get; private set; }
 
-    /// <summary>Der Name des gewählten Trainings für die Pfadzeile, z. B. „Tonleitern“.</summary>
+    /// <summary>Der Name der gewählten Übung für die Pfadzeile, z. B. „Tonleitern“.</summary>
     [ObservableProperty]
     public partial string SelectedTitle { get; private set; } = "";
 
     [RelayCommand]
-    private void Select(TrainingItem item)
+    private void Select(ExerciseItem item)
     {
         Selected = item.Kind;
         _memory.Update(value =>
         {
-            var layout = value.Layout with { Training = item.Kind == TrainingKind.Scales ? null : item.Kind.ToString().ToLowerInvariant() };
+            var layout = value.Layout with { Exercise = item.Kind == ExerciseKind.Scales ? null : item.Kind.ToString().ToLowerInvariant() };
             return layout == value.Layout ? value : value with { Layout = layout };
         });
         Show();
     }
 
-    /// <summary>Die nächste Aufgabe im gewählten Training (Taste N).</summary>
+    /// <summary>Die nächste Aufgabe in der gewählten Übung (Taste N).</summary>
     public void Next()
     {
         switch (Selected)
         {
-            case TrainingKind.Scales:
+            case ExerciseKind.Scales:
                 Scales.Next();
                 break;
         }
     }
 
-    /// <summary>Klappt die Einstellungen des Trainings zu; gibt zurück, ob sie offen waren.</summary>
+    /// <summary>Klappt die Einstellungen der Übung zu; gibt zurück, ob sie offen waren.</summary>
     public bool CloseSettings()
     {
         var open = Scales.IsSettingsOpen;
@@ -111,6 +111,6 @@ public sealed partial class TrainingsViewModel : ObservableObject
         SelectedTitle = _translator.Get(Key(Selected, "title"));
     }
 
-    /// <summary>Die Texte eines Trainings stehen unter <c>trainings.&lt;name&gt;</c>, z. B. <c>trainings.scales.title</c>.</summary>
-    private static string Key(TrainingKind kind, string text) => $"trainings.{kind.ToString().ToLowerInvariant()}.{text}";
+    /// <summary>Die Texte einer Übung stehen unter <c>exercises.&lt;name&gt;</c>, z. B. <c>exercises.scales.title</c>.</summary>
+    private static string Key(ExerciseKind kind, string text) => $"exercises.{kind.ToString().ToLowerInvariant()}.{text}";
 }

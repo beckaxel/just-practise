@@ -1,7 +1,7 @@
 using System.Text.Json;
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 
-namespace JustPractise.Core.Tests.Trainings;
+namespace JustPractise.Core.Tests.Exercises;
 
 public sealed class ScaleTaskPickerTests
 {
@@ -66,7 +66,7 @@ public sealed class ScaleTaskPickerTests
     [Fact]
     public void StoresOnlyWhatDiffersFromTheDefault()
     {
-        var settings = ScaleTrainingSettings.Default
+        var settings = ScaleExerciseSettings.Default
             .WithScales(ScaleKinds.Default)
             .WithRhythms(Rhythms.All)
             .WithKeys([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5])
@@ -86,7 +86,7 @@ public sealed class ScaleTaskPickerTests
     [Fact]
     public void IgnoresUnknownNamesFromANewerVersion()
     {
-        var settings = JsonSerializer.Deserialize<ScaleTrainingSettings>(
+        var settings = JsonSerializer.Deserialize<ScaleExerciseSettings>(
             """{"scales":["bebop","lydian"],"rhythms":["quintuplets"],"keys":["X"]}""",
             CamelCase)!;
 

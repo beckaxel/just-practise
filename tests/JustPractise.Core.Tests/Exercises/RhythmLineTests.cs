@@ -1,6 +1,6 @@
-using JustPractise.Core.Trainings;
+using JustPractise.Core.Exercises;
 
-namespace JustPractise.Core.Tests.Trainings;
+namespace JustPractise.Core.Tests.Exercises;
 
 public sealed class RhythmLineTests
 {
