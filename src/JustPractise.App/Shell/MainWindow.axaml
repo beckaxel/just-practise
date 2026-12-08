@@ -239,15 +239,20 @@
           </c:ToolCard>
         </c:ToolCardPanel>
 
-        <!-- Übungsbereich: der Player oder, wenn der Reiter „Übungen“ gewählt ist, die Übung -->
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="panel" Padding="24,16">
-            <Panel>
-              <p:PlayerView DataContext="{Binding Player}" IsVisible="{Binding !$parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
-              <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).LibraryPane.IsExercises}" />
-            </Panel>
+        <!--
+          Übungsbereich: der Player oder, wenn der Reiter „Übungen“ gewählt ist, die Übung. Die Übung scrollt nicht:
+          Ihre Noten richten sich nach der Höhe, damit man sie mit dem Instrument in der Hand ganz sieht.
+        -->
+        <Panel>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !LibraryPane.IsExercises}">
+            <Border Classes="panel" Padding="24,16">
+              <p:PlayerView DataContext="{Binding Player}" />
+            </Border>
+          </ScrollViewer>
+          <Border Classes="panel" Padding="24,16" IsVisible="{Binding LibraryPane.IsExercises}">
+            <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" />
           </Border>
-        </ScrollViewer>
+        </Panel>
       </DockPanel>
     </Grid>
 

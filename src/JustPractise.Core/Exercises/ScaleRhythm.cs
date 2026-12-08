@@ -1,0 +1,240 @@
+namespace JustPractise.Core.Exercises;
+
+/// <summary>Die rhythmischen Elemente, aus denen die Tonleiterübung ihre Rhythmen baut.</summary>
+public enum RhythmElement
+{
+    Half,
+    HalfRest,
+    Quarter,
+    QuarterRest,
+    Eighth,
+    EighthRest,
+}
+
+/// <summary>Eine Note oder Pause im Rhythmus; Lage und Dauer in Achteln ab dem Anfang.</summary>
+public readonly record struct RhythmEvent(int Start, int Length, bool IsRest);
+
+/// <summary>
+/// Erzeugt Rhythmen im 4/4-Takt für eine Tonleiter: Die Töne gehen immer in ganzen Takten auf, der letzte beginnt
+/// auf einem Schlag und klingt bis zum Taktende. Die Stufe (1 bis 5) bestimmt, wie komplex es wird.
+/// </summary>
+public static class ScaleRhythm
+{
+    public const int Bar = 8;
+    public const int MinLevel = 1;
+    public const int MaxLevel = 5;
+    public const int DefaultLevel = 2;
+
+    public static IReadOnlyList<RhythmElement> AllElements { get; } = Enum.GetValues<RhythmElement>();
+
+    /// <summary>Ein Baustein: Noten (<c>true</c>) und Pausen mit ihrer Dauer in Achteln.</summary>
+    private sealed record Cell(string Name, (int Length, bool IsRest)[] Parts, int MinLevel, RhythmElement[] Needs, double Weight)
+    {
+        public int Length => Parts.Sum(part => part.Length);
+
+        public int Notes => Parts.Count(part => !part.IsRest);
+
+        public bool StartsWithRest => Parts[0].IsRest;
+    }
+
+    private static readonly Cell[] Cells =
+    [
+        new("Q", [(2, false)], 2, [RhythmElement.Quarter], 1),
+        new("EE", [(1, false), (1, false)], 2, [RhythmElement.Eighth], 1),
+        new("H", [(4, false)], 2, [RhythmElement.Half], 0.8),
+        new("q", [(2, true)], 2, [RhythmElement.QuarterRest], 0.4),
+        new("h", [(4, true)], 2, [RhythmElement.HalfRest], 0.25),
+        new("eE", [(1, true), (1, false)], 3, [RhythmElement.EighthRest, RhythmElement.Eighth], 0.5),
+        new("Ee", [(1, false), (1, true)], 3, [RhythmElement.EighthRest, RhythmElement.Eighth], 0.4),
+        new("EQE", [(1, false), (2, false), (1, false)], 4, [RhythmElement.Eighth, RhythmElement.Quarter], 0.6),
+        new("eQE", [(1, true), (2, false), (1, false)], 5, [RhythmElement.EighthRest, RhythmElement.Eighth, RhythmElement.Quarter], 0.5),
+    ];
+
+    /// <summary>
+    /// Ein neuer Rhythmus für <paramref name="notes"/> Töne, nach Möglichkeit ein anderer als
+    /// <paramref name="previous"/>. Ohne gewählten Notenwert gelten Viertel.
+    /// </summary>
+    public static IReadOnlyList<RhythmEvent> Generate(
+        int notes,
+        IReadOnlyCollection<RhythmElement> elements,
+        int level,
+        IReadOnlyList<RhythmEvent>? previous,
+        Random random)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(notes, 1);
+        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentNullException.ThrowIfNull(random);
+        level = Math.Clamp(level, MinLevel, MaxLevel);
+        var chosen = elements.ToHashSet();
+        if (!chosen.Overlaps([RhythmElement.Half, RhythmElement.Quarter, RhythmElement.Eighth]))
+        {
+            chosen.Add(RhythmElement.Quarter);
+        }
+
+        IReadOnlyList<RhythmEvent>? fallback = null;
+        for (var attempt = 0; attempt < 400; attempt++)
+        {
+            var rhythm = level == 1 || attempt >= 300 ? Uniform(notes, chosen, random) : Build(notes, chosen, level, random);
+            if (rhythm is null)
+            {
+                continue;
+            }
+
+            fallback ??= rhythm;
+            if (previous is null || !rhythm.SequenceEqual(previous))
+            {
+                return rhythm;
+            }
+        }
+
+        return fallback ?? Uniform(notes, [RhythmElement.Quarter], random)!;
+    }
+
+    /// <summary>Stufe 1: ein Notenwert durchgehend.</summary>
+    private static List<RhythmEvent>? Uniform(int notes, HashSet<RhythmElement> chosen, Random random)
+    {
+        int[] lengths = [.. new[] { (RhythmElement.Half, 4), (RhythmElement.Quarter, 2), (RhythmElement.Eighth, 1) }
+            .Where(value => chosen.Contains(value.Item1)).Select(value => value.Item2)];
+        var length = lengths[random.Next(lengths.Length)];
+        var events = new List<RhythmEvent>();
+        var position = 0;
+        for (var i = 0; i < notes - 1; i++)
+        {
+            events.Add(new RhythmEvent(position, length, false));
+            position += length;
+        }
+
+        return Finish(events, position);
+    }
+
+    /// <summary>Stufen 2 bis 5: Bausteine Takt für Takt, bei Stufe 2 ein Takt, der sich wiederholt.</summary>
+    private static List<RhythmEvent>? Build(int notes, HashSet<RhythmElement> chosen, int level, Random random)
+    {
+        var cells = Cells.Where(cell => cell.MinLevel <= level && cell.Needs.All(chosen.Contains)).ToArray();
+        if (!cells.Any(cell => cell.Notes > 0))
+        {
+            return null;
+        }
+
+        var pattern = level == 2 ? Pattern(cells, random) : null;
+        var events = new List<RhythmEvent>();
+        var position = 0;
+        var count = 0;
+        var index = 0;
+        Cell? last = null;
+        while (count < notes - 1)
+        {
+            Cell? cell;
+            if (pattern is not null)
+            {
+                cell = pattern[index++ % pattern.Count];
+            }
+            else
+            {
+                cell = Pick(cells, position, level, last, events.Count == 0, random);
+            }
+
+            if (cell is null || count + cell.Notes > notes - 1)
+            {
+                return null;
+            }
+
+            var at = position;
+            foreach (var (length, isRest) in cell.Parts)
+            {
+                events.Add(new RhythmEvent(at, length, isRest));
+                at += length;
+            }
+
+            position = at;
+            count += cell.Notes;
+            last = cell;
+        }
+
+        // Pausen hinter dem letzten Ton vor dem Schluss gehören nicht dazu; der Schluss beginnt auf einem Schlag.
+        while (events.Count > 0 && events[^1].IsRest)
+        {
+            position = events[^1].Start;
+            events.RemoveAt(events.Count - 1);
+        }
+
+        return position % 2 == 0 ? Finish(events, position) : null;
+    }
+
+    /// <summary>Stufe 2: ein Takt aus Bausteinen auf den Schlägen, mit mindestens zwei verschiedenen, wenn es geht.</summary>
+    private static List<Cell>? Pattern(Cell[] cells, Random random)
+    {
+        var onBeat = cells.Where(cell => cell.Name is "Q" or "EE" or "H" or "q" or "h").ToArray();
+        List<Cell>? best = null;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var bar = new List<Cell>();
+            var position = 0;
+            while (position < Bar)
+            {
+                var cell = Pick(onBeat, position, 2, bar.Count > 0 ? bar[^1] : null, bar.Count == 0, random);
+                if (cell is null)
+                {
+                    break;
+                }
+
+                bar.Add(cell);
+                position += cell.Length;
+            }
+
+            if (position != Bar || bar.Sum(cell => cell.Notes) == 0)
+            {
+                continue;
+            }
+
+            best ??= bar;
+            if (bar.Select(cell => cell.Name).Distinct().Count() > 1)
+            {
+                return bar;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Ein Baustein, der an <paramref name="position"/> passt: nicht über den Taktstrich, Halbe und halbe Pausen auf
+    /// 1 oder 3 (ab Stufe 4 die Halbe auch auf 2), nicht mit einer Pause anfangen, nicht zwei Pausen hintereinander.
+    /// </summary>
+    private static Cell? Pick(Cell[] cells, int position, int level, Cell? last, bool first, Random random)
+    {
+        var inBar = position % Bar;
+        var fitting = cells.Where(cell =>
+            inBar + cell.Length <= Bar
+            && (cell.Name is not ("H" or "h") || inBar % 4 == 0 || (cell.Name == "H" && level >= 4 && inBar == 2))
+            && !(cell.StartsWithRest && (first || last is { Notes: 0 } || last?.Parts[^1].IsRest == true)))
+            .ToArray();
+        if (fitting.Length == 0)
+        {
+            return null;
+        }
+
+        double Weight(Cell cell) =>
+            cell.Weight * (level == 5 && cell.Name is "EQE" or "eQE" ? 2 : 1) * (cell.Name == "H" && inBar == 2 ? 0.6 : 1);
+        var total = fitting.Sum(Weight);
+        var pick = random.NextDouble() * total;
+        foreach (var cell in fitting)
+        {
+            pick -= Weight(cell);
+            if (pick < 0)
+            {
+                return cell;
+            }
+        }
+
+        return fitting[^1];
+    }
+
+    /// <summary>Der letzte Ton beginnt auf einem Schlag und klingt bis zum Taktende.</summary>
+    private static List<RhythmEvent> Finish(List<RhythmEvent> events, int position)
+    {
+        var rest = Bar - (position % Bar);
+        events.Add(new RhythmEvent(position, rest, false));
+        return events;
+    }
+}

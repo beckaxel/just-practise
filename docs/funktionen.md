@@ -451,24 +451,34 @@ Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe na
 
 - **Auswahl:** im Reiter „Übungen“ der linken Seite (siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche)): Tonleitern, Intervalle, Akkorde. Die Pfadzeile zeigt die gewählte Übung, z. B. `Übungen › Akkorde`.
 - **Im Übungsbereich:** Die Übung ersetzt den Player, die Werkzeugkarten bleiben. Wählt man eine Übung, pausiert der Player. Wechselt man zurück zur Bibliothek, steht der Player mit der zuletzt gewählten Datei wieder da, an derselben Stelle.
-- **Aufgabe:** groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „Nächste Aufgabe“ (Taste `N`). Beim ersten Mal steht dort „Start“. Eine neue Aufgabe ist nie genau dieselbe wie die vorige.
+- **Aufgabe** (Intervalle und Akkorde): groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „Nächste Aufgabe“ (Taste `N`). Beim ersten Mal steht dort „Start“. Eine neue Aufgabe ist nie genau dieselbe wie die vorige. Die Tonleitern stellen keine Aufgaben, siehe unten.
 - **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), die zuletzt gewählte Übung und die Eingabe im gerätespezifischen Gedächtnis.
-- **Grundton:** wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
+- **Grundton** (Intervalle und Akkorde): wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
 - **Schreibweise:** Ton- und Akkordnamen kommen aus der eigenen Komponente in Core und folgen der gewählten [Tonbezeichnung](#tonbezeichnungen) und den [Akkordsymbolen](#akkordsymbole). Sie sind musikalisch richtig geschrieben: Die kleine Septime von C ist B♭ (deutsch B), nicht A♯; die übermäßige Undezime von C ist F♯, nicht G♭.
 - **Transponierende Instrumente:** Die Aufgaben stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A), über MIDI gilt C.
 - **Kein Stress:** keine Punkte, keine Bestenliste, nichts wird über die Sitzung hinaus gezählt. Wie beim [Übetimer](#leitgedanke-kein-stress) geht es ums Üben, nicht um eine Prüfung.
 
 ### Tonleitern
 
-Die Tonleiter spielt man selbst, die App prüft nichts. Sie sorgt für Abwechslung: Jede Aufgabe kombiniert eine Tonleiter mit einem Rhythmus und einer Phrasierung.
+Hier gibt es keine Aufgaben, die man erledigt, und die App prüft nichts. Sie schlägt einen Rhythmus vor, der das Tonleiterüben abwechslungsreicher macht, und schreibt die Tonleiter darin vollständig in Noten aus.
 
-- **Tonleiter:** Grundton und Art als Text, z. B. „D Dorisch“. Arten zum An- und Abwählen: Dur, Moll natürlich, Moll harmonisch, Moll melodisch, die Kirchentonarten (Dorisch, Phrygisch, Lydisch, Mixolydisch, Lokrisch), Dur- und Moll-Pentatonik, Blues. Standard: Dur und die drei Moll.
-- **Rhythmus und Phrasierung als Noten:** darunter eine Zeile in Notenschrift, die zeigt, wie man spielt, z. B. Achtel mit Bögen über je zwei Noten, die zwei folgenden ohne Bogen. Gestoßen heißt mit Zunge, nicht kurz; es bekommt deshalb kein Zeichen. Die Zeile zeigt nur den Rhythmus auf einer Linie, keine Tonhöhen; die Töne sind die der Tonleiter. Ein Takt reicht, das Muster wiederholt sich.
-- **Rhythmen** zum An- und Abwählen: Viertel, Achtel, Swing-Achtel, Triolen, Sechzehntel, punktierte Achtel mit Sechzehntel, Viertel mit zwei Achteln.
-- **Phrasierungen** zum An- und Abwählen: alles gebunden, alles gestoßen, 2 gebunden + 2 gestoßen, 2 gestoßen + 2 gebunden, 1 gestoßen + 3 gebunden, 3 gebunden + 1 gestoßen, Akzent auf jeder zweiten, dritten oder vierten Note. Die App kombiniert nur, was zusammenpasst; bei Triolen z. B. Gruppen von drei.
-- **Ablauf:** auf und ab (Standard), in Terzen, in Vierergruppen (1-2-3-4, 2-3-4-5, …). Zum An- und Abwählen wie die anderen.
+- **Anzeige:** Grundton und Art groß als Text, z. B. „D Dorisch“, darunter die ganze Tonleiter in Noten, darunter ein großer Knopf „Neuer Rhythmus“ (Taste `N`). Beim Öffnen steht schon eine Tonleiter da.
+- **Grundton:** wahlweise **fest** (einer der zwölf), **zufällig** aus den gewählten Grundtönen (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **der Ton der Tonart der Woche**. Standard: zufällig aus allen.
+- **Tonleiter:** wahlweise **fest** oder **zufällig** aus den gewählten Arten. Arten: Dur, Moll natürlich, Moll harmonisch, Moll melodisch (aufwärts mit großer Sexte und Septime, abwärts natürlich), die Kirchentonarten (Dorisch, Phrygisch, Lydisch, Mixolydisch, Lokrisch), Dur- und Moll-Pentatonik, Blues (aufwärts mit ♯4, abwärts mit ♭5). Standard: zufällig aus Dur und den drei Moll.
+- **Neuer Rhythmus:** Der Knopf erzeugt einen neuen Rhythmus, nie genau denselben wie vorher. Was auf „zufällig“ steht, wird dabei neu gezogen; was fest ist, bleibt.
+- **Umfang:** eine oder zwei Oktaven, immer auf und ab, vom Grundton aus. Eine Oktave Dur hat so 15 Töne, zwei Oktaven 29.
+- **Takt und Schluss:** 4/4. Die Töne gehen immer in ganzen Takten auf: Der letzte Ton (der Grundton) beginnt auf einem Schlag und klingt bis zum Ende des Takts, als Viertel, Halbe, punktierte Halbe oder Ganze. Es gibt keine Überbindungen, auch nicht über den Taktstrich.
+- **Rhythmische Elemente** zum An- und Abwählen: Halbe, halbe Pause, Viertel, Viertelpause, Achtel, Achtelpause. Mindestens ein Notenwert bleibt gewählt. Standard: alle.
+- **Stufe** 1 bis 5, von einfach nach komplex (Standard 2):
+  1. ein Notenwert durchgehend, z. B. nur Viertel; keine Pausen
+  2. ein Takt aus Halben, Vierteln, Achtelpaaren und Pausen auf den Schlägen, der sich wiederholt
+  3. jeder Takt neu, dazu Achtel mit Achtelpause, also auch Töne auf „und“
+  4. dazu einzelne Synkopen: Achtel – Viertel – Achtel, Halbe auf Schlag 2
+  5. Synkopen häufiger, auch nach einer Achtelpause
+  Was die gewählten Elemente nicht hergeben, fällt weg; mit nur Vierteln bleibt also jede Stufe gleichmäßig.
+- **Noten:** immer im Violinschlüssel, über mehrere Zeilen, wenn es nicht in eine passt. Die Oktave ist so gewählt, dass möglichst wenige Hilfslinien nötig sind. Achtel sind je Schlag mit Balken verbunden. Vorzeichen wahlweise als **Vorzeichnung** am Zeilenanfang (Standard) oder **vor den Noten**; im Takt gilt ein Vorzeichen bis zum Taktstrich, wie üblich. Die Vorzeichnung ist die der zugehörigen Dur-Tonart (D Dorisch: keine; A Moll harmonisch: keine, das G♯ steht vor der Note).
+- **Transponierende Instrumente:** Grundton und Tonart der Woche sind klingend gemeint. Name und Noten stehen in der Stimmung des [Stimmgeräts](#transponierende-instrumente), so wie das Instrument sie liest, mit einem Hinweis wie „in E♭ · klingend C Dur“.
 - **Tempo:** kommt vom [Metronom](#schritt-3-metronom) im Werkzeugbereich. Die Übung stellt es nicht selbst.
-- **Umfang:** wählt man selbst, je nach Instrument (eine Oktave, zwei, der ganze Tonumfang).
 
 ### Intervalle
 
@@ -500,7 +510,7 @@ Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 
 ### Später
 
-- Tonleitern auch ausgeschrieben mit Tonhöhen, im Schlüssel des Instruments
+- Tonleitern: Viertel- und Achteltriolen, Swing, Artikulation und Phrasierung, Abläufe wie Terzen, weitere Taktarten und Schlüssel
 - Akkorde mit Optionen (9, 11, 13 und Alterationen) und Voicings
 - Intervalle abwärts und Intervalle hören (die App spielt, man erkennt)
 - Weitere Übungen, z. B. Licks oder Patterns durch alle Tonarten

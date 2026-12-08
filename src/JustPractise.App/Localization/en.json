@@ -1,6 +1,10 @@
 {
-  "language": { "name": "English" },
-  "app": { "title": "just practise" },
+  "language": {
+    "name": "English"
+  },
+  "app": {
+    "title": "just practise"
+  },
   "browser": {
     "title": "Library",
     "musicFolders": "Music folders",
@@ -167,21 +171,39 @@
   "exercises": {
     "title": "Exercises",
     "settings": "Set up the exercise",
-    "start": "Start",
-    "next": "Next task (N)",
+    "next": "New rhythm (N)",
     "root": "Root",
-    "rootRandom": "random",
+    "random": "random",
+    "fixed": "fixed",
     "noCard": "No card of the key of the week is drawn yet. Until you draw one, the root is random.",
-    "keys": "Roots",
-    "scaleKinds": "Scales",
-    "rhythms": "Rhythms",
-    "phrasings": "Phrasings",
-    "phrasingHint": "Only combinations that fit the rhythm come up, for triplets e.g. groups of three.",
-    "patterns": "Pattern",
+    "scaleKinds": "Scale",
+    "range": "Range",
+    "oneOctave": "one octave",
+    "twoOctaves": "two octaves",
+    "levelTitle": "Level",
+    "elements": "Rhythmic elements",
+    "accidentals": "Accidentals",
+    "keySignature": "as key signature",
+    "atNotes": "at the notes",
     "scales": {
       "title": "Scales",
-      "description": "with changing rhythm and phrasing",
-      "intro": "Play the scale in the rhythm and with the phrasing shown. The metronome sets the tempo."
+      "description": "in changing rhythms, written out in notes",
+      "transposed": "in {key} · sounding {scale}"
+    },
+    "level": {
+      "1": "One note value throughout, no rests.",
+      "2": "One bar of halves, quarters, eighths and rests on the beats, repeated.",
+      "3": "Every bar new, plus eighth rests: notes on the “and” too.",
+      "4": "Plus single syncopations: eighth – quarter – eighth, a half on beat 2.",
+      "5": "Syncopations more often, also after an eighth rest."
+    },
+    "element": {
+      "half": "half note",
+      "halfRest": "half rest",
+      "quarter": "quarter note",
+      "quarterRest": "quarter rest",
+      "eighth": "eighth note",
+      "eighthRest": "eighth rest"
     },
     "scale": {
       "major": "Major",
@@ -196,31 +218,6 @@
       "majorPentatonic": "Major pentatonic",
       "minorPentatonic": "Minor pentatonic",
       "blues": "Blues"
-    },
-    "rhythm": {
-      "quarters": "Quarter notes",
-      "eighths": "Eighth notes",
-      "swingEighths": "Swing eighths",
-      "triplets": "Triplets",
-      "sixteenths": "Sixteenth notes",
-      "dottedEighthSixteenth": "Dotted eighth + sixteenth",
-      "quarterTwoEighths": "Quarter + two eighths"
-    },
-    "phrasing": {
-      "allSlurred": "all slurred",
-      "allTongued": "all tongued",
-      "twoSlurredTwoTongued": "2 slurred + 2 tongued",
-      "twoTonguedTwoSlurred": "2 tongued + 2 slurred",
-      "oneTonguedThreeSlurred": "1 tongued + 3 slurred",
-      "threeSlurredOneTongued": "3 slurred + 1 tongued",
-      "accentEverySecond": "accent on every 2nd note",
-      "accentEveryThird": "accent on every 3rd note",
-      "accentEveryFourth": "accent on every 4th note"
-    },
-    "pattern": {
-      "upDown": "up and down",
-      "thirds": "in thirds",
-      "groupsOfFour": "in groups of four (1-2-3-4, 2-3-4-5, …)"
     }
   },
   "timer": {

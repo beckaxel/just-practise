@@ -102,7 +102,7 @@ Die Lizenzen sind vor dem Einsatz am jeweiligen Paket zu prüfen.
 | Pegelmessung | eigene Berechnung (RMS, Spitzenwert) | – |
 | Ton- und Akkordlogik | eigene Komponente; als Grundlage zu prüfen: [DryWetMIDI](https://github.com/melanchall/drywetmidi) (Noten, Akkorde, Skalen) | MIT |
 | MIDI-Eingang | zu klären in Prüfpunkt 11; Kandidat: [RtMidi](https://github.com/thestk/rtmidi) (C++, ALSA, WinMM, CoreMIDI) über seine C-Schnittstelle und P/Invoke. DryWetMIDI scheidet für Geräte aus, es unterstützt sie nur unter Windows und macOS. | MIT-artig |
-| Notenschrift für Übungen | Schrift [Bravura](https://github.com/steinbergmedia/bravura) (SMuFL), eine Zeile selbst gezeichnet mit Avalonia/Skia | SIL OFL 1.1 |
+| Notenschrift für Übungen | Schrift [Bravura](https://github.com/steinbergmedia/bravura) (SMuFL), Notensatz (Violinschlüssel, Takte, Vorzeichen, Balken) selbst gezeichnet mit Avalonia/Skia | SIL OFL 1.1 |
 | Übersetzungen (Platzhalter, Mehrzahl) | [MessageFormat.NET](https://github.com/jeffijoe/messageformat.net), Laden der Sprachdateien selbst umgesetzt | MIT |
 | MVVM | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MIT |
 | Dependency Injection | [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime) | MIT |
