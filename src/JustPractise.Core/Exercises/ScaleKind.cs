@@ -17,6 +17,13 @@ public enum ScaleKind
     Blues,
 }
 
+/// <summary>Wie Moll melodisch abwärts geht: klassisch wie Moll natürlich oder wie aufwärts, wie im Jazz.</summary>
+public enum MelodicMinorDown
+{
+    Natural,
+    AsUp,
+}
+
 /// <summary>Was zu jeder Art von Tonleiter gehört, z. B. wie ihr Grundton geschrieben wird.</summary>
 public static class ScaleKinds
 {
@@ -47,14 +54,17 @@ public static class ScaleKinds
 
     /// <summary>
     /// Die Stufen der Tonleiter vom Grundton bis vor die Oktave: wie viele Stammtöne und Halbtöne über dem Grundton.
-    /// Abwärts gelten bei Moll melodisch die Töne von Moll natürlich und beim Blues ♭5 statt ♯4.
+    /// Abwärts gilt beim Blues ♭5 statt ♯4 und bei Moll melodisch je nach <paramref name="melodicDown"/> Moll natürlich.
     /// </summary>
-    public static IReadOnlyList<(int Letters, int Semitones)> Degrees(ScaleKind kind, bool descending) => kind switch
+    public static IReadOnlyList<(int Letters, int Semitones)> Degrees(
+        ScaleKind kind,
+        bool descending,
+        MelodicMinorDown melodicDown = MelodicMinorDown.Natural) => kind switch
     {
         ScaleKind.Major => Seven(0, 2, 4, 5, 7, 9, 11),
         ScaleKind.NaturalMinor => Seven(0, 2, 3, 5, 7, 8, 10),
         ScaleKind.HarmonicMinor => Seven(0, 2, 3, 5, 7, 8, 11),
-        ScaleKind.MelodicMinor => descending ? Seven(0, 2, 3, 5, 7, 8, 10) : Seven(0, 2, 3, 5, 7, 9, 11),
+        ScaleKind.MelodicMinor => descending && melodicDown == MelodicMinorDown.Natural ? Seven(0, 2, 3, 5, 7, 8, 10) : Seven(0, 2, 3, 5, 7, 9, 11),
         ScaleKind.Dorian => Seven(0, 2, 3, 5, 7, 9, 10),
         ScaleKind.Phrygian => Seven(0, 1, 3, 5, 7, 8, 10),
         ScaleKind.Lydian => Seven(0, 2, 4, 6, 7, 9, 11),

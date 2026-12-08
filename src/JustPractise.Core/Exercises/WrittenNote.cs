@@ -35,14 +35,18 @@ public static class ScaleNotes
     /// möglichst wenige Hilfslinien nötig sind; bei Gleichstand die tiefere.
     /// </summary>
     /// <param name="root">der Grundton, wie er geschrieben wird</param>
-    public static IReadOnlyList<WrittenNote> UpAndDown(SpelledNote root, ScaleKind kind, int octaves)
+    public static IReadOnlyList<WrittenNote> UpAndDown(
+        SpelledNote root,
+        ScaleKind kind,
+        int octaves,
+        MelodicMinorDown melodicDown = MelodicMinorDown.Natural)
     {
         octaves = Math.Clamp(octaves, 1, 2);
         IReadOnlyList<WrittenNote>? best = null;
         var bestCost = int.MaxValue;
         for (var octave = 3; octave <= 5; octave++)
         {
-            var notes = Build(root, kind, octaves, (7 * octave) + root.Letter);
+            var notes = Build(root, kind, octaves, melodicDown, (7 * octave) + root.Letter);
             var cost = notes.Sum(note => LedgerLines(note.Step));
             if (cost < bestCost)
             {
@@ -58,10 +62,10 @@ public static class ScaleNotes
     public static int LedgerLines(int step) =>
         step < LowestFree ? (LowestFree + 1 - step) / 2 : step > HighestFree ? (step - HighestFree + 1) / 2 : 0;
 
-    private static List<WrittenNote> Build(SpelledNote root, ScaleKind kind, int octaves, int rootStep)
+    private static List<WrittenNote> Build(SpelledNote root, ScaleKind kind, int octaves, MelodicMinorDown melodicDown, int rootStep)
     {
         var up = ScaleKinds.Degrees(kind, descending: false);
-        var down = ScaleKinds.Degrees(kind, descending: true);
+        var down = ScaleKinds.Degrees(kind, descending: true, melodicDown);
         var rootMidi = new WrittenNote(rootStep, root.Alter).Midi;
         var notes = new List<WrittenNote>();
         for (var octave = 0; octave < octaves; octave++)
