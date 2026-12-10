@@ -19,7 +19,8 @@ public sealed record ScoreBar(IReadOnlyList<ScoreEvent> Events);
 /// stehen.
 /// </summary>
 /// <param name="Fifths">die Vorzeichnung: positiv Kreuze, negativ Be, 0 keine</param>
-public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars)
+/// <param name="DownBar">der Takt, mit dem die Abwärtsbewegung beginnt; die Zahl der Takte, wenn es keine gibt</param>
+public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars, int DownBar)
 {
     /// <summary>Reihenfolge der Kreuze und Be als Stammtöne: F C G D A E H bzw. H E A D G C F.</summary>
     private static readonly int[] SharpOrder = [3, 0, 4, 1, 5, 2, 6];
@@ -30,7 +31,8 @@ public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars)
     /// Zwischenraum; was die Vorzeichnung schon sagt, steht nicht noch einmal da.
     /// </summary>
     /// <param name="fifths">die Vorzeichnung; 0, wenn die Vorzeichen vor den Noten stehen sollen</param>
-    public static ScaleScore Build(IReadOnlyList<WrittenNote> notes, IReadOnlyList<RhythmEvent> rhythm, int fifths)
+    /// <param name="downNote">der erste Ton der Abwärtsbewegung; <c>null</c>, wenn es keine gibt</param>
+    public static ScaleScore Build(IReadOnlyList<WrittenNote> notes, IReadOnlyList<RhythmEvent> rhythm, int fifths, int? downNote = null)
     {
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(rhythm);
@@ -40,6 +42,7 @@ public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars)
         var inBar = new Dictionary<int, int>();
         var next = 0;
         var bar = 0;
+        int? downBar = null;
         foreach (var item in rhythm)
         {
             var itemBar = item.Start / ScaleRhythm.Bar;
@@ -58,6 +61,11 @@ public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars)
                 continue;
             }
 
+            if (next == downNote)
+            {
+                downBar = bar;
+            }
+
             var note = notes[next++];
             var current = inBar.TryGetValue(note.Step, out var alter) ? alter : signature[note.Letter];
             int? accidental = current == note.Alter ? null : note.Alter;
@@ -70,7 +78,7 @@ public sealed record ScaleScore(int Fifths, IReadOnlyList<ScoreBar> Bars)
             bars.Add(new ScoreBar(Beam(events)));
         }
 
-        return new ScaleScore(fifths, bars);
+        return new ScaleScore(fifths, bars, downBar ?? bars.Count);
     }
 
     /// <summary>Die Stammtöne mit Vorzeichen in der Vorzeichnung.</summary>

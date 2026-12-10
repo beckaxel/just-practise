@@ -222,6 +222,20 @@ public sealed class ScaleExerciseTests
     }
 
     [Fact]
+    public void KnowsTheBarWhereTheScaleTurnsDown()
+    {
+        var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Major, false), ScaleKind.Major, 2);
+        var quarters = ScaleRhythm.Generate([notes.Count / 2, notes.Count / 2], [RhythmElement.Quarter], 1, null, new Random(1));
+
+        var score = ScaleScore.Build(notes, quarters, 0, notes.Count / 2);
+        var withoutTurn = ScaleScore.Build(notes, quarters, 0);
+
+        Assert.Equal(8, score.Bars.Count);
+        Assert.Equal(4, score.DownBar);
+        Assert.Equal(8, withoutTurn.DownBar);
+    }
+
+    [Fact]
     public void NaturalisesTheNoteAfterASharpInTheSameBar()
     {
         WrittenNote[] notes = [new(31, 1), new(31, 0), new(28, 0)];
