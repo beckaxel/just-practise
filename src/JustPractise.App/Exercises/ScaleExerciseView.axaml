@@ -71,7 +71,7 @@
                    Opacity="0.65" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
         <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier, auch im dunklen Modus -->
         <Border Grid.Row="2" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8"
-                Padding="12,16" Margin="0,16" VerticalAlignment="Center">
+                Padding="12,16" Margin="0,16">
           <tr:ScoreControl Score="{Binding Score}" Foreground="#1A1A1A" />
         </Border>
         <Button Grid.Row="3" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />

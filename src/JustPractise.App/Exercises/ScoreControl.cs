@@ -99,8 +99,10 @@ public sealed class ScoreControl : Control
             return default;
         }
 
+        // Die Fläche bleibt gleich groß, auch wenn die nächste Tonleiter weniger Zeilen braucht.
         var sp = Space(score, availableSize);
-        return new Size(availableSize.Width, Lines(score, availableSize.Width / sp).Count * LineHeight * sp);
+        var height = Math.Max(Reserved(score), Lines(score, availableSize.Width / sp).Count) * LineHeight * sp;
+        return new Size(availableSize.Width, double.IsInfinity(availableSize.Height) ? height : Math.Max(height, availableSize.Height));
     }
 
     public override void Render(DrawingContext context)
@@ -118,14 +120,15 @@ public sealed class ScoreControl : Control
         for (var i = 0; i < lines.Count; i++)
         {
             var middle = top + (((i * LineHeight) + AboveMiddle) * sp);
-            // Vor der Abwärtsbewegung endet die Zeile wie die letzte: sie wird nicht über die Maßen gedehnt.
-            var line = lines[i];
-            var last = i == lines.Count - 1 || line.First + line.Count == score.DownBar;
-            DrawLine(context, new Painter(context, brush, sp, middle), score, line, width, last);
+            DrawLine(context, new Painter(context, brush, sp, middle), score, lines[i], width);
         }
     }
 
-    /// <summary>Die größte Größe, bei der alle Zeilen in die Höhe passen, aber nicht größer, als die Breite hergibt.</summary>
+    /// <summary>
+    /// Die Größe eines Zwischenraums hängt nur vom Platz und vom Umfang ab, nicht vom Rhythmus: so groß, wie die Breite
+    /// hergibt, und so, dass zwei Zeilen je Oktave in die Höhe passen. Nur wenn eine Tonleiter einmal mehr Zeilen
+    /// braucht, wird sie kleiner.
+    /// </summary>
     private static double Space(ScaleScore score, Size available)
     {
         var sp = Math.Clamp(available.Width / 64, MinSpace, MaxSpace);
@@ -134,6 +137,7 @@ public sealed class ScoreControl : Control
             return sp;
         }
 
+        sp = Math.Max(MinSpace, Math.Min(sp, Math.Floor(2 * available.Height / (Reserved(score) * LineHeight)) / 2));
         while (sp > MinSpace && Lines(score, available.Width / sp).Count * LineHeight * sp > available.Height)
         {
             sp -= 0.5;
@@ -142,59 +146,89 @@ public sealed class ScoreControl : Control
         return sp;
     }
 
+    /// <summary>Wie viele Zeilen Platz bekommen: zwei je Oktave. Eine Oktave hat höchstens acht Töne je Richtung.</summary>
+    private static int Reserved(ScaleScore score)
+    {
+        var up = score.Bars.Take(score.DownBar).Sum(bar => bar.Events.Count(item => !item.IsRest));
+        return up > 8 ? 4 : 2;
+    }
+
     /// <summary>Eine Zeile: welche Takte darin stehen.</summary>
-    private sealed record Line(int First, int Count, bool HasTime);
+    private sealed record Line(int First, int Count);
 
     /// <summary>
     /// Verteilt die Takte auf Zeilen. Passt die Tonleiter nicht in eine Zeile, beginnt die Abwärtsbewegung immer eine
-    /// neue; reicht auch das nicht, kommen in jede Zeile so viele Takte, wie hineinpassen.
+    /// neue; jede Richtung kommt in so wenige Zeilen wie möglich, mit gleich vielen Takten je Zeile, wo es aufgeht.
     /// </summary>
     private static List<Line> Lines(ScaleScore score, double width)
     {
-        var all = Fill(score, width, 0, score.Bars.Count);
-        if (all.Count == 1)
+        var inner = Inner(score, width);
+        if (Fits(score, 0, score.Bars.Count, inner))
         {
-            return all;
+            return [new Line(0, score.Bars.Count)];
         }
 
-        var lines = Fill(score, width, 0, score.DownBar);
-        lines.AddRange(Fill(score, width, score.DownBar, score.Bars.Count));
-        return lines;
-    }
-
-    /// <summary>Die Takte von <paramref name="first"/> bis vor <paramref name="end"/>, so viele in eine Zeile, wie hineinpassen.</summary>
-    private static List<Line> Fill(ScaleScore score, double width, int first, int end)
-    {
         var lines = new List<Line>();
-        while (first < end)
+        foreach (var (start, end) in new[] { (0, score.DownBar), (score.DownBar, score.Bars.Count) })
         {
-            var hasTime = first == 0;
-            var used = Header(score, hasTime);
-            var count = 0;
-            while (first + count < end)
+            var bars = end - start;
+            for (var count = 1; count <= bars; count++)
             {
-                var bar = BarWidth(score.Bars[first + count]);
-                if (count > 0 && used + bar > width)
+                var split = new List<Line>();
+                var first = start;
+                for (var i = 0; i < count; i++)
                 {
-                    break;
+                    var inLine = (bars / count) + (i < bars % count ? 1 : 0);
+                    split.Add(new Line(first, inLine));
+                    first += inLine;
                 }
 
-                used += bar;
-                count++;
+                if (count == bars || split.TrueForAll(line => Fits(score, line.First, line.First + line.Count, inner)))
+                {
+                    lines.AddRange(split);
+                    break;
+                }
             }
-
-            lines.Add(new Line(first, count, hasTime));
-            first += count;
         }
 
         return lines;
     }
 
-    /// <summary>Platz für Schlüssel, Vorzeichnung und Taktangabe am Zeilenanfang.</summary>
-    private static double Header(ScaleScore score, bool hasTime) =>
-        0.6 + 3.2 + (Math.Min(Math.Abs(score.Fifths), 7) * 1.05) + (hasTime ? 2.4 : 0) + 0.8;
+    /// <summary>Platz für die Takte einer Zeile, in Zwischenräumen.</summary>
+    private static double Inner(ScaleScore score, double width) => width - 0.2 - Header(score);
+
+    private static bool Fits(ScaleScore score, int first, int end, double inner) =>
+        Enumerable.Range(first, end - first).Sum(index => NarrowestWidth(score.Bars[index])) <= inner;
+
+    /// <summary>
+    /// Wie breit die Takte einer Zeile werden; zusammen füllen sie die Zeile. Wo jeder Takt in ein gleich großes Fach
+    /// passt, bekommen alle gleich viel Platz: so stehen die Taktstriche untereinander, wenn Zeilen gleich viele Takte
+    /// haben. Sonst bekommt jeder Platz nach seinem Inhalt.
+    /// </summary>
+    private static double[] BarWidths(ScaleScore score, Line line, double inner)
+    {
+        var bars = Enumerable.Range(line.First, line.Count).Select(index => score.Bars[index]).ToList();
+        var slot = inner / line.Count;
+        if (bars.TrueForAll(bar => NarrowestWidth(bar) <= slot))
+        {
+            return [.. bars.Select(_ => slot)];
+        }
+
+        var natural = bars.Sum(BarWidth);
+        return [.. bars.Select(bar => inner * BarWidth(bar) / natural)];
+    }
+
+    /// <summary>
+    /// Platz für Schlüssel, Vorzeichnung und Taktangabe am Zeilenanfang; in allen Zeilen gleich, damit die Taktstriche
+    /// untereinander stehen.
+    /// </summary>
+    private static double Header(ScaleScore score) =>
+        0.6 + 3.2 + (Math.Min(Math.Abs(score.Fifths), 7) * 1.05) + 2.4 + 0.8;
 
     private static double BarWidth(ScoreBar bar) => BarPadding + bar.Events.Sum(item => AccidentalSpace(item) + Advance(item.Length));
+
+    /// <summary>Wie schmal ein Takt werden darf: die Abstände etwas enger, die Vorzeichen so breit, wie sie sind.</summary>
+    private static double NarrowestWidth(ScoreBar bar) => BarPadding + bar.Events.Sum(item => AccidentalSpace(item) + (0.8 * Advance(item.Length)));
 
     /// <summary>Wie weit eine Note oder Pause nach rechts rückt: längere bekommen mehr Platz, aber nicht doppelt so viel.</summary>
     private static double Advance(int length) => 2.0 + (1.7 * Math.Sqrt(length));
@@ -210,19 +244,11 @@ public sealed class ScoreControl : Control
         _ => 1.65,
     };
 
-    private static void DrawLine(DrawingContext context, Painter paint, ScaleScore score, Line line, double width, bool last)
+    private static void DrawLine(DrawingContext context, Painter paint, ScaleScore score, Line line, double width)
     {
-        var header = Header(score, line.HasTime);
-        var natural = Enumerable.Range(line.First, line.Count).Sum(index => BarWidth(score.Bars[index]));
-
-        // Volle Zeilen gehen bis zum rechten Rand; die letzte nur, wenn sie nicht zu sehr gedehnt würde.
-        var stretch = (width - header - 0.2) / natural;
-        if (last && stretch > 1.5)
-        {
-            stretch = 1;
-        }
-
-        var end = header + (natural * stretch);
+        var header = Header(score);
+        var end = width - 0.2;
+        var widths = BarWidths(score, line, Inner(score, width));
         for (var i = 0; i < 5; i++)
         {
             var y = paint.Y(BottomLine + (2 * i));
@@ -238,33 +264,39 @@ public sealed class ScoreControl : Control
             x += 1.05;
         }
 
-        if (line.HasTime)
+        if (line.First == 0)
         {
             x += 0.2;
             paint.Glyph(TimeSig4, x, 36);
             paint.Glyph(TimeSig4, x, 32);
         }
 
-        x = header;
-        for (var index = line.First; index < line.First + line.Count; index++)
+        var right = header;
+        for (var n = 0; n < line.Count; n++)
         {
-            var bar = score.Bars[index];
-            x = DrawBar(context, paint, bar, x, stretch);
+            var index = line.First + n;
+            DrawBar(context, paint, score.Bars[index], right, widths[n]);
+            right += widths[n];
             if (index == score.Bars.Count - 1)
             {
-                paint.Barline(x - ThickBarline, ThickBarline);
-                paint.Barline(x - ThickBarline - 0.4 - ThinBarline, ThinBarline);
+                paint.Barline(right - ThickBarline, ThickBarline);
+                paint.Barline(right - ThickBarline - 0.4 - ThinBarline, ThinBarline);
             }
             else
             {
-                paint.Barline(x - ThinBarline, ThinBarline);
+                paint.Barline(right - ThinBarline, ThinBarline);
             }
         }
     }
 
-    /// <summary>Zeichnet einen Takt ab <paramref name="left"/> und gibt sein rechtes Ende zurück.</summary>
-    private static double DrawBar(DrawingContext context, Painter paint, ScoreBar bar, double left, double stretch)
+    /// <summary>
+    /// Zeichnet einen Takt ab <paramref name="left"/> in die Breite <paramref name="width"/>: die Abstände wachsen
+    /// gleichmäßig, die Vorzeichen bleiben so breit, wie sie sind.
+    /// </summary>
+    private static void DrawBar(DrawingContext context, Painter paint, ScoreBar bar, double left, double width)
     {
+        var accidentals = bar.Events.Sum(AccidentalSpace);
+        var stretch = (width - accidentals) / (BarWidth(bar) - accidentals);
         var x = left + (BarPadding * stretch);
         var heads = new double[bar.Events.Count];
         for (var i = 0; i < bar.Events.Count; i++)
@@ -306,8 +338,6 @@ public sealed class ScoreControl : Control
                 paint.Glyph(up ? Flag8thUp : Flag8thDown, StemX(heads[i], up) - (StemThickness / 2), stemEnd, rawY: true);
             }
         }
-
-        return x;
     }
 
     /// <summary>Vorzeichen und Kopf einer Note, ohne Hals.</summary>
