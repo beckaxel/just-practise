@@ -71,7 +71,7 @@ public sealed record ScaleExercise(
             ? rhythm!
             : ScaleRhythm.Generate([notes.Count / 2, notes.Count / 2], [.. settings.EffectiveElements], settings.EffectiveLevel, fits ? rhythm : null, random);
         var fifths = settings.EffectiveAccidentalsAtNotes ? 0 : ScaleKinds.KeySignature(written, kind, flatSixth);
-        return new ScaleExercise(written, kind, transposition, root, events, ScaleScore.Build(notes, events, fifths));
+        return new ScaleExercise(written, kind, transposition, root, events, ScaleScore.Build(notes, events, fifths, notes.Count / 2));
     }
 
     private static int Mod(int value) => ((value % 12) + 12) % 12;

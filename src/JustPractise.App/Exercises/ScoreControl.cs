@@ -118,7 +118,10 @@ public sealed class ScoreControl : Control
         for (var i = 0; i < lines.Count; i++)
         {
             var middle = top + (((i * LineHeight) + AboveMiddle) * sp);
-            DrawLine(context, new Painter(context, brush, sp, middle), score, lines[i], width, last: i == lines.Count - 1);
+            // Vor der Abwärtsbewegung endet die Zeile wie die letzte: sie wird nicht über die Maßen gedehnt.
+            var line = lines[i];
+            var last = i == lines.Count - 1 || line.First + line.Count == score.DownBar;
+            DrawLine(context, new Painter(context, brush, sp, middle), score, line, width, last);
         }
     }
 
@@ -142,17 +145,33 @@ public sealed class ScoreControl : Control
     /// <summary>Eine Zeile: welche Takte darin stehen.</summary>
     private sealed record Line(int First, int Count, bool HasTime);
 
-    /// <summary>Verteilt die Takte auf Zeilen, so viele in eine Zeile, wie hineinpassen.</summary>
+    /// <summary>
+    /// Verteilt die Takte auf Zeilen. Passt die Tonleiter nicht in eine Zeile, beginnt die Abwärtsbewegung immer eine
+    /// neue; reicht auch das nicht, kommen in jede Zeile so viele Takte, wie hineinpassen.
+    /// </summary>
     private static List<Line> Lines(ScaleScore score, double width)
     {
+        var all = Fill(score, width, 0, score.Bars.Count);
+        if (all.Count == 1)
+        {
+            return all;
+        }
+
+        var lines = Fill(score, width, 0, score.DownBar);
+        lines.AddRange(Fill(score, width, score.DownBar, score.Bars.Count));
+        return lines;
+    }
+
+    /// <summary>Die Takte von <paramref name="first"/> bis vor <paramref name="end"/>, so viele in eine Zeile, wie hineinpassen.</summary>
+    private static List<Line> Fill(ScaleScore score, double width, int first, int end)
+    {
         var lines = new List<Line>();
-        var first = 0;
-        while (first < score.Bars.Count)
+        while (first < end)
         {
             var hasTime = first == 0;
             var used = Header(score, hasTime);
             var count = 0;
-            while (first + count < score.Bars.Count)
+            while (first + count < end)
             {
                 var bar = BarWidth(score.Bars[first + count]);
                 if (count > 0 && used + bar > width)

@@ -25,7 +25,7 @@ public sealed partial class LevelChoice(int level) : ObservableObject
 
 /// <summary>
 /// Die Tonleiterübung: keine Aufgabe, sondern ein Vorschlag. Sie schreibt eine Tonleiter in einem Rhythmus aus, der das
-/// Üben abwechslungsreicher macht; „Neuer Rhythmus“ erzeugt den nächsten und zieht neu, was auf „zufällig“ steht. Die
+/// Üben abwechslungsreicher macht; „weiter“ erzeugt den nächsten und zieht neu, was auf „zufällig“ steht. Die
 /// App prüft nichts, das Tempo kommt vom Metronom.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>

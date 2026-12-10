@@ -171,7 +171,7 @@
   "exercises": {
     "title": "Exercises",
     "settings": "Set up the exercise",
-    "next": "New rhythm (N)",
+    "next": "next",
     "root": "Root",
     "random": "random",
     "fixed": "fixed",
