@@ -9,6 +9,10 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 - **Prüfpunkte 1 bis 10 abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 - **Als Nächstes: Übungen.** Ein neuer Reiter „Übungen“ neben der Bibliothek mit drei Übungen, die den Player im Übungsbereich ersetzen: Tonleitern in wechselnden Rhythmen, ausgeschrieben in Noten, Intervalle und Akkorde mit Kontrolle über MIDI oder das Mikrofon (siehe [Schritt 6: Übungen](funktionen.md#schritt-6-übungen)). Zuerst kommen der Reiter und die Tonleitern, die ohne Kontrolle auskommen; vor Intervallen und Akkorden klärt [Prüfpunkt 11](technologie.md#prüfpunkte-für-den-prototyp) den MIDI-Eingang.
 
+## Vor dem Release 0.1.0: Details
+
+Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bevor aus einem Release Candidate das richtige Release 0.1.0 wird, gibt es eine eigene Runde „Details“: Alle Werkzeuge (Metronom, Übetimer, Stimmgerät, Tonart der Woche) und die Übungen werden mit ihren Einstellungen in UI und UX durchgegangen und verbessert, z. B. Aufteilung und Benennung der Einstellungen, Abstände, Größen und Bedienung per Touch. Ohne diese Runde gibt es kein Release 0.1.0.
+
 ## Umfang der ersten Version
 
 - **Dateibrowser:** einen oder mehrere Musikordner wählen und frei durch die Unterordner navigieren. Die Stücke werden automatisch gruppiert. Die App liest einen Ordner beim Öffnen neu ein, dazu gibt es einen Knopf zum Aktualisieren.
