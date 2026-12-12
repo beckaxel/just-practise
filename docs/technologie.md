@@ -525,6 +525,11 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
     - **Daten:** Note-on mit Anschlagstärke 0 gilt als Note-off, Running Status, Pedal und andere Nachrichten werden ignoriert.
     - **Thread:** Die Noten kommen auf einem eigenen Thread an und gehen ohne Sperren an die Oberfläche.
 
+12. **Tonart und Tempo erkennen (für den Player):** Wie oft liegen Tonart und Tempo aus der Aufnahme richtig? Geprüft mit einem kleinen Programm unter `prototypes/KeyTempoCheck` an echten Stücken aus der Bibliothek des Nutzers (Jazz, Pop, Klassik, Playalongs), verglichen mit den Angaben in Dateinamen und Noten:
+    - **Verfahren, selbst in C#:** Tonart über ein Chromagramm (Stärke der zwölf Töne über das ganze Stück, aus einer FFT mit Ausgleich der Stimmung) und den Vergleich mit Dur- und Moll-Profilen (Krumhansl-Kessler, Temperley); Tempo über die Einsätze (spektraler Fluss) und deren Autokorrelation. Fertige Bibliotheken passen nicht zur Lizenz der App (aubio GPL, Essentia AGPL).
+    - **Kriterien:** Trefferquote für Tonart (genau, Paralleltonart, Quinte) und Tempo (genau, halb oder doppelt); Rechenzeit pro Stück neben dem Decodieren; Speicher (die Analyse läuft auf den decodierten Blöcken, ohne große neue Arrays).
+    - **Stimmung:** Abweichung der Aufnahme vom Kammerton in Cent, als Nebenprodukt des Chromagramms.
+
 ## Offene Punkte
 
 Vorschläge für später, noch nicht entschieden:

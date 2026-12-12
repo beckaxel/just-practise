@@ -9,6 +9,10 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 - **Prüfpunkte 1 bis 10 abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
 - **Als Nächstes: Übungen.** Ein neuer Reiter „Übungen“ neben der Bibliothek mit drei Übungen, die den Player im Übungsbereich ersetzen: Tonleitern in wechselnden Rhythmen, ausgeschrieben in Noten, Intervalle und Akkorde mit Kontrolle über MIDI oder das Mikrofon (siehe [Schritt 6: Übungen](funktionen.md#schritt-6-übungen)). Zuerst kamen der Reiter und die Tonleitern, die ohne Kontrolle auskommen. Die Intervalle kommen zuerst mit Mikrofon und einer Klaviertastatur auf dem Bildschirm; MIDI folgt, sobald [Prüfpunkt 11](technologie.md#prüfpunkte-für-den-prototyp) mit echten Geräten bestanden ist. Danach die Akkorde.
 
+## Vor dem Release 0.1.0: Tonart und Tempo
+
+Der Player zeigt zu jedem Stück Tonart und Tempo, erkannt aus der Aufnahme, wenn sie nicht im Dateinamen stehen (siehe [Tonart und Tempo](funktionen.md#tonart-und-tempo)). Vorher klärt [Prüfpunkt 12](technologie.md#prüfpunkte-für-den-prototyp) mit echten Stücken, wie oft die Erkennung richtig liegt.
+
 ## Vor dem Release 0.1.0: Details
 
 Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bevor aus einem Release Candidate das richtige Release 0.1.0 wird, gibt es eine eigene Runde „Details“: Alle Werkzeuge (Metronom, Übetimer, Stimmgerät, Tonart der Woche) und die Übungen werden mit ihren Einstellungen in UI und UX durchgegangen und verbessert, z. B. Aufteilung und Benennung der Einstellungen, Abstände, Größen und Bedienung per Touch. Ohne diese Runde gibt es kein Release 0.1.0.
@@ -43,7 +47,8 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 ## Später
 
-- Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten
+- Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten; Stücke transponieren (Tonhöhe in Halbtönen verschieben, ohne das Tempo zu ändern), aufbauend auf der erkannten Tonart
+- [Begleitung](funktionen.md#zukünftige-funktion-begleitung): Akkordfolge eingeben, Stil wählen, die App spielt Schlagzeug, Bass und Klavier dazu
 - Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
 - Metronom: Betonung pro Schlag, benannte Einstellungen (Tap-Tempo, Unterteilungen, Swing, Lautstärken, Tempobezeichnung, Tempotrainer und Klänge sind mit rc.7 erschienen)
 - Bedienungsanleitung: Die Videos (`site/videos/`) nach jeder Änderung der Oberfläche mit `tools/guide.cs` neu aufnehmen; Schnellstart, How-tos und Tastenkürzel stehen auf der Website (`site/guide.html`, deutsch `site/de/guide.html`).
