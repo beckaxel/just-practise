@@ -42,6 +42,7 @@ using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
 using JustPractise.App.Updates;
 using JustPractise.App.Controls;
+using JustPractise.App.Exercises;
 using JustPractise.Audio;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Player;
@@ -493,9 +494,17 @@ internal static class Scenes
                 session.Wait(2);
                 session.Tap(session.Center(session.ByTip("exercises.settings")));
                 session.Wait(1);
-                session.Tap(session.Center(session.ByKey("exercises.fixed")));
+                var exercise = session.Visible<ScaleExerciseView>();
+                Control[] Fixed() => [.. exercise.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsEffectivelyVisible && button.Content as string == session.Text("exercises.fixed"))
+                    .OrderBy(button => session.Bounds(button).Y)];
+                session.Tap(session.Center(Fixed()[0])); // the root
                 session.Wait(0.6);
-                session.Tap(session.Center(session.ByKey("exercises.scale.dorian")));
+                session.Tap(session.Center(session.ByText("G", exercise)));
+                session.Wait(0.8);
+                session.Tap(session.Center(Fixed()[1])); // the scale
+                session.Wait(0.6);
+                session.Tap(session.Center(session.ByKey("exercises.scale.dorian", exercise)));
                 session.Wait(1);
                 session.Key(Key.Escape, "Esc", "Esc");
                 session.Wait(2);
@@ -702,6 +711,9 @@ internal sealed class GuideSession : IDisposable
             ContentControl content => content.Content as string == text,
             _ => false,
         }) ?? throw new InvalidOperationException($"No visible control shows \"{text}\".");
+
+    /// <summary>The text of a translation key in the current language.</summary>
+    public string Text(string key) => _translator.Get(key);
 
     /// <summary><see cref="ByText"/> with the text of a translation key in the current language.</summary>
     public Control ByKey(string key, Control? within = null) => ByText(_translator.Get(key), within);
