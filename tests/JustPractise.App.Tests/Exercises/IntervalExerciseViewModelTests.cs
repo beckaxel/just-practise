@@ -18,6 +18,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     private readonly ToneInput _input = new();
     private readonly SteppedTime _time = new();
     private readonly FakeTones _tones = new();
+    private readonly FakeMidi _midi = new();
     private readonly PitchTracker _tracker;
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
@@ -48,7 +49,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
             },
         });
         return new IntervalExerciseViewModel(
-            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _time, new Random(2));
+            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _midi, _time, new Random(2));
     }
 
     /// <summary>Misst einmal den Ton am Eingang und gibt das Ergebnis an die Übung.</summary>
@@ -304,6 +305,85 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         _time.Advance(TimeSpan.FromSeconds(2));
         Hear(exercise, 329.6276);
         Assert.True(exercise.IsCorrect);
+    }
+
+    [Fact]
+    public void AnswersFromAMidiKeyboardAtConcertPitch()
+    {
+        var exercise = Create(IntervalKind.Third); // 3 von C ist E
+        exercise.SetShown(true);
+        Assert.True(_midi.IsRunning);
+
+        _midi.Press(60); // der Grundton zählt nicht
+        exercise.Tick();
+        Assert.True(exercise.IsWaiting);
+
+        _midi.Press(76); // E5: die Oktave ist egal
+        exercise.Tick();
+        Assert.True(exercise.IsCorrect);
+
+        exercise.SetShown(false);
+        Assert.False(_midi.IsRunning);
+    }
+
+    [Fact]
+    public void AMidiKeyboardIsNotTransposed()
+    {
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
+        var exercise = Create(IntervalKind.Third); // 3 von C fürs Altsax: E
+
+        _midi.Press(64);
+        exercise.Tick();
+
+        Assert.True(exercise.IsCorrect);
+    }
+
+    [Fact]
+    public void PlaysTheNotesOnTheChosenMidiDevice()
+    {
+        _midi.Devices.Add("E-Piano");
+        var exercise = Create(IntervalKind.Fifth);
+        exercise.ToggleSettingsCommand.Execute(null);
+        Assert.True(exercise.IsSpeakerOutput);
+        var piano = Assert.Single(exercise.Outputs);
+
+        exercise.UseOutputCommand.Execute(piano);
+        exercise.PlayRootCommand.Execute(null);
+
+        Assert.Equal("E-Piano", _memory.Value.ToneOutput);
+        Assert.False(exercise.IsSpeakerOutput);
+        Assert.True(Assert.Single(exercise.Outputs).IsSelected);
+        Assert.Equal(["E-Piano 90 60"], _midi.Sent);
+        Assert.Empty(_tones.Played);
+    }
+
+    [Fact]
+    public void FallsBackToTheSpeakersWhenTheDeviceIsGone()
+    {
+        _memory.Update(memory => memory with { ToneOutput = "E-Piano" });
+        var exercise = Create();
+
+        exercise.PlayRootCommand.Execute(null);
+        exercise.ToggleSettingsCommand.Execute(null);
+
+        Assert.Single(_tones.Played);
+        Assert.Equal("E-Piano (nicht angeschlossen)", Assert.Single(exercise.Outputs).Label);
+    }
+
+    [Fact]
+    public void DoesNotTakeItsOwnToneBackAsAnAnswer()
+    {
+        // Altsax: „A“ klingt als C. Schickt das E-Piano das C zurück (MIDI Thru), wäre das sonst eine falsche Antwort.
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
+        _memory.Update(memory => memory with { ToneOutput = "E-Piano" });
+        _midi.Devices.Add("E-Piano");
+        var exercise = Create(IntervalKind.Third, root: 9);
+
+        exercise.PlayRootCommand.Execute(null);
+        _midi.Press(60);
+        exercise.Tick();
+
+        Assert.True(exercise.IsWaiting);
     }
 
     /// <summary>Merkt sich die Frequenzen, statt sie zu spielen.</summary>

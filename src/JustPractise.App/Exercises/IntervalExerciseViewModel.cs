@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Audio;
+using JustPractise.Audio.Midi;
 using JustPractise.Audio.Tones;
 using JustPractise.Audio.Tuner;
 using JustPractise.Core.Exercises;
@@ -16,16 +17,18 @@ using JustPractise.Storage;
 namespace JustPractise.App.Exercises;
 
 /// <summary>
-/// Die Intervallübung: Sie nennt einen Grundton und ein Intervall aufwärts, man spielt den Zielton, über das Mikrofon
-/// oder die Klaviertastatur. Der erste gespielte Ton außer dem Grundton zählt; bei einem falschen steht die richtige
+/// Die Intervallübung: Sie nennt einen Grundton und ein Intervall aufwärts, man spielt den Zielton, über das Mikrofon,
+/// die Klaviertastatur oder ein MIDI-Gerät. Der erste gespielte Ton außer dem Grundton zählt; bei einem falschen steht die richtige
 /// Antwort daneben. Die nächste Aufgabe kommt erst mit „weiter“ (Taste N).
 /// </summary>
 /// <remarks>
 /// Aufrufe kommen vom UI-Thread. Das Mikrofon teilt sich den <see cref="PitchTracker"/> mit dem Stimmgerät; es ist nur
 /// offen, solange es hier eingeschaltet ist, und schließt, wenn man die Übung verlässt (<see cref="StopListening"/>).
 /// Solange ein Ton der Übung klingt und kurz danach, wertet es nichts aus, damit die Übung nicht sich selbst hört.
+/// MIDI hört auf alle Geräte, solange die Übung zu sehen ist (<see cref="SetShown"/>). Grundton und Zielton klingen
+/// über den Lautsprecher oder ein MIDI-Gerät (<see cref="DeviceMemory.ToneOutput"/>).
 /// </remarks>
-public sealed partial class IntervalExerciseViewModel : ObservableObject
+public sealed partial class IntervalExerciseViewModel : ObservableObject, IDisposable
 {
     private const string IntervalPrefix = "exercises.interval.";
 
@@ -38,6 +41,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly PitchTracker _tracker;
     private readonly ITonePlayer _tones;
+    private readonly IMidi _midi;
+    private readonly MidiTones _midiTones;
     private readonly TimeProvider _time;
     private readonly Random _random;
     private long _quietUntil = long.MinValue;
@@ -55,6 +60,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         KeyOfTheWeekViewModel keyOfTheWeek,
         PitchTracker tracker,
         ITonePlayer tones,
+        IMidi midi,
         TimeProvider time,
         Random? random = null)
     {
@@ -64,6 +70,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         ArgumentNullException.ThrowIfNull(tracker);
         ArgumentNullException.ThrowIfNull(tones);
+        ArgumentNullException.ThrowIfNull(midi);
         ArgumentNullException.ThrowIfNull(time);
         _settings = settings;
         _memory = memory;
@@ -71,6 +78,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         _keyOfTheWeek = keyOfTheWeek;
         _tracker = tracker;
         _tones = tones;
+        _midi = midi;
+        _midiTones = new MidiTones(midi, time, ToneSound.Length);
         _time = time;
         _random = random ?? Random.Shared;
 
@@ -93,6 +102,16 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     public IReadOnlyList<Choice> Intervals { get; }
 
     public IReadOnlyList<LevelChoice> Levels { get; }
+
+    /// <summary>Wo Grundton und Zielton klingen können: die MIDI-Geräte, die MIDI annehmen; der Lautsprecher steht davor.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<OutputChoice> Outputs { get; } = [];
+
+    /// <summary>Die Töne klingen über den Lautsprecher.</summary>
+    [ObservableProperty]
+    public partial bool IsSpeakerOutput { get; private set; } = true;
+
+    /// <summary>Es gibt MIDI auf diesem System; sonst fehlt die Wahl „Töne über“.</summary>
+    public bool HasMidi => _midi.IsAvailable;
 
     /// <summary>Die jetzige Aufgabe; die Oberfläche zeigt sie über die Texte, die Anleitung tippt damit die richtige Taste.</summary>
     public IntervalTask Task => _task;
@@ -227,7 +246,12 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
 
     private void Play(int midi)
     {
-        _tones.Play(ToneSound.Frequency(midi, _settings.Value.Tuner.EffectiveReferenceHz));
+        // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
+        if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, midi))
+        {
+            _tones.Play(ToneSound.Frequency(midi, _settings.Value.Tuner.EffectiveReferenceHz));
+        }
+
         _quietUntil = _time.GetTimestamp() + (long)((ToneSound.Length + Echo).TotalSeconds * _time.TimestampFrequency);
     }
 
@@ -263,6 +287,15 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     /// <summary>Holt die jüngste Messung des Mikrofons; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
     public void Tick()
     {
+        // MIDI klingend in C, wie die Klaviertastatur; ein Echo der eigenen Töne (MIDI Thru) zählt nicht.
+        while (_midi.TryRead(out var key))
+        {
+            if (key.On && !_midiTones.IsEcho(key.Note))
+            {
+                Answer(key.Note);
+            }
+        }
+
         if (!IsListening)
         {
             return;
@@ -318,7 +351,70 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
+    private void ToggleSettings()
+    {
+        IsSettingsOpen = !IsSettingsOpen;
+        if (IsSettingsOpen)
+        {
+            ShowOutputs();
+        }
+    }
+
+    /// <summary>Ob die Übung zu sehen ist: Nur dann hört sie auf MIDI-Geräte.</summary>
+    public void SetShown(bool shown)
+    {
+        if (shown && !_midi.IsRunning && _midi.IsAvailable)
+        {
+            _ = _midi.StartListening();
+        }
+        else if (!shown && _midi.IsRunning)
+        {
+            _midi.StopListening();
+        }
+    }
+
+    /// <summary>Lässt die Töne über den Lautsprecher klingen.</summary>
+    [RelayCommand]
+    private void UseSpeaker() => ChooseOutput(null);
+
+    /// <summary>Lässt die Töne über dieses MIDI-Gerät klingen.</summary>
+    [RelayCommand]
+    private void UseOutput(OutputChoice? choice)
+    {
+        if (choice is not null)
+        {
+            ChooseOutput(choice.Name);
+        }
+    }
+
+    /// <summary>Spielt zur Probe den Grundton über die gewählte Ausgabe: So hört man, ob das Gerät klingt.</summary>
+    [RelayCommand]
+    private void TryOutput() => PlayRoot();
+
+    private void ChooseOutput(string? name)
+    {
+        _memory.Update(memory => memory.ToneOutput == name ? memory : memory with { ToneOutput = name });
+        ShowOutputs();
+    }
+
+    /// <summary>Liest die MIDI-Geräte neu ein; ein gewähltes, das gerade fehlt, steht als „nicht angeschlossen“ dabei.</summary>
+    private void ShowOutputs()
+    {
+        var chosen = _memory.Value.ToneOutput;
+        var names = _midiTones.Outputs().ToList();
+        Outputs.Clear();
+        foreach (var name in names)
+        {
+            Outputs.Add(new OutputChoice(name, name, name == chosen));
+        }
+
+        if (chosen is not null && !names.Contains(chosen))
+        {
+            Outputs.Add(new OutputChoice(chosen, _translator.Format("exercises.intervals.outputMissing", new Dictionary<string, object?> { ["device"] = chosen }), IsSelected: true));
+        }
+
+        IsSpeakerOutput = chosen is null;
+    }
 
     [RelayCommand]
     private void UseRandomRoot() => Change(intervals => intervals.WithRandomRoot());
@@ -527,6 +623,13 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         }
     }
 
+    /// <summary>Beim Beenden: Ein Ton auf dem MIDI-Gerät hört auf, und MIDI hört nicht mehr zu.</summary>
+    public void Dispose()
+    {
+        _midiTones.Dispose();
+        SetShown(false);
+    }
+
     /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: Hinweis neu; was das Mikrofon hört, gilt ab jetzt anders.</summary>
     public void OnTranspositionChanged() => ShowTask(keepAnswer: true);
 
@@ -548,3 +651,6 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         }
     }
 }
+
+/// <summary>Ein MIDI-Gerät in der Wahl „Töne über“.</summary>
+public sealed record OutputChoice(string Name, string Label, bool IsSelected);

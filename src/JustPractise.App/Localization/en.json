@@ -221,7 +221,13 @@
       "autoRoot": "Play the root with every task",
       "range": "Range of the notes",
       "high": "high (C4–B4)",
-      "low": "low (C3–B3)"
+      "low": "low (C3–B3)",
+      "output": "Play notes through",
+      "speaker": "Speakers",
+      "outputMissing": "{device} (not connected)",
+      "tryOutput": "Try",
+      "tryOutputTip": "Play the root through the chosen output",
+      "outputHint": "A MIDI device plays with its own sound and tuning. If it stays silent, it has no sound of its own."
     },
     "level": {
       "1": "One note value throughout, no rests.",

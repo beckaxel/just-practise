@@ -26,6 +26,12 @@ public sealed record DeviceMemory
     /// <summary>Das Eingabegerät des Stimmgeräts (Name); <c>null</c> für das Standardgerät.</summary>
     public string? InputDevice { get; init; }
 
+    /// <summary>
+    /// Wo die Töne der Übungen klingen: der Name eines MIDI-Geräts, z. B. eines E-Pianos; <c>null</c> für den
+    /// Lautsprecher.
+    /// </summary>
+    public string? ToneOutput { get; init; }
+
     /// <summary>Der Entwickler-Modus zeigt Angaben für die Fehlersuche, z. B. verspätete Audio-Callbacks.</summary>
     public DeveloperSettings Developer { get; init; } = DeveloperSettings.Default;
 
