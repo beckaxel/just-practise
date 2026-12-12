@@ -330,6 +330,7 @@
       "graphicsWindows": "Graphics on Windows",
       "font": "Font",
       "notation": "Music notation",
+      "piano": "Piano tones of the exercises",
       "audio": "Audio",
       "stretch": "Tempo without changing the pitch",
       "aac": "Reading M4A and AAC files",

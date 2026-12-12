@@ -1,18 +1,19 @@
 namespace JustPractise.Audio.Tones;
 
 /// <summary>
-/// Ein Ton zum Anhören in den Übungen, einmal vorab berechnet: fast ein reiner Sinus mit einem leisen Oberton, weich
-/// angesetzt und ausklingend. So stört er das Mikrofon kaum, und es braucht keine Samples und keine Lizenzen.
+/// Ein Ton zum Anhören in den Übungen, einmal vorab berechnet: ein Klavierton aus dem Salamander Grand Piano. Der
+/// nächstgelegene aufgenommene Ton wird um höchstens einen Halbton (und den Kammerton) verschoben und klingt am Ende
+/// kurz aus, statt hart abzureißen.
 /// </summary>
 public static class ToneSound
 {
     /// <summary>Wie lange ein Ton klingt.</summary>
     public static readonly TimeSpan Length = TimeSpan.FromSeconds(1.4);
 
-    /// <summary>Die Spitzenlautstärke, etwas leiser als die Klicks des Metronoms.</summary>
-    public const float Amplitude = 0.3f;
+    /// <summary>Die Spitzenlautstärke des lautesten Tons; ein Klavier klingt bei gleicher Spitze leiser als ein Klick.</summary>
+    public const float Amplitude = 0.4f;
 
-    private const double AttackSeconds = 0.02;
+    private const double AttackSeconds = 0.002;
     private const double ReleaseSeconds = 0.25;
 
     /// <summary>Ein Ton der Frequenz <paramref name="frequency"/> als Mono-Samples.</summary>
@@ -20,18 +21,16 @@ public static class ToneSound
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(frequency);
+        var (midi, source) = PianoSamples.Nearest(69 + (12 * Math.Log2(frequency / 440)));
+        var step = frequency / Frequency(midi) * PianoSamples.SampleRate / sampleRate;
         var length = (int)(Length.TotalSeconds * sampleRate);
         var samples = new float[length];
+        var attack = AttackSeconds * sampleRate;
         var release = ReleaseSeconds * sampleRate;
         for (var i = 0; i < length; i++)
         {
-            var t = (double)i / sampleRate;
-            var attack = Math.Min(1, t / AttackSeconds);
-            var decay = Math.Exp(-t * 0.8);
-            var tail = Math.Min(1, (length - i) / release);
-            var phase = 2 * Math.PI * frequency * t;
-            var wave = Math.Sin(phase) + (0.12 * Math.Sin(2 * phase));
-            samples[i] = (float)(Amplitude / 1.12 * wave * attack * decay * tail);
+            var envelope = Math.Min(1, i / attack) * Math.Min(1, (length - 1 - i) / release);
+            samples[i] = (float)(Amplitude * envelope * Interpolate(source, i * step));
         }
 
         return samples;
@@ -39,4 +38,14 @@ public static class ToneSound
 
     /// <summary>Die Frequenz eines Halbtons als MIDI-Zahl (69 = A4) beim Kammerton <paramref name="referenceHz"/>.</summary>
     public static double Frequency(int midi, double referenceHz = 440) => referenceHz * Math.Pow(2, (midi - 69) / 12.0);
+
+    /// <summary>Der Wert zwischen zwei Samples, kubisch (Hermite) interpoliert.</summary>
+    private static double Interpolate(float[] source, double position)
+    {
+        var j = (int)position;
+        var t = position - j;
+        double At(int k) => k >= 0 && k < source.Length ? source[k] : 0;
+        var (a, b, c, d) = (At(j - 1), At(j), At(j + 1), At(j + 2));
+        return b + (0.5 * t * (c - a + (t * ((2 * a) - (5 * b) + (4 * c) - d + (t * ((3 * (b - c)) + d - a))))));
+    }
 }

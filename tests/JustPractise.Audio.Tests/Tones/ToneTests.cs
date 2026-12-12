@@ -20,10 +20,36 @@ public sealed class ToneTests
         Assert.True(samples.Max(Math.Abs) <= ToneSound.Amplitude);
         Assert.Equal(0, samples[0], 3);
         Assert.Equal(0, samples[^1], 3);
+        Assert.Equal(220, Pitch(samples), 1);
+    }
 
-        var reading = new PitchDetector(SampleRate, 4096).Detect(samples.AsSpan(4800, 4096));
-        Assert.True(reading.HasPitch);
-        Assert.Equal(220, reading.Frequency, 0.5);
+    // Aufgenommen (48, 60, 93), einen Halbton darüber (49, 61) und darunter (59, 92), die Lagen der Intervallübung.
+    [Theory]
+    [InlineData(48)]
+    [InlineData(49)]
+    [InlineData(59)]
+    [InlineData(60)]
+    [InlineData(61)]
+    [InlineData(76)]
+    [InlineData(92)]
+    [InlineData(93)]
+    public void EveryPianoToneIsInTune(int midi)
+    {
+        var frequency = ToneSound.Frequency(midi);
+
+        var cents = 1200 * Math.Log2(Pitch(ToneSound.Create(SampleRate, frequency)) / frequency);
+
+        Assert.InRange(cents, -3, 3);
+    }
+
+    [Fact]
+    public void ShiftsTheToneToAnotherConcertPitch()
+    {
+        var frequency = ToneSound.Frequency(69, 442);
+
+        var cents = 1200 * Math.Log2(Pitch(ToneSound.Create(SampleRate, frequency)) / 442);
+
+        Assert.InRange(cents, -3, 3);
     }
 
     [Fact]
@@ -59,5 +85,13 @@ public sealed class ToneTests
 
         Assert.False(tone.IsPlaying);
         Assert.All(block, value => Assert.Equal(0, value));
+    }
+
+    // Die Tonhöhe nach dem Anschlag, gemessen wie im Stimmgerät.
+    private static double Pitch(float[] samples)
+    {
+        var reading = new PitchDetector(SampleRate, 4096).Detect(samples.AsSpan(SampleRate / 5, 4096));
+        Assert.True(reading.HasPitch);
+        return reading.Frequency;
     }
 }
