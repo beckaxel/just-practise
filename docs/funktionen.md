@@ -198,6 +198,19 @@ Wer übt, nimmt sich selten das ganze Stück auf einmal vor, sondern einzelne St
 - **Gespeichert:** Marker, gewählter Abschnitt und Loop stehen pro Audiodatei in der Sidecar-Datei. Öffnet man die Datei wieder, ist alles wie beim letzten Mal.
 - **Später: Namen für Abschnitte,** z. B. „Intro“ oder „Chorus“, damit man sie besser unterscheidet. Beim Löschen eines Markers fragt die App dann, ob der verschmolzene Abschnitt den Namen von links, von rechts oder einen neuen bekommt.
 
+### Tonart und Tempo
+
+Zu jedem Stück zeigt der Player Tonart und Tempo, z. B. „G-Dur · 132 BPM“. Wer mitspielen will, weiß so sofort, worauf er sich einstellt; das spätere Transponieren der Stücke baut darauf auf.
+
+- **Woher:** Stehen Tonart oder Tempo im Dateinamen (`in Eb`, `100bpm`, siehe [Stücke und Gruppierung](#stücke-und-gruppierung)), gilt das. Sonst bestimmt die App beides aus der Aufnahme, im Hintergrund, sobald man das Stück öffnet; die Wiedergabe wartet nicht darauf.
+- **Tonart:** Die App misst über das ganze Stück, wie stark jeder der zwölf Töne vorkommt, und vergleicht das mit typischen Verteilungen für Dur und Moll. Die häufigsten Verwechslungen sind die Paralleltonart (G-Dur und e-Moll) und die Quinte; ist das Ergebnis knapp, steht die zweite Möglichkeit dabei: „G-Dur (oder e-Moll)“. Stücke mit vielen Tonartwechseln, etwa im Jazz, bekommen die Tonart, die am meisten Zeit hat.
+- **Tempo:** aus dem Abstand der Anschläge, als ganze BPM. Typischer Fehler ist das halbe oder doppelte Tempo; deshalb lässt es sich mit einem Tipp halbieren oder verdoppeln. Für frei gespielte Stücke ohne festen Puls zeigt die App kein Tempo.
+- **Stimmung:** Liegt die ganze Aufnahme merklich neben dem Kammerton (ab etwa 10 Cent), steht das dabei, z. B. „+20 Cent“. Dann weiß man, warum das eigene Instrument nicht passt, und kann es danach stimmen.
+- **Transponierende Instrumente:** Ist am [Stimmgerät](#transponierende-instrumente) eine transponierende Stimmung gewählt, steht die Tonart auch so da, wie das Instrument sie liest: „klingt F-Dur · für dich D-Dur“.
+- **Korrigieren:** Ein Tipp auf Tonart oder Tempo öffnet eine kleine Auswahl (Tonart aus den 24, Tempo per Eingabe, ± oder Tap-Tempo wie beim Metronom). Die Korrektur steht in der Sidecar-Datei und gilt dann statt der Erkennung.
+- **Gespeichert:** Was die App erkannt hat, liegt im Cache, nicht in der Sidecar-Datei; so entsteht durch bloßes Öffnen keine Datei. Nur eine Korrektur von Hand landet in der Sidecar-Datei.
+- **Ehrlich als Vorschlag:** Erkanntes ist etwas blasser dargestellt als Angaben aus dem Namen oder von Hand; so sieht man, worauf man sich verlassen kann.
+
 ### Dateibrowser
 
 Die App funktioniert wie ein Dateibrowser: Man klappt Ordner auf und öffnet Stücke direkt. Es gibt keinen Import und keine Datenbank; die Überschrift „Bibliothek“ meint nur den Baum aus den eigenen Musikordnern.
@@ -262,7 +275,7 @@ Pro Stück gibt es eine Sidecar-Datei. Sie liegt neben den Dateien des Stücks. 
 - **Dateiendung:** `.jps`, der Inhalt ist JSON
 - **Inhalt:**
   - Einstellungen pro Audiodatei des Stücks: Übeabschnitte, gewählter Abschnitt, Loop, Tempo, Lautstärke
-  - falls von Hand korrigiert: die Liste der Dateien, die zum Stück gehören
+  - falls von Hand korrigiert: die Liste der Dateien, die zum Stück gehören, sowie Tonart und Tempo
   - künftig: Notizen zu den Noten
 - **Anlage:** erst bei der ersten Änderung, nicht schon beim Öffnen. Ordner mit Stücken, die man nur angehört hat, bleiben sauber.
 
@@ -302,6 +315,19 @@ Noch nicht in die Roadmap eingeordnet. Muss aber schon beim Dateibrowser und bei
 - **Textnotizen:** Notizen lassen sich auch über die Tastatur als Text auf die Noten setzen.
 - **Werkzeuge:** Stift, Radierer und Textmarker. Es gibt drei Strichstärken und eine Auswahl an Farben.
 - Die Notendatei heißt genauso wie die zugehörige Audiodatei, z. B. `Stück.mp3` und `Stück.pdf`.
+
+## Zukünftige Funktion: Begleitung
+
+Für nach 0.1.0. Man gibt die Akkordfolge eines Stücks ein, wählt einen Stil, und die App spielt eine Rhythmusgruppe dazu: Schlagzeug, Bass und Klavier. So kann man auch Stücke üben, zu denen es kein Playalong gibt, in jedem Tempo und jeder Tonart.
+
+- **Akkordfolge:** Takte mit Akkordsymbolen in der eingestellten [Schreibweise](#akkordsymbole), ein oder zwei Akkorde pro Takt, auch mehr. Dazu die Form: Teile wie A und B, Wiederholungen, Schlusstakte (Volta), Coda. Die Eingabe soll schnell gehen: tippen wie „Gm7 C7 | Fmaj7 |“, mit Vorschlägen beim Schreiben.
+- **Darstellung:** die Akkordfolge als übersichtliches Blatt mit vier Takten pro Zeile. Beim Spielen läuft eine Markierung mit; ein Tipp auf einen Takt springt dorthin.
+- **Stile:** z. B. Swing, Ballade, Bossa Nova, Latin, Funk, Rock, Pop, Walzer. Jeder Stil legt fest, wie Schlagzeug, Bass und Klavier spielen: Muster fürs Schlagzeug, für den Bass eine Linie aus Akkord- und Durchgangstönen (beim Swing ein Walking Bass), fürs Klavier Voicings im Rhythmus des Stils. Kleine Abweichungen in Timing und Stärke, damit es nicht mechanisch klingt.
+- **Üben damit:** Tempo, Tonart (transponieren in alle zwölf), Wiederholungen der ganzen Form, Einzählen, einzelne Instrumente stumm oder leiser (z. B. ohne Klavier, wenn man selbst Klavier spielt). Übeabschnitte und Loop wie im Player.
+- **Klang:** über die eigene Audio-Engine mit frei lizenzierten Klängen, wahlweise über MIDI an ein angeschlossenes E-Piano oder Keyboard.
+- **Gespeichert:** eine Datei pro Stück im Musikordner, als JSON wie die Sidecar-Dateien, damit man sie mitnehmen und weitergeben kann. Mitgeliefert werden keine Stücke; die Akkordfolgen gibt man selbst ein.
+- **Zusammen mit den Übungen:** Die Akkordfolge eines Stücks kann später auch Aufgaben liefern, z. B. die Akkordtöne der Reihe nach.
+- **Zu klären:** der Klangerzeuger (z. B. ein SoundFont-Synthesizer in C#, ohne Speicheranlage auf dem Audio-Thread) und frei lizenzierte Klänge für Schlagzeug, Bass und Klavier, in einem eigenen Prüfpunkt.
 
 ## Schritt 2: Übetimer
 
@@ -503,7 +529,6 @@ Es geht um einzelne Akkordtöne in einer Tonart: Die Aufgabe nennt einen Grundto
 - **Klang und Lage:** ein weicher, synthetischer Ton von gut einer Sekunde, fast ein reiner Sinus, damit das Mikrofon keinen Oberton für die Antwort hält. Die Lage ist **hoch** (Grundton zwischen C4 und H4, für Sopran und Alt, Standard) oder **tief** (C3 bis H3, für Tenor und Bass). Abgespielt wird der klingende Ton: Bei einem E♭-Instrument klingt für „von A“ ein C, so wie es aus dem Instrument käme. Der Kammerton des Stimmgeräts gilt auch hier.
 - **Mikrofon und Lautsprecher:** Solange ein Ton der Übung klingt und kurz danach wertet das Mikrofon nichts aus, damit die Übung nicht sich selbst hört.
 
-### Akkorde
 ### Akkorde
 
 Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
