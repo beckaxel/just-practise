@@ -89,3 +89,6 @@ watchcheck-out/
 
 # Ausgabe von prototypes/TouchCheck
 touchcheck-out/
+
+# Protokolle von prototypes/MidiCheck
+midicheck-out/
