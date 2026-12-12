@@ -24,11 +24,23 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # The native libraries change rarely: reuse them until their sources or setup.cs change.
+      - name: Restore native libraries
+        id: native
+        uses: actions/cache@v6
+        with:
+          path: native/bin
+          key: native-${{ matrix.os }}-${{ hashFiles('native/**', '!native/bin/**', '!native/*/build/**', 'tools/setup.cs') }}
+      # setup.cs rebuilds a library whose sources are newer; the checkout made them newer than the cached files.
+      - name: Mark restored native libraries as up to date
+        if: steps.native.outputs.cache-hit == 'true'
+        shell: bash
+        run: find native/bin -type f -exec touch {} +
       # FFmpeg (native/aac) runs configure in the MSYS2 bash on Windows.
       - name: Install make and diffutils for MSYS2
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.native.outputs.cache-hit != 'true'
         run: C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm make diffutils"
       - name: Build native libraries and solution
         run: dotnet run tools/setup.cs -- --strict
       - name: Test
-        run: dotnet test
+        run: dotnet test --no-build
