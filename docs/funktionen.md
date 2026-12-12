@@ -329,6 +329,18 @@ Für nach 0.1.0. Man gibt die Akkordfolge eines Stücks ein, wählt einen Stil, 
 - **Zusammen mit den Übungen:** Die Akkordfolge eines Stücks kann später auch Aufgaben liefern, z. B. die Akkordtöne der Reihe nach.
 - **Zu klären:** der Klangerzeuger (z. B. ein SoundFont-Synthesizer in C#, ohne Speicheranlage auf dem Audio-Thread) und frei lizenzierte Klänge für Schlagzeug, Bass und Klavier, in einem eigenen Prüfpunkt.
 
+## Zukünftige Funktion: Melodie heraushören
+
+Für nach 0.1.0. Die App schreibt die Melodie eines Themas aus einer Aufnahme in Noten, als Entwurf zum Lernen und Korrigieren. Heraushören bleibt eine wichtige Übung; die App hilft, wenn man nicht weiterkommt oder schnell an ein Thema will, zu dem es keine Noten gibt.
+
+- **Welche Stelle:** Man wählt das Thema als [Übeabschnitt](#übeabschnitte) und tippt auf „Melodie heraushören“. Analysiert wird nur dieser Abschnitt, im Hintergrund; das Üben geht währenddessen weiter.
+- **Ergebnis:** die Melodie in Noten, mit derselben Notendarstellung wie bei den Tonleitern, transponiert für das gewählte Instrument ([Stimmgerät](#transponierende-instrumente)). Takt und Tempo kommen aus der [Erkennung](#tonart-und-tempo), die Schreibweise der Vorzeichen aus der Tonart (B♭ statt A♯).
+- **Ehrlich als Entwurf:** Unsichere Noten sind blasser dargestellt. Am besten klappt es mit einer Melodie, die klar vorne liegt (Gesang, Saxofon, Trompete); bei dichten Arrangements oder Klavier solo wird es ungenau.
+- **Korrigieren:** Ein Tipp auf eine Note spielt sie und die Aufnahme an dieser Stelle; Tonhöhe und Länge lassen sich ändern, Noten löschen und einfügen. Ein Notensatzprogramm wird es nicht: nur so viel, wie man für ein Thema braucht.
+- **Üben damit:** Die Aufnahme läuft mit, die gerade klingende Note ist markiert; mit dem Tempo des Players lässt sich das Thema langsam mitlesen.
+- **Gespeichert:** in der Sidecar-Datei des Stücks, beim Übeabschnitt. Weitergabe als MusicXML, damit man das Thema in anderen Programmen weiterverwenden kann.
+- **Zu klären** in einem eigenen Prüfpunkt mit echten Stücken: ein selbst gebautes, klassisches Verfahren (die stärkste Tonhöhe samt Obertönen in jedem Moment suchen und über die Zeit verfolgen) gegen ein trainiertes Modell zur Notenerkennung über ONNX Runtime, wahlweise mit vorheriger Trennung der Instrumente. Kriterien: Trefferquote, Rechenzeit auf einem normalen Rechner, Größe des Pakets und Lizenz (nur freie, mit MIT verträgliche Lizenzen).
+
 ## Schritt 2: Übetimer
 
 Ein einfacher Countdown-Timer. Er ist komplett unabhängig vom Audioplayer und wird nur von Hand bedient.
