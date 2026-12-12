@@ -5,12 +5,14 @@
 //   dotnet run --project prototypes/MidiCheck -- --backend rtmidi      dasselbe über RtMidi (vorher native/ bauen)
 //   dotnet run --project prototypes/MidiCheck -- --send                nur Linux: virtuelles Keyboard, das kurz auftaucht,
 //                                                                      spielt und wieder verschwindet (für einen zweiten Lauf)
+//   dotnet run --project prototypes/MidiCheck -- --out                 MIDI-Ausgänge auflisten
+//   dotnet run --project prototypes/MidiCheck -- --out N               Testton (C4, G4, beide) auf Ausgang N: klingt!
 //   Optionen: --through (auch Midi Through, z. B. für ein virtuelles Keyboard), --seconds N
 //
 // Zeigt, welche Geräte verbunden sind, meldet Anstecken und Abziehen während des Laufs und schreibt jeden Tastenanschlag
 // mit Tonname, Anschlagstärke, Gerät und Abstand zum vorigen Anschlag (bei einem gegriffenen Akkord wenige ms).
 // "Weg" ist die Zeit vom Empfang auf dem MIDI-Thread bis zur Anzeige auf dem Haupt-Thread (der wie die Oberfläche alle
-// 10 ms nachsieht). Am Ende folgt eine Auswertung. Es wird nichts abgespielt und nichts gespeichert.
+// 10 ms nachsieht). Am Ende folgt eine Auswertung. Beim Hören wird nichts abgespielt und nichts gespeichert.
 
 using System.Diagnostics;
 using System.Globalization;
@@ -21,6 +23,12 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Contains("--selftest"))
 {
     return SelfTest.Run();
+}
+
+if (args.Contains("--out"))
+{
+    var i = Array.IndexOf(args, "--out");
+    return Output.Run(i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[i + 1] : null);
 }
 
 if (args.Contains("--send"))

@@ -163,6 +163,20 @@ internal static unsafe partial class WinMm
         public uint Support;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct MidiOutCaps
+    {
+        public ushort Mid;
+        public ushort Pid;
+        public uint DriverVersion;
+        public fixed char Name[32];
+        public ushort Technology; // MOD_MIDIPORT = 1, MOD_SWSYNTH = 7 ...
+        public ushort Voices;
+        public ushort Notes;
+        public ushort ChannelMask;
+        public uint Support;
+    }
+
     public static string Error(uint code)
     {
         var buffer = stackalloc char[256];
@@ -189,6 +203,24 @@ internal static unsafe partial class WinMm
 
     [LibraryImport(Lib)]
     public static partial uint midiInClose(nint handle);
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutGetNumDevs();
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutGetDevCapsW(nuint id, MidiOutCaps* caps, uint size);
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutOpen(out nint handle, uint id, nint callback, nint instance, uint flags);
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutShortMsg(nint handle, uint message);
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutReset(nint handle);
+
+    [LibraryImport(Lib)]
+    public static partial uint midiOutClose(nint handle);
 
     [LibraryImport(Lib)]
     public static partial uint midiInGetErrorTextW(uint error, char* text, uint size);

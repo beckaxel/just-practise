@@ -320,6 +320,9 @@ internal static unsafe partial class Alsa
     public static partial int snd_seq_create_simple_port(nint seq, string name, uint caps, uint type);
 
     [LibraryImport(Lib)]
+    public static partial int snd_seq_connect_to(nint seq, int myPort, int destClient, int destPort);
+
+    [LibraryImport(Lib)]
     public static partial int snd_seq_connect_from(nint seq, int myPort, int srcClient, int srcPort);
 
     [LibraryImport(Lib)]
