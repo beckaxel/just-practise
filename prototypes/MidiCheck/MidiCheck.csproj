@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Prüfpunkt 11: MIDI-Eingang unter Linux und Windows. Steht bewusst nicht in der Solution. Gibt keinen Ton aus. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>JustPractise.Prototypes.MidiCheck</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- RtMidi ist nur für den Vergleich da und wird getrennt mit CMake gebaut (siehe native/CMakeLists.txt).
+       Fehlt es, laufen die Backends alsa und winmm trotzdem. -->
+  <ItemGroup>
+    <None Include="native/build/out/*rtmidi*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>
