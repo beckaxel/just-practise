@@ -47,6 +47,7 @@ using JustPractise.Audio;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Player;
 using JustPractise.Audio.Tuner;
+using JustPractise.Core.Exercises;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -514,6 +515,41 @@ internal static class Scenes
                 session.Wait(1);
             },
             Ready: session => session.Shell.LibraryPane.ShowLibrary()),
+
+        new("intervals", "Practise intervals",
+            session => new Rect(session.Window.ClientSize),
+            session =>
+            {
+                var exercise = session.Shell.Exercises.Intervals;
+                Point KeyAt(int pitch)
+                {
+                    var keyboard = session.Visible<PianoKeyboard>();
+                    var bounds = session.Bounds(keyboard);
+                    int[] white = [0, 2, 4, 5, 7, 9, 11];
+                    var width = bounds.Width / 7;
+                    var index = Array.IndexOf(white, pitch);
+                    return index >= 0
+                        ? new Point(bounds.X + ((index + 0.5) * width), bounds.Y + (bounds.Height * 0.85))
+                        : new Point(bounds.X + ((Array.IndexOf(white, pitch - 1) + 1) * width), bounds.Y + (bounds.Height * 0.35));
+                }
+
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByKey("exercises.title")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByKey("exercises.intervals.title")));
+                session.Wait(1.5);
+                session.Tap(KeyAt((exercise.Task.Target.Pitch + 1) % 12 == exercise.Task.Root.Pitch ? (exercise.Task.Target.Pitch + 2) % 12 : (exercise.Task.Target.Pitch + 1) % 12));
+                session.Wait(2.5);
+                session.Key(Avalonia.Input.Key.N, "N", "N");
+                session.Wait(1.5);
+                session.Tap(KeyAt(exercise.Task.Target.Pitch));
+                session.Wait(2.5);
+            },
+            Setup: session =>
+            {
+                session.Shell.LibraryPane.ShowLibrary();
+                session.Shell.Exercises.Intervals.ShowKeyboardCommand.Execute(null);
+            }),
     ];
 
     /// <summary>

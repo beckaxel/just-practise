@@ -12,11 +12,122 @@ public sealed record ExerciseSettings : IDataSection
 
     public ScaleExerciseSettings Scales { get; init; } = ScaleExerciseSettings.Default;
 
+    public IntervalExerciseSettings Intervals { get; init; } = IntervalExerciseSettings.Default;
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => Scales.IsDefault && Unknown is not { Count: > 0 };
+    public bool IsDefault => Scales.IsDefault && Intervals.IsDefault && Unknown is not { Count: > 0 };
+}
+
+/// <summary>Die Grundtöne zur Auswahl, wie Tonleiter- und Intervallübung sie speichern.</summary>
+internal static class RootKeys
+{
+    /// <summary>Die gespeicherten Namen als Tonklassen im Quintenzirkel; leer heißt alle zwölf.</summary>
+    public static IReadOnlyList<int> Effective(IReadOnlyList<string> keys)
+    {
+        var chosen = keys.Select(KeyName.FromFile).OfType<int>().ToHashSet();
+        return chosen.Count == 0 ? KeyDeck.Circle : [.. KeyDeck.Circle.Where(chosen.Contains)];
+    }
+
+    /// <summary>Zum Speichern; alle zwölf oder keiner ergibt eine leere Liste.</summary>
+    public static IReadOnlyList<string> Store(IEnumerable<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var chosen = keys.Select(key => ((key % 12) + 12) % 12).ToHashSet();
+        return chosen.Count is 0 or 12 ? [] : [.. KeyDeck.Circle.Where(chosen.Contains).Select(key => KeyName.ToFile(key, flatSixth: false))];
+    }
+}
+
+/// <summary>
+/// Die Intervallübung: woher der Grundton kommt, welche Intervalle gefragt werden und ob die Klaviertastatur zu sehen
+/// ist. Eine leere Liste heißt Standard (die Intervalle der Stufe 2); die Namen stehen englisch in der Datei.
+/// </summary>
+public sealed record IntervalExerciseSettings : IDataSection
+{
+    public static IntervalExerciseSettings Default { get; } = new();
+
+    /// <summary>Wie bei der Tonleiterübung: fester Grundton wie <c>Eb</c>, <c>week</c> oder <c>null</c> für zufällig.</summary>
+    public string? Root { get; init; }
+
+    /// <summary>Die Grundtöne zur Auswahl wie <c>Eb</c>; leer heißt alle zwölf.</summary>
+    public IReadOnlyList<string> Keys { get; init; } = [];
+
+    /// <summary>Die Intervalle wie <c>flatSeventh</c>; leer heißt die der Stufe 2.</summary>
+    public IReadOnlyList<string> Intervals { get; init; } = [];
+
+    /// <summary>Die Klaviertastatur unter der Aufgabe; ohne Angabe aus.</summary>
+    public bool? Keyboard { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public bool UsesKeyOfTheWeek => Root == ScaleExerciseSettings.KeyOfTheWeekRoot;
+
+    [JsonIgnore]
+    public int? FixedRoot => UsesKeyOfTheWeek ? null : KeyName.FromFile(Root);
+
+    [JsonIgnore]
+    public IReadOnlyList<int> EffectiveKeys => RootKeys.Effective(Keys);
+
+    [JsonIgnore]
+    public IReadOnlyList<IntervalKind> EffectiveIntervals
+    {
+        get
+        {
+            var chosen = Intervals
+                .Select(name => Enum.TryParse<IntervalKind>(name, ignoreCase: true, out var kind) && Enum.IsDefined(kind) ? kind : (IntervalKind?)null)
+                .OfType<IntervalKind>()
+                .ToHashSet();
+            return chosen.Count == 0
+                ? Exercises.Intervals.ForLevel(Exercises.Intervals.DefaultLevel)
+                : [.. Exercises.Intervals.All.Where(chosen.Contains)];
+        }
+    }
+
+    /// <summary>Die Stufe, deren Intervalle gewählt sind; <c>null</c> bei einer eigenen Auswahl.</summary>
+    [JsonIgnore]
+    public int? Level => Exercises.Intervals.LevelOf([.. EffectiveIntervals]);
+
+    [JsonIgnore]
+    public bool ShowsKeyboard => Keyboard ?? false;
+
+    [JsonIgnore]
+    public bool IsDefault =>
+        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Unknown is not { Count: > 0 };
+
+    public IntervalExerciseSettings WithRandomRoot() => this with { Root = null };
+
+    public IntervalExerciseSettings WithKeyOfTheWeekRoot() => this with { Root = ScaleExerciseSettings.KeyOfTheWeekRoot };
+
+    public IntervalExerciseSettings WithFixedRoot(int root, bool flatSixth) => this with { Root = KeyName.ToFile(root, flatSixth) };
+
+    public IntervalExerciseSettings WithKeys(IEnumerable<int> keys) => this with { Keys = RootKeys.Store(keys) };
+
+    /// <summary>Die Intervalle; ohne eines bleibt die bisherige Wahl, die der Stufe 2 wird nicht gespeichert.</summary>
+    public IntervalExerciseSettings WithIntervals(IEnumerable<IntervalKind> intervals)
+    {
+        ArgumentNullException.ThrowIfNull(intervals);
+        var chosen = intervals.ToHashSet();
+        var ordered = Exercises.Intervals.All.Where(chosen.Contains).ToList();
+        if (ordered.Count == 0)
+        {
+            return this;
+        }
+
+        return this with
+        {
+            Intervals = ordered.SequenceEqual(Exercises.Intervals.ForLevel(Exercises.Intervals.DefaultLevel))
+                ? []
+                : [.. ordered.Select(kind => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString()))],
+        };
+    }
+
+    public IntervalExerciseSettings WithLevel(int level) => WithIntervals(Exercises.Intervals.ForLevel(level));
+
+    public IntervalExerciseSettings WithKeyboard(bool shown) => this with { Keyboard = shown ? true : null };
 }
 
 /// <summary>
@@ -71,14 +182,7 @@ public sealed record ScaleExerciseSettings : IDataSection
     public int? FixedRoot => UsesKeyOfTheWeek ? null : KeyName.FromFile(Root);
 
     [JsonIgnore]
-    public IReadOnlyList<int> EffectiveKeys
-    {
-        get
-        {
-            var keys = Keys.Select(KeyName.FromFile).OfType<int>().ToHashSet();
-            return keys.Count == 0 ? KeyDeck.Circle : [.. KeyDeck.Circle.Where(keys.Contains)];
-        }
-    }
+    public IReadOnlyList<int> EffectiveKeys => RootKeys.Effective(Keys);
 
     /// <summary>Die feste Tonleiter; <c>null</c>, wenn sie zufällig ist.</summary>
     [JsonIgnore]
@@ -128,15 +232,7 @@ public sealed record ScaleExerciseSettings : IDataSection
     public ScaleExerciseSettings WithFixedRoot(int root, bool flatSixth) => this with { Root = KeyName.ToFile(root, flatSixth) };
 
     /// <summary>Die Grundtöne; alle zwölf oder keiner wird nicht gespeichert.</summary>
-    public ScaleExerciseSettings WithKeys(IEnumerable<int> keys)
-    {
-        ArgumentNullException.ThrowIfNull(keys);
-        var chosen = keys.Select(key => ((key % 12) + 12) % 12).ToHashSet();
-        return this with
-        {
-            Keys = chosen.Count is 0 or 12 ? [] : [.. KeyDeck.Circle.Where(chosen.Contains).Select(key => KeyName.ToFile(key, flatSixth: false))],
-        };
-    }
+    public ScaleExerciseSettings WithKeys(IEnumerable<int> keys) => this with { Keys = RootKeys.Store(keys) };
 
     /// <summary>Eine feste Tonleiter, oder <c>null</c> für zufällig aus <see cref="Scales"/>.</summary>
     public ScaleExerciseSettings WithFixedScale(ScaleKind? kind) =>

@@ -4,7 +4,11 @@ namespace JustPractise.Audio.Tuner;
 /// Misst laufend die Tonhöhe am Eingang: Solange es läuft, ist das Eingabegerät offen, und alle 40 ms wird das jüngste
 /// Fenster gemessen (Prüfpunkt 5: 4096 Samples bei 48 kHz). Die Oberfläche holt sich das letzte Ergebnis ab.
 /// </summary>
-/// <remarks>Gemessen wird auf einem Thread des Pools, nicht auf dem Audio-Thread und nicht auf dem UI-Thread.</remarks>
+/// <remarks>
+/// Gemessen wird auf einem Thread des Pools, nicht auf dem Audio-Thread und nicht auf dem UI-Thread. Stimmgerät und
+/// Übungen teilen sich den Tracker: Jedes <see cref="Start"/> braucht sein <see cref="Stop"/>, das Gerät schließt erst,
+/// wenn keiner mehr misst.
+/// </remarks>
 public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDisposable
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(40);
@@ -17,6 +21,8 @@ public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDispos
     private float[]? _buffer;
     private PitchReading _latest;
     private long _measured;
+    private int _users;
+    private string? _device;
 
     public bool IsRunning
     {
@@ -46,11 +52,20 @@ public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDispos
 
     public IReadOnlyList<string> DeviceNames() => input.DeviceNames();
 
-    /// <summary>Öffnet das Eingabegerät und beginnt zu messen; false, wenn es sich nicht öffnen ließ.</summary>
+    /// <summary>
+    /// Öffnet das Eingabegerät und beginnt zu messen; false, wenn es sich nicht öffnen ließ. Misst schon jemand auf
+    /// demselben Gerät, läuft es einfach weiter; ein anderes Gerät gilt dann für alle.
+    /// </summary>
     public bool Start(string? deviceName)
     {
         lock (_lock)
         {
+            if (_timer is not null && deviceName == _device)
+            {
+                _users++;
+                return true;
+            }
+
             StopLocked();
             _ring = new InputRing(input.SampleRate * 2);
             _detector = new PitchDetector(input.SampleRate, Window);
@@ -62,20 +77,35 @@ public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDispos
                 return false;
             }
 
+            _device = deviceName;
+            _users++;
             _timer = time.CreateTimer(_ => Measure(), null, Interval, Interval);
             return true;
         }
     }
 
+    /// <summary>Einer hört auf zu messen; der letzte schließt das Gerät.</summary>
     public void Stop()
     {
         lock (_lock)
         {
+            if (_users > 0 && --_users > 0)
+            {
+                return;
+            }
+
             StopLocked();
         }
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            _users = 0;
+            StopLocked();
+        }
+    }
 
     /// <summary>Misst das jüngste Fenster; der Takt ruft das alle 40 ms auf.</summary>
     public void Measure()

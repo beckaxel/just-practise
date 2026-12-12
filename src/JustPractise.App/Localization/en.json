@@ -193,6 +193,28 @@
       "description": "in changing rhythms, written out in notes",
       "transposed": "in {key} · sounding {scale}"
     },
+    "intervals": {
+      "title": "Intervals",
+      "description": "a root and an interval: play the target note",
+      "task": "{interval} of {root}",
+      "play": "Play the note.",
+      "heard": "hears",
+      "correct": "Right: {note}",
+      "wrong": "Played {played} · right is {note}",
+      "microphone": "Microphone on/off: listens to the note you play",
+      "intervals": "Intervals",
+      "keyboard": "Piano keyboard",
+      "keyboardOff": "off",
+      "keyboardOn": "on",
+      "ownChoice": "Your own choice of intervals.",
+      "level": {
+        "1": "Triad tones: ♭3, 3, 5.",
+        "2": "Plus the tones of seventh chords: 6, ♭7, 7.",
+        "3": "All up to the octave: plus ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
+        "4": "Plus the tensions 9, 11 and 13.",
+        "5": "Plus the altered tensions ♭9, ♯9, ♯11, ♭13: all."
+      }
+    },
     "level": {
       "1": "One note value throughout, no rests.",
       "2": "One bar of halves, quarters, eighths and rests on the beats, repeated.",
@@ -221,6 +243,28 @@
       "majorPentatonic": "Major pentatonic",
       "minorPentatonic": "Minor pentatonic",
       "blues": "Blues"
+    },
+    "interval": {
+      "flatSecond": "minor second",
+      "second": "major second",
+      "flatThird": "minor third",
+      "third": "major third",
+      "fourth": "perfect fourth",
+      "sharpFourth": "augmented fourth",
+      "flatFifth": "diminished fifth",
+      "fifth": "perfect fifth",
+      "sharpFifth": "augmented fifth",
+      "flatSixth": "minor sixth",
+      "sixth": "major sixth",
+      "flatSeventh": "minor seventh",
+      "seventh": "major seventh",
+      "flatNinth": "minor ninth",
+      "ninth": "major ninth",
+      "sharpNinth": "augmented ninth",
+      "eleventh": "perfect eleventh",
+      "sharpEleventh": "augmented eleventh",
+      "flatThirteenth": "minor thirteenth",
+      "thirteenth": "major thirteenth"
     }
   },
   "timer": {

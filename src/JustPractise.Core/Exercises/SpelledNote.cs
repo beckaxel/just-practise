@@ -29,6 +29,18 @@ public readonly record struct SpelledNote(int Letter, int Alter)
     }
 
     /// <summary>
+    /// Ein Grundton in Tonart-Schreibweise wie bei der Tonart der Woche: D♭, E♭, A♭ und B♭ mit ♭, die übrigen ohne
+    /// Vorzeichen bzw. mit ♯; die Sechs als F♯ oder, mit <paramref name="flatSixth"/>, als G♭.
+    /// </summary>
+    public static SpelledNote Key(int pitch, bool flatSixth)
+    {
+        var p = Mod(pitch, 12);
+        int[] letters = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+        var letter = p == 6 && flatSixth ? 4 : letters[p];
+        return On(letter, p);
+    }
+
+    /// <summary>
     /// Der Name in der Oberfläche, z. B. „F♯“ oder „E♭“. Deutsch heißt der Stammton H und H♭ heißt B, wie bei den
     /// übrigen Tonnamen der App (siehe <see cref="TunedNote.Name"/>).
     /// </summary>

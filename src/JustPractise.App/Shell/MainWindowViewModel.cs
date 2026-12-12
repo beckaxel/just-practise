@@ -61,13 +61,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Player.PlayPause();
             }
+
+            // Zurück in der Bibliothek schließt das Mikrofon der Übung.
+            if (e.PropertyName == nameof(LibraryPane.IsExercises) && !LibraryPane.IsExercises)
+            {
+                Exercises.Leave();
+            }
         };
         Tuner.PropertyChanged += (_, e) =>
         {
-            // Die Tonleiterübung schreibt in der Stimmung des Stimmgeräts.
+            // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts.
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
             {
                 Exercises.Scales.OnTranspositionChanged();
+                Exercises.Intervals.OnTranspositionChanged();
             }
         };
         Tools.PropertyChanged += (_, e) =>
@@ -284,6 +291,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Metronome.Tick();
         Timer.Tick();
         Tuner.Tick();
+        Exercises.Intervals.Tick();
         Status.Tick();
     }
 

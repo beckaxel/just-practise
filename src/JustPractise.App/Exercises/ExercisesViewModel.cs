@@ -10,6 +10,7 @@ namespace JustPractise.App.Exercises;
 public enum ExerciseKind
 {
     Scales,
+    Intervals,
 }
 
 /// <summary>Ein Eintrag in der Liste der Übungen auf der linken Seite.</summary>
@@ -36,13 +37,18 @@ public sealed partial class ExercisesViewModel : ObservableObject
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
 
-    public ExercisesViewModel(DataFileKeeper<DeviceMemory> memory, Translator translator, ScaleExerciseViewModel scales)
+    public ExercisesViewModel(
+        DataFileKeeper<DeviceMemory> memory,
+        Translator translator,
+        ScaleExerciseViewModel scales,
+        IntervalExerciseViewModel intervals)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(translator);
         _memory = memory;
         _translator = translator;
         Scales = scales;
+        Intervals = intervals;
         Items = [.. Enum.GetValues<ExerciseKind>().Select(kind => new ExerciseItem(kind))];
         Selected = Enum.TryParse<ExerciseKind>(memory.Value.Layout.Exercise, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
             ? kind
@@ -61,8 +67,15 @@ public sealed partial class ExercisesViewModel : ObservableObject
 
     public ScaleExerciseViewModel Scales { get; }
 
+    public IntervalExerciseViewModel Intervals { get; }
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsScales), nameof(IsIntervals))]
     public partial ExerciseKind Selected { get; private set; }
+
+    public bool IsScales => Selected == ExerciseKind.Scales;
+
+    public bool IsIntervals => Selected == ExerciseKind.Intervals;
 
     /// <summary>Der Name der gewählten Übung für die Pfadzeile, z. B. „Tonleitern“.</summary>
     [ObservableProperty]
@@ -71,6 +84,11 @@ public sealed partial class ExercisesViewModel : ObservableObject
     [RelayCommand]
     private void Select(ExerciseItem item)
     {
+        if (item.Kind != ExerciseKind.Intervals)
+        {
+            Intervals.StopListening();
+        }
+
         Selected = item.Kind;
         _memory.Update(value =>
         {
@@ -88,14 +106,21 @@ public sealed partial class ExercisesViewModel : ObservableObject
             case ExerciseKind.Scales:
                 Scales.Next();
                 break;
+            case ExerciseKind.Intervals:
+                Intervals.Next();
+                break;
         }
     }
+
+    /// <summary>Man verlässt die Übungen: Das Mikrofon schließt.</summary>
+    public void Leave() => Intervals.StopListening();
 
     /// <summary>Klappt die Einstellungen der Übung zu; gibt zurück, ob sie offen waren.</summary>
     public bool CloseSettings()
     {
-        var open = Scales.IsSettingsOpen;
+        var open = Scales.IsSettingsOpen || Intervals.IsSettingsOpen;
         Scales.IsSettingsOpen = false;
+        Intervals.IsSettingsOpen = false;
         return open;
     }
 

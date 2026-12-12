@@ -53,7 +53,11 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new LibraryPane(_memory),
             new ToolArea(_memory),
             new AboutViewModel(translator),
-            new ExercisesViewModel(_memory, translator, new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2))));
+            new ExercisesViewModel(
+                _memory,
+                translator,
+                new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
+                new IntervalExerciseViewModel(_settings, _memory, translator, keyOfTheWeek, new PitchTracker(new NoInput(), TimeProvider.System), new Random(3))));
     }
 
     public async ValueTask DisposeAsync()

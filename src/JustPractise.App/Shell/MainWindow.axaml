@@ -250,7 +250,10 @@
             </Border>
           </ScrollViewer>
           <Border Classes="panel" Padding="24,16" IsVisible="{Binding LibraryPane.IsExercises}">
-            <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" />
+            <Panel>
+              <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Exercises.IsScales}" />
+              <tr:IntervalExerciseView DataContext="{Binding Exercises.Intervals}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Exercises.IsIntervals}" />
+            </Panel>
           </Border>
         </Panel>
       </DockPanel>
