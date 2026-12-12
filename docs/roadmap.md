@@ -49,6 +49,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 - Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten; Stücke transponieren (Tonhöhe in Halbtönen verschieben, ohne das Tempo zu ändern), aufbauend auf der erkannten Tonart
 - [Begleitung](funktionen.md#zukünftige-funktion-begleitung): Akkordfolge eingeben, Stil wählen, die App spielt Schlagzeug, Bass und Klavier dazu
+- [Melodie heraushören](funktionen.md#zukünftige-funktion-melodie-heraushören): die Melodie eines Themas aus der Aufnahme als Entwurf in Noten
 - Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
 - Metronom: Betonung pro Schlag, benannte Einstellungen (Tap-Tempo, Unterteilungen, Swing, Lautstärken, Tempobezeichnung, Tempotrainer und Klänge sind mit rc.7 erschienen)
 - Bedienungsanleitung: Die Videos (`site/videos/`) nach jeder Änderung der Oberfläche mit `tools/guide.cs` neu aufnehmen; Schnellstart, How-tos und Tastenkürzel stehen auf der Website (`site/guide.html`, deutsch `site/de/guide.html`).
