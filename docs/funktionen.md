@@ -451,11 +451,11 @@ Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe na
 
 - **Auswahl:** im Reiter „Übungen“ der linken Seite (siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche)): Tonleitern, Intervalle, Akkorde. Die Pfadzeile zeigt die gewählte Übung, z. B. `Übungen › Akkorde`.
 - **Im Übungsbereich:** Die Übung ersetzt den Player, die Werkzeugkarten bleiben. Wählt man eine Übung, pausiert der Player. Wechselt man zurück zur Bibliothek, steht der Player mit der zuletzt gewählten Datei wieder da, an derselben Stelle.
-- **Aufgabe** (Intervalle und Akkorde): groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „Nächste Aufgabe“ (Taste `N`). Beim ersten Mal steht dort „Start“. Eine neue Aufgabe ist nie genau dieselbe wie die vorige. Die Tonleitern stellen keine Aufgaben, siehe unten.
+- **Aufgabe** (Intervalle und Akkorde): groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „weiter“ (Taste `N`). Beim Öffnen steht schon eine Aufgabe da. Eine neue Aufgabe ist nie genau dieselbe wie die vorige. Die Tonleitern stellen keine Aufgaben, siehe unten.
 - **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), die zuletzt gewählte Übung und die Eingabe im gerätespezifischen Gedächtnis.
 - **Grundton** (Intervalle und Akkorde): wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
 - **Schreibweise:** Ton- und Akkordnamen kommen aus der eigenen Komponente in Core und folgen der gewählten [Tonbezeichnung](#tonbezeichnungen) und den [Akkordsymbolen](#akkordsymbole). Sie sind musikalisch richtig geschrieben: Die kleine Septime von C ist B♭ (deutsch B), nicht A♯; die übermäßige Undezime von C ist F♯, nicht G♭.
-- **Transponierende Instrumente** (Intervalle und Akkorde): Die Aufgaben stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A), über MIDI gilt C.
+- **Transponierende Instrumente** (Intervalle und Akkorde): Die Aufgaben stehen so, wie das Instrument sie liest. Wie Mikrofon, Klaviertastatur und MIDI damit umgehen, steht unter [Eingabe](#eingabe-mikrofon-klaviertastatur-oder-midi).
 - **Kein Stress:** keine Punkte, keine Bestenliste, nichts wird über die Sitzung hinaus gezählt. Wie beim [Übetimer](#leitgedanke-kein-stress) geht es ums Üben, nicht um eine Prüfung.
 
 ### Tonleitern
@@ -484,12 +484,23 @@ Hier gibt es keine Aufgaben, die man erledigt, und die App prüft nichts. Sie sc
 
 Es geht um einzelne Akkordtöne in einer Tonart: Die Aufgabe nennt einen Grundton und ein Intervall aufwärts, man spielt den Zielton.
 
-- **Aufgabe:** z. B. „kleine Septime von C“, darunter die Stufe als Akkordton, z. B. „♭7“.
-- **Intervalle** aufwärts bis zur Tredezime, zum An- und Abwählen: ♭2, 2, ♭3, 3, 4, ♯4, ♭5, 5, ♯5, ♭6, 6, ♭7, 7, ♭9, 9, ♯9, 11, ♯11, ♭13, 13. Schnellwahlen „bis zur Oktave“, „Optionen (9, 11, 13)“ und „alle“. Standard: alle.
-- **Jede Oktave zählt:** Richtig ist der Zielton in jeder Lage. Die None von F♯ ist also jedes G♯. Den Grundton muss man nicht spielen.
-- **Richtig:** Der Zielton wird grün mit seinem Namen gezeigt, nach einer kurzen Pause kommt die nächste Aufgabe von selbst. Wer lieber selbst weiterschaltet, stellt das in den Einstellungen um.
-- **Falsch:** Der gespielte Ton erscheint ruhig in Bernstein, man versucht es einfach weiter. „Lösung zeigen“ (`Umschalt+N`) zeigt den Zielton.
+- **Aufgabe:** groß das Intervall als Stufe und der Grundton, z. B. „♭7 von C“, darunter sein Name, z. B. „kleine Septime“.
+- **Intervalle** aufwärts bis zur Tredezime, zum An- und Abwählen: ♭2, 2, ♭3, 3, 4, ♯4, ♭5, 5, ♯5, ♭6, 6, ♭7, 7, ♭9, 9, ♯9, 11, ♯11, ♭13, 13.
+- **Stufe** 1 bis 5 als Schnellwahl für die Intervalle, von einfach nach schwer (Standard 2):
+  1. Dreiklangstöne: ♭3, 3, 5
+  2. dazu die Töne der Vierklänge: 6, ♭7, 7
+  3. alle bis zur Oktave: dazu ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6
+  4. dazu die Optionen 9, 11, 13
+  5. dazu die alterierten Optionen ♭9, ♯9, ♯11, ♭13 (alle)
+  Wer einzelne Intervalle an- oder abwählt, hat keine Stufe mehr gewählt; die Auswahl bleibt, wie sie ist.
+- **Jede Oktave zählt:** Richtig ist der Zielton in jeder Lage. Die None von F♯ ist also jedes G♯.
+- **Der Grundton zählt nicht:** Wer zur Orientierung erst den Grundton spielt, bekommt dafür weder richtig noch falsch.
+- **Bewertet wird der erste Ton:** Der erste gespielte Ton (außer dem Grundton) ist die Antwort. Danach zählt nichts mehr, bis man weiterschaltet.
+- **Richtig:** Der Zielton wird grün mit seinem Namen gezeigt.
+- **Falsch:** Der gespielte Ton erscheint ruhig in Bernstein, daneben steht die richtige Antwort, z. B. „gespielt: A · richtig: B♭“. Auf der Klaviertastatur leuchten beide Tasten.
+- **Weiter:** Die nächste Aufgabe kommt erst, wenn man sie mit „weiter“ (Taste `N`) holt; so bleibt Zeit, die Antwort anzusehen. „weiter“ geht auch ohne Antwort, dann wird die Aufgabe übersprungen.
 
+### Akkorde
 ### Akkorde
 
 Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
@@ -500,13 +511,14 @@ Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 - **Über MIDI:** gegriffen oder arpeggiert.
 - **Über das Mikrofon:** nur arpeggiert, also ein Ton nach dem anderen. Mehrere Töne gleichzeitig aus dem Klang zu erkennen ist unsicher; für Blasinstrumente ist das Arpeggio ohnehin der Weg.
 - **Falsch:** Ein Ton, der nicht zum Akkord gehört, erscheint kurz in Bernstein, die schon gespielten Töne bleiben grün. „Lösung zeigen“ (`Umschalt+N`) füllt alle Felder mit den Tonnamen.
-- **Richtig:** wie bei den Intervallen, nach einer kurzen Pause die nächste Aufgabe.
+- **Richtig:** alle Felder grün; die nächste Aufgabe kommt wie bei den Intervallen erst mit „weiter“ (`N`).
 
-### Eingabe: MIDI oder Mikrofon
+### Eingabe: Mikrofon, Klaviertastatur oder MIDI
 
-- **Wahl:** In den Einstellungen der Übungen: automatisch (Standard), MIDI oder Mikrofon. Automatisch heißt: MIDI, wenn ein MIDI-Gerät angeschlossen ist, sonst das Mikrofon. Ein kleines Symbol neben der Aufgabe zeigt, worüber gerade gehört wird.
-- **MIDI:** Keyboard, E-Piano oder anderes Gerät mit MIDI über USB. Zählen nur die angeschlagenen Tasten (Note-on), Pedal und Anschlagstärke spielen keine Rolle. Ein Gerät wird erkannt, wenn man es während des Laufs ansteckt; bei mehreren wählt man eines aus. Die Auswahl gehört zum gerätespezifischen Gedächtnis.
-- **Mikrofon:** dasselbe Eingabegerät und dieselbe Tonerkennung wie das [Stimmgerät](#schritt-4-stimmgerät). Ein Ton zählt, wenn er kurz stabil steht, damit Anblasen und Zungenstoß keinen falschen Ton melden. Das Mikrofon ist nur offen, solange eine Übung mit Kontrolle läuft, also nach „Start“ und bis man die Übung verlässt; beim Start der App ist es zu.
+- **Mikrofon:** Ein Mikrofon-Knopf in der Übung schaltet es ein und aus, wie beim [Stimmgerät](#schritt-4-stimmgerät); beim Start der App ist es zu, und es schließt sich, wenn man die Übung verlässt. Es nutzt dasselbe Eingabegerät und dieselbe Tonerkennung wie das Stimmgerät; ist das Stimmgerät schon an, teilen sich beide das Mikrofon. Ein Ton zählt erst, wenn er kurz stabil steht, damit Anblasen und Zungenstoß keinen falschen Ton melden. Ein Ton, der von der vorigen Aufgabe noch klingt, zählt nicht. Klein steht da, welchen Ton das Mikrofon gerade hört.
+- **Klaviertastatur:** In den Einstellungen zuschaltbar: eine Oktave mit großen Tasten unter der Aufgabe, ohne Tonnamen. Ein Tipp auf eine Taste ist die Antwort.
+- **MIDI** (folgt nach [Prüfpunkt 11](technologie.md#prüfpunkte-für-den-prototyp)): Keyboard, E-Piano oder anderes Gerät mit MIDI über USB. Zählen nur die angeschlagenen Tasten (Note-on), Pedal und Anschlagstärke spielen keine Rolle. Ein Gerät wird erkannt, wenn man es während des Laufs ansteckt; bei mehreren wählt man eines aus. Die Auswahl gehört zum gerätespezifischen Gedächtnis.
+- **Transponierende Instrumente:** Aufgaben und Antworten stehen so, wie das Instrument sie liest. Über das Mikrofon gilt die Stimmung des [Stimmgeräts](#transponierende-instrumente) (C, B, E♭, F, A); die Klaviertastatur ist nicht transponiert (ein Tipp auf B♭ ist die Antwort B♭), MIDI gilt als klingend in C.
 
 ### Später
 

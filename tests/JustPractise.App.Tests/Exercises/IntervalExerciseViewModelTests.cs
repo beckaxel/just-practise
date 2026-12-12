@@ -1,0 +1,237 @@
+using System.Globalization;
+using JustPractise.App.Exercises;
+using JustPractise.App.Keys;
+using JustPractise.App.Localization;
+using JustPractise.App.Tests.Tuner;
+using JustPractise.App.Tuner;
+using JustPractise.Audio.Tuner;
+using JustPractise.Core.DataFiles;
+using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Tests.Exercises;
+
+public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
+{
+    private readonly TemporaryDirectory _directory = new();
+    private readonly ToneInput _input = new();
+    private readonly SteppedTime _time = new();
+    private readonly PitchTracker _tracker;
+    private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private readonly Translator _translator = new(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("de-DE"));
+
+    public IntervalExerciseViewModelTests()
+    {
+        _tracker = new PitchTracker(_input, _time);
+        _settings = new DataFileKeeper<AppSettings>(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
+        _memory = new DataFileKeeper<DeviceMemory>(new DataFileStore<DeviceMemory>(_directory.File("device.json"), AppDataFiles.Device));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _settings.FlushAsync();
+        await _memory.FlushAsync();
+        _directory.Dispose();
+    }
+
+    /// <summary>Die Übung mit festem Grundton C und nur der kleinen Septime: Die Aufgabe ist immer „♭7 von C“.</summary>
+    private IntervalExerciseViewModel Create(IntervalKind only = IntervalKind.FlatSeventh, int root = 0)
+    {
+        _settings.Update(settings => settings with
+        {
+            Exercises = settings.Exercises with
+            {
+                Intervals = IntervalExerciseSettings.Default.WithFixedRoot(root, false).WithIntervals([only]),
+            },
+        });
+        return new IntervalExerciseViewModel(_settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, new Random(2));
+    }
+
+    /// <summary>Misst einmal den Ton am Eingang und gibt das Ergebnis an die Übung.</summary>
+    private void Hear(IntervalExerciseViewModel exercise, double frequency, int times = StableNote.DefaultRequired)
+    {
+        _input.Frequency = frequency;
+        for (var i = 0; i < times; i++)
+        {
+            _input.Fill();
+            _tracker.Measure();
+            exercise.Tick();
+        }
+    }
+
+    [Fact]
+    public void AsksForAnIntervalAboveTheRoot()
+    {
+        var exercise = Create();
+
+        Assert.Equal("♭7 von C", exercise.TaskText);
+        Assert.Equal("kleine Septime", exercise.IntervalName);
+        Assert.True(exercise.IsWaiting);
+        Assert.False(exercise.ShowsKeyboard);
+    }
+
+    [Fact]
+    public void ShowsTheTargetWhenTheRightKeyIsTapped()
+    {
+        var exercise = Create();
+
+        exercise.PlayKeyCommand.Execute(10);
+
+        Assert.True(exercise.IsCorrect);
+        Assert.Equal("Richtig: B", exercise.ResultText); // deutsch heißt B♭ einfach B
+        Assert.Equal(10, exercise.CorrectKey);
+        Assert.Equal(-1, exercise.WrongKey);
+    }
+
+    [Fact]
+    public void ShowsTheRightAnswerAfterAWrongOneAndCountsOnlyTheFirst()
+    {
+        var exercise = Create();
+
+        exercise.PlayKeyCommand.Execute(9);
+        exercise.PlayKeyCommand.Execute(10);
+
+        Assert.True(exercise.IsWrong);
+        Assert.Equal("Gespielt A · richtig ist B", exercise.ResultText);
+        Assert.Equal(10, exercise.CorrectKey);
+        Assert.Equal(9, exercise.WrongKey);
+    }
+
+    [Fact]
+    public void IgnoresTheRoot()
+    {
+        var exercise = Create();
+
+        exercise.PlayKeyCommand.Execute(0);
+
+        Assert.True(exercise.IsWaiting);
+    }
+
+    [Fact]
+    public void WaitsForNextBeforeTheNextTask()
+    {
+        var exercise = Create(IntervalKind.Third);
+        exercise.PlayKeyCommand.Execute(4);
+        Assert.True(exercise.IsCorrect);
+
+        exercise.NextCommand.Execute(null);
+
+        Assert.True(exercise.IsWaiting);
+        Assert.Equal(-1, exercise.CorrectKey);
+        Assert.Equal("", exercise.ResultText);
+    }
+
+    [Fact]
+    public void HearsTheAnswerThroughTheMicrophone()
+    {
+        var exercise = Create();
+        exercise.ToggleListeningCommand.Execute(null);
+        Assert.True(exercise.IsListening);
+        Assert.True(_input.IsOpen);
+
+        Hear(exercise, 466.1638); // B♭4
+
+        Assert.True(exercise.IsCorrect);
+        Assert.Equal("A♯", exercise.HeardText); // was das Mikrofon hört, mit Kreuz wie beim Stimmgerät
+
+        exercise.ToggleListeningCommand.Execute(null);
+        Assert.False(_input.IsOpen);
+    }
+
+    [Fact]
+    public void CountsANoteOnlyWhenItIsSteady()
+    {
+        var exercise = Create();
+        exercise.ToggleListeningCommand.Execute(null);
+
+        Hear(exercise, 440, times: StableNote.DefaultRequired - 1);
+
+        Assert.True(exercise.IsWaiting);
+    }
+
+    [Fact]
+    public void DoesNotCountANoteThatStillSoundsFromTheLastTask()
+    {
+        var exercise = Create(IntervalKind.Third);
+        exercise.ToggleListeningCommand.Execute(null);
+        Hear(exercise, 329.6276); // E: richtig
+        Assert.True(exercise.IsCorrect);
+
+        exercise.NextCommand.Execute(null);
+        Hear(exercise, 329.6276, times: 5);
+
+        Assert.True(exercise.IsWaiting);
+    }
+
+    [Fact]
+    public void HearsTheWrittenNoteOfAnAltoSaxophone()
+    {
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
+        var exercise = Create(IntervalKind.Sixth); // 6 von C ist A
+        exercise.ToggleListeningCommand.Execute(null);
+
+        Hear(exercise, 261.6256); // klingendes C ist für das Altsax ein A
+
+        Assert.True(exercise.IsCorrect);
+        Assert.Equal("in E♭", exercise.TranspositionText);
+    }
+
+    [Fact]
+    public void SharesTheMicrophoneWithTheTuner()
+    {
+        var tuner = new TunerViewModel(_tracker, _settings, _memory, _translator, _time);
+        var exercise = Create();
+        tuner.ToggleCommand.Execute(null);
+        exercise.ToggleListeningCommand.Execute(null);
+
+        exercise.StopListening();
+        Assert.True(_input.IsOpen); // das Stimmgerät misst weiter
+
+        tuner.ToggleCommand.Execute(null);
+        Assert.False(_input.IsOpen);
+    }
+
+    [Fact]
+    public void ReportsAMissingMicrophone()
+    {
+        _input.Fails = true;
+        var exercise = Create();
+
+        exercise.ToggleListeningCommand.Execute(null);
+
+        Assert.False(exercise.IsListening);
+        Assert.True(exercise.IsMicrophoneUnavailable);
+    }
+
+    [Fact]
+    public void ChoosesALevelAndRemembersTheKeyboard()
+    {
+        var exercise = Create();
+        Assert.Null(exercise.Levels.SingleOrDefault(level => level.IsSelected));
+        Assert.Equal("Eigene Auswahl an Intervallen.", exercise.LevelText);
+
+        exercise.SelectLevelCommand.Execute(exercise.Levels[0]);
+        Assert.True(exercise.Levels[0].IsSelected);
+        Assert.Equal(3, exercise.Intervals.Count(choice => choice.IsSelected));
+        Assert.Equal(1, _settings.Value.Exercises.Intervals.Level);
+
+        exercise.ShowKeyboardCommand.Execute(null);
+        Assert.True(exercise.ShowsKeyboard);
+        Assert.True(_settings.Value.Exercises.Intervals.ShowsKeyboard);
+    }
+
+    [Fact]
+    public void TogglingAnIntervalLeavesTheLevel()
+    {
+        var exercise = Create();
+        exercise.SelectLevelCommand.Execute(exercise.Levels[1]);
+
+        exercise.Intervals.Single(choice => choice.Value.Equals(IntervalKind.Ninth)).IsSelected = true;
+
+        Assert.Null(_settings.Value.Exercises.Intervals.Level);
+        Assert.Equal(7, _settings.Value.Exercises.Intervals.EffectiveIntervals.Count);
+        Assert.DoesNotContain(exercise.Levels, level => level.IsSelected);
+    }
+}

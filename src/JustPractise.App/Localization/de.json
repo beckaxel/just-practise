@@ -193,6 +193,28 @@
       "description": "in wechselnden Rhythmen, ausgeschrieben in Noten",
       "transposed": "in {key} · klingend {scale}"
     },
+    "intervals": {
+      "title": "Intervalle",
+      "description": "Grundton und Intervall: den Zielton spielen",
+      "task": "{interval} von {root}",
+      "play": "Spiel den Ton.",
+      "heard": "hört",
+      "correct": "Richtig: {note}",
+      "wrong": "Gespielt {played} · richtig ist {note}",
+      "microphone": "Mikrofon an/aus: hört den Ton, den du spielst",
+      "intervals": "Intervalle",
+      "keyboard": "Klaviertastatur",
+      "keyboardOff": "aus",
+      "keyboardOn": "an",
+      "ownChoice": "Eigene Auswahl an Intervallen.",
+      "level": {
+        "1": "Dreiklangstöne: ♭3, 3, 5.",
+        "2": "Dazu die Töne der Vierklänge: 6, ♭7, 7.",
+        "3": "Alle bis zur Oktave: dazu ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
+        "4": "Dazu die Optionen 9, 11 und 13.",
+        "5": "Dazu die alterierten Optionen ♭9, ♯9, ♯11, ♭13: alle."
+      }
+    },
     "level": {
       "1": "Ein Notenwert durchgehend, keine Pausen.",
       "2": "Ein Takt aus Halben, Vierteln, Achteln und Pausen auf den Schlägen, der sich wiederholt.",
@@ -221,6 +243,28 @@
       "majorPentatonic": "Dur-Pentatonik",
       "minorPentatonic": "Moll-Pentatonik",
       "blues": "Blues"
+    },
+    "interval": {
+      "flatSecond": "kleine Sekunde",
+      "second": "große Sekunde",
+      "flatThird": "kleine Terz",
+      "third": "große Terz",
+      "fourth": "reine Quarte",
+      "sharpFourth": "übermäßige Quarte",
+      "flatFifth": "verminderte Quinte",
+      "fifth": "reine Quinte",
+      "sharpFifth": "übermäßige Quinte",
+      "flatSixth": "kleine Sexte",
+      "sixth": "große Sexte",
+      "flatSeventh": "kleine Septime",
+      "seventh": "große Septime",
+      "flatNinth": "kleine None",
+      "ninth": "große None",
+      "sharpNinth": "übermäßige None",
+      "eleventh": "reine Undezime",
+      "sharpEleventh": "übermäßige Undezime",
+      "flatThirteenth": "kleine Tredezime",
+      "thirteenth": "große Tredezime"
     }
   },
   "timer": {

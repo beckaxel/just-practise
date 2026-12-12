@@ -71,6 +71,7 @@ public static class CompositionRoot
         services.AddSingleton<TimerViewModel>();
         services.AddSingleton<KeyOfTheWeekViewModel>();
         services.AddSingleton<ScaleExerciseViewModel>();
+        services.AddSingleton<IntervalExerciseViewModel>();
         services.AddSingleton<ExercisesViewModel>();
 
         services.AddSingleton<IUpdateService, VelopackUpdateService>();

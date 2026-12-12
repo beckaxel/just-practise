@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Exercises.IntervalExerciseView"
+             x:DataType="tr:IntervalExerciseViewModel">
+  <!--
+    Die Intervallübung im Übungsbereich: groß die Aufgabe („♭7 von C“), darunter der Name des Intervalls, nach der
+    Antwort das Ergebnis, wahlweise die Klaviertastatur und der Knopf „weiter“. Oben das Mikrofon und das Zahnrad.
+  -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="Button.choice">
+      <Setter Property="MinWidth" Value="60" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+    <Style Selector="ToggleButton.option">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="ToggleButton.key">
+      <Setter Property="Height" Value="52" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Das einzige gewählte lässt sich nicht abwählen, soll aber gewählt aussehen und nicht grau -->
+    <Style Selector="ToggleButton:checked:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundChecked}" />
+      <Setter Property="Foreground" Value="{DynamicResource ToggleButtonForegroundChecked}" />
+    </Style>
+    <Style Selector="Button.next">
+      <Setter Property="MinWidth" Value="280" />
+      <Setter Property="Height" Value="64" />
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.result">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="20,10" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.result.correct">
+      <Setter Property="Background" Value="{DynamicResource TunerInTuneBrush}" />
+    </Style>
+    <Style Selector="Border.result.wrong">
+      <Setter Property="Background" Value="{DynamicResource TunerOffBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Kopf: Name der Übung, Mikrofon und Zahnrad -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+      <TextBlock Classes="toolTitle" Text="{l:Tr exercises.intervals.title}" />
+      <Button x:Name="MicrophoneButton" Grid.Column="1" Classes="flat" Classes.accent="{Binding IsListening}" Width="48" Height="48"
+              Margin="0,0,8,0" Command="{Binding ToggleListeningCommand}">
+        <ToolTip.Tip>
+          <Panel>
+            <TextBlock Text="{l:Tr exercises.intervals.microphone}" IsVisible="{Binding !IsMicrophoneUnavailable}" />
+            <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsMicrophoneUnavailable}" />
+          </Panel>
+        </ToolTip.Tip>
+        <PathIcon Data="{StaticResource MicrophoneIcon}" Width="22" Height="22" />
+      </Button>
+      <ToggleButton Grid.Column="2" Classes="flat" Width="48" Height="48" IsChecked="{Binding IsSettingsOpen}"
+                    ToolTip.Tip="{l:Tr exercises.settings}">
+        <PathIcon Data="{StaticResource SettingsIcon}" Width="22" Height="22" />
+      </ToggleButton>
+    </Grid>
+
+    <Panel>
+      <!-- Die Aufgabe -->
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" IsVisible="{Binding !IsSettingsOpen}" Margin="0,0,0,12">
+        <TextBlock Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,8,0,0">
+          <TextBlock Text="{l:Tr exercises.intervals.play}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsWaiting}" />
+          <TextBlock Text="{Binding TranspositionText}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsListening}" />
+          <TextBlock FontSize="17" Opacity="0.65" IsVisible="{Binding HasHeard}">
+            <Run Text="{l:Tr exercises.intervals.heard}" />
+            <Run Text="{Binding HeardText}" FontWeight="SemiBold" />
+          </TextBlock>
+        </StackPanel>
+
+        <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch, mit der richtigen Antwort. Die Zeile hat ihre Höhe
+             immer, damit nichts springt. -->
+        <Panel Grid.Row="3" MinHeight="64" Margin="0,16,0,16">
+          <Border Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
+                  IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
+            <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A"
+                       TextWrapping="Wrap" TextAlignment="Center" />
+          </Border>
+        </Panel>
+
+        <!-- Die Klaviertastatur nimmt den Platz, der bleibt -->
+        <tr:PianoKeyboard Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding ShowsKeyboard}"
+                          Command="{Binding PlayKeyCommand}" CorrectKey="{Binding CorrectKey}" WrongKey="{Binding WrongKey}"
+                          CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
+        <Button Grid.Row="5" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
+      </Grid>
+
+      <!-- Die Einstellungen: jede Änderung gilt sofort -->
+      <ScrollViewer IsVisible="{Binding IsSettingsOpen}" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,16,16">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.root}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsRandomRoot}" Content="{l:Tr exercises.random}" Command="{Binding UseRandomRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsFixedRoot}" Content="{l:Tr exercises.fixed}" Command="{Binding UseFixedRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsKeyOfTheWeekRoot}" Content="{l:Tr keyOfTheWeek.title}" Command="{Binding UseKeyOfTheWeekRootCommand}" />
+          </StackPanel>
+          <TextBlock Classes="hint" Text="{l:Tr exercises.noCard}" IsVisible="{Binding ShowsNoCardHint}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsRandomRoot}">
+            <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsAllKeys}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllKeysCommand}" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Keys}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsRandomRoot}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="k:KeyChoice">
+                <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding FixedRoots}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsFixedRoot}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="k:KeyChoice">
+                <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.levelTitle}" />
+          <ItemsControl ItemsSource="{Binding Levels}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="tr:LevelChoice">
+                <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+                        Command="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).SelectLevelCommand}"
+                        CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="hint" Text="{Binding LevelText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.intervals}" />
+          <ItemsControl ItemsSource="{Binding Intervals}" Width="640" HorizontalAlignment="Left">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="7" ColumnSpacing="8" RowSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="tr:Choice">
+                <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.keyboard}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding !ShowsKeyboard}" Content="{l:Tr exercises.intervals.keyboardOff}" Command="{Binding HideKeyboardCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding ShowsKeyboard}" Content="{l:Tr exercises.intervals.keyboardOn}" Command="{Binding ShowKeyboardCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>
