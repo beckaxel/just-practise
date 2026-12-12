@@ -60,6 +60,12 @@ public sealed record IntervalExerciseSettings : IDataSection
     /// <summary>Die Klaviertastatur unter der Aufgabe; ohne Angabe aus.</summary>
     public bool? Keyboard { get; init; }
 
+    /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
+    public bool? PlayRoot { get; init; }
+
+    /// <summary>Die Lage der Töne zum Anhören: <c>low</c> (C3 bis H3); ohne Angabe hoch (C4 bis H4).</summary>
+    public string? Range { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -95,8 +101,25 @@ public sealed record IntervalExerciseSettings : IDataSection
     public bool ShowsKeyboard => Keyboard ?? false;
 
     [JsonIgnore]
+    public bool PlaysRoot => PlayRoot ?? false;
+
+    [JsonIgnore]
+    public bool IsLow => string.Equals(Range, LowRange, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Der Wert von <see cref="Range"/> für die tiefe Lage.</summary>
+    public const string LowRange = "low";
+
+    /// <summary>
+    /// Der klingende Grundton als MIDI-Zahl in der gewählten Lage: hoch zwischen C4 (60) und H4, tief zwischen C3 und
+    /// H3. Ein E♭-Instrument liest „A“, es klingt ein C; <paramref name="transposition"/> ist dafür 9.
+    /// </summary>
+    public int SoundingRoot(int writtenRoot, int transposition) =>
+        (IsLow ? 48 : 60) + ((((writtenRoot - transposition) % 12) + 12) % 12);
+
+    [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Unknown is not { Count: > 0 };
+        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && PlayRoot is null && Range is null
+        && Unknown is not { Count: > 0 };
 
     public IntervalExerciseSettings WithRandomRoot() => this with { Root = null };
 
@@ -128,6 +151,10 @@ public sealed record IntervalExerciseSettings : IDataSection
     public IntervalExerciseSettings WithLevel(int level) => WithIntervals(Exercises.Intervals.ForLevel(level));
 
     public IntervalExerciseSettings WithKeyboard(bool shown) => this with { Keyboard = shown ? true : null };
+
+    public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
+
+    public IntervalExerciseSettings WithLow(bool low) => this with { Range = low ? LowRange : null };
 }
 
 /// <summary>

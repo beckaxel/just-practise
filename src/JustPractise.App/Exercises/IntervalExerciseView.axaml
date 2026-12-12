@@ -85,12 +85,27 @@
 
     <Panel>
       <!-- Die Aufgabe -->
-      <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" IsVisible="{Binding !IsSettingsOpen}" Margin="0,0,0,12">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" IsVisible="{Binding !IsSettingsOpen}" Margin="0,0,0,12">
         <TextBlock Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock Grid.Row="1" Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" />
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,8,0,0">
+        <!-- Grundton und, nach der Antwort, Zielton zum Anhören -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,12,0,0">
+          <Button x:Name="PlayRootButton" Classes="choice" Command="{Binding PlayRootCommand}" ToolTip.Tip="{l:Tr exercises.intervals.playRootTip}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
+              <TextBlock Text="{l:Tr exercises.intervals.playRoot}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="PlayTargetButton" Classes="choice" Command="{Binding PlayTargetCommand}" ToolTip.Tip="{l:Tr exercises.intervals.playTargetTip}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
+              <TextBlock Text="{l:Tr exercises.intervals.playTarget}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,8,0,0">
           <TextBlock Text="{l:Tr exercises.intervals.play}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsWaiting}" />
           <TextBlock Text="{Binding TranspositionText}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsListening}" />
           <TextBlock FontSize="17" Opacity="0.65" IsVisible="{Binding HasHeard}">
@@ -101,7 +116,7 @@
 
         <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch, mit der richtigen Antwort. Die Zeile hat ihre Höhe
              immer, damit nichts springt. -->
-        <Panel Grid.Row="3" MinHeight="64" Margin="0,16,0,16">
+        <Panel Grid.Row="4" MinHeight="64" Margin="0,16,0,16">
           <Border Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
                   IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
             <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A"
@@ -110,10 +125,10 @@
         </Panel>
 
         <!-- Die Klaviertastatur nimmt den Platz, der bleibt -->
-        <tr:PianoKeyboard Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding ShowsKeyboard}"
+        <tr:PianoKeyboard Grid.Row="5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding ShowsKeyboard}"
                           Command="{Binding PlayKeyCommand}" CorrectKey="{Binding CorrectKey}" WrongKey="{Binding WrongKey}"
                           CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
-        <Button Grid.Row="5" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
+        <Button Grid.Row="6" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
       </Grid>
 
       <!-- Die Einstellungen: jede Änderung gilt sofort -->
@@ -194,10 +209,26 @@
         </StackPanel>
 
         <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.autoRoot}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding !PlaysRoot}" Content="{l:Tr exercises.intervals.off}" Command="{Binding UseNoPlayRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding PlaysRoot}" Content="{l:Tr exercises.intervals.on}" Command="{Binding UsePlayRootCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.range}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="choice" Classes.accent="{Binding !IsLow}" Content="{l:Tr exercises.intervals.high}" Command="{Binding UseHighCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsLow}" Content="{l:Tr exercises.intervals.low}" Command="{Binding UseLowCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr exercises.intervals.keyboard}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="choice" Classes.accent="{Binding !ShowsKeyboard}" Content="{l:Tr exercises.intervals.keyboardOff}" Command="{Binding HideKeyboardCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding ShowsKeyboard}" Content="{l:Tr exercises.intervals.keyboardOn}" Command="{Binding ShowKeyboardCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding !ShowsKeyboard}" Content="{l:Tr exercises.intervals.off}" Command="{Binding HideKeyboardCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding ShowsKeyboard}" Content="{l:Tr exercises.intervals.on}" Command="{Binding ShowKeyboardCommand}" />
           </StackPanel>
         </StackPanel>
       </StackPanel>

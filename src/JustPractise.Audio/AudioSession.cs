@@ -43,6 +43,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private readonly double[] _metronomeVolumeDb =
         [ClickLevels.DefaultDb(ClickLevel.Beat), ClickLevels.DefaultDb(ClickLevel.Accent), ClickLevels.DefaultDb(ClickLevel.Subdivision)];
     private bool _metronomeRunning;
+    private const int MaxTones = 64;
+    private readonly Dictionary<(int SampleRate, double Frequency), float[]> _tones = [];
     private double _playerTempo = 1.0;
     private double _playerVolumeDb;
 
@@ -213,6 +215,30 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     }
 
     internal void PreviewMetronome() => Send(AudioCommand.MetronomePreview());
+
+    /// <summary>
+    /// Spielt einen Ton der Übungen. Berechnet wird er auf dem aufrufenden Thread und dann behalten: Es gibt nur wenige
+    /// verschiedene, und jeder ist groß genug für den Large Object Heap, der nicht bei jedem Anhören wachsen soll.
+    /// </summary>
+    internal void PlayTone(double frequency)
+    {
+        lock (_lock)
+        {
+            var key = (SampleRate, Math.Round(frequency, 2));
+            if (!_tones.TryGetValue(key, out var samples))
+            {
+                if (_tones.Count >= MaxTones)
+                {
+                    _tones.Clear();
+                }
+
+                samples = Tones.ToneSound.Create(SampleRate, frequency);
+                _tones[key] = samples;
+            }
+
+            Send(AudioCommand.TonePlay(samples));
+        }
+    }
 
     internal void SetMetronomeSwing(double swing)
     {

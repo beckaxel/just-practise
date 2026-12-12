@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
+using JustPractise.Audio;
+using JustPractise.Audio.Tones;
 using JustPractise.Audio.Tuner;
 using JustPractise.Core.Exercises;
 using JustPractise.Core.Keys;
@@ -21,17 +23,24 @@ namespace JustPractise.App.Exercises;
 /// <remarks>
 /// Aufrufe kommen vom UI-Thread. Das Mikrofon teilt sich den <see cref="PitchTracker"/> mit dem Stimmgerät; es ist nur
 /// offen, solange es hier eingeschaltet ist, und schließt, wenn man die Übung verlässt (<see cref="StopListening"/>).
+/// Solange ein Ton der Übung klingt und kurz danach, wertet es nichts aus, damit die Übung nicht sich selbst hört.
 /// </remarks>
 public sealed partial class IntervalExerciseViewModel : ObservableObject
 {
     private const string IntervalPrefix = "exercises.interval.";
+
+    /// <summary>So lange nach dem Ende eines Tons hört das Mikrofon noch weg: Nachhall im Raum und im Lautsprecher.</summary>
+    private static readonly TimeSpan Echo = TimeSpan.FromMilliseconds(300);
 
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly PitchTracker _tracker;
+    private readonly ITonePlayer _tones;
+    private readonly TimeProvider _time;
     private readonly Random _random;
+    private long _quietUntil = long.MinValue;
     private readonly StableNote _stable = new();
     private IntervalTask _task;
     private IntervalAnswer? _answer;
@@ -45,6 +54,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         Translator translator,
         KeyOfTheWeekViewModel keyOfTheWeek,
         PitchTracker tracker,
+        ITonePlayer tones,
+        TimeProvider time,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -52,11 +63,15 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(tones);
+        ArgumentNullException.ThrowIfNull(time);
         _settings = settings;
         _memory = memory;
         _translator = translator;
         _keyOfTheWeek = keyOfTheWeek;
         _tracker = tracker;
+        _tones = tones;
+        _time = time;
         _random = random ?? Random.Shared;
 
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, _ => OnChoiceChanged()))];
@@ -92,6 +107,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
 
     /// <summary>Noch keine Antwort: Die Übung wartet auf einen Ton.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PlayTargetCommand))]
     public partial bool IsWaiting { get; private set; } = true;
 
     [ObservableProperty]
@@ -137,6 +153,14 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowsKeyboard { get; private set; }
 
+    /// <summary>Der Grundton klingt bei jeder neuen Aufgabe von selbst.</summary>
+    [ObservableProperty]
+    public partial bool PlaysRoot { get; private set; }
+
+    /// <summary>Die Töne klingen tief (C3 bis H3) statt hoch (C4 bis H4).</summary>
+    [ObservableProperty]
+    public partial bool IsLow { get; private set; }
+
     [ObservableProperty]
     public partial bool IsSettingsOpen { get; set; }
 
@@ -179,6 +203,32 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         _task = Draw(_task);
         _stable.Restart();
         ShowTask();
+        if (Saved.PlaysRoot)
+        {
+            PlayRoot();
+        }
+    }
+
+    /// <summary>Spielt den Grundton, klingend in der gewählten Lage (Taste R).</summary>
+    [RelayCommand]
+    public void PlayRoot() => Play(Saved.SoundingRoot(_task.Root.Pitch, Transposition));
+
+    /// <summary>Spielt nach der Antwort den Zielton im gefragten Abstand über dem Grundton (Umschalt+R).</summary>
+    [RelayCommand(CanExecute = nameof(CanPlayTarget))]
+    public void PlayTarget()
+    {
+        if (CanPlayTarget())
+        {
+            Play(Saved.SoundingRoot(_task.Root.Pitch, Transposition) + Core.Exercises.Intervals.Step(_task.Interval).Semitones);
+        }
+    }
+
+    private bool CanPlayTarget() => !IsWaiting;
+
+    private void Play(int midi)
+    {
+        _tones.Play(ToneSound.Frequency(midi, _settings.Value.Tuner.EffectiveReferenceHz));
+        _quietUntil = _time.GetTimestamp() + (long)((ToneSound.Length + Echo).TotalSeconds * _time.TimestampFrequency);
     }
 
     /// <summary>Schaltet das Mikrofon ein oder aus.</summary>
@@ -225,6 +275,14 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         }
 
         _lastMeasured = measured;
+        if (_time.GetTimestamp() < _quietUntil)
+        {
+            // Ein Ton der Übung klingt: nichts auswerten, und danach zählt erst ein neu angesetzter Ton.
+            _stable.Feed(null);
+            HeardText = "";
+            return;
+        }
+
         var reading = _tracker.Latest;
         int? written = reading.HasPitch
             ? TunedNote.FromFrequency(reading.Frequency, _settings.Value.Tuner.EffectiveReferenceHz).Midi + Transposition
@@ -294,6 +352,18 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
 
     [RelayCommand]
     private void HideKeyboard() => Change(intervals => intervals.WithKeyboard(false), keepTask: true);
+
+    [RelayCommand]
+    private void UsePlayRoot() => Change(intervals => intervals.WithPlayRoot(true), keepTask: true);
+
+    [RelayCommand]
+    private void UseNoPlayRoot() => Change(intervals => intervals.WithPlayRoot(false), keepTask: true);
+
+    [RelayCommand]
+    private void UseHigh() => Change(intervals => intervals.WithLow(false), keepTask: true);
+
+    [RelayCommand]
+    private void UseLow() => Change(intervals => intervals.WithLow(true), keepTask: true);
 
     /// <summary>Ändert die Einstellungen; jede Änderung gilt sofort und bringt eine neue Aufgabe, außer sie hält nur fest, was dasteht.</summary>
     private void Change(Func<IntervalExerciseSettings, IntervalExerciseSettings> change, bool keepTask = false)
@@ -428,6 +498,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         IsAllKeys = keys.Count == KeyDeck.Circle.Count;
         LevelText = _translator.Get(level is { } chosen ? $"exercises.intervals.level.{chosen}" : "exercises.intervals.ownChoice");
         ShowsKeyboard = settings.ShowsKeyboard;
+        PlaysRoot = settings.PlaysRoot;
+        IsLow = settings.IsLow;
     }
 
     private static bool SameKeys(IReadOnlyList<int> keys, IReadOnlyList<int> other) =>

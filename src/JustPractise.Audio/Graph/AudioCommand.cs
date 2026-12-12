@@ -25,6 +25,7 @@ public enum AudioCommandKind
     PlayerVolume,
     PlayerRange,
     PlayerLoop,
+    TonePlay,
 }
 
 /// <summary>
@@ -53,6 +54,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
 
     /// <summary>Spielt den Probeklick, wenn das Metronom steht.</summary>
     public static AudioCommand MetronomePreview() => new(AudioCommandKind.MetronomePreview);
+
+    /// <summary>Spielt einen fertig berechneten Ton (Mono-Samples) der Übungen.</summary>
+    public static AudioCommand TonePlay(float[] samples) => new(AudioCommandKind.TonePlay, Payload: samples);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
 

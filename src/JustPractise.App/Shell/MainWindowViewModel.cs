@@ -408,6 +408,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 }
 
                 break;
+            case ShortcutAction.ExercisePlayRoot:
+                if (LibraryPane.IsExercises && Exercises.IsIntervals)
+                {
+                    Exercises.Intervals.PlayRoot();
+                }
+
+                break;
+            case ShortcutAction.ExercisePlayTarget:
+                if (LibraryPane.IsExercises && Exercises.IsIntervals)
+                {
+                    Exercises.Intervals.PlayTarget();
+                }
+
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
         }

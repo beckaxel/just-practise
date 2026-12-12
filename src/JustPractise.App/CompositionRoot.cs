@@ -14,6 +14,7 @@ using JustPractise.Audio;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Metronome;
 using JustPractise.Audio.Player;
+using JustPractise.Audio.Tones;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,7 @@ public static class CompositionRoot
         services.AddSingleton<TimerViewModel>();
         services.AddSingleton<KeyOfTheWeekViewModel>();
         services.AddSingleton<ScaleExerciseViewModel>();
+        services.AddSingleton<ITonePlayer>(sp => new AudioTones(sp.GetRequiredService<AudioSession>()));
         services.AddSingleton<IntervalExerciseViewModel>();
         services.AddSingleton<ExercisesViewModel>();
 

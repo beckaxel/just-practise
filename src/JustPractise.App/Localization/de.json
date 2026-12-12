@@ -204,8 +204,8 @@
       "microphone": "Mikrofon an/aus: hört den Ton, den du spielst",
       "intervals": "Intervalle",
       "keyboard": "Klaviertastatur",
-      "keyboardOff": "aus",
-      "keyboardOn": "an",
+      "off": "aus",
+      "on": "an",
       "ownChoice": "Eigene Auswahl an Intervallen.",
       "level": {
         "1": "Dreiklangstöne: ♭3, 3, 5.",
@@ -213,7 +213,15 @@
         "3": "Alle bis zur Oktave: dazu ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
         "4": "Dazu die Optionen 9, 11 und 13.",
         "5": "Dazu die alterierten Optionen ♭9, ♯9, ♯11, ♭13: alle."
-      }
+      },
+      "playRoot": "Grundton",
+      "playTarget": "Zielton",
+      "playRootTip": "Grundton spielen (R)",
+      "playTargetTip": "Nach der Antwort: Zielton spielen (Umschalt+R)",
+      "autoRoot": "Grundton bei jeder Aufgabe spielen",
+      "range": "Lage der Töne",
+      "high": "hoch (C4–H4)",
+      "low": "tief (C3–H3)"
     },
     "level": {
       "1": "Ein Notenwert durchgehend, keine Pausen.",
