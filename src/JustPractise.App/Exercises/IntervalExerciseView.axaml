@@ -224,6 +224,35 @@
           </StackPanel>
         </StackPanel>
 
+        <!-- Töne über: Lautsprecher oder ein MIDI-Gerät; „Probe“ zeigt, ob es klingt -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasMidi}">
+          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.output}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Classes="choice" Classes.accent="{Binding IsSpeakerOutput}" Content="{l:Tr exercises.intervals.speaker}" Command="{Binding UseSpeakerCommand}" />
+            <ItemsControl ItemsSource="{Binding Outputs}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="tr:OutputChoice">
+                  <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+                          Command="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).UseOutputCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="choice" Command="{Binding TryOutputCommand}" ToolTip.Tip="{l:Tr exercises.intervals.tryOutputTip}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
+                <TextBlock Text="{l:Tr exercises.intervals.tryOutput}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+          <TextBlock Classes="hint" Text="{l:Tr exercises.intervals.outputHint}" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+        </StackPanel>
+
         <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr exercises.intervals.keyboard}" />
           <StackPanel Orientation="Horizontal" Spacing="8">

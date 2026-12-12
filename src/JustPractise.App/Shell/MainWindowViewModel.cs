@@ -67,7 +67,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Exercises.Leave();
             }
+
+            ShowExercise();
         };
+        Exercises.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ExercisesViewModel.Selected))
+            {
+                ShowExercise();
+            }
+        };
+        ShowExercise();
         Tuner.PropertyChanged += (_, e) =>
         {
             // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts.
@@ -87,6 +97,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public FileBrowserViewModel Browser { get; }
+
+    /// <summary>Die Intervallübung hört nur auf MIDI, solange sie zu sehen ist.</summary>
+    private void ShowExercise() => Exercises.Intervals.SetShown(LibraryPane.IsExercises && Exercises.IsIntervals);
 
     public PlayerViewModel Player { get; }
 

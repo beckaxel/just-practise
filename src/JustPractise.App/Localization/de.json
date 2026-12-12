@@ -221,7 +221,13 @@
       "autoRoot": "Grundton bei jeder Aufgabe spielen",
       "range": "Lage der Töne",
       "high": "hoch (C4–H4)",
-      "low": "tief (C3–H3)"
+      "low": "tief (C3–H3)",
+      "output": "Töne über",
+      "speaker": "Lautsprecher",
+      "outputMissing": "{device} (nicht angeschlossen)",
+      "tryOutput": "Probe",
+      "tryOutputTip": "Grundton über die gewählte Ausgabe spielen",
+      "outputHint": "Ein MIDI-Gerät spielt mit seinem eigenen Klang und seiner Stimmung. Bleibt es still, hat es keinen eigenen Klang."
     },
     "level": {
       "1": "Ein Notenwert durchgehend, keine Pausen.",
