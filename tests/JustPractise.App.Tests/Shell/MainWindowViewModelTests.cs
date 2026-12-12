@@ -57,7 +57,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
                 _memory,
                 translator,
                 new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
-                new IntervalExerciseViewModel(_settings, _memory, translator, keyOfTheWeek, new PitchTracker(new NoInput(), TimeProvider.System), new Random(3))));
+                new IntervalExerciseViewModel(_settings, _memory, translator, keyOfTheWeek, new PitchTracker(new NoInput(), TimeProvider.System), new NoTones(), TimeProvider.System, new Random(3))));
     }
 
     public async ValueTask DisposeAsync()
@@ -399,5 +399,12 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         public string? Name => null;
 
         public long LateCallbacks => 0;
+    }
+
+    private sealed class NoTones : ITonePlayer
+    {
+        public void Play(double frequency)
+        {
+        }
     }
 }

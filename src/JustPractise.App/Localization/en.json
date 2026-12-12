@@ -204,8 +204,8 @@
       "microphone": "Microphone on/off: listens to the note you play",
       "intervals": "Intervals",
       "keyboard": "Piano keyboard",
-      "keyboardOff": "off",
-      "keyboardOn": "on",
+      "off": "off",
+      "on": "on",
       "ownChoice": "Your own choice of intervals.",
       "level": {
         "1": "Triad tones: ♭3, 3, 5.",
@@ -213,7 +213,15 @@
         "3": "All up to the octave: plus ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
         "4": "Plus the tensions 9, 11 and 13.",
         "5": "Plus the altered tensions ♭9, ♯9, ♯11, ♭13: all."
-      }
+      },
+      "playRoot": "Root",
+      "playTarget": "Target",
+      "playRootTip": "Play the root (R)",
+      "playTargetTip": "After your answer: play the target note (Shift+R)",
+      "autoRoot": "Play the root with every task",
+      "range": "Range of the notes",
+      "high": "high (C4–B4)",
+      "low": "low (C3–B3)"
     },
     "level": {
       "1": "One note value throughout, no rests.",

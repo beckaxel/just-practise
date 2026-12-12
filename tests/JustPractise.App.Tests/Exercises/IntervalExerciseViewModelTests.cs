@@ -17,6 +17,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     private readonly TemporaryDirectory _directory = new();
     private readonly ToneInput _input = new();
     private readonly SteppedTime _time = new();
+    private readonly FakeTones _tones = new();
     private readonly PitchTracker _tracker;
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
@@ -46,7 +47,8 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
                 Intervals = IntervalExerciseSettings.Default.WithFixedRoot(root, false).WithIntervals([only]),
             },
         });
-        return new IntervalExerciseViewModel(_settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, new Random(2));
+        return new IntervalExerciseViewModel(
+            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _time, new Random(2));
     }
 
     /// <summary>Misst einmal den Ton am Eingang und gibt das Ergebnis an die Übung.</summary>
@@ -233,5 +235,82 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         Assert.Null(_settings.Value.Exercises.Intervals.Level);
         Assert.Equal(7, _settings.Value.Exercises.Intervals.EffectiveIntervals.Count);
         Assert.DoesNotContain(exercise.Levels, level => level.IsSelected);
+    }
+
+    [Fact]
+    public void PlaysTheRootHighOrLow()
+    {
+        var exercise = Create(IntervalKind.FlatSeventh, root: 9);
+
+        exercise.PlayRootCommand.Execute(null);
+        exercise.UseLowCommand.Execute(null);
+        exercise.PlayRootCommand.Execute(null);
+
+        Assert.Equal([440.0, 220.0], _tones.Played.Select(frequency => Math.Round(frequency)));
+        Assert.True(exercise.IsLow);
+        Assert.True(_settings.Value.Exercises.Intervals.IsLow);
+    }
+
+    [Fact]
+    public void PlaysTheTargetOnlyAfterTheAnswerAndAboveTheRoot()
+    {
+        var exercise = Create(IntervalKind.Ninth); // 9 von C: D über der Oktave
+        Assert.False(exercise.PlayTargetCommand.CanExecute(null));
+        exercise.PlayTargetCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+
+        exercise.PlayKeyCommand.Execute(2);
+
+        Assert.True(exercise.PlayTargetCommand.CanExecute(null));
+        exercise.PlayTargetCommand.Execute(null);
+        Assert.Equal(587.33, _tones.Played.Single(), 2); // D5
+    }
+
+    [Fact]
+    public void PlaysTheSoundingRootOfATransposingInstrument()
+    {
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
+        var exercise = Create(IntervalKind.Third, root: 9); // „A“ fürs Altsax
+
+        exercise.PlayRootCommand.Execute(null);
+
+        Assert.Equal(261.63, _tones.Played.Single(), 2); // klingt als C4
+    }
+
+    [Fact]
+    public void PlaysTheRootWithEveryNewTaskWhenChosen()
+    {
+        var exercise = Create();
+        exercise.NextCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+
+        exercise.UsePlayRootCommand.Execute(null);
+        exercise.NextCommand.Execute(null);
+
+        Assert.Single(_tones.Played);
+        Assert.True(_settings.Value.Exercises.Intervals.PlaysRoot);
+    }
+
+    [Fact]
+    public void DoesNotListenToItsOwnTone()
+    {
+        var exercise = Create(IntervalKind.Third); // 3 von C ist E
+        exercise.ToggleListeningCommand.Execute(null);
+
+        exercise.PlayRootCommand.Execute(null);
+        Hear(exercise, 329.6276, times: 5); // E, während der Ton noch klingt
+        Assert.True(exercise.IsWaiting);
+
+        _time.Advance(TimeSpan.FromSeconds(2));
+        Hear(exercise, 329.6276);
+        Assert.True(exercise.IsCorrect);
+    }
+
+    /// <summary>Merkt sich die Frequenzen, statt sie zu spielen.</summary>
+    private sealed class FakeTones : Audio.ITonePlayer
+    {
+        public List<double> Played { get; } = [];
+
+        public void Play(double frequency) => Played.Add(frequency);
     }
 }

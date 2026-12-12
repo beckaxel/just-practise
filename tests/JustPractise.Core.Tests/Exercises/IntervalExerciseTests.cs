@@ -79,6 +79,22 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
+    public void PlaysTheSoundingRootInTheChosenRange()
+    {
+        var high = IntervalExerciseSettings.Default;
+        var low = high.WithLow(true);
+
+        Assert.Equal(60, high.SoundingRoot(0, 0));
+        Assert.Equal(71, high.SoundingRoot(11, 0));
+        Assert.Equal(48, low.SoundingRoot(0, 0));
+        Assert.Equal(60, high.SoundingRoot(9, 9)); // „A“ fürs Altsax klingt als C
+        Assert.Equal(58, low.SoundingRoot(0, 2)); // „C“ für die B-Klarinette klingt als B♭3
+        Assert.True(low.WithLow(false).IsDefault);
+        Assert.True(high.WithPlayRoot(true).PlaysRoot);
+        Assert.True(high.WithPlayRoot(true).WithPlayRoot(false).IsDefault);
+    }
+
+    [Fact]
     public void ReadsAndWritesTheSettingsFile()
     {
         var settings = IntervalExerciseSettings.Default

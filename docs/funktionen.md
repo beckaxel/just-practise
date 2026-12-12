@@ -499,6 +499,9 @@ Es geht um einzelne Akkordtöne in einer Tonart: Die Aufgabe nennt einen Grundto
 - **Richtig:** Der Zielton wird grün mit seinem Namen gezeigt.
 - **Falsch:** Der gespielte Ton erscheint ruhig in Bernstein, daneben steht die richtige Antwort, z. B. „gespielt: A · richtig: B♭“. Auf der Klaviertastatur leuchten beide Tasten.
 - **Weiter:** Die nächste Aufgabe kommt erst, wenn man sie mit „weiter“ (Taste `N`) holt; so bleibt Zeit, die Antwort anzusehen. „weiter“ geht auch ohne Antwort, dann wird die Aufgabe übersprungen.
+- **Grundton anhören:** Ein Knopf „Grundton“ (Taste `R`) spielt den Grundton, damit man das Intervall z. B. singen kann. Wahlweise klingt er bei jeder neuen Aufgabe von selbst (Standard: aus). Nach der Antwort spielt „Zielton“ (`Umschalt+R`) den Zielton zum Vergleich, im gefragten Abstand über dem Grundton (die None also über der Oktave).
+- **Klang und Lage:** ein weicher, synthetischer Ton von gut einer Sekunde, fast ein reiner Sinus, damit das Mikrofon keinen Oberton für die Antwort hält. Die Lage ist **hoch** (Grundton zwischen C4 und H4, für Sopran und Alt, Standard) oder **tief** (C3 bis H3, für Tenor und Bass). Abgespielt wird der klingende Ton: Bei einem E♭-Instrument klingt für „von A“ ein C, so wie es aus dem Instrument käme. Der Kammerton des Stimmgeräts gilt auch hier.
+- **Mikrofon und Lautsprecher:** Solange ein Ton der Übung klingt und kurz danach wertet das Mikrofon nichts aus, damit die Übung nicht sich selbst hört.
 
 ### Akkorde
 ### Akkorde
