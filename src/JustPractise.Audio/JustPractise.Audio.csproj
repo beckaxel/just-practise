@@ -9,6 +9,10 @@
   <ItemGroup>
     <ProjectReference Include="..\JustPractise.Core\JustPractise.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Die Klaviertöne der Übungen aus dem Salamander Grand Piano (CC BY 3.0), vorbereitet mit tools/piano.cs. -->
+    <EmbeddedResource Include="Tones\Piano\*.wav" LogicalName="Piano.%(Filename).wav" />
+  </ItemGroup>
 
   <!--
     Die nativen Bibliotheken für das Time-Stretching (jpstretch) und für M4A/AAC (jpaac mit den FFmpeg-Bibliotheken
