@@ -45,6 +45,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private bool _metronomeRunning;
     private const int MaxTones = 64;
     private readonly Dictionary<(int SampleRate, double Frequency), float[]> _tones = [];
+    private double _toneVolumeDb;
     private double _playerTempo = 1.0;
     private double _playerVolumeDb;
 
@@ -240,6 +241,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    internal void SetToneVolume(double volumeDb)
+    {
+        lock (_lock)
+        {
+            _toneVolumeDb = volumeDb;
+            Send(AudioCommand.ToneVolume(volumeDb));
+        }
+    }
+
     internal void SetMetronomeSwing(double swing)
     {
         lock (_lock)
@@ -328,7 +338,10 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         {
             click.SetVolume(level, _metronomeVolumeDb[(int)level]);
         }
-        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status);
+
+        var tone = new Tones.ToneVoice();
+        tone.SetVolume(_toneVolumeDb);
+        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone);
         if (_metronomeRunning)
         {
             _commands.TryEnqueue(AudioCommand.MetronomeStart());

@@ -7,9 +7,10 @@ using Avalonia.Media;
 namespace JustPractise.App.Exercises;
 
 /// <summary>
-/// Eine Oktave Klaviertastatur zum Antippen, ohne Tonnamen: Ein Tipp schickt die Tonklasse (0 = C) an
-/// <see cref="Command"/>. Nach einer Antwort leuchten <see cref="CorrectKey"/> und <see cref="WrongKey"/>. Die Tasten
-/// sind wie auf Papier immer hell und dunkel, auch im dunklen Modus.
+/// Eine Klaviertastatur zum Antippen, ohne Tonnamen, von C bis C: zwei Oktaven, wenn die Tasten dabei breit genug für
+/// den Finger bleiben, sonst eine. Ein Tipp schickt die Taste in Halbtönen über dem untersten C an
+/// <see cref="Command"/>. Nach einer Antwort leuchten <see cref="CorrectKey"/> und <see cref="WrongKey"/> in jeder
+/// Oktave. Die Tasten sind wie auf Papier immer hell und dunkel, auch im dunklen Modus.
 /// </summary>
 public sealed class PianoKeyboard : Control
 {
@@ -28,10 +29,10 @@ public sealed class PianoKeyboard : Control
     public static readonly StyledProperty<IBrush?> WrongBrushProperty =
         AvaloniaProperty.Register<PianoKeyboard, IBrush?>(nameof(WrongBrush));
 
-    /// <summary>Die weißen Tasten von links nach rechts als Tonklassen.</summary>
+    /// <summary>Die weißen Tasten einer Oktave von links nach rechts als Tonklassen.</summary>
     private static readonly int[] White = [0, 2, 4, 5, 7, 9, 11];
 
-    /// <summary>Die schwarzen Tasten: Tonklasse und die weiße Taste, an deren rechtem Rand sie sitzt.</summary>
+    /// <summary>Die schwarzen Tasten einer Oktave: Tonklasse und die weiße Taste, an deren rechtem Rand sie sitzt.</summary>
     private static readonly (int Pitch, int After)[] Black = [(1, 0), (3, 1), (6, 3), (8, 4), (10, 5)];
 
     private static readonly IBrush WhiteBrush = new SolidColorBrush(Color.Parse("#FDFCF8"));
@@ -41,6 +42,10 @@ public sealed class PianoKeyboard : Control
 
     private const double BlackWidth = 0.6;
     private const double BlackHeight = 0.6;
+
+    /// <summary>So breit ist eine weiße Taste bei zwei Oktaven mindestens, und so breit sind die Tasten höchstens.</summary>
+    private const double MinWhiteWidth = 52;
+    private const double MaxWhiteWidth = 100;
 
     private int _pressed = -1;
 
@@ -56,14 +61,21 @@ public sealed class PianoKeyboard : Control
         set => SetValue(CommandProperty, value);
     }
 
-    /// <summary>Der Zielton nach der Antwort; −1 ohne.</summary>
+    /// <summary>Wie viele Oktaven zu sehen sind, eine oder zwei; das oberste C kommt dazu.</summary>
+    public int Octaves { get; private set; } = 1;
+
+    private int WhiteCount => WhiteKeys(Octaves);
+
+    private static int WhiteKeys(int octaves) => (octaves * White.Length) + 1;
+
+    /// <summary>Der Zielton als Tonklasse nach der Antwort; −1 ohne.</summary>
     public int CorrectKey
     {
         get => GetValue(CorrectKeyProperty);
         set => SetValue(CorrectKeyProperty, value);
     }
 
-    /// <summary>Der falsch gespielte Ton; −1 ohne.</summary>
+    /// <summary>Der falsch gespielte Ton als Tonklasse; −1 ohne.</summary>
     public int WrongKey
     {
         get => GetValue(WrongKeyProperty);
@@ -82,7 +94,7 @@ public sealed class PianoKeyboard : Control
         set => SetValue(WrongBrushProperty, value);
     }
 
-    /// <summary>Die Taste an einem Punkt: oben zuerst die schwarzen, sonst die weißen; −1 außerhalb.</summary>
+    /// <summary>Die Taste an einem Punkt in Halbtönen über dem untersten C: oben zuerst die schwarzen, sonst die weißen; −1 außerhalb.</summary>
     public int KeyAt(Point point)
     {
         var size = Bounds.Size;
@@ -91,39 +103,66 @@ public sealed class PianoKeyboard : Control
             return -1;
         }
 
-        var whiteWidth = size.Width / White.Length;
-        foreach (var (pitch, after) in Black)
+        for (var key = 0; key <= Octaves * 12; key++)
         {
-            if (BlackRect(after, whiteWidth, size.Height).Contains(point))
+            if (IsBlack(key) && KeyRect(key).Contains(point))
             {
-                return pitch;
+                return key;
             }
         }
 
-        return White[Math.Clamp((int)(point.X / whiteWidth), 0, White.Length - 1)];
+        var white = Math.Clamp((int)(point.X / (size.Width / WhiteCount)), 0, WhiteCount - 1);
+        return (white / White.Length * 12) + White[white % White.Length];
     }
+
+    /// <summary>Wo eine Taste liegt; unter den schwarzen liegt auch der obere Teil der weißen.</summary>
+    public Rect KeyRect(int key)
+    {
+        var size = Bounds.Size;
+        var whiteWidth = size.Width / WhiteCount;
+        var first = key / 12 * White.Length;
+        var pitch = key % 12;
+        foreach (var (black, after) in Black)
+        {
+            if (black == pitch)
+            {
+                var width = whiteWidth * BlackWidth;
+                return new Rect(((first + after + 1) * whiteWidth) - (width / 2), 0, width, size.Height * BlackHeight);
+            }
+        }
+
+        return new Rect((first + Array.IndexOf(White, pitch)) * whiteWidth, 0, whiteWidth, size.Height);
+    }
+
+    private static bool IsBlack(int key) => Array.IndexOf(White, key % 12) < 0;
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        // So breit wie möglich, höchstens 720; die Tasten etwa so hoch wie breit mal 1,5 bei kleinen Fenstern.
-        var width = double.IsInfinity(availableSize.Width) ? 560 : Math.Min(availableSize.Width, 720);
-        var height = Math.Min(width / White.Length * 2.6, double.IsInfinity(availableSize.Height) ? double.MaxValue : availableSize.Height);
+        // So breit wie möglich, mit zwei Oktaven, sobald die Tasten breit genug bleiben; die Tasten höchstens 2,6-mal
+        // so hoch wie breit.
+        var available = double.IsInfinity(availableSize.Width) ? 560 : availableSize.Width;
+        Octaves = available >= WhiteKeys(2) * MinWhiteWidth ? 2 : 1;
+        var width = Math.Min(available, WhiteCount * MaxWhiteWidth);
+        var height = Math.Min(width / WhiteCount * 2.6, double.IsInfinity(availableSize.Height) ? double.MaxValue : availableSize.Height);
         return new Size(width, Math.Max(height, 80));
     }
 
     public override void Render(DrawingContext context)
     {
-        var size = Bounds.Size;
-        var whiteWidth = size.Width / White.Length;
-        for (var i = 0; i < White.Length; i++)
+        for (var key = 0; key <= Octaves * 12; key++)
         {
-            var rect = new Rect(i * whiteWidth, 0, whiteWidth, size.Height).Deflate(1);
-            context.DrawRectangle(Fill(White[i], WhiteBrush), EdgePen, rect, 6, 6);
+            if (!IsBlack(key))
+            {
+                context.DrawRectangle(Fill(key, WhiteBrush), EdgePen, KeyRect(key).Deflate(1), 6, 6);
+            }
         }
 
-        foreach (var (pitch, after) in Black)
+        for (var key = 0; key <= Octaves * 12; key++)
         {
-            context.DrawRectangle(Fill(pitch, BlackBrush), null, BlackRect(after, whiteWidth, size.Height), 4, 4);
+            if (IsBlack(key))
+            {
+                context.DrawRectangle(Fill(key, BlackBrush), null, KeyRect(key), 4, 4);
+            }
         }
     }
 
@@ -166,15 +205,9 @@ public sealed class PianoKeyboard : Control
         }
     }
 
-    private IBrush Fill(int pitch, IBrush normal) =>
-        pitch == CorrectKey && CorrectBrush is { } correct ? correct
-        : pitch == WrongKey && WrongBrush is { } wrong ? wrong
-        : pitch == _pressed ? PressedBrush
+    private IBrush Fill(int key, IBrush normal) =>
+        key % 12 == CorrectKey && CorrectBrush is { } correct ? correct
+        : key % 12 == WrongKey && WrongBrush is { } wrong ? wrong
+        : key == _pressed ? PressedBrush
         : normal;
-
-    private static Rect BlackRect(int after, double whiteWidth, double height)
-    {
-        var width = whiteWidth * BlackWidth;
-        return new Rect(((after + 1) * whiteWidth) - (width / 2), 0, width, height * BlackHeight);
-    }
 }

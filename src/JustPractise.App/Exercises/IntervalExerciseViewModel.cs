@@ -126,7 +126,6 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IDispo
 
     /// <summary>Noch keine Antwort: Die Übung wartet auf einen Ton.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PlayTargetCommand))]
     public partial bool IsWaiting { get; private set; } = true;
 
     [ObservableProperty]
@@ -180,6 +179,14 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial bool IsLow { get; private set; }
 
+    /// <summary>Die Lautstärke von Grundton, Zielton und Klaviertastatur in dB.</summary>
+    [ObservableProperty]
+    public partial double VolumeDb { get; set; }
+
+    /// <summary>Die Klaviertastatur klingt beim Antippen; sonst ist sie stumm.</summary>
+    [ObservableProperty]
+    public partial bool KeyboardSounds { get; private set; } = true;
+
     [ObservableProperty]
     public partial bool IsSettingsOpen { get; set; }
 
@@ -232,22 +239,15 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IDispo
     [RelayCommand]
     public void PlayRoot() => Play(Saved.SoundingRoot(_task.Root.Pitch, Transposition));
 
-    /// <summary>Spielt nach der Antwort den Zielton im gefragten Abstand über dem Grundton (Umschalt+R).</summary>
-    [RelayCommand(CanExecute = nameof(CanPlayTarget))]
-    public void PlayTarget()
-    {
-        if (CanPlayTarget())
-        {
-            Play(Saved.SoundingRoot(_task.Root.Pitch, Transposition) + Core.Exercises.Intervals.Step(_task.Interval).Semitones);
-        }
-    }
-
-    private bool CanPlayTarget() => !IsWaiting;
+    /// <summary>Spielt den Zielton im gefragten Abstand über dem Grundton, auch schon vor der Antwort (Umschalt+R).</summary>
+    [RelayCommand]
+    public void PlayTarget() =>
+        Play(Saved.SoundingRoot(_task.Root.Pitch, Transposition) + Core.Exercises.Intervals.Step(_task.Interval).Semitones);
 
     private void Play(int midi)
     {
         // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
-        if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, midi))
+        if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, midi, VolumeDb))
         {
             _tones.Play(ToneSound.Frequency(midi, _settings.Value.Tuner.EffectiveReferenceHz));
         }
@@ -327,9 +327,33 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IDispo
         }
     }
 
-    /// <summary>Eine Taste der Klaviertastatur, als Tonklasse (0 = C).</summary>
+    /// <summary>Eine Taste der Klaviertastatur, in Halbtönen über ihrem untersten C.</summary>
     [RelayCommand]
-    private void PlayKey(int pitch) => Answer(pitch);
+    private void PlayKey(int key)
+    {
+        if (KeyboardSounds)
+        {
+            Play(Saved.SoundingKey(key, Transposition));
+        }
+
+        Answer(key);
+    }
+
+    /// <summary>Schaltet nur die Klaviertastatur stumm oder wieder an; Grundton und Zielton klingen weiter.</summary>
+    [RelayCommand]
+    private void ToggleKeyboardSound() => Change(intervals => intervals.WithKeyboardSound(!intervals.KeyboardSounds), keepTask: true);
+
+    [RelayCommand]
+    private void ResetVolume() => VolumeDb = 0;
+
+    partial void OnVolumeDbChanged(double value)
+    {
+        _tones.SetVolume(value);
+        if (!_applying)
+        {
+            Change(intervals => intervals.WithVolumeDb(value), keepTask: true);
+        }
+    }
 
     /// <summary>Der erste Ton außer dem Grundton ist die Antwort; danach zählt nichts mehr bis zur nächsten Aufgabe.</summary>
     private void Answer(int pitch)
@@ -584,8 +608,10 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IDispo
             choice.IsSelected = choice.Level == level;
         }
 
+        VolumeDb = settings.EffectiveVolumeDb;
         _applying = false;
 
+        KeyboardSounds = settings.KeyboardSounds;
         IsRandomRoot = fixedRoot is null && !settings.UsesKeyOfTheWeek;
         IsFixedRoot = fixedRoot is not null;
         IsKeyOfTheWeekRoot = settings.UsesKeyOfTheWeek;

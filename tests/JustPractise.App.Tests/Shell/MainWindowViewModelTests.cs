@@ -406,5 +406,9 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         public void Play(double frequency)
         {
         }
+
+        public void SetVolume(double volumeDb)
+        {
+        }
     }
 }

@@ -87,6 +87,27 @@ public sealed class ToneTests
         Assert.All(block, value => Assert.Equal(0, value));
     }
 
+    [Fact]
+    public void ChangesTheVolumeWithoutAJump()
+    {
+        var tone = new ToneVoice();
+        var samples = new float[4800];
+        Array.Fill(samples, 0.5f);
+        var block = new float[480];
+        tone.Play(samples);
+        tone.Render(block, 1);
+
+        tone.SetVolume(-20);
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.Equal(0.5f, block[0]);
+        Assert.Equal(0.05f, block[^1], 2);
+
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.All(block, value => Assert.Equal(0.05f, value, 4));
+    }
+
     // Die Tonhöhe nach dem Anschlag, gemessen wie im Stimmgerät.
     private static double Pitch(float[] samples)
     {

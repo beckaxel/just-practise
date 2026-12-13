@@ -8,8 +8,11 @@ namespace JustPractise.Audio.Midi;
 /// <remarks>Aufrufe vom UI-Thread; das Note-off kommt von einem Timer. Eine Sperre hält beide auseinander.</remarks>
 public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : IDisposable
 {
-    /// <summary>Die Anschlagstärke der Töne: deutlich, aber nicht laut.</summary>
+    /// <summary>Die Anschlagstärke der Töne bei 0 dB: deutlich, aber nicht laut.</summary>
     public const byte Velocity = 80;
+
+    /// <summary>So lange nach dem Anschlag kann ein Echo kommen; danach hat jemand den Ton selbst gespielt.</summary>
+    private static readonly TimeSpan EchoWindow = TimeSpan.FromMilliseconds(300);
 
     private readonly Lock _lock = new();
     private ITimer? _timer;
@@ -27,14 +30,20 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
         }
     }
 
+    /// <summary>
+    /// Die Anschlagstärke für eine Lautstärke in dB. Die Lautstärke eines Klangerzeugers wächst etwa mit dem Quadrat
+    /// der Anschlagstärke; die des Geräts selbst bleibt, wie sie dort eingestellt ist.
+    /// </summary>
+    public static byte VelocityFor(double volumeDb) => (byte)Math.Clamp(Math.Round(Velocity * Math.Pow(10, volumeDb / 40)), 1, 127);
+
     /// <summary>Spielt <paramref name="note"/> auf <paramref name="output"/>. Gibt zurück, ob es das Gerät gab.</summary>
-    public bool Play(string output, int note)
+    public bool Play(string output, int note, double volumeDb = 0)
     {
         ArgumentNullException.ThrowIfNull(output);
         lock (_lock)
         {
             ReleaseLocked();
-            if (!midi.IsAvailable || !midi.Send(output, 0x90, (byte)Math.Clamp(note, 0, 127), Velocity))
+            if (!midi.IsAvailable || !midi.Send(output, 0x90, (byte)Math.Clamp(note, 0, 127), VelocityFor(volumeDb)))
             {
                 return false;
             }
@@ -42,7 +51,7 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
             _output = output;
             _note = Math.Clamp(note, 0, 127);
             _lastNote = _note;
-            _echoUntil = time.GetTimestamp() + (long)((length.TotalSeconds + 0.5) * time.TimestampFrequency);
+            _echoUntil = time.GetTimestamp() + (long)(EchoWindow.TotalSeconds * time.TimestampFrequency);
             _timer = time.CreateTimer(_ => Release(), null, length, Timeout.InfiniteTimeSpan);
             return true;
         }
