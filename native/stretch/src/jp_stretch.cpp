@@ -31,6 +31,7 @@ using Stretcher = signalsmith::stretch::SignalsmithStretch<float>;
 struct jp_stretch {
     Stretcher stretcher;
     int channels = 0;
+    double rate_factor = 1; // gleicht die verschiedenen Abtastraten aus
 };
 
 extern "C" {
@@ -54,7 +55,8 @@ jp_stretch *jp_stretch_create(int channels, float input_rate, float output_rate,
 
         // Spielt die Ausgabe mit output_rate, klänge alles um output_rate / input_rate zu hoch; das gleicht
         // die Transposition aus. Bei gleichen Raten ist sie 1 und ändert nichts.
-        stretch->stretcher.setTransposeFactor(input_rate / output_rate);
+        stretch->rate_factor = static_cast<double>(input_rate) / output_rate;
+        jp_stretch_set_pitch(stretch, 1);
 
         // Interne Hilfspuffer einmal auf volle Größe bringen, damit seek und process
         // später im Audio-Callback keinen Speicher mehr anlegen.
@@ -77,6 +79,10 @@ jp_stretch *jp_stretch_create(int channels, float input_rate, float output_rate,
 }
 
 void jp_stretch_destroy(jp_stretch *stretch) { delete stretch; }
+
+void jp_stretch_set_pitch(jp_stretch *stretch, double factor) {
+    stretch->stretcher.setTransposeFactor(static_cast<float>(stretch->rate_factor * factor));
+}
 
 void jp_stretch_reset(jp_stretch *stretch) { stretch->stretcher.reset(); }
 

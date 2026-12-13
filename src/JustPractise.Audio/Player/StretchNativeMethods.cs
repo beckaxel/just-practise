@@ -6,7 +6,7 @@ namespace JustPractise.Audio.Player;
 /// <summary>P/Invoke auf <c>native/stretch</c> (<c>jp_stretch.h</c>). Puffer sind interleaved, Längen in Frames.</summary>
 internal static partial class StretchNativeMethods
 {
-    public const int ApiVersion = 3;
+    public const int ApiVersion = 4;
 
     private const string Library = "jpstretch";
 
@@ -18,6 +18,9 @@ internal static partial class StretchNativeMethods
 
     [LibraryImport(Library, EntryPoint = "jp_stretch_destroy")]
     public static partial void Destroy(nint stretch);
+
+    [LibraryImport(Library, EntryPoint = "jp_stretch_set_pitch")]
+    public static partial void SetPitch(StretchHandle stretch, double factor);
 
     [LibraryImport(Library, EntryPoint = "jp_stretch_output_seek_length")]
     public static partial int OutputSeekLength(StretchHandle stretch, double rate);

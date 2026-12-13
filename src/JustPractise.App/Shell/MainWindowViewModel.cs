@@ -84,7 +84,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
             {
                 Exercises.OnTranspositionChanged();
-                Player.KeyTempo.OnTranspositionChanged();
+                Player.KeyTempo.OnTunerChanged();
+            }
+            else if (e.PropertyName == nameof(TunerViewModel.ReferenceHz))
+            {
+                Player.KeyTempo.OnTunerChanged();
             }
         };
         Tools.PropertyChanged += (_, e) =>

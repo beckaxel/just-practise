@@ -22,6 +22,7 @@ public enum AudioCommandKind
     PlayerPause,
     PlayerSeek,
     PlayerTempo,
+    PlayerPitch,
     PlayerVolume,
     PlayerRange,
     PlayerLoop,
@@ -87,6 +88,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand PlayerSeek(long frame) => new(AudioCommandKind.PlayerSeek, frame);
 
     public static AudioCommand PlayerTempo(double tempo) => new(AudioCommandKind.PlayerTempo, Value: tempo);
+
+    /// <summary>Verschiebt die Tonhöhe um Halbtöne, auch um Bruchteile davon.</summary>
+    public static AudioCommand PlayerPitch(double semitones) => new(AudioCommandKind.PlayerPitch, Value: semitones);
 
     public static AudioCommand PlayerVolume(double volumeDb) => new(AudioCommandKind.PlayerVolume, Value: volumeDb);
 

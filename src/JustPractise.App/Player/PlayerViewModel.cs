@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,7 +19,7 @@ namespace JustPractise.App.Player;
 /// Aufrufe kommen vom UI-Thread. Den Stand des Audio-Threads holt <see cref="Tick"/>, das die Oberfläche regelmäßig
 /// aufruft. Wählt man schneller neue Dateien, als sie laden, zählt nur die zuletzt gewählte.
 /// </remarks>
-public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel keyTempo, AnalysisCache cache) : ObservableObject
+public sealed partial class PlayerViewModel : ObservableObject
 {
     public const double MinTempoPercent = FileSettings.MinTempo * 100;
     public const double MaxTempoPercent = FileSettings.MaxTempo * 100;
@@ -28,14 +29,29 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     /// <summary>Sprung der Pfeiltasten.</summary>
     public const double SeekSeconds = 5;
 
+    private readonly IPlayer _player;
+    private readonly AnalysisCache _cache;
     private int _version;
     private double _positionSeconds;
     private DataFileKeeper<SidecarFile>? _sidecar;
     private bool _analyzing;
     private Task _caching = Task.CompletedTask;
+    private Task _saving = Task.CompletedTask;
+
+    public PlayerViewModel(IPlayer player, KeyTempoViewModel keyTempo, AnalysisCache cache)
+    {
+        ArgumentNullException.ThrowIfNull(keyTempo);
+        _player = player;
+        _cache = cache;
+        KeyTempo = keyTempo;
+        Transpose.PropertyChanged += OnTransposeChanged;
+    }
 
     /// <summary>Tonart und Tempo des Stücks mit ihrer Auswahl.</summary>
-    public KeyTempoViewModel KeyTempo { get; } = keyTempo;
+    public KeyTempoViewModel KeyTempo { get; }
+
+    /// <summary>Transponieren und Feinstimmung des Stücks.</summary>
+    public TransposeViewModel Transpose => KeyTempo.Transpose;
 
     /// <summary>Die gewählte Datei, auch während sie lädt oder wenn sie sich nicht öffnen ließ.</summary>
     [ObservableProperty]
@@ -75,7 +91,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
         {
             if (IsReady && SetProperty(ref _positionSeconds, value))
             {
-                player.Seek(TimeSpan.FromSeconds(value));
+                _player.Seek(TimeSpan.FromSeconds(value));
                 PositionText = FormatTime(TimeSpan.FromSeconds(value));
             }
         }
@@ -123,6 +139,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         ArgumentNullException.ThrowIfNull(file);
         var version = ++_version;
+        _saving = SaveAsync(_saving, _sidecar);
         _sidecar = null; // Änderungen während des Ladens gehören zu keiner Datei.
         File = file;
         IsLoading = true;
@@ -135,15 +152,17 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
 
         try
         {
+            // Beide Dateien können zum selben Stück gehören: Erst muss die letzte Änderung in der Sidecar-Datei stehen.
+            await _saving;
             var (sidecar, analysis) = await Task.Run(() => (
                 new DataFileKeeper<SidecarFile>(AppDataLocation.Sidecar(file.Folder, file.PieceTitle)),
-                cache.Find(file.Path)));
+                _cache.Find(file.Path)));
             if (version != _version)
             {
                 return;
             }
 
-            await player.LoadAsync(file.Path, analyze: analysis is null);
+            await _player.LoadAsync(file.Path, analyze: analysis is null);
             if (version != _version)
             {
                 return;
@@ -153,13 +172,14 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
             var settings = sidecar.Value.SettingsFor(file.FileName);
             TempoPercent = Math.Round(settings.EffectiveTempo * 100);
             VolumeDb = Math.Clamp(settings.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
-            player.SetTempo(TempoPercent / 100);
-            player.SetVolume(VolumeDb);
+            _player.SetTempo(TempoPercent / 100);
+            _player.SetVolume(VolumeDb);
             Sections = PracticeSections.From(settings);
             ApplyRange();
             IsLooping = settings.Loop == true;
-            player.SetLoop(IsLooping);
+            _player.SetLoop(IsLooping);
             KeyTempo.Show(NameHints.Read(file.FileName), settings, analysis, SaveSettings);
+            _player.SetPitch(Transpose.Pitch);
             _analyzing = analysis is null;
             _sidecar = sidecar;
             IsLoading = false;
@@ -192,7 +212,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
         ++_version;
         var sidecar = _sidecar;
         _sidecar = null;
-        player.Unload();
+        _player.Unload();
         File = null;
         IsLoading = false;
         HasError = false;
@@ -201,19 +221,18 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
         Waveform = null;
         ResetSections();
         ResetAnalysis();
-        if (sidecar is not null)
-        {
-            await sidecar.FlushAsync();
-        }
+        _saving = SaveAsync(_saving, sidecar);
+        await _saving;
     }
 
     /// <summary>Wartet, bis Änderungen an der Sidecar-Datei und im Cache geschrieben sind, z. B. beim Beenden.</summary>
     public async Task FlushAsync()
     {
         // Ohne den UI-Thread: Beim Beenden wartet er hier.
+        await _saving.ConfigureAwait(false);
         await (_sidecar?.FlushAsync() ?? Task.CompletedTask).ConfigureAwait(false);
         await _caching.ConfigureAwait(false);
-        await cache.FlushAsync().ConfigureAwait(false);
+        await _cache.FlushAsync().ConfigureAwait(false);
     }
 
     /// <summary>Holt den Stand vom Audio-Thread; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
@@ -224,7 +243,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
             return;
         }
 
-        var state = player.State;
+        var state = _player.State;
         IsPlaying = state.IsPlaying;
         ShowPosition(state.Position, state.Duration);
         Waveform = state.Waveform;
@@ -233,7 +252,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
             _analyzing = false;
             KeyTempo.ShowDetected(analysis);
             _caching = _caching.ContinueWith(
-                _ => cache.Store(file.Path, analysis), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                _ => _cache.Store(file.Path, analysis), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
         }
     }
 
@@ -247,17 +266,17 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
 
         if (IsPlaying)
         {
-            player.Pause();
+            _player.Pause();
             IsPlaying = false;
             return;
         }
 
-        if (player.State.IsAtEnd)
+        if (_player.State.IsAtEnd)
         {
             ToStart(); // Am Ende angekommen: Abspielen fängt von vorn an. Außerhalb des Abschnitts tut das der Player selbst.
         }
 
-        player.Play();
+        _player.Play();
         IsPlaying = true;
     }
 
@@ -268,7 +287,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
         if (IsReady)
         {
             var (start, _) = SelectionSeconds();
-            player.Seek(TimeSpan.FromSeconds(start));
+            _player.Seek(TimeSpan.FromSeconds(start));
             ShowPosition(TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(DurationSeconds));
         }
     }
@@ -289,7 +308,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         if (IsReady)
         {
-            AddMarkerAt(player.State.Position.TotalSeconds);
+            AddMarkerAt(_player.State.Position.TotalSeconds);
         }
     }
 
@@ -456,7 +475,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         if (_sidecar is not null)
         {
-            player.SetTempo(value / 100);
+            _player.SetTempo(value / 100);
             SaveSettings(settings => settings.WithTempo(value / 100));
         }
     }
@@ -465,7 +484,7 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         if (_sidecar is not null)
         {
-            player.SetLoop(value);
+            _player.SetLoop(value);
             SaveSettings(settings => settings.WithLoop(value));
         }
     }
@@ -474,8 +493,16 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         if (_sidecar is not null)
         {
-            player.SetVolume(value);
+            _player.SetVolume(value);
             SaveSettings(settings => settings.WithVolumeDb(value));
+        }
+    }
+
+    private void OnTransposeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_sidecar is not null && e.PropertyName == nameof(TransposeViewModel.Pitch))
+        {
+            _player.SetPitch(Transpose.Pitch);
         }
     }
 
@@ -526,13 +553,13 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         if (Sections.Selected is { } section)
         {
-            player.SetRange(
+            _player.SetRange(
                 TimeSpan.FromMilliseconds(Sections.StartMs(section)),
                 Sections.EndMs(section) is { } end ? TimeSpan.FromMilliseconds(end) : null);
         }
         else
         {
-            player.SetRange(TimeSpan.Zero, null);
+            _player.SetRange(TimeSpan.Zero, null);
         }
     }
 
@@ -548,6 +575,16 @@ public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel ke
     {
         _analyzing = false;
         KeyTempo.Reset();
+    }
+
+    /// <summary>Schreibt ausstehende Änderungen der bisherigen Datei, nach denen der Datei davor.</summary>
+    private static async Task SaveAsync(Task before, DataFileKeeper<SidecarFile>? sidecar)
+    {
+        await before.ConfigureAwait(false);
+        if (sidecar is not null)
+        {
+            await sidecar.FlushAsync().ConfigureAwait(false);
+        }
     }
 
     private void SaveSettings(Func<FileSettings, FileSettings> change)

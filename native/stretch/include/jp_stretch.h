@@ -26,7 +26,7 @@ extern "C" {
 #endif
 
 /* Version der Schnittstelle. Steigt bei jeder inkompatiblen Änderung. */
-#define JP_STRETCH_API_VERSION 3
+#define JP_STRETCH_API_VERSION 4
 
 /* Optionen für jp_stretch_create */
 #define JP_STRETCH_CHEAPER 1 /* kleinere Blöcke, weniger Rechenlast, etwas schlechterer Klang */
@@ -41,6 +41,10 @@ JP_STRETCH_API int jp_stretch_api_version(void);
 JP_STRETCH_API jp_stretch *jp_stretch_create(int channels, float input_rate, float output_rate, float max_rate,
                                              int options);
 JP_STRETCH_API void jp_stretch_destroy(jp_stretch *stretch);
+
+/* Verschiebt die Tonhöhe um diesen Faktor (2 = eine Oktave höher), ohne das Tempo zu ändern. Die Umrechnung
+ * zwischen den Abtastraten kommt von selbst dazu. Darf im Audio-Callback laufen und wirkt ab dem nächsten Block. */
+JP_STRETCH_API void jp_stretch_set_pitch(jp_stretch *stretch, double factor);
 
 JP_STRETCH_API void jp_stretch_reset(jp_stretch *stretch);
 JP_STRETCH_API int jp_stretch_input_latency(const jp_stretch *stretch);

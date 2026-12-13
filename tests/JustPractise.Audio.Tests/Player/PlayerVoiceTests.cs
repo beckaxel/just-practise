@@ -432,6 +432,9 @@ public sealed class PlayerVoiceTests : IDisposable
                 case 100:
                     player.SetTempo(0.7);
                     break;
+                case 150:
+                    player.SetPitch(-2.2);
+                    break;
                 case 200:
                     player.Seek(3 * SampleRate);
                     break;
@@ -491,5 +494,51 @@ public sealed class PlayerVoiceTests : IDisposable
 
         Assert.InRange(Frequency(left.AsSpan(SampleRate / 4, SampleRate / 2)), 995, 1005);
         Assert.Equal(44100 / 2, player.Position);
+    }
+
+    [Theory]
+    [InlineData(48000, 0.5)]
+    [InlineData(48000, 1)]
+    [InlineData(44100, 1)]
+    public void ShiftsThePitchWithoutChangingTheTempo(int fileRate, double tempo)
+    {
+        var player = new PlayerVoice();
+        player.SetTempo(tempo);
+        player.SetPitch(3); // auch vor dem Laden gesetzt gilt es
+        player.Load(Track(3, frame => (float)(0.5 * Math.Sin(2 * Math.PI * 1000 * frame / fileRate)), fileRate: fileRate), out _);
+        player.Play();
+
+        var (left, _) = Render(player, 1);
+
+        Assert.InRange(Frequency(left.AsSpan(SampleRate / 4, SampleRate / 2)), 1183, 1195); // 1000 Hz · 2^(3/12) = 1189 Hz
+        Assert.Equal((long)(fileRate * tempo), player.Position);
+    }
+
+    [Fact]
+    public void ChangesThePitchWhilePlayingInFractionsOfASemitone()
+    {
+        var player = Loaded(Track(5, frame => (float)(0.5 * Math.Sin(2 * Math.PI * 1000 * frame / SampleRate))));
+        player.Play();
+        _ = Render(player, 1);
+
+        player.SetPitch(-0.5);
+        var (lower, _) = Render(player, 1);
+        player.SetPitch(0);
+        var (back, _) = Render(player, 1);
+
+        Assert.InRange(Frequency(lower.AsSpan(SampleRate / 2, SampleRate / 2)), 967, 976); // 971,5 Hz
+        Assert.InRange(Frequency(back.AsSpan(SampleRate / 2, SampleRate / 2)), 995, 1005);
+    }
+
+    [Fact]
+    public void LimitsThePitch()
+    {
+        var player = Loaded(Track(3, frame => (float)(0.5 * Math.Sin(2 * Math.PI * 1000 * frame / SampleRate))));
+        player.SetPitch(24);
+        player.Play();
+
+        var (left, _) = Render(player, 1);
+
+        Assert.InRange(Frequency(left.AsSpan(SampleRate / 4, SampleRate / 2)), 1480, 1516); // 7 Halbtöne: 1498 Hz
     }
 }

@@ -48,6 +48,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private readonly Dictionary<(int SampleRate, string Frequencies), float[]> _tones = [];
     private double _toneVolumeDb;
     private double _playerTempo = 1.0;
+    private double _playerPitch;
     private double _playerVolumeDb;
 
     public AudioSession(IAudioOutput output, IAudioDecoder decoder, TimeProvider timeProvider)
@@ -138,6 +139,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         {
             _playerTempo = tempo;
             Send(AudioCommand.PlayerTempo(tempo));
+        }
+    }
+
+    internal void SetPlayerPitch(double semitones)
+    {
+        lock (_lock)
+        {
+            _playerPitch = semitones;
+            Send(AudioCommand.PlayerPitch(semitones));
         }
     }
 
@@ -363,6 +373,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
 
         var player = new PlayerVoice();
         player.SetTempo(_playerTempo);
+        player.SetPitch(_playerPitch);
         player.SetVolume(_playerVolumeDb);
         var clock = new BeatClock(sampleRate, _bpm, _meter);
         clock.SetSubdivisions(_subdivisions);
@@ -442,6 +453,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
             track = new LoadedTrack(0, audio, new StretchVoice(Channels, sampleRate, sampleRate));
             commands.TryEnqueue(AudioCommand.PlayerLoad(track));
             commands.TryEnqueue(AudioCommand.PlayerTempo(0.8));
+            commands.TryEnqueue(AudioCommand.PlayerPitch(1));
             commands.TryEnqueue(AudioCommand.PlayerPlay());
         }
 

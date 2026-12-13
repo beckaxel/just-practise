@@ -13,6 +13,9 @@ public sealed record FileSettings : IDataSection
     public const int MinBpm = 30;
     public const int MaxBpm = 400;
 
+    /// <summary>So viele Halbtöne geht das Transponieren höchstens nach oben und nach unten.</summary>
+    public const int MaxTranspose = 6;
+
     public static FileSettings Default { get; } = new();
 
     /// <summary>Tempo als Faktor, 0.8 entspricht 80 %.</summary>
@@ -36,8 +39,17 @@ public sealed record FileSettings : IDataSection
     /// <summary>Das Tempo des Stücks in BPM von Hand. <c>null</c> heißt: aus dem Namen oder erkannt.</summary>
     public int? Bpm { get; init; }
 
+    /// <summary>Um so viele Halbtöne ist das Stück transponiert, −6 bis +6. <c>null</c> heißt wie aufgenommen.</summary>
+    public int? Transpose { get; init; }
+
+    /// <summary>Gleicht aus, wie weit die Aufnahme neben dem Kammerton liegt. <c>null</c> heißt aus.</summary>
+    public bool? FineTune { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public int EffectiveTranspose => Math.Clamp(Transpose ?? 0, -MaxTranspose, MaxTranspose);
 
     [JsonIgnore]
     public double EffectiveTempo => Math.Clamp(Tempo ?? 1.0, MinTempo, MaxTempo);
@@ -46,7 +58,7 @@ public sealed record FileSettings : IDataSection
     public double EffectiveVolumeDb => VolumeDb ?? 0.0;
 
     [JsonIgnore]
-    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Key is null && Bpm is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Key is null && Bpm is null && Transpose is null && FineTune is null && Unknown is not { Count: > 0 };
 
     /// <summary>Setzt das Tempo, auf ganze Prozent gerundet. 100 % wird nicht gespeichert.</summary>
     public FileSettings WithTempo(double tempo)
@@ -70,6 +82,16 @@ public sealed record FileSettings : IDataSection
 
     /// <summary>Setzt das Tempo des Stücks von Hand; <c>null</c> nimmt wieder das aus dem Namen oder das erkannte.</summary>
     public FileSettings WithBpm(int? bpm) => this with { Bpm = bpm is { } value ? Math.Clamp(value, MinBpm, MaxBpm) : null };
+
+    /// <summary>Transponiert um Halbtöne. 0 wird nicht gespeichert.</summary>
+    public FileSettings WithTranspose(int semitones)
+    {
+        var clamped = Math.Clamp(semitones, -MaxTranspose, MaxTranspose);
+        return this with { Transpose = clamped == 0 ? null : clamped };
+    }
+
+    /// <summary>Schaltet die Feinstimmung. Aus wird nicht gespeichert.</summary>
+    public FileSettings WithFineTune(bool fineTune) => this with { FineTune = fineTune ? true : null };
 
     /// <summary>Übernimmt Übemarker und Auswahl. Ohne Übemarker und mit dem ganzen Stück gewählt wird nichts gespeichert.</summary>
     public FileSettings WithSections(PracticeSections sections)
