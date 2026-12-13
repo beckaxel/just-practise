@@ -26,6 +26,10 @@ public enum ShortcutAction
     MetronomeTap,
     OpenSettings,
     ToggleFullScreen,
+
+    /// <summary>F1: die Bedienungsanleitung im Browser.</summary>
+    OpenGuide,
+
     TimerStartPause,
     TimerReset,
     TimerLonger,
@@ -88,6 +92,11 @@ public static class Shortcut
         if (modifiers == KeyModifiers.None && key == Key.F11)
         {
             return ShortcutAction.ToggleFullScreen;
+        }
+
+        if (modifiers == KeyModifiers.None && key == Key.F1)
+        {
+            return ShortcutAction.OpenGuide;
         }
 
         if (modifiers is not (KeyModifiers.None or KeyModifiers.Shift))

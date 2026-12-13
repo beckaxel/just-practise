@@ -42,6 +42,7 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 | `Strg+F` | Suche im Dateibrowser |
 | `Strg+,` | Einstellungen |
 | `F11` | Vollbild an/aus (`Esc` verlässt es ebenfalls) |
+| `F1` | Bedienungsanleitung im Browser |
 
 **Audioplayer**
 
@@ -138,7 +139,8 @@ Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimm
   - **Grundanordnung:** Tonart der Woche, Stimmgerät, Metronom, Übetimer, alle eingeschaltet. Welche Werkzeuge an sind und ihre Reihenfolge merkt sich die App pro Rechner.
 - **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Dort steht der Player, oder, wenn eine Übung gewählt ist, die Übung. Die Werkzeuge bleiben dabei, wie sie sind. Später kommt die Notenanzeige dazu (wenn es Noten gibt).
 - **Statusleiste:** unten: links das Ausgabegerät und im Entwickler-Modus die verspäteten Audio-Callbacks, rechts die Knöpfe für Info (ⓘ), Vollbild und Einstellungen.
-- **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, den Link zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
+- **Hilfe:** Der Knopf mit dem Fragezeichen in der Statusleiste öffnet ein kleines Menü: Bedienungsanleitung (auch `F1`) und Tastenkürzel zum Drucken. Beides steht auf der Website und öffnet sich im Browser, in der Sprache der Oberfläche (deutsch oder sonst englisch). Die Tastenkürzel passen auf ein A4-Blatt.
+- **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, die Links zur Website, zur Bedienungsanleitung und zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
 
 ## Fenster
 

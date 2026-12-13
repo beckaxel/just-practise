@@ -90,6 +90,7 @@ public static class CompositionRoot
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryPane>();
         services.AddSingleton<ToolArea>();
+        services.AddSingleton<HelpLinks>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<MainWindowPlacement>();

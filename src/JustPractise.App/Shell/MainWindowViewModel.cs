@@ -152,6 +152,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Das Fenster soll die Einstellungen öffnen.</summary>
     public event EventHandler? SettingsRequested;
 
+    /// <summary>Das Fenster soll die Bedienungsanleitung im Browser öffnen.</summary>
+    public event EventHandler? GuideRequested;
+
     /// <summary>Das Fenster soll „Über just practise“ öffnen.</summary>
     public event EventHandler? AboutRequested;
 
@@ -392,6 +395,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case ShortcutAction.OpenSettings:
                 OpenSettings();
+                break;
+            case ShortcutAction.OpenGuide:
+                GuideRequested?.Invoke(this, EventArgs.Empty);
                 break;
             case ShortcutAction.ToggleFullScreen:
                 ToggleFullScreen();

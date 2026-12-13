@@ -45,6 +45,13 @@
           <TextBlock Classes="body" Margin="0,8,0,0" Text="{l:Tr about.description}" />
           <TextBlock Classes="body" Opacity="0.8" Text="{l:Tr about.freeAndOpen}" />
 
+          <TextBlock Classes="heading" Text="{l:Tr about.websiteTitle}" />
+          <HyperlinkButton Content="beckaxel.github.io/just-practise" NavigateUri="{Binding Help.Website}" />
+          <WrapPanel ItemSpacing="20">
+            <HyperlinkButton Content="{l:Tr help.guide}" NavigateUri="{Binding Help.Guide}" />
+            <HyperlinkButton Content="{l:Tr help.shortcuts}" NavigateUri="{Binding Help.Shortcuts}" />
+          </WrapPanel>
+
           <TextBlock Classes="heading" Text="{l:Tr about.sourceTitle}" />
           <HyperlinkButton Content="github.com/beckaxel/just-practise" NavigateUri="{x:Static shell:AboutViewModel.SourceCode}" />
 

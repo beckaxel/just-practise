@@ -356,3 +356,89 @@ td {
   flex-wrap: wrap;
   justify-content: space-between;
 }
+
+/* Keyboard shortcuts on one page, to print on a single A4 or Letter sheet */
+
+.sheet h1 {
+  margin: 40px 0 8px;
+}
+
+.sheet button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheet .groups {
+  columns: 2 340px;
+  column-gap: 40px;
+}
+
+.sheet section {
+  break-inside: avoid;
+  padding: 12px 0;
+}
+
+.sheet section h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.sheet table {
+  margin: 4px 0 0;
+}
+
+.sheet td {
+  padding: 6px 8px 6px 0;
+}
+
+.sheet td:first-child {
+  width: 45%;
+}
+
+.print-only {
+  display: none;
+}
+
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #ffffff;
+    --text: #000000;
+    --text-soft: #333333;
+    --line: #999999;
+    color-scheme: light;
+  }
+
+  .site-header,
+  .site-footer,
+  .screen-only,
+  .toc,
+  video.howto {
+    display: none;
+  }
+
+  .print-only {
+    display: inline;
+  }
+
+  .sheet {
+    max-width: none;
+    padding: 0;
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  .sheet h1 {
+    margin: 0 0 8px;
+    font-size: 20pt;
+  }
+
+  .sheet .groups {
+    columns: 2;
+    column-gap: 10mm;
+  }
+}
