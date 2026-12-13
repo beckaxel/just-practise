@@ -14,14 +14,27 @@ public sealed record ExerciseSettings : IDataSection
 
     public IntervalExerciseSettings Intervals { get; init; } = IntervalExerciseSettings.Default;
 
+    public ChordExerciseSettings Chords { get; init; } = ChordExerciseSettings.Default;
+
+    /// <summary>Die Töne zum Anhören, gemeinsam für Intervall- und Akkordübung; gelesen über <see cref="EffectiveTones"/>.</summary>
+    public ToneSettings Tones { get; init; } = ToneSettings.Default;
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => Scales.IsDefault && Intervals.IsDefault && Unknown is not { Count: > 0 };
+    public bool IsDefault =>
+        Scales.IsDefault && Intervals.IsDefault && Chords.IsDefault && Tones.IsDefault && Unknown is not { Count: > 0 };
+
+    /// <summary>Die Töne zum Anhören; bis 0.1.0-rc.10 standen sie bei der Intervallübung, von dort gelten sie weiter.</summary>
+    [JsonIgnore]
+    public ToneSettings EffectiveTones => Tones.IsDefault ? Intervals.OldTones : Tones;
+
+    /// <summary>Speichert die Töne am gemeinsamen Ort und räumt den alten auf.</summary>
+    public ExerciseSettings WithTones(ToneSettings tones) => this with { Tones = tones, Intervals = Intervals.WithoutOldTones() };
 }
 
-/// <summary>Die Grundtöne zur Auswahl, wie Tonleiter- und Intervallübung sie speichern.</summary>
+/// <summary>Die Grundtöne zur Auswahl, wie die Übungen sie speichern.</summary>
 internal static class RootKeys
 {
     /// <summary>Die gespeicherten Namen als Tonklassen im Quintenzirkel; leer heißt alle zwölf.</summary>
@@ -63,26 +76,20 @@ public sealed record IntervalExerciseSettings : IDataSection
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
-    /// <summary>Die Lage der Töne zum Anhören: <c>low</c> (C3 bis H3); ohne Angabe hoch (C4 bis H4).</summary>
+    /// <summary>Bis 0.1.0-rc.10 hier, jetzt in <see cref="ToneSettings"/>; nur noch gelesen.</summary>
     public string? Range { get; init; }
 
-    /// <summary>Die Lautstärke von Grundton, Zielton und Klaviertastatur in dB; ohne Angabe 0.</summary>
+    /// <inheritdoc cref="Range"/>
     public double? VolumeDb { get; init; }
 
-    /// <summary>Ob die Klaviertastatur beim Antippen klingt; ohne Angabe ja.</summary>
+    /// <inheritdoc cref="Range"/>
     public bool? KeyboardSound { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool UsesKeyOfTheWeek => Root == ScaleExerciseSettings.KeyOfTheWeekRoot;
-
-    [JsonIgnore]
-    public int? FixedRoot => UsesKeyOfTheWeek ? null : KeyName.FromFile(Root);
-
-    [JsonIgnore]
-    public IReadOnlyList<int> EffectiveKeys => RootKeys.Effective(Keys);
+    public RootSelection Roots => new(Root, Keys);
 
     [JsonIgnore]
     public IReadOnlyList<IntervalKind> EffectiveIntervals
@@ -110,36 +117,7 @@ public sealed record IntervalExerciseSettings : IDataSection
     public bool PlaysRoot => PlayRoot ?? false;
 
     [JsonIgnore]
-    public bool IsLow => string.Equals(Range, LowRange, StringComparison.OrdinalIgnoreCase);
-
-    public const double MinVolumeDb = -30;
-
-    /// <summary>Die Töne haben bei 0 dB 0,4 Spitze; lauter als +6 dB würden sie übersteuern.</summary>
-    public const double MaxVolumeDb = 6;
-
-    [JsonIgnore]
-    public double EffectiveVolumeDb => Math.Clamp(VolumeDb ?? 0, MinVolumeDb, MaxVolumeDb);
-
-    [JsonIgnore]
-    public bool KeyboardSounds => KeyboardSound ?? true;
-
-    /// <summary>Der Wert von <see cref="Range"/> für die tiefe Lage.</summary>
-    public const string LowRange = "low";
-
-    /// <summary>
-    /// Der klingende Grundton als MIDI-Zahl in der gewählten Lage: hoch zwischen C4 (60) und H4, tief zwischen C3 und
-    /// H3. Ein E♭-Instrument liest „A“, es klingt ein C; <paramref name="transposition"/> ist dafür 9.
-    /// </summary>
-    public int SoundingRoot(int writtenRoot, int transposition) =>
-        (IsLow ? 48 : 60) + ((((writtenRoot - transposition) % 12) + 12) % 12);
-
-    /// <summary>
-    /// Der klingende Ton einer Taste der Klaviertastatur als MIDI-Zahl; <paramref name="key"/> zählt die Halbtöne über
-    /// ihrem untersten C. Sie ist beschriftet, wie das Instrument liest, und klingt deshalb transponiert wie Grundton
-    /// und Zielton. Das unterste C liegt so, dass zwei Oktaven jeden Grundton in seiner Lage enthalten.
-    /// </summary>
-    public int SoundingKey(int key, int transposition) =>
-        (IsLow ? 48 : 60) - (((transposition % 12) + 12) % 12) + key;
+    internal ToneSettings OldTones => new() { Range = Range, VolumeDb = VolumeDb, KeyboardSound = KeyboardSound };
 
     [JsonIgnore]
     public bool IsDefault =>
@@ -147,13 +125,14 @@ public sealed record IntervalExerciseSettings : IDataSection
         && VolumeDb is null && KeyboardSound is null
         && Unknown is not { Count: > 0 };
 
-    public IntervalExerciseSettings WithRandomRoot() => this with { Root = null };
+    internal IntervalExerciseSettings WithoutOldTones() => this with { Range = null, VolumeDb = null, KeyboardSound = null };
 
-    public IntervalExerciseSettings WithKeyOfTheWeekRoot() => this with { Root = ScaleExerciseSettings.KeyOfTheWeekRoot };
-
-    public IntervalExerciseSettings WithFixedRoot(int root, bool flatSixth) => this with { Root = KeyName.ToFile(root, flatSixth) };
-
-    public IntervalExerciseSettings WithKeys(IEnumerable<int> keys) => this with { Keys = RootKeys.Store(keys) };
+    public IntervalExerciseSettings WithRoots(Func<RootSelection, RootSelection> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var roots = change(Roots);
+        return this with { Root = roots.Root, Keys = roots.Keys };
+    }
 
     /// <summary>Die Intervalle; ohne eines bleibt die bisherige Wahl, die der Stufe 2 wird nicht gespeichert.</summary>
     public IntervalExerciseSettings WithIntervals(IEnumerable<IntervalKind> intervals)
@@ -179,17 +158,6 @@ public sealed record IntervalExerciseSettings : IDataSection
     public IntervalExerciseSettings WithKeyboard(bool shown) => this with { Keyboard = shown ? true : null };
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
-
-    public IntervalExerciseSettings WithLow(bool low) => this with { Range = low ? LowRange : null };
-
-    /// <summary>Die Lautstärke, auf 0,1 dB gerundet; 0 dB wird nicht gespeichert.</summary>
-    public IntervalExerciseSettings WithVolumeDb(double volumeDb)
-    {
-        var rounded = Math.Round(volumeDb, 1);
-        return this with { VolumeDb = rounded == 0 ? null : rounded };
-    }
-
-    public IntervalExerciseSettings WithKeyboardSound(bool sounds) => this with { KeyboardSound = sounds ? null : false };
 }
 
 /// <summary>

@@ -37,9 +37,7 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
-        IReadOnlyList<int> roots = settings.FixedRoot is { } fixedRoot ? [fixedRoot]
-            : settings.UsesKeyOfTheWeek && keyOfTheWeek is { } week ? [((week % 12) + 12) % 12]
-            : settings.EffectiveKeys;
+        var roots = settings.Roots.Candidates(keyOfTheWeek);
         var intervals = settings.EffectiveIntervals;
 
         var count = roots.Count * intervals.Count;

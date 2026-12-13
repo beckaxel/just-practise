@@ -36,11 +36,14 @@ public enum ShortcutAction
     /// <summary>N: die nächste Aufgabe in der gewählten Übung.</summary>
     ExerciseNext,
 
-    /// <summary>R: in der Intervallübung den Grundton spielen.</summary>
+    /// <summary>R: in der Intervall- und Akkordübung den Grundton spielen.</summary>
     ExercisePlayRoot,
 
-    /// <summary>Umschalt+R: in der Intervallübung den Zielton spielen.</summary>
+    /// <summary>Umschalt+R: in der Intervallübung den Zielton, in der Akkordübung den Akkord spielen.</summary>
     ExercisePlayTarget,
+
+    /// <summary>Umschalt+N: in der Akkordübung die Lösung zeigen.</summary>
+    ExerciseShowSolution,
 
     /// <summary>Strg+1 bis Strg+5: die Einstellungen des ersten bis fünften Werkzeugs im Werkzeugbereich.</summary>
     ToolSettings1,
@@ -100,6 +103,7 @@ public static class Shortcut
             Key.Up when shift => ShortcutAction.TimerLonger,
             Key.Down when shift => ShortcutAction.TimerShorter,
             Key.R when shift => ShortcutAction.ExercisePlayTarget,
+            Key.N when shift => ShortcutAction.ExerciseShowSolution,
             _ when shift => null,
             Key.Space => ShortcutAction.PlayPause,
             Key.Home => ShortcutAction.ToStart,

@@ -20,6 +20,9 @@ public sealed class PianoKeyboard : Control
     public static readonly StyledProperty<int> CorrectKeyProperty =
         AvaloniaProperty.Register<PianoKeyboard, int>(nameof(CorrectKey), -1);
 
+    public static readonly StyledProperty<IReadOnlyList<int>?> CorrectKeysProperty =
+        AvaloniaProperty.Register<PianoKeyboard, IReadOnlyList<int>?>(nameof(CorrectKeys));
+
     public static readonly StyledProperty<int> WrongKeyProperty =
         AvaloniaProperty.Register<PianoKeyboard, int>(nameof(WrongKey), -1);
 
@@ -51,7 +54,7 @@ public sealed class PianoKeyboard : Control
 
     static PianoKeyboard()
     {
-        AffectsRender<PianoKeyboard>(CorrectKeyProperty, WrongKeyProperty, CorrectBrushProperty, WrongBrushProperty);
+        AffectsRender<PianoKeyboard>(CorrectKeyProperty, CorrectKeysProperty, WrongKeyProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<PianoKeyboard>(false);
     }
 
@@ -73,6 +76,13 @@ public sealed class PianoKeyboard : Control
     {
         get => GetValue(CorrectKeyProperty);
         set => SetValue(CorrectKeyProperty, value);
+    }
+
+    /// <summary>Mehrere richtige Töne als Tonklassen, z. B. die eines Akkords; sonst <c>null</c>.</summary>
+    public IReadOnlyList<int>? CorrectKeys
+    {
+        get => GetValue(CorrectKeysProperty);
+        set => SetValue(CorrectKeysProperty, value);
     }
 
     /// <summary>Der falsch gespielte Ton als Tonklasse; −1 ohne.</summary>
@@ -206,7 +216,7 @@ public sealed class PianoKeyboard : Control
     }
 
     private IBrush Fill(int key, IBrush normal) =>
-        key % 12 == CorrectKey && CorrectBrush is { } correct ? correct
+        (key % 12 == CorrectKey || CorrectKeys?.Contains(key % 12) == true) && CorrectBrush is { } correct ? correct
         : key % 12 == WrongKey && WrongBrush is { } wrong ? wrong
         : key == _pressed ? PressedBrush
         : normal;

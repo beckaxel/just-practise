@@ -11,6 +11,7 @@ public enum ExerciseKind
 {
     Scales,
     Intervals,
+    Chords,
 }
 
 /// <summary>Ein Eintrag in der Liste der Übungen auf der linken Seite.</summary>
@@ -36,12 +37,15 @@ public sealed partial class ExercisesViewModel : ObservableObject
 {
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
+    private readonly ExerciseInput _input;
 
     public ExercisesViewModel(
         DataFileKeeper<DeviceMemory> memory,
         Translator translator,
         ScaleExerciseViewModel scales,
-        IntervalExerciseViewModel intervals)
+        IntervalExerciseViewModel intervals,
+        ChordExerciseViewModel chords,
+        ExerciseInput input)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(translator);
@@ -49,6 +53,8 @@ public sealed partial class ExercisesViewModel : ObservableObject
         _translator = translator;
         Scales = scales;
         Intervals = intervals;
+        Chords = chords;
+        _input = input;
         Items = [.. Enum.GetValues<ExerciseKind>().Select(kind => new ExerciseItem(kind))];
         Selected = Enum.TryParse<ExerciseKind>(memory.Value.Layout.Exercise, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
             ? kind
@@ -69,13 +75,17 @@ public sealed partial class ExercisesViewModel : ObservableObject
 
     public IntervalExerciseViewModel Intervals { get; }
 
+    public ChordExerciseViewModel Chords { get; }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScales), nameof(IsIntervals))]
+    [NotifyPropertyChangedFor(nameof(IsScales), nameof(IsIntervals), nameof(IsChords))]
     public partial ExerciseKind Selected { get; private set; }
 
     public bool IsScales => Selected == ExerciseKind.Scales;
 
     public bool IsIntervals => Selected == ExerciseKind.Intervals;
+
+    public bool IsChords => Selected == ExerciseKind.Chords;
 
     /// <summary>Der Name der gewählten Übung für die Pfadzeile, z. B. „Tonleitern“.</summary>
     [ObservableProperty]
@@ -84,9 +94,9 @@ public sealed partial class ExercisesViewModel : ObservableObject
     [RelayCommand]
     private void Select(ExerciseItem item)
     {
-        if (item.Kind != ExerciseKind.Intervals)
+        if (item.Kind != Selected)
         {
-            Intervals.StopListening();
+            _input.StopListening();
         }
 
         Selected = item.Kind;
@@ -109,18 +119,86 @@ public sealed partial class ExercisesViewModel : ObservableObject
             case ExerciseKind.Intervals:
                 Intervals.Next();
                 break;
+            case ExerciseKind.Chords:
+                Chords.Next();
+                break;
         }
     }
 
+    /// <summary>Spielt den Grundton der Aufgabe (Taste R); die Tonleitern haben keinen zum Anhören.</summary>
+    public void PlayRoot()
+    {
+        if (IsIntervals)
+        {
+            Intervals.PlayRoot();
+        }
+        else if (IsChords)
+        {
+            Chords.PlayRoot();
+        }
+    }
+
+    /// <summary>Spielt, was gesucht ist: den Zielton oder den Akkord (Umschalt+R).</summary>
+    public void PlayTarget()
+    {
+        if (IsIntervals)
+        {
+            Intervals.PlayTarget();
+        }
+        else if (IsChords)
+        {
+            Chords.PlayChord();
+        }
+    }
+
+    /// <summary>Zeigt die Lösung der Akkordübung (Umschalt+N).</summary>
+    public void ShowSolution()
+    {
+        if (IsChords)
+        {
+            Chords.ShowSolution();
+        }
+    }
+
+    /// <summary>Holt, was gespielt wurde; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
+    public void Tick()
+    {
+        if (IsIntervals)
+        {
+            Intervals.Tick();
+        }
+        else if (IsChords)
+        {
+            Chords.Tick();
+        }
+    }
+
+    /// <summary>Ob die Übungen zu sehen sind: Nur dann, und nur wenn die gewählte zuhört, zählt, was über MIDI kommt.</summary>
+    public void SetShown(bool shown)
+    {
+        Intervals.IsShown = shown && IsIntervals;
+        Chords.IsShown = shown && IsChords;
+        _input.SetShown(Intervals.IsShown || Chords.IsShown);
+    }
+
+    /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: Die Übungen schreiben und hören darin.</summary>
+    public void OnTranspositionChanged()
+    {
+        Scales.OnTranspositionChanged();
+        Intervals.OnTranspositionChanged();
+        Chords.OnTranspositionChanged();
+    }
+
     /// <summary>Man verlässt die Übungen: Das Mikrofon schließt.</summary>
-    public void Leave() => Intervals.StopListening();
+    public void Leave() => _input.StopListening();
 
     /// <summary>Klappt die Einstellungen der Übung zu; gibt zurück, ob sie offen waren.</summary>
     public bool CloseSettings()
     {
-        var open = Scales.IsSettingsOpen || Intervals.IsSettingsOpen;
+        var open = Scales.IsSettingsOpen || Intervals.IsSettingsOpen || Chords.IsSettingsOpen;
         Scales.IsSettingsOpen = false;
         Intervals.IsSettingsOpen = false;
+        Chords.IsSettingsOpen = false;
         return open;
     }
 

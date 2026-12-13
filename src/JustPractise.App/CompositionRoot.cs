@@ -75,7 +75,10 @@ public static class CompositionRoot
         services.AddSingleton<ScaleExerciseViewModel>();
         services.AddSingleton<ITonePlayer>(sp => new AudioTones(sp.GetRequiredService<AudioSession>()));
         services.AddSingleton(_ => MidiSystem.Create());
+        services.AddSingleton<ExerciseSound>();
+        services.AddSingleton<ExerciseInput>();
         services.AddSingleton<IntervalExerciseViewModel>();
+        services.AddSingleton<ChordExerciseViewModel>();
         services.AddSingleton<ExercisesViewModel>();
 
         services.AddSingleton<IUpdateService, VelopackUpdateService>();

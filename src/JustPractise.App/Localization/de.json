@@ -259,6 +259,41 @@
       "minorPentatonic": "Moll-Pentatonik",
       "blues": "Blues"
     },
+    "chords": {
+      "title": "Akkorde",
+      "description": "Akkordsymbol: alle Töne spielen, zusammen oder nacheinander",
+      "play": "Spiel alle Töne, zusammen oder nacheinander.",
+      "solved": "Richtig",
+      "wrong": "{note} gehört nicht dazu",
+      "major": "Dur",
+      "playChord": "Akkord",
+      "playChordTip": "Akkord spielen (Umschalt+R)",
+      "showSolution": "Lösung zeigen",
+      "showSolutionTip": "Alle Töne zeigen (Umschalt+N)",
+      "ownChoice": "Eigene Auswahl an Akkorden.",
+      "level": {
+        "1": "Dur- und Moll-Dreiklänge.",
+        "2": "Dazu maj7, 7 und m7.",
+        "3": "Dazu die Dreiklänge dim, aug und sus4.",
+        "4": "Dazu m7♭5, dim7, 6 und m6.",
+        "5": "Dazu m(maj7): alle."
+      }
+    },
+    "chord": {
+      "major": "Dur-Dreiklang",
+      "minor": "Moll-Dreiklang",
+      "diminished": "verminderter Dreiklang",
+      "augmented": "übermäßiger Dreiklang",
+      "sus4": "Vorhaltakkord mit Quarte",
+      "majorSeventh": "Dur mit großer Septime",
+      "dominantSeventh": "Dominantseptakkord",
+      "minorSeventh": "Moll-Septakkord",
+      "halfDiminished": "halbverminderter Septakkord",
+      "diminishedSeventh": "verminderter Septakkord",
+      "minorMajorSeventh": "Moll mit großer Septime",
+      "sixth": "Dur mit großer Sexte",
+      "minorSixth": "Moll mit großer Sexte"
+    },
     "interval": {
       "flatSecond": "kleine Sekunde",
       "second": "große Sekunde",

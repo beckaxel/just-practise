@@ -1,0 +1,199 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using JustPractise.App.Localization;
+using JustPractise.Audio;
+using JustPractise.Audio.Midi;
+using JustPractise.Audio.Tones;
+using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Exercises;
+
+/// <summary>Ein MIDI-Gerät in der Wahl „Töne über“.</summary>
+public sealed record OutputChoice(string Name, string Label, bool IsSelected);
+
+/// <summary>
+/// Die Töne zum Anhören, gemeinsam für Intervall- und Akkordübung: Lautstärke, Lage, der Ton der Klaviertastatur und wo
+/// sie klingen, über den Lautsprecher oder ein MIDI-Gerät (<see cref="DeviceMemory.ToneOutput"/>).
+/// </summary>
+/// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
+public sealed partial class ExerciseSound : ObservableObject, IDisposable
+{
+    /// <summary>So lange nach dem Ende eines Tons hört das Mikrofon noch weg: Nachhall im Raum und im Lautsprecher.</summary>
+    private static readonly TimeSpan Echo = TimeSpan.FromMilliseconds(300);
+
+    private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private readonly Translator _translator;
+    private readonly ITonePlayer _tones;
+    private readonly MidiTones _midiTones;
+    private readonly TimeProvider _time;
+    private readonly bool _ready;
+    private long _quietUntil = long.MinValue;
+
+    public ExerciseSound(
+        DataFileKeeper<AppSettings> settings,
+        DataFileKeeper<DeviceMemory> memory,
+        Translator translator,
+        ITonePlayer tones,
+        IMidi midi,
+        TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(memory);
+        ArgumentNullException.ThrowIfNull(translator);
+        ArgumentNullException.ThrowIfNull(tones);
+        ArgumentNullException.ThrowIfNull(midi);
+        ArgumentNullException.ThrowIfNull(time);
+        _settings = settings;
+        _memory = memory;
+        _translator = translator;
+        _tones = tones;
+        _midiTones = new MidiTones(midi, time, ToneSound.Length);
+        _time = time;
+        HasMidi = midi.IsAvailable;
+        IsSpeakerOutput = memory.Value.ToneOutput is null;
+        VolumeDb = Saved.EffectiveVolumeDb;
+        IsLow = Saved.IsLow;
+        KeyboardSounds = Saved.KeyboardSounds;
+        _ready = true;
+    }
+
+    /// <summary>Die Lautstärke aller Töne in dB.</summary>
+    [ObservableProperty]
+    public partial double VolumeDb { get; set; }
+
+    /// <summary>Die Klaviertastatur klingt beim Antippen; sonst ist sie stumm.</summary>
+    [ObservableProperty]
+    public partial bool KeyboardSounds { get; private set; }
+
+    /// <summary>Die Töne klingen tief (Grundton C3 bis H3) statt hoch (C4 bis H4).</summary>
+    [ObservableProperty]
+    public partial bool IsLow { get; private set; }
+
+    /// <summary>Wo die Töne klingen können: die MIDI-Geräte, die MIDI annehmen; der Lautsprecher steht davor.</summary>
+    public ObservableCollection<OutputChoice> Outputs { get; } = [];
+
+    /// <summary>Die Töne klingen über den Lautsprecher.</summary>
+    [ObservableProperty]
+    public partial bool IsSpeakerOutput { get; private set; }
+
+    /// <summary>Es gibt MIDI auf diesem System; sonst fehlt die Wahl „Töne über“.</summary>
+    public bool HasMidi { get; }
+
+    /// <summary>Ein Ton klingt oder hallt noch nach: Das Mikrofon würde ihn hören.</summary>
+    public bool IsSounding => _time.GetTimestamp() < _quietUntil;
+
+    private ToneSettings Saved => _settings.Value.Exercises.EffectiveTones;
+
+    private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
+
+    /// <summary>Ob eine empfangene MIDI-Note das Echo eines eben gespielten Tons sein kann (MIDI Thru).</summary>
+    public bool IsEcho(int note) => _midiTones.IsEcho(note);
+
+    /// <summary>Spielt Töne zugleich, als Halbtöne über dem Grundton <paramref name="writtenRoot"/>, klingend in der gewählten Lage.</summary>
+    public void Play(int writtenRoot, params IEnumerable<int> semitones)
+    {
+        var root = Saved.SoundingRoot(writtenRoot, Transposition);
+        PlayMidi([.. semitones.Select(step => root + step)]);
+    }
+
+    /// <summary>Spielt eine Taste der Klaviertastatur, wenn sie nicht stumm ist.</summary>
+    public void PlayKey(int key)
+    {
+        if (KeyboardSounds)
+        {
+            PlayMidi([Saved.SoundingKey(key, Transposition)]);
+        }
+    }
+
+    private void PlayMidi(IReadOnlyList<int> notes)
+    {
+        // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
+        if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, notes, VolumeDb))
+        {
+            var reference = _settings.Value.Tuner.EffectiveReferenceHz;
+            _tones.Play([.. notes.Select(note => ToneSound.Frequency(note, reference))]);
+        }
+
+        _quietUntil = _time.GetTimestamp() + (long)((ToneSound.Length + Echo).TotalSeconds * _time.TimestampFrequency);
+    }
+
+    [RelayCommand]
+    private void ResetVolume() => VolumeDb = 0;
+
+    /// <summary>Schaltet nur die Klaviertastatur stumm oder wieder an; die Töne der Aufgabe klingen weiter.</summary>
+    [RelayCommand]
+    private void ToggleKeyboardSound() => Change(tones => tones.WithKeyboardSound(!tones.KeyboardSounds));
+
+    [RelayCommand]
+    private void UseHigh() => Change(tones => tones.WithLow(false));
+
+    [RelayCommand]
+    private void UseLow() => Change(tones => tones.WithLow(true));
+
+    /// <summary>Lässt die Töne über den Lautsprecher klingen.</summary>
+    [RelayCommand]
+    private void UseSpeaker() => ChooseOutput(null);
+
+    /// <summary>Lässt die Töne über dieses MIDI-Gerät klingen.</summary>
+    [RelayCommand]
+    private void UseOutput(OutputChoice? choice)
+    {
+        if (choice is not null)
+        {
+            ChooseOutput(choice.Name);
+        }
+    }
+
+    /// <summary>Liest die MIDI-Geräte neu ein; ein gewähltes, das gerade fehlt, steht als „nicht angeschlossen“ dabei.</summary>
+    public void ShowOutputs()
+    {
+        var chosen = _memory.Value.ToneOutput;
+        var names = _midiTones.Outputs().ToList();
+        Outputs.Clear();
+        foreach (var name in names)
+        {
+            Outputs.Add(new OutputChoice(name, name, name == chosen));
+        }
+
+        if (chosen is not null && !names.Contains(chosen))
+        {
+            Outputs.Add(new OutputChoice(chosen, _translator.Format("exercises.intervals.outputMissing", new Dictionary<string, object?> { ["device"] = chosen }), IsSelected: true));
+        }
+
+        IsSpeakerOutput = chosen is null;
+    }
+
+    /// <summary>Beim Beenden: Ein Ton auf dem MIDI-Gerät hört auf.</summary>
+    public void Dispose() => _midiTones.Dispose();
+
+    private void ChooseOutput(string? name)
+    {
+        _memory.Update(memory => memory.ToneOutput == name ? memory : memory with { ToneOutput = name });
+        ShowOutputs();
+    }
+
+    partial void OnVolumeDbChanged(double value)
+    {
+        _tones.SetVolume(value);
+        if (_ready)
+        {
+            Change(tones => tones.WithVolumeDb(value));
+        }
+    }
+
+    private void Change(Func<ToneSettings, ToneSettings> change)
+    {
+        _settings.Update(settings =>
+        {
+            var before = settings.Exercises.EffectiveTones;
+            var tones = change(before);
+            return tones == before ? settings : settings with { Exercises = settings.Exercises.WithTones(tones) };
+        });
+        IsLow = Saved.IsLow;
+        KeyboardSounds = Saved.KeyboardSounds;
+    }
+}

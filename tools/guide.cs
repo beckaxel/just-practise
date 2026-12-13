@@ -548,6 +548,47 @@ internal static class Scenes
                 session.Shell.LibraryPane.ShowLibrary();
                 session.Shell.Exercises.Intervals.ShowKeyboardCommand.Execute(null);
             }),
+
+        new("chords", "Practise chords",
+            session => new Rect(session.Window.ClientSize),
+            session =>
+            {
+                var exercise = session.Shell.Exercises.Chords;
+                void Tap(int pitch)
+                {
+                    var keyboard = (PianoKeyboard)session.Visible<PianoKeyboard>();
+                    var bounds = session.Bounds(keyboard);
+                    var key = keyboard.KeyRect(pitch);
+                    session.Tap(new Point(bounds.X + key.Center.X, bounds.Y + (key.Height * 0.85)));
+                    session.Wait(0.5);
+                }
+
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByKey("exercises.title")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByKey("exercises.chords.title")));
+                session.Wait(1.5);
+                var tones = exercise.Task.Tones.Select(tone => tone.Note.Pitch).ToList();
+                Tap(tones[0]);
+                Tap(tones[1]);
+                Tap(Enumerable.Range(0, 12).First(pitch => exercise.Task.IndexOf(pitch) < 0)); // a wrong note fades again
+                session.Wait(2);
+                foreach (var tone in tones.Skip(2))
+                {
+                    Tap(tone);
+                }
+
+                session.Wait(1.5);
+                session.Key(Key.N, "N", "N");
+                session.Wait(1.5);
+                session.Tap(session.Center(session.ByKey("exercises.chords.showSolution")));
+                session.Wait(2.5);
+            },
+            Setup: session =>
+            {
+                session.Shell.LibraryPane.ShowLibrary();
+                session.Shell.Exercises.Chords.ShowKeyboardCommand.Execute(null);
+            }),
     ];
 
     /// <summary>

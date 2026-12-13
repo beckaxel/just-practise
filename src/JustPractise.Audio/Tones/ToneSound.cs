@@ -36,6 +36,37 @@ public static class ToneSound
         return samples;
     }
 
+    /// <summary>
+    /// Mehrere Töne zugleich, z. B. ein Akkord. Zusammen sind sie höchstens so laut wie ein einzelner Ton an seiner
+    /// Spitze, damit nichts übersteuert.
+    /// </summary>
+    public static float[] Create(int sampleRate, IReadOnlyList<double> frequencies)
+    {
+        ArgumentNullException.ThrowIfNull(frequencies);
+        ArgumentOutOfRangeException.ThrowIfZero(frequencies.Count);
+        var sum = Create(sampleRate, frequencies[0]);
+        for (var i = 1; i < frequencies.Count; i++)
+        {
+            var samples = Create(sampleRate, frequencies[i]);
+            for (var frame = 0; frame < sum.Length; frame++)
+            {
+                sum[frame] += samples[frame];
+            }
+        }
+
+        var peak = sum.Max(Math.Abs);
+        if (peak > Amplitude)
+        {
+            var gain = Amplitude / peak;
+            for (var frame = 0; frame < sum.Length; frame++)
+            {
+                sum[frame] *= gain;
+            }
+        }
+
+        return sum;
+    }
+
     /// <summary>Die Frequenz eines Halbtons als MIDI-Zahl (69 = A4) beim Kammerton <paramref name="referenceHz"/>.</summary>
     public static double Frequency(int midi, double referenceHz = 440) => referenceHz * Math.Pow(2, (midi - 69) / 12.0);
 

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Exercises.RootPickerView"
+             x:DataType="tr:RootPicker">
+  <!-- Der Grundton in den Einstellungen: zufällig mit Auswahl, fest oder von der Tonart der Woche -->
+  <StackPanel Spacing="6">
+    <TextBlock Classes="label" Text="{l:Tr exercises.root}" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Classes="choice" Classes.accent="{Binding IsRandomRoot}" Content="{l:Tr exercises.random}" Command="{Binding UseRandomRootCommand}" />
+      <Button Classes="choice" Classes.accent="{Binding IsFixedRoot}" Content="{l:Tr exercises.fixed}" Command="{Binding UseFixedRootCommand}" />
+      <Button Classes="choice" Classes.accent="{Binding IsKeyOfTheWeekRoot}" Content="{l:Tr keyOfTheWeek.title}" Command="{Binding UseKeyOfTheWeekRootCommand}" />
+    </StackPanel>
+    <TextBlock Classes="hint" Text="{l:Tr exercises.noCard}" IsVisible="{Binding ShowsNoCardHint}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsRandomRoot}">
+      <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+      <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+      <Button Classes="choice" Classes.accent="{Binding IsAllKeys}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllKeysCommand}" />
+    </StackPanel>
+    <ItemsControl ItemsSource="{Binding Keys}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsRandomRoot}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="k:KeyChoice">
+          <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ItemsControl ItemsSource="{Binding FixedRoots}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsFixedRoot}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="k:KeyChoice">
+          <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

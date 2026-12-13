@@ -92,7 +92,9 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 | Taste | Aktion |
 |---|---|
 | `N` | nächste Aufgabe (beim ersten Mal: Start) |
-| `Umschalt+N` | Lösung zeigen (Intervalle und Akkorde) |
+| `Umschalt+N` | Lösung zeigen (Akkorde) |
+| `R` | Grundton spielen (Intervalle und Akkorde) |
+| `Umschalt+R` | Zielton spielen (Intervalle) bzw. Akkord spielen (Akkorde) |
 
 ## Sprache und Musiknotation
 
@@ -116,7 +118,7 @@ Sprache der Oberfläche, Tonbezeichnungen und Akkordsymbole sind drei getrennte 
 
 ### Akkordsymbole
 
-Noch zeigt keine Komponente Akkorde an. Die App wird aber jetzt schon darauf vorbereitet, damit spätere Funktionen (z. B. Akkorde als Notizen über den Noten) die Einstellung nutzen können.
+Die [Akkordübung](#akkorde) zeigt Akkorde in einer festen Schreibweise: C, Cm, Cdim, Caug, Csus4, Cmaj7, C7, Cm7, Cm7♭5, Cdim7, Cm(maj7), C6, Cm6. Die Wahl der Schreibweise kommt später; dann nutzen sie auch weitere Funktionen (z. B. Akkorde als Notizen über den Noten).
 
 - **Schreibweisen:** einstellbar, z. B. Cmaj7 / CΔ7 / Cj7, Cm7 / C-7 / Cmi7, Cø / Cm7♭5 oder C° / Cdim
 - **Grundtöne:** folgen der gewählten Tonbezeichnung
@@ -546,12 +548,23 @@ Es geht um einzelne Akkordtöne in einer Tonart: Die Aufgabe nennt einen Grundto
 
 Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 
-- **Aufgabe:** das Akkordsymbol groß, z. B. „F♯m7♭5“, in der eingestellten Schreibweise. Darunter je Akkordton ein Feld mit der Stufe (1, 3, 5, 7 bzw. ♭3, ♭5, ♭7 …). Ein Feld wird grün und zeigt den Tonnamen, sobald der Ton gespielt wurde. So verrät die Anzeige nichts vorher und zeigt doch, was noch fehlt.
-- **Akkordtypen** zum An- und Abwählen: Dreiklänge (Dur, Moll, vermindert, übermäßig, sus4) und Vierklänge (maj7, 7, m7, m7♭5, dim7, m(maj7), 6, m6). Standard: Dur, Moll, maj7, 7, m7.
-- **Spielen:** alle Akkordtöne, gleichzeitig oder nacheinander, in beliebiger Reihenfolge, Lage und Umkehrung, auch verdoppelt. Sind alle gespielt, ist die Aufgabe gelöst.
+- **Aufgabe:** das Akkordsymbol groß, z. B. „F♯m7♭5“ (siehe [Akkordsymbole](#akkordsymbole)), darunter sein Name, z. B. „halbverminderter Septakkord“. Dazu je Akkordton ein Feld mit der Stufe (1, 3, 5, 7 bzw. ♭3, ♭5, ♭7 …). Ein Feld wird grün und zeigt den Tonnamen, sobald der Ton gespielt wurde. So verrät die Anzeige nichts vorher und zeigt doch, was noch fehlt.
+- **Akkordtypen** zum An- und Abwählen: Dreiklänge (Dur, Moll, vermindert, übermäßig, sus4) und Vierklänge (maj7, 7, m7, m7♭5, dim7, m(maj7), 6, m6).
+- **Stufe** 1 bis 5 als Schnellwahl, jede schließt die vorigen ein (Standard 2):
+  - 1: Dur, Moll
+  - 2: dazu maj7, 7, m7
+  - 3: dazu vermindert, übermäßig, sus4
+  - 4: dazu m7♭5, dim7, 6, m6
+  - 5: dazu m(maj7)
+
+  Wer einzelne Akkorde an- oder abwählt, hat keine Stufe mehr gewählt.
+- **Spielen:** alle Akkordtöne, gleichzeitig oder nacheinander, in beliebiger Reihenfolge, Lage und Umkehrung, auch verdoppelt. Auch der Grundton gehört dazu. Sind alle gespielt, ist die Aufgabe gelöst.
 - **Über MIDI:** gegriffen oder arpeggiert.
 - **Über das Mikrofon:** nur arpeggiert, also ein Ton nach dem anderen. Mehrere Töne gleichzeitig aus dem Klang zu erkennen ist unsicher; für Blasinstrumente ist das Arpeggio ohnehin der Weg.
-- **Falsch:** Ein Ton, der nicht zum Akkord gehört, erscheint kurz in Bernstein, die schon gespielten Töne bleiben grün. „Lösung zeigen“ (`Umschalt+N`) füllt alle Felder mit den Tonnamen.
+- **Falsch:** Ein Ton, der nicht zum Akkord gehört, erscheint kurz in Bernstein, die schon gespielten Töne bleiben grün, und man spielt einfach weiter.
+- **Lösung zeigen** (`Umschalt+N`) füllt alle Felder mit den Tonnamen und zeigt die Tasten auf der Klaviertastatur. Die Töne kann man danach trotzdem noch spielen.
+- **Anhören:** „Grundton“ (`R`) wie bei den Intervallen, „Akkord“ (`Umschalt+R`) spielt alle Töne zugleich, auch vor der Antwort.
+- **Gemeinsam mit den Intervallen:** Lautstärke, Lage, Ton der Klaviertastatur und „Töne über“ gelten für beide Übungen; einmal eingestellt, passen sie überall. Ob die Klaviertastatur zu sehen ist und der Grundton von selbst klingt, merkt sich jede Übung für sich.
 - **Richtig:** alle Felder grün; die nächste Aufgabe kommt wie bei den Intervallen erst mit „weiter“ (`N`).
 
 ### Eingabe: Mikrofon, Klaviertastatur oder MIDI

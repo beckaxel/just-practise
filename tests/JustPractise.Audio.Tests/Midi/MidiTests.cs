@@ -90,6 +90,21 @@ public sealed class MidiTests
     }
 
     [Fact]
+    public void PlaysAChordAndReleasesAllItsNotes()
+    {
+        var midi = new FakeMidi();
+        var time = new TestTime();
+        using var tones = new MidiTones(midi, time, TimeSpan.FromSeconds(1.4));
+
+        Assert.True(tones.Play("E-Piano", [60, 64]));
+        Assert.True(tones.IsEcho(60));
+        Assert.True(tones.IsEcho(64));
+        time.Advance(TimeSpan.FromSeconds(1.4));
+
+        Assert.Equal(["E-Piano 90 60 80", "E-Piano 90 64 80", "E-Piano 80 60 0", "E-Piano 80 64 0"], midi.Sent);
+    }
+
+    [Fact]
     public void ReportsAMissingDevice()
     {
         using var tones = new MidiTones(new FakeMidi(), new TestTime(), TimeSpan.FromSeconds(1));
