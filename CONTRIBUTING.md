@@ -66,7 +66,7 @@ dotnet run tools/guide.cs                        # all scenes in English and Ger
 dotnet run tools/guide.cs -- --only set-sections # one scene (--list shows them)
 ```
 
-The piano tones of the exercises are 16 samples of the Salamander Grand Piano (CC BY 3.0) in `src/JustPractise.Audio/Tones/Piano/`. `tools/piano.cs` prepares them from the "SFZ WAV, 44.1kHz 16bit" download of [FreePats](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html): mono, 1.6 seconds, tuned to equal temperament with the app's own pitch detector. It plays nothing:
+The piano tones of the exercises are 20 samples of the Salamander Grand Piano (CC BY 3.0) in `src/JustPractise.Audio/Tones/Piano/`. `tools/piano.cs` prepares them from the "SFZ WAV, 44.1kHz 16bit" download of [FreePats](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html): mono, 1.6 seconds, tuned to equal temperament with the app's own pitch detector. It plays nothing:
 
 ```bash
 dotnet run tools/piano.cs -- <unpacked folder>/44.1khz16bit   # --layer 10 for another velocity layer

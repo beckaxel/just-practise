@@ -61,12 +61,20 @@ public sealed class MidiTests
         Assert.Equal(["E-Piano 90 60 80"], midi.Sent);
         Assert.True(tones.IsEcho(60));
         Assert.False(tones.IsEcho(62));
-
-        time.Advance(TimeSpan.FromSeconds(1.4));
-        Assert.Equal(["E-Piano 90 60 80", "E-Piano 80 60 0"], midi.Sent);
+        time.Advance(TimeSpan.FromSeconds(0.4));
+        Assert.False(tones.IsEcho(60)); // jetzt hat ihn jemand selbst gespielt
 
         time.Advance(TimeSpan.FromSeconds(1));
-        Assert.False(tones.IsEcho(60));
+        Assert.Equal(["E-Piano 90 60 80", "E-Piano 80 60 0"], midi.Sent);
+    }
+
+    [Fact]
+    public void TheVolumeChangesTheVelocity()
+    {
+        Assert.Equal(MidiTones.Velocity, MidiTones.VelocityFor(0));
+        Assert.Equal(113, MidiTones.VelocityFor(6));
+        Assert.Equal(14, MidiTones.VelocityFor(-30));
+        Assert.Equal(1, MidiTones.VelocityFor(-200));
     }
 
     [Fact]

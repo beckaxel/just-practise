@@ -523,14 +523,10 @@ internal static class Scenes
                 var exercise = session.Shell.Exercises.Intervals;
                 Point KeyAt(int pitch)
                 {
-                    var keyboard = session.Visible<PianoKeyboard>();
+                    var keyboard = (PianoKeyboard)session.Visible<PianoKeyboard>();
                     var bounds = session.Bounds(keyboard);
-                    int[] white = [0, 2, 4, 5, 7, 9, 11];
-                    var width = bounds.Width / 7;
-                    var index = Array.IndexOf(white, pitch);
-                    return index >= 0
-                        ? new Point(bounds.X + ((index + 0.5) * width), bounds.Y + (bounds.Height * 0.85))
-                        : new Point(bounds.X + ((Array.IndexOf(white, pitch - 1) + 1) * width), bounds.Y + (bounds.Height * 0.35));
+                    var key = keyboard.KeyRect(pitch);
+                    return new Point(bounds.X + key.Center.X, bounds.Y + (key.Height * 0.85));
                 }
 
                 session.Wait(0.8);

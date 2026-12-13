@@ -1,5 +1,5 @@
 // Prepares the piano tones of the exercises from the Salamander Grand Piano (Alexander Holm, CC BY 3.0) into
-// src/JustPractise.Audio/Tones/Piano/. Takes one velocity layer of the notes sampled in minor thirds from C3 to A6,
+// src/JustPractise.Audio/Tones/Piano/. Takes one velocity layer of the notes sampled in minor thirds from C2 to A6,
 // mixes it to mono, cuts it to the attack and the first seconds, tunes each note to equal temperament at A = 440 Hz
 // as the tuner of the app hears it (the piano is stretch-tuned, and its overtones lie a little sharp) and writes
 // 16-bit WAV files.
@@ -33,7 +33,7 @@ const double FadeSeconds = 0.1;
 string[] names = ["C", "D#", "F#", "A"];
 
 var tones = new List<(int Midi, float[] Samples)>();
-for (var midi = 48; midi <= 93; midi += 3)
+for (var midi = 36; midi <= 93; midi += 3)
 {
     var name = $"{names[(midi % 12) / 3]}{(midi / 12) - 1}v{layer}.wav";
     var samples = Mono(Path.Combine(source, name));

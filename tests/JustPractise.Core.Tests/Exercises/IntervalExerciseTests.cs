@@ -95,6 +95,43 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
+    public void TheKeyboardSoundsLikeTheRootAndRisesFromLeftToRight()
+    {
+        var settings = IntervalExerciseSettings.Default;
+
+        Assert.Equal(69, settings.SoundingKey(9, 0));
+        Assert.Equal(51, settings.SoundingKey(0, 9)); // „C“ fürs Altsax klingt als E♭
+        Assert.Equal(75, settings.SoundingKey(24, 9));
+        Assert.Equal(57, settings.WithLow(true).SoundingKey(9, 0));
+    }
+
+    [Fact]
+    public void TwoOctavesOfKeysContainEveryRootAtItsPitch()
+    {
+        foreach (var settings in new[] { IntervalExerciseSettings.Default, IntervalExerciseSettings.Default.WithLow(true) })
+        {
+            for (var transposition = 0; transposition < 12; transposition++)
+            {
+                var keys = Enumerable.Range(0, 25).Select(key => (key % 12, settings.SoundingKey(key, transposition))).ToHashSet();
+                Assert.All(Enumerable.Range(0, 12), root => Assert.Contains((root, settings.SoundingRoot(root, transposition)), keys));
+            }
+        }
+    }
+
+    [Fact]
+    public void StoresVolumeAndMutedKeyboardOnlyWhenChanged()
+    {
+        var settings = IntervalExerciseSettings.Default;
+
+        Assert.True(settings.KeyboardSounds);
+        Assert.False(settings.WithKeyboardSound(false).KeyboardSounds);
+        Assert.True(settings.WithKeyboardSound(false).WithKeyboardSound(true).IsDefault);
+        Assert.Equal(-7.5, settings.WithVolumeDb(-7.5).EffectiveVolumeDb);
+        Assert.Equal(IntervalExerciseSettings.MaxVolumeDb, settings.WithVolumeDb(40).EffectiveVolumeDb);
+        Assert.True(settings.WithVolumeDb(-7.5).WithVolumeDb(0).IsDefault);
+    }
+
+    [Fact]
     public void ReadsAndWritesTheSettingsFile()
     {
         var settings = IntervalExerciseSettings.Default

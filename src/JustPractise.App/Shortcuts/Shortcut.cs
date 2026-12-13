@@ -39,7 +39,7 @@ public enum ShortcutAction
     /// <summary>R: in der Intervallübung den Grundton spielen.</summary>
     ExercisePlayRoot,
 
-    /// <summary>Umschalt+R: in der Intervallübung nach der Antwort den Zielton spielen.</summary>
+    /// <summary>Umschalt+R: in der Intervallübung den Zielton spielen.</summary>
     ExercisePlayTarget,
 
     /// <summary>Strg+1 bis Strg+5: die Einstellungen des ersten bis fünften Werkzeugs im Werkzeugbereich.</summary>

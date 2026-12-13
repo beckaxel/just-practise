@@ -2,12 +2,12 @@ namespace JustPractise.Audio.Tones;
 
 /// <summary>
 /// Die Klaviertöne aus dem Salamander Grand Piano von Alexander Holm (CC BY 3.0): je ein Ton im Abstand einer kleinen
-/// Terz von C3 bis A6, mono, 44,1 kHz, gleichstufig auf A = 440 Hz gestimmt (vorbereitet mit tools/piano.cs).
+/// Terz von C2 bis A6, mono, 44,1 kHz, gleichstufig auf A = 440 Hz gestimmt (vorbereitet mit tools/piano.cs).
 /// </summary>
 internal static class PianoSamples
 {
     public const int SampleRate = 44100;
-    public const int Lowest = 48;
+    public const int Lowest = 36;
     public const int Highest = 93;
     private const int Step = 3;
 

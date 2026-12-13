@@ -26,6 +26,7 @@ public enum AudioCommandKind
     PlayerRange,
     PlayerLoop,
     TonePlay,
+    ToneVolume,
 }
 
 /// <summary>
@@ -57,6 +58,8 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
 
     /// <summary>Spielt einen fertig berechneten Ton (Mono-Samples) der Übungen.</summary>
     public static AudioCommand TonePlay(float[] samples) => new(AudioCommandKind.TonePlay, Payload: samples);
+
+    public static AudioCommand ToneVolume(double volumeDb) => new(AudioCommandKind.ToneVolume, Value: volumeDb);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
 

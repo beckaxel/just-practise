@@ -253,18 +253,71 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void PlaysTheTargetOnlyAfterTheAnswerAndAboveTheRoot()
+    public void PlaysTheTargetAboveTheRootBeforeAndAfterTheAnswer()
     {
         var exercise = Create(IntervalKind.Ninth); // 9 von C: D über der Oktave
-        Assert.False(exercise.PlayTargetCommand.CanExecute(null));
-        exercise.PlayTargetCommand.Execute(null);
-        Assert.Empty(_tones.Played);
+        exercise.ToggleKeyboardSoundCommand.Execute(null);
 
+        exercise.PlayTargetCommand.Execute(null);
+        Assert.True(exercise.IsWaiting);
         exercise.PlayKeyCommand.Execute(2);
-
-        Assert.True(exercise.PlayTargetCommand.CanExecute(null));
         exercise.PlayTargetCommand.Execute(null);
-        Assert.Equal(587.33, _tones.Played.Single(), 2); // D5
+
+        Assert.Equal([587.33, 587.33], _tones.Played.Select(frequency => Math.Round(frequency, 2))); // D5
+    }
+
+    [Fact]
+    public void TheKeyboardSoundsUnlessItIsMuted()
+    {
+        var exercise = Create();
+
+        exercise.PlayKeyCommand.Execute(9);
+        exercise.PlayKeyCommand.Execute(0); // auch nach der Antwort
+        Assert.Equal([440.0, 261.63], _tones.Played.Select(frequency => Math.Round(frequency, 2)));
+
+        exercise.ToggleKeyboardSoundCommand.Execute(null);
+        exercise.PlayKeyCommand.Execute(9);
+        Assert.Equal(2, _tones.Played.Count);
+        Assert.False(exercise.KeyboardSounds);
+        Assert.False(_settings.Value.Exercises.Intervals.KeyboardSounds);
+
+        exercise.PlayRootCommand.Execute(null); // der Grundton klingt trotzdem
+        Assert.Equal(3, _tones.Played.Count);
+    }
+
+    [Fact]
+    public void AKeyInTheUpperOctaveSoundsHigherAndCountsTheSame()
+    {
+        var exercise = Create(IntervalKind.Third); // 3 von C ist E
+
+        exercise.PlayKeyCommand.Execute(12); // das obere C ist auch der Grundton
+        Assert.True(exercise.IsWaiting);
+        exercise.PlayKeyCommand.Execute(16);
+
+        Assert.True(exercise.IsCorrect);
+        Assert.Equal(4, exercise.CorrectKey);
+        Assert.Equal([523.25, 659.26], _tones.Played.Select(frequency => Math.Round(frequency, 2)));
+    }
+
+    [Fact]
+    public void RemembersTheVolumeAndKeepsTheTask()
+    {
+        var exercise = Create();
+        exercise.PlayKeyCommand.Execute(10);
+
+        exercise.VolumeDb = -12;
+
+        Assert.Equal(-12, _tones.VolumeDb);
+        Assert.Equal(-12, _settings.Value.Exercises.Intervals.EffectiveVolumeDb);
+        Assert.True(exercise.IsCorrect);
+
+        _ = new IntervalExerciseViewModel(
+            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _midi, _time);
+        Assert.Equal(-12, _tones.VolumeDb);
+
+        exercise.ResetVolumeCommand.Execute(null);
+        Assert.Equal(0, _tones.VolumeDb);
+        Assert.Null(_settings.Value.Exercises.Intervals.VolumeDb);
     }
 
     [Fact]
@@ -391,6 +444,10 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     {
         public List<double> Played { get; } = [];
 
+        public double VolumeDb { get; private set; }
+
         public void Play(double frequency) => Played.Add(frequency);
+
+        public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
     }
 }

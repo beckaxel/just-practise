@@ -127,6 +127,9 @@ public sealed class AudioGraph(
                 }
 
                 break;
+            case AudioCommandKind.ToneVolume:
+                _tone.SetVolume(command.Value);
+                break;
             case AudioCommandKind.None:
             default:
                 break;

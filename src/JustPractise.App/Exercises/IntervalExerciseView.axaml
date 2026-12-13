@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:e="using:JustPractise.Core.Exercises"
              xmlns:k="using:JustPractise.App.Keys"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Exercises.IntervalExerciseView"
@@ -90,8 +92,9 @@
                    TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock Grid.Row="1" Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" />
-        <!-- Grundton und, nach der Antwort, Zielton zum Anhören -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,12,0,0">
+        <!-- Grundton und Zielton zum Anhören, daneben ihre Lautstärke und der Ton der Klaviertastatur; bei wenig Platz
+             darunter -->
+        <WrapPanel Grid.Row="2" ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center" Margin="0,12,0,0">
           <Button x:Name="PlayRootButton" Classes="choice" Command="{Binding PlayRootCommand}" ToolTip.Tip="{l:Tr exercises.intervals.playRootTip}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
@@ -104,7 +107,22 @@
               <TextBlock Text="{l:Tr exercises.intervals.playTarget}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-        </StackPanel>
+          <c:StepSlider x:Name="VolumeSlider" Width="264"
+                        Minimum="{x:Static e:IntervalExerciseSettings.MinVolumeDb}"
+                        Maximum="{x:Static e:IntervalExerciseSettings.MaxVolumeDb}"
+                        Step="0.5" LargeChange="3" ValueWidth="80"
+                        Value="{Binding VolumeDb}"
+                        ValueText="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}"
+                        ValueCommand="{Binding ResetVolumeCommand}" ValueTip="{l:Tr player.resetVolume}"
+                        DecreaseTip="{l:Tr player.quieter}" IncreaseTip="{l:Tr player.louder}" />
+          <Button x:Name="KeyboardSoundButton" Classes="flat" Width="48" Height="48" IsVisible="{Binding ShowsKeyboard}"
+                  Command="{Binding ToggleKeyboardSoundCommand}" ToolTip.Tip="{l:Tr exercises.intervals.keyboardSound}">
+            <Panel>
+              <PathIcon Data="{StaticResource SoundIcon}" Width="22" Height="22" IsVisible="{Binding KeyboardSounds}" />
+              <PathIcon Data="{StaticResource MutedIcon}" Width="22" Height="22" IsVisible="{Binding !KeyboardSounds}" />
+            </Panel>
+          </Button>
+        </WrapPanel>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,8,0,0">
           <TextBlock Text="{l:Tr exercises.intervals.play}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsWaiting}" />
           <TextBlock Text="{Binding TranspositionText}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsListening}" />
