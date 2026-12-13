@@ -27,7 +27,13 @@ internal sealed unsafe class AlsaMidi : IMidi
     private int _outClient = -1;
     private int _outPort;
 
-    public AlsaMidi() => _enqueue = _notes.Enqueue;
+    public AlsaMidi() => _enqueue = note =>
+    {
+        Received?.Invoke(note);
+        _notes.Enqueue(note);
+    };
+
+    public event Action<MidiNote>? Received;
 
     public bool IsAvailable { get; private set; } = true;
 

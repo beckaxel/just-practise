@@ -78,6 +78,7 @@
         <!-- Die Klaviertastatur nimmt den Platz, der bleibt -->
         <tr:PianoKeyboard Grid.Row="5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding ShowsKeyboard}"
                           Command="{Binding PlayKeyCommand}" CorrectKey="{Binding CorrectKey}" WrongKey="{Binding WrongKey}"
+                          HeldKeys="{Binding Input.HeldKeys}"
                           CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
         <Button Grid.Row="6" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
       </Grid>

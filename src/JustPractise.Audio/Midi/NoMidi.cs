@@ -3,6 +3,12 @@ namespace JustPractise.Audio.Midi;
 /// <summary>Kein MIDI, z. B. unter macOS, solange es dort keinen Weg gibt (CoreMIDI bleibt der Community überlassen).</summary>
 internal sealed class NoMidi : IMidi
 {
+    public event Action<MidiNote>? Received
+    {
+        add { }
+        remove { }
+    }
+
     public bool IsAvailable => false;
 
     public bool IsRunning => false;

@@ -26,6 +26,9 @@ public sealed class PianoKeyboard : Control
     public static readonly StyledProperty<int> WrongKeyProperty =
         AvaloniaProperty.Register<PianoKeyboard, int>(nameof(WrongKey), -1);
 
+    public static readonly StyledProperty<IReadOnlyList<int>?> HeldKeysProperty =
+        AvaloniaProperty.Register<PianoKeyboard, IReadOnlyList<int>?>(nameof(HeldKeys));
+
     public static readonly StyledProperty<IBrush?> CorrectBrushProperty =
         AvaloniaProperty.Register<PianoKeyboard, IBrush?>(nameof(CorrectBrush));
 
@@ -41,6 +44,7 @@ public sealed class PianoKeyboard : Control
     private static readonly IBrush WhiteBrush = new SolidColorBrush(Color.Parse("#FDFCF8"));
     private static readonly IBrush BlackBrush = new SolidColorBrush(Color.Parse("#1A1A1A"));
     private static readonly IBrush PressedBrush = new SolidColorBrush(Color.Parse("#B8C4D6"));
+    private static readonly IBrush PressedShade = new SolidColorBrush(Color.Parse("#70000000"));
     private static readonly IPen EdgePen = new Pen(new SolidColorBrush(Color.Parse("#808080")), 1.5);
 
     private const double BlackWidth = 0.6;
@@ -54,7 +58,7 @@ public sealed class PianoKeyboard : Control
 
     static PianoKeyboard()
     {
-        AffectsRender<PianoKeyboard>(CorrectKeyProperty, CorrectKeysProperty, WrongKeyProperty, CorrectBrushProperty, WrongBrushProperty);
+        AffectsRender<PianoKeyboard>(CorrectKeyProperty, CorrectKeysProperty, WrongKeyProperty, HeldKeysProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<PianoKeyboard>(false);
     }
 
@@ -92,6 +96,16 @@ public sealed class PianoKeyboard : Control
         set => SetValue(WrongKeyProperty, value);
     }
 
+    /// <summary>
+    /// Tasten, die auf einem angeschlossenen Keyboard gehalten werden, in Halbtönen über dem untersten C. Was außerhalb
+    /// der sichtbaren Oktaven liegt, erscheint in der nächstgelegenen (<see cref="VisibleKey"/>).
+    /// </summary>
+    public IReadOnlyList<int>? HeldKeys
+    {
+        get => GetValue(HeldKeysProperty);
+        set => SetValue(HeldKeysProperty, value);
+    }
+
     public IBrush? CorrectBrush
     {
         get => GetValue(CorrectBrushProperty);
@@ -102,6 +116,34 @@ public sealed class PianoKeyboard : Control
     {
         get => GetValue(WrongBrushProperty);
         set => SetValue(WrongBrushProperty, value);
+    }
+
+    /// <summary>Die sichtbare Taste für einen Ton; außerhalb derselbe Ton in der nächstgelegenen sichtbaren Oktave.</summary>
+    public int VisibleKey(int key)
+    {
+        var pitch = ((key % 12) + 12) % 12;
+        return key < 0 ? pitch
+            : key > Octaves * 12 ? ((Octaves - 1) * 12) + pitch
+            : key;
+    }
+
+    /// <summary>Ob eine Taste gerade unten ist, angetippt oder auf dem angeschlossenen Keyboard.</summary>
+    public bool IsDown(int key)
+    {
+        if (key == _pressed)
+        {
+            return true;
+        }
+
+        foreach (var held in HeldKeys ?? [])
+        {
+            if (VisibleKey(held) == key)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Die Taste an einem Punkt in Halbtönen über dem untersten C: oben zuerst die schwarzen, sonst die weißen; −1 außerhalb.</summary>
@@ -163,7 +205,7 @@ public sealed class PianoKeyboard : Control
         {
             if (!IsBlack(key))
             {
-                context.DrawRectangle(Fill(key, WhiteBrush), EdgePen, KeyRect(key).Deflate(1), 6, 6);
+                Draw(context, key, WhiteBrush, EdgePen, KeyRect(key).Deflate(1), 6);
             }
         }
 
@@ -171,7 +213,7 @@ public sealed class PianoKeyboard : Control
         {
             if (IsBlack(key))
             {
-                context.DrawRectangle(Fill(key, BlackBrush), null, KeyRect(key), 4, 4);
+                Draw(context, key, BlackBrush, null, KeyRect(key), 4);
             }
         }
     }
@@ -215,9 +257,21 @@ public sealed class PianoKeyboard : Control
         }
     }
 
-    private IBrush Fill(int key, IBrush normal) =>
+    /// <summary>Eine gedrückte Taste ist getönt; leuchtet sie grün oder bernsteinfarben, wird die Farbe dunkler.</summary>
+    private void Draw(DrawingContext context, int key, IBrush normal, IPen? edge, Rect rect, double radius)
+    {
+        var lit = Lit(key);
+        var down = IsDown(key);
+        context.DrawRectangle(lit ?? (down ? PressedBrush : normal), edge, rect, radius, radius);
+        if (lit is not null && down)
+        {
+            context.DrawRectangle(PressedShade, null, rect, radius, radius);
+        }
+    }
+
+    /// <summary>Die Farbe nach einer Antwort; sonst <c>null</c>.</summary>
+    private IBrush? Lit(int key) =>
         (key % 12 == CorrectKey || CorrectKeys?.Contains(key % 12) == true) && CorrectBrush is { } correct ? correct
         : key % 12 == WrongKey && WrongBrush is { } wrong ? wrong
-        : key == _pressed ? PressedBrush
-        : normal;
+        : null;
 }

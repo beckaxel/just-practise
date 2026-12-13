@@ -7,6 +7,8 @@ internal sealed class FakeMidi : IMidi
 {
     private readonly Queue<MidiNote> _incoming = new();
 
+    public event Action<MidiNote>? Received;
+
     public List<string> Devices { get; } = [];
 
     public List<string> Sent { get; } = [];
@@ -22,8 +24,18 @@ internal sealed class FakeMidi : IMidi
     /// <summary>Eine Taste wird angeschlagen (und gleich wieder losgelassen).</summary>
     public void Press(int note)
     {
-        _incoming.Enqueue(new MidiNote(note, 90, On: true));
-        _incoming.Enqueue(new MidiNote(note, 0, On: false));
+        Down(note);
+        Up(note);
+    }
+
+    public void Down(int note) => Receive(new MidiNote(note, 90, On: true));
+
+    public void Up(int note) => Receive(new MidiNote(note, 0, On: false));
+
+    private void Receive(MidiNote note)
+    {
+        Received?.Invoke(note);
+        _incoming.Enqueue(note);
     }
 
     public bool TryRead(out MidiNote note) => _incoming.TryDequeue(out note);

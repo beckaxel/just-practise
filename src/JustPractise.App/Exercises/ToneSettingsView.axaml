@@ -42,5 +42,15 @@
       </WrapPanel>
       <TextBlock Classes="hint" Text="{l:Tr exercises.intervals.outputHint}" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
     </StackPanel>
+
+    <!-- Für Keyboards ohne eigenen Klang: die App spielt, was man darauf greift -->
+    <StackPanel Spacing="6" IsVisible="{Binding HasMidi}">
+      <TextBlock Classes="label" Text="{l:Tr exercises.intervals.midiKeys}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="choice" Classes.accent="{Binding !MidiKeysSound}" Content="{l:Tr exercises.intervals.midiKeysOff}" Command="{Binding UseNoMidiKeysSoundCommand}" />
+        <Button Classes="choice" Classes.accent="{Binding MidiKeysSound}" Content="{l:Tr exercises.intervals.midiKeysOn}" Command="{Binding UseMidiKeysSoundCommand}" />
+      </StackPanel>
+      <TextBlock Classes="hint" Text="{l:Tr exercises.intervals.midiKeysHint}" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+    </StackPanel>
   </StackPanel>
 </UserControl>

@@ -20,7 +20,8 @@ public sealed class AudioGraph(
     CommandRing<AudioCommand> commands,
     CommandRing<RetiredTrack> retired,
     AudioStatus status,
-    ToneVoice? tone = null)
+    ToneVoice? tone = null,
+    KeyVoice? keys = null)
 {
     private readonly ToneVoice _tone = tone ?? new ToneVoice();
 
@@ -40,6 +41,7 @@ public sealed class AudioGraph(
         player.Render(buffer, Channels);
         status.PublishPlayer(player.TrackId, player.Position, player.IsPlaying);
         _tone.Render(buffer, Channels);
+        keys?.Render(buffer, Channels);
 
         if (click.Render(buffer, Channels, _frame) is { } beat)
         {
@@ -129,6 +131,20 @@ public sealed class AudioGraph(
                 break;
             case AudioCommandKind.ToneVolume:
                 _tone.SetVolume(command.Value);
+                keys?.SetVolume(command.Value);
+                break;
+            case AudioCommandKind.KeyPress:
+                if (command.Payload is float[] recording)
+                {
+                    keys?.Press((int)command.Number, command.Second, recording, command.Value);
+                }
+
+                break;
+            case AudioCommandKind.KeyRelease:
+                keys?.ReleaseKey((int)command.Number);
+                break;
+            case AudioCommandKind.KeyReleaseAll:
+                keys?.ReleaseAll();
                 break;
             case AudioCommandKind.None:
             default:

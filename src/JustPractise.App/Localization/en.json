@@ -228,7 +228,11 @@
       "outputMissing": "{device} (not connected)",
       "tryOutput": "Try",
       "tryOutputTip": "Play the root through the chosen output",
-      "outputHint": "A MIDI device plays with its own sound and tuning. If it stays silent, it has no sound of its own."
+      "outputHint": "A MIDI device plays with its own sound and tuning. If it stays silent, it has no sound of its own.",
+      "midiKeys": "Playing the MIDI keyboard",
+      "midiKeysOff": "no sound from the app",
+      "midiKeysOn": "app plays the sound",
+      "midiKeysHint": "For keyboards without a sound of their own. The notes come from the speakers for as long as you hold the keys."
     },
     "level": {
       "1": "One note value throughout, no rests.",

@@ -27,6 +27,9 @@ public enum AudioCommandKind
     PlayerLoop,
     TonePlay,
     ToneVolume,
+    KeyPress,
+    KeyRelease,
+    KeyReleaseAll,
 }
 
 /// <summary>
@@ -59,6 +62,15 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     /// <summary>Spielt einen fertig berechneten Ton (Mono-Samples) der Übungen.</summary>
     public static AudioCommand TonePlay(float[] samples) => new(AudioCommandKind.TonePlay, Payload: samples);
 
+    /// <summary>Schlägt eine Taste an: ihre Aufnahme, der Vorschub darin je Frame und die Anschlagstärke.</summary>
+    public static AudioCommand KeyPress(int key, int velocity, float[] samples, double step) =>
+        new(AudioCommandKind.KeyPress, key, velocity, step, samples);
+
+    public static AudioCommand KeyRelease(int key) => new(AudioCommandKind.KeyRelease, key);
+
+    public static AudioCommand KeyReleaseAll() => new(AudioCommandKind.KeyReleaseAll);
+
+    /// <summary>Die Lautstärke der Töne und der gespielten Tasten.</summary>
     public static AudioCommand ToneVolume(double volumeDb) => new(AudioCommandKind.ToneVolume, Value: volumeDb);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);

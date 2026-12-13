@@ -212,6 +212,105 @@ public sealed class ChordExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void ShowsTheHeldMidiKeysUntilTheyAreReleased()
+    {
+        var exercise = Create(ChordKind.Major);
+
+        _midi.Down(60);
+        _midi.Down(76);
+        _midi.Down(36);
+        exercise.Tick();
+        Assert.Equal([-24, 0, 16], exercise.Input.HeldKeys);
+
+        exercise.Sound.UseLowCommand.Execute(null);
+        exercise.Tick();
+        Assert.Equal([-12, 12, 28], exercise.Input.HeldKeys);
+
+        _midi.Up(60);
+        exercise.Tick();
+        Assert.Equal([-12, 28], exercise.Input.HeldKeys);
+    }
+
+    [Fact]
+    public void PlaysTheMidiKeysOnlyWhenChosen()
+    {
+        var exercise = Create(ChordKind.Major);
+        _midi.Down(60);
+        Assert.DoesNotContain(_tones.Keys, key => key.StartsWith('+'));
+        _midi.Up(60);
+        _tones.Keys.Clear();
+
+        exercise.Sound.UseMidiKeysSoundCommand.Execute(null);
+        _midi.Down(60); // klingt sofort, ohne auf Tick zu warten
+        _midi.Up(60);
+
+        Assert.Equal(["+60 261.6 90", "-60"], _tones.Keys);
+        Assert.True(_memory.Value.MidiKeysSound);
+
+        exercise.Sound.UseNoMidiKeysSoundCommand.Execute(null);
+        Assert.Equal("-", _tones.Keys[^1]);
+    }
+
+    [Fact]
+    public void TheMidiKeysSoundLikeATransposingInstrument()
+    {
+        var exercise = Create(ChordKind.Major);
+        exercise.Sound.UseMidiKeysSoundCommand.Execute(null);
+        _settings.Update(settings => settings with { Tuner = settings.Tuner with { TransposeSemitones = 9 } });
+
+        _midi.Down(69); // ein A klingt auf dem Altsaxofon als C
+
+        Assert.Equal(["+69 261.6 90"], _tones.Keys);
+    }
+
+    [Fact]
+    public void DoesNotPlayTheEchoOfItsOwnToneAgain()
+    {
+        _midi.Devices.Add("E-Piano");
+        _memory.Update(memory => memory with { ToneOutput = "E-Piano", MidiKeysSound = true });
+        var exercise = Create(ChordKind.Major);
+
+        exercise.PlayRootCommand.Execute(null);
+        _midi.Down(60);
+
+        Assert.Empty(_tones.Keys);
+    }
+
+    [Fact]
+    public void TheMicrophoneDoesNotHearTheMidiKeys()
+    {
+        var exercise = Create(ChordKind.Major);
+        exercise.Sound.UseMidiKeysSoundCommand.Execute(null);
+
+        _midi.Down(60);
+        exercise.Tick();
+        _time.Advance(TimeSpan.FromSeconds(5));
+        exercise.Tick();
+        Assert.True(exercise.Sound.IsSounding); // die Taste ist noch unten
+
+        _midi.Up(60);
+        exercise.Tick();
+        Assert.True(exercise.Sound.IsSounding);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.False(exercise.Sound.IsSounding);
+    }
+
+    [Fact]
+    public void LeavingTheExerciseReleasesTheHeldKeys()
+    {
+        var exercise = Create(ChordKind.Major);
+        exercise.Input.SetShown(true);
+        exercise.Sound.UseMidiKeysSoundCommand.Execute(null);
+        _midi.Down(60);
+        exercise.Tick();
+
+        exercise.Input.SetShown(false);
+
+        Assert.Empty(exercise.Input.HeldKeys);
+        Assert.Equal("-", _tones.Keys[^1]);
+    }
+
+    [Fact]
     public void ChoosesALevel()
     {
         var exercise = Create();

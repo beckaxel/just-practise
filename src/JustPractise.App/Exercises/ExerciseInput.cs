@@ -29,7 +29,9 @@ public sealed partial class ExerciseInput(
     ExerciseSound sound) : ObservableObject, IDisposable
 {
     private readonly StableNote _stable = new();
+    private readonly SortedSet<int> _held = [];
     private long _lastMeasured = -1;
+    private bool _heldLow;
 
     /// <summary>Das Mikrofon ist offen und hört mit.</summary>
     [ObservableProperty]
@@ -43,6 +45,13 @@ public sealed partial class ExerciseInput(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHeard))]
     public partial string HeardText { get; private set; } = "";
+
+    /// <summary>
+    /// Die gerade gehaltenen Tasten der MIDI-Geräte, in Halbtönen über dem untersten C der Klaviertastatur; was
+    /// außerhalb liegt, ist kleiner als 0 oder größer als sie.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<int> HeldKeys { get; private set; } = [];
 
     public bool HasHeard => HeardText.Length > 0;
 
@@ -99,6 +108,9 @@ public sealed partial class ExerciseInput(
         else if (!shown && midi.IsRunning)
         {
             midi.StopListening();
+            sound.ReleaseMidiKeys();
+            _held.Clear();
+            HeldKeys = [];
         }
     }
 
@@ -114,12 +126,29 @@ public sealed partial class ExerciseInput(
         ArgumentNullException.ThrowIfNull(played);
 
         // MIDI klingend in C, wie die Klaviertastatur; ein Echo der eigenen Töne (MIDI Thru) zählt nicht.
+        var changed = false;
         while (midi.TryRead(out var key))
         {
-            if (key.On && !sound.IsEcho(key.Note))
+            if (!key.On)
             {
+                changed |= _held.Remove(key.Note);
+            }
+            else if (!sound.IsEcho(key.Note))
+            {
+                changed |= _held.Add(key.Note);
                 played(key.Note);
             }
+        }
+
+        if (sound.MidiKeysSound && (changed || _held.Count > 0))
+        {
+            sound.KeepQuiet();
+        }
+
+        if (changed || _heldLow != sound.IsLow)
+        {
+            _heldLow = sound.IsLow;
+            HeldKeys = [.. _held.Select(note => note - settings.Value.Exercises.EffectiveTones.SoundingKey(0, 0))];
         }
 
         if (!IsListening || tracker.Measured == _lastMeasured)
