@@ -11,7 +11,7 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 ## Vor dem Release 0.1.0: Tonart und Tempo
 
-Der Player zeigt zu jedem Stück Tonart und Tempo, erkannt aus der Aufnahme, wenn sie nicht im Dateinamen stehen (siehe [Tonart und Tempo](funktionen.md#tonart-und-tempo)). Vorher klärt [Prüfpunkt 12](technologie.md#prüfpunkte-für-den-prototyp) mit echten Stücken, wie oft die Erkennung richtig liegt.
+Der Player zeigt zu jedem Stück Tonart und Tempo, erkannt aus der Aufnahme, wenn sie nicht im Dateinamen stehen (siehe [Tonart und Tempo](funktionen.md#tonart-und-tempo)). Das ist eingebaut. Vorher hat [Prüfpunkt 12](technologie.md#prüfpunkte-für-den-prototyp) mit echten Stücken geklärt, wie oft die Erkennung richtig liegt.
 
 ## Vor dem Release 0.1.0: Details
 

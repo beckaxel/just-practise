@@ -33,6 +33,9 @@ internal static class Suffixes
     /// <summary>Stimmung und Instrument als nacktes Kürzel. Nach „in“ gehört die Tonart zum Titel.</summary>
     private static readonly HashSet<string> Transpositions = ["bb", "eb", "es", "c", "ces", "alto", "alt", "tenor"];
 
+    /// <summary>Das Wort nennt eine Stimmung oder ein Instrument, z. B. „eb“ oder „tenor“.</summary>
+    internal static bool IsTransposition(string word) => Transpositions.Contains(word);
+
     private const int MinTempo = 30;
     private const int MaxTempo = 400;
 
@@ -101,7 +104,8 @@ internal static class Suffixes
     private static bool IsTransposition(IReadOnlyList<NameToken> tokens, int end) =>
         Transpositions.Contains(tokens[end - 1].Text) && !(end >= 2 && tokens[end - 2].Text == "in");
 
-    private static bool IsTempo(string word) =>
+    /// <summary>Eine Zahl, die ein Tempo in BPM sein kann.</summary>
+    internal static bool IsTempo(string word) =>
         word.Length <= 3
         && word.All(char.IsAsciiDigit)
         && int.Parse(word, CultureInfo.InvariantCulture) is >= MinTempo and <= MaxTempo;

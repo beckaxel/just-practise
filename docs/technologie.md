@@ -225,6 +225,7 @@ Beispiel:
 - **Übeabschnitte:** `sections` listet die Abschnitte nach ihrem Anfang in ganzen Millisekunden; der erste beginnt immer bei 0, jeder weitere Anfang ist ein Übemarker. Millisekunden sind genau genug für von Hand gesetzte Marker und hängen nicht von der Samplerate ab, beim Abspielen rechnet die App auf Samples um. Ein Abschnitt ist ein Objekt, damit er später einen Namen (`name`) bekommen kann. `selected` ist der gewählte Abschnitt (ab 0) und fehlt, wenn das ganze Stück gewählt ist. `loop` hält fest, ob die Auswahl wiederholt wird.
 - **Tempo:** als Faktor, `0.8` entspricht 80 %
 - **Lautstärke:** Verstärkung in dB, 0 heißt unverändert
+- **Tonart und Tempo des Stücks:** nur nach einer Korrektur von Hand, als `key` (klingend, englisch, Moll mit `m`: `Eb`, `F#m`) und `bpm` (30 bis 400)
 - **`members`:** nur vorhanden, wenn die Gruppierung von Hand korrigiert wurde. Die Liste hat Vorrang vor der automatischen Erkennung. Eine Datei, die hier steht, ordnet die Erkennung keinem anderen Stück mehr zu.
 - **Umbenennen in der App:** über `File.Move`. Die App passt dabei die Einträge in `files` und `members` an.
 - **Verwaiste Einträge:** Wird eine Datei außerhalb der App umbenannt oder gelöscht, bleibt ihr Eintrag erhalten. Taucht die Datei wieder auf, sind ihre Einstellungen noch da. Die App löscht verwaiste Einträge nicht.
@@ -233,7 +234,7 @@ Beispiel:
 ### Einstellungen und gerätespezifisches Gedächtnis
 
 - **Gerätespezifisches Gedächtnis:** liegt als `device.json` im Anwendungsdatenordner des Systems (Linux `~/.config/just-practise`, Windows `%APPDATA%\just-practise`, macOS `~/Library/Application Support/just-practise`). Es bleibt immer lokal und enthält die Musikordner, den Speicherort der Einstellungen, die zuletzt gewählte Stelle der Bibliothek (`lastFolder`), was im Bibliotheksbaum aufgeklappt und gewählt war (`library`: `expandedFolders`, `expandedPieces`, `selectedFile`), das Eingabegerät des Stimmgeräts (`inputDevice`, ohne Angabe das Standardgerät), welche Werkzeuge im Werkzeugbereich in welcher Reihenfolge stehen (`tools`, ohne Angabe die Grundanordnung), die Zustände der Komponenten, den Entwickler-Modus (`developer.enabled`) und die Lage des Hauptfensters (`window`: Position in Bildschirmpixeln, Größe des Inhalts in geräteunabhängigen Einheiten, maximiert ja/nein). Bildschirme und ihre Anordnung gehören zum Rechner, deshalb steht die Fensterlage hier und nicht in den Einstellungen.
-- **Caches** (z. B. Wellenformen) liegen getrennt im Cache-Ordner des Systems (Linux `~/.cache/just-practise`, Windows `%LOCALAPPDATA%\just-practise`, macOS `~/Library/Caches/just-practise`). Sie dürfen jederzeit gelöscht werden.
+- **Caches** liegen getrennt im Cache-Ordner des Systems (Linux `~/.cache/just-practise`, Windows `%LOCALAPPDATA%\just-practise\cache`, macOS `~/Library/Caches/just-practise`). Sie dürfen jederzeit gelöscht werden. In `analysis.json` steht, welche Tonart, welches Tempo und welche Stimmung die App je Datei erkannt hat, über den absoluten Pfad; ein Eintrag gilt, solange Größe und Änderungszeit der Datei gleich bleiben und das Verfahren dasselbe ist (`method`).
 - **Einstellungen:** als `settings.json`, ohne eigenen Speicherort ebenfalls im Anwendungsdatenordner. Mit eigenem Speicherort in einem vom Nutzer gewählten Ordner, z. B. in einem Cloud-Ordner.
 
 Beispiel für `settings.json` (gekürzt):
@@ -553,6 +554,7 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
     - **Sicherheit der Tonart:** Der Abstand zum zweiten Vorschlag trennt richtig und falsch kaum. „G-Dur (oder e-Moll)“ lässt sich damit nur grob steuern.
     - **Tempo (130 Dateien, aber nur rund zehn verschiedene Stücke in mehreren Tempi und Fassungen):** 82 % genau, 14 % halb oder doppelt, 3 % falsch. Falsch ist ein einziges, ruhiges Stück in vier Fassungen. Dort wiederholen sich die Anschläge auffallend schwach (Klarheit unter 0,1, bei allen richtigen mindestens 0,15); in solchen Fällen zeigt die App besser kein Tempo.
     - **Rechenzeit:** für gut 2 min Musik im Mittel 0,1 s für die Tonart und 0,4 s für das Tempo, neben 0,15 s Decodieren.
+    - **In der App** steht das Verfahren in `src/JustPractise.Audio/Analysis`. Es liest die decodierten Blöcke Stück für Stück, nach der Wellenform und im selben Task, und bricht ab, sobald ein anderes Stück gewählt wird.
 
 ## Offene Punkte
 

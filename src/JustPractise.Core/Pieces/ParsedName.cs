@@ -42,6 +42,17 @@ internal sealed partial class ParsedName
     /// <summary>Der Name hat keine Zusätze.</summary>
     public bool IsPlain => _titleLength == Tokens.Count;
 
+    /// <summary>Die Tempoangabe hinter dem Titel in BPM, z. B. aus „Playalong 120“ oder „60bpm“. „’90“ ist ein Jahr.</summary>
+    public int? Tempo => Tokens.Skip(_titleLength).LastOrDefault(token => Suffixes.IsTempo(token.Text) && !IsYear(token)) is { Text: { } tempo }
+        ? int.Parse(tempo, CultureInfo.InvariantCulture)
+        : null;
+
+    /// <summary>Stimmung oder Instrument hinter dem Titel, z. B. „eb“ oder „alto“.</summary>
+    public string? Transposition => Tokens.Skip(_titleLength).Select(token => token.Text).LastOrDefault(Suffixes.IsTransposition);
+
+    private bool IsYear(NameToken token) =>
+        token.End - token.Text.Length - 1 is >= 0 and var before && Apostrophes.Contains(_name[before]);
+
     /// <summary>Der Titel für die Anzeige: der Originalname mit Nummer bis zum Ende des erkannten Titels.</summary>
     public string Title
     {

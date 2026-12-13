@@ -1,3 +1,4 @@
+using JustPractise.Core.Analysis;
 using JustPractise.Core.Waveform;
 
 namespace JustPractise.Audio;
@@ -9,7 +10,8 @@ namespace JustPractise.Audio;
 /// <param name="Duration">die Länge, soweit schon decodiert</param>
 /// <param name="IsComplete">ganz decodiert, <paramref name="Duration"/> ist endgültig</param>
 /// <param name="Waveform">die Spitzen der Wellenform, <c>null</c>, bis die Datei ganz decodiert und durchgerechnet ist</param>
-public readonly record struct PlayerState(string? Path, bool IsPlaying, TimeSpan Position, TimeSpan Duration, bool IsComplete, WaveformPeaks? Waveform = null)
+/// <param name="Analysis">Tonart und Tempo, <c>null</c>, bis sie erkannt sind oder wenn niemand danach gefragt hat</param>
+public readonly record struct PlayerState(string? Path, bool IsPlaying, TimeSpan Position, TimeSpan Duration, bool IsComplete, WaveformPeaks? Waveform = null, PieceAnalysis? Analysis = null)
 {
     public bool IsLoaded => Path is not null;
 
@@ -28,7 +30,10 @@ public interface IPlayer
     /// </summary>
     /// <exception cref="FileNotFoundException">Die Datei gibt es nicht.</exception>
     /// <exception cref="InvalidDataException">Die Datei ist kein lesbares Audio.</exception>
-    Task LoadAsync(string path, CancellationToken cancellationToken = default);
+    /// <param name="path">die Audiodatei</param>
+    /// <param name="analyze">erkennt danach im Hintergrund Tonart und Tempo (<see cref="PlayerState.Analysis"/>)</param>
+    /// <param name="cancellationToken">bricht das Laden ab</param>
+    Task LoadAsync(string path, bool analyze = false, CancellationToken cancellationToken = default);
 
     void Unload();
 

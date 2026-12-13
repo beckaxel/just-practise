@@ -80,10 +80,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ShowExercise();
         Tuner.PropertyChanged += (_, e) =>
         {
-            // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts.
+            // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts, der Player zeigt die Tonart auch darin.
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
             {
                 Exercises.OnTranspositionChanged();
+                Player.KeyTempo.OnTranspositionChanged();
             }
         };
         Tools.PropertyChanged += (_, e) =>
@@ -201,11 +202,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void CloseKeyOfTheWeek() => IsKeyOfTheWeekOpen = false;
 
-    /// <summary>Klappt jedes aufgeklappte Werkzeug zu; gibt zurück, ob eines offen war.</summary>
+    /// <summary>Klappt jedes aufgeklappte Werkzeug und jede Auswahl zu; gibt zurück, ob etwas offen war.</summary>
     public bool CloseTools()
     {
         var open = IsMetronomeOpen || IsTimerOpen || IsTunerOpen || IsKeyOfTheWeekOpen;
         open |= Exercises.CloseSettings();
+        open |= Player.KeyTempo.Close();
         IsKeyOfTheWeekOpen = false;
         IsMetronomeOpen = false;
         IsTimerOpen = false;

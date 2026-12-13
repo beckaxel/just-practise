@@ -1,7 +1,11 @@
+using System.Globalization;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Localization;
 using JustPractise.App.Player;
 using JustPractise.Audio;
+using JustPractise.Core.Analysis;
 using JustPractise.Core.Pieces;
+using JustPractise.Core.Settings;
 using JustPractise.Core.Waveform;
 using JustPractise.Storage;
 
@@ -13,7 +17,13 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
     private readonly FakePlayer _player = new();
     private readonly PlayerViewModel _viewModel;
 
-    public PlayerViewModelTests() => _viewModel = new PlayerViewModel(_player);
+    public PlayerViewModelTests()
+    {
+        var location = new AppDataLocation(_directory.File("config"));
+        var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
+        var settings = new DataFileKeeper<AppSettings>(location.Settings());
+        _viewModel = new PlayerViewModel(_player, new KeyTempoViewModel(translator, settings, TimeProvider.System), new AnalysisCache(location.Analysis()));
+    }
 
     /// <summary>Erst warten, bis die Sidecar-Datei im Hintergrund geschrieben ist, dann den Ordner löschen.</summary>
     public async ValueTask DisposeAsync()
@@ -450,5 +460,51 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         Assert.False(_viewModel.HasFile);
         Assert.Empty(_player.Calls);
         Assert.Equal(default(PlayerState), _player.State);
+    }
+
+    private static readonly PieceAnalysis Analysis = new(new PieceKey(7, false), new PieceKey(4, true), 132, 20);
+
+    [Fact]
+    public async Task DetectsKeyAndTempoOnceAndRemembersThemWithoutASidecar()
+    {
+        _directory.Create("Blues - Playalong.mp3");
+        await _viewModel.OpenAsync(File());
+        Assert.True(_player.Analyzes);
+        Assert.Equal("Key –", _viewModel.KeyTempo.KeyText);
+
+        _player.State = _player.State with { Analysis = Analysis };
+        _viewModel.Tick();
+        await _viewModel.FlushAsync();
+
+        Assert.Equal("G major", _viewModel.KeyTempo.KeyText);
+        Assert.Equal("132 BPM", _viewModel.KeyTempo.BpmText);
+        Assert.False(System.IO.File.Exists(SidecarPath));
+
+        await _viewModel.CloseAsync();
+        Assert.Null(_viewModel.KeyTempo.Key);
+
+        await _viewModel.OpenAsync(File());
+        Assert.False(_player.Analyzes);
+        Assert.Equal("G major", _viewModel.KeyTempo.KeyText);
+    }
+
+    [Fact]
+    public async Task ACorrectionGoesToTheSidecarAndWinsOverTheDetection()
+    {
+        await _viewModel.OpenAsync(File());
+        _player.State = _player.State with { Analysis = Analysis };
+        _viewModel.Tick();
+
+        _viewModel.KeyTempo.UseKeyCommand.Execute(_viewModel.KeyTempo.Suggestions[0]);
+        _viewModel.KeyTempo.HalveCommand.Execute(null);
+        await _viewModel.FlushAsync();
+
+        Assert.Equal("Em", ReadSettings("Blues - Playalong.mp3").Key);
+        Assert.Equal(66, ReadSettings("Blues - Playalong.mp3").Bpm);
+
+        await _viewModel.OpenAsync(File());
+        Assert.Equal("E minor", _viewModel.KeyTempo.KeyText);
+        Assert.False(_viewModel.KeyTempo.IsKeyPale);
+        Assert.Equal(66, _viewModel.KeyTempo.Bpm);
     }
 }

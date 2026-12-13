@@ -1,4 +1,6 @@
+using JustPractise.Audio.Analysis;
 using JustPractise.Audio.Graph;
+using JustPractise.Core.Analysis;
 using JustPractise.Core.Waveform;
 
 namespace JustPractise.Audio.Player;
@@ -11,6 +13,7 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
     private const int TrackIdMask = 0xFFFF;
 
     private CancellationTokenSource? _loading;
+    private CancellationTokenSource? _analyzing;
     private LoadedTrack? _current;
     private string? _path;
     private int _nextId;
@@ -33,12 +36,14 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
                 TimeSpan.FromSeconds((double)(mine ? info.Position : 0) / rate),
                 track.Audio.Duration,
                 track.Audio.IsComplete,
-                track.Waveform.IsCompletedSuccessfully ? track.Waveform.Result : null);
+                track.Waveform.IsCompletedSuccessfully ? track.Waveform.Result : null,
+                track.Analysis.IsCompletedSuccessfully ? track.Analysis.Result : null);
         }
     }
 
-    public async Task LoadAsync(string path, CancellationToken cancellationToken = default)
+    public async Task LoadAsync(string path, bool analyze = false, CancellationToken cancellationToken = default)
     {
+        StopAnalyzing();
         if (_loading is not null)
         {
             await _loading.CancelAsync();
@@ -48,7 +53,8 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
         _loading = loading;
         try
         {
-            var track = await OpenAsync(path, loading);
+            var analyzing = analyze ? _analyzing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
+            var track = await OpenAsync(path, analyzing, loading);
             _current = track;
             _path = path;
             session.LoadTrack(track);
@@ -63,12 +69,14 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
     }
 
     /// <summary>Startet das Decodieren und liefert die Datei, sobald sie abspielbar ist.</summary>
-    private async Task<LoadedTrack> OpenAsync(string path, CancellationTokenSource loading)
+    private async Task<LoadedTrack> OpenAsync(string path, CancellationTokenSource? analyzing, CancellationTokenSource loading)
     {
         var token = loading.Token;
         var opened = new TaskCompletionSource<DecodedAudio>(TaskCreationOptions.RunContinuationsAsynchronously);
         DecodedAudio? audio = null;
-        var decoding = Task.Run<WaveformPeaks?>(
+        var waveform = new TaskCompletionSource<WaveformPeaks?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var analysis = new TaskCompletionSource<PieceAnalysis?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var decoding = Task.Run(
             () =>
             {
                 try
@@ -84,12 +92,21 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
                         token);
 
                     // Im selben Task, damit die Blöcke erst danach freigegeben werden (siehe AudioSession.Retire).
-                    return audio is null ? null : WaveformReader.Read(audio, token);
+                    if (audio is not null)
+                    {
+                        waveform.TrySetResult(WaveformReader.Read(audio, token));
+                        if (analyzing is not null)
+                        {
+                            analysis.TrySetResult(Analyze(audio, analyzing.Token));
+                        }
+                    }
                 }
                 finally
                 {
                     // Auch bei Abbruch oder Fehler mitten in der Datei: Was da ist, gilt als fertig.
                     audio?.Complete();
+                    waveform.TrySetResult(null);
+                    analysis.TrySetResult(null);
                 }
             },
             CancellationToken.None);
@@ -109,7 +126,7 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
                     token.ThrowIfCancellationRequested();
                     var id = Interlocked.Increment(ref _nextId);
                     var stretch = new StretchVoice(decoded.Channels, decoded.SampleRate, session.SampleRate);
-                    return new LoadedTrack(id, decoded, stretch) { Decoding = decoding, Waveform = decoding };
+                    return new LoadedTrack(id, decoded, stretch) { Decoding = decoding, Waveform = waveform.Task, Analysis = analysis.Task };
                 },
                 token);
             token.ThrowIfCancellationRequested();
@@ -123,8 +140,29 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
         }
     }
 
+    /// <summary>Die Analyse ist nur eine Zugabe: Wird sie abgebrochen, fehlt sie einfach.</summary>
+    private static PieceAnalysis? Analyze(DecodedAudio audio, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return PieceAnalyzer.Analyze(audio, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Ein anderes Stück wird gewählt: Was vom vorigen noch fehlt, braucht niemand mehr.</summary>
+    private void StopAnalyzing()
+    {
+        _analyzing?.Cancel();
+        _analyzing = null;
+    }
+
     public void Unload()
     {
+        StopAnalyzing();
         _loading?.Cancel();
         _current = null;
         _path = null;

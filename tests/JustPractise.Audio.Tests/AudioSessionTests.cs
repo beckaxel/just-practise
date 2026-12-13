@@ -87,7 +87,7 @@ public sealed class AudioSessionTests : IDisposable
     {
         var path = Wav("a.wav", 48000, 2);
 
-        await _player.LoadAsync(path, Token);
+        await _player.LoadAsync(path, cancellationToken: Token);
         await WaitUntilDecoded();
         _output.Pull(5);
 
@@ -102,7 +102,7 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task ComputesTheWaveformOnceTheFileIsDecoded()
     {
-        await _player.LoadAsync(Wav("a.wav", 48000, 2), Token);
+        await _player.LoadAsync(Wav("a.wav", 48000, 2), cancellationToken: Token);
         while (_player.State.Waveform is null)
         {
             await Task.Delay(5, Token);
@@ -122,7 +122,7 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task PlaysAndReportsThePosition()
     {
-        await _player.LoadAsync(Wav("a.wav", 48000, 2), Token);
+        await _player.LoadAsync(Wav("a.wav", 48000, 2), cancellationToken: Token);
         _player.Play();
 
         _output.Pull(50);
@@ -138,7 +138,7 @@ public sealed class AudioSessionTests : IDisposable
         _metronome.SetRunning(true);
         _output.Pull(1);
 
-        await _player.LoadAsync(Wav("cd.wav", 44100, 1), Token);
+        await _player.LoadAsync(Wav("cd.wav", 44100, 1), cancellationToken: Token);
         _output.Pull(1);
 
         Assert.Equal([48000], _output.OpenedRates);
@@ -152,7 +152,7 @@ public sealed class AudioSessionTests : IDisposable
     public async Task PlaysAFileWithAnotherRateAtItsOwnSpeed()
     {
         _player.SetTempo(0.5);
-        await _player.LoadAsync(Wav("cd.wav", 44100, 2), Token);
+        await _player.LoadAsync(Wav("cd.wav", 44100, 2), cancellationToken: Token);
         _player.Play();
 
         _output.Pull(100);
@@ -163,7 +163,7 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task StopsAtTheEnd()
     {
-        await _player.LoadAsync(Wav("short.wav", 48000, 1), Token);
+        await _player.LoadAsync(Wav("short.wav", 48000, 1), cancellationToken: Token);
         await WaitUntilDecoded();
         _player.Play();
 
@@ -175,7 +175,7 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task SeeksAndGoesBackToTheStart()
     {
-        await _player.LoadAsync(Wav("a.wav", 48000, 3), Token);
+        await _player.LoadAsync(Wav("a.wav", 48000, 3), cancellationToken: Token);
         await WaitUntilDecoded();
 
         _player.Seek(TimeSpan.FromSeconds(2));
@@ -190,9 +190,9 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task ReleasesTheBlocksOfAReplacedFile()
     {
-        await _player.LoadAsync(Wav("a.wav", 48000, 10), Token);
+        await _player.LoadAsync(Wav("a.wav", 48000, 10), cancellationToken: Token);
         await WaitUntilDecoded();
-        await _player.LoadAsync(Wav("b.wav", 48000, 1), Token);
+        await _player.LoadAsync(Wav("b.wav", 48000, 1), cancellationToken: Token);
         await WaitUntilDecoded();
 
         _output.Pull(1);
@@ -210,12 +210,12 @@ public sealed class AudioSessionTests : IDisposable
     public async Task KeepsTheCurrentFileWhenLoadingFails()
     {
         var path = Wav("a.wav", 48000, 1);
-        await _player.LoadAsync(path, Token);
+        await _player.LoadAsync(path, cancellationToken: Token);
 
-        await Assert.ThrowsAsync<FileNotFoundException>(() => _player.LoadAsync(Path.Combine(_directory, "missing.mp3"), Token));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => _player.LoadAsync(Path.Combine(_directory, "missing.mp3"), cancellationToken: Token));
         var notAudio = Path.Combine(_directory, "notes.mp3");
         await File.WriteAllTextAsync(notAudio, "kein Audio", Token);
-        await Assert.ThrowsAsync<InvalidDataException>(() => _player.LoadAsync(notAudio, Token));
+        await Assert.ThrowsAsync<InvalidDataException>(() => _player.LoadAsync(notAudio, cancellationToken: Token));
 
         Assert.Equal(path, _player.State.Path);
     }
@@ -223,7 +223,7 @@ public sealed class AudioSessionTests : IDisposable
     [Fact]
     public async Task UnloadsTheFile()
     {
-        await _player.LoadAsync(Wav("a.wav", 48000, 1), Token);
+        await _player.LoadAsync(Wav("a.wav", 48000, 1), cancellationToken: Token);
         _player.Play();
         _output.Pull(1);
 
@@ -256,5 +256,27 @@ public sealed class AudioSessionTests : IDisposable
         _output.Pull(10);
 
         Assert.Equal(0, _session.Monitor.LateCallbacks);
+    }
+
+    [Fact]
+    public async Task AnalyzesAFileOnlyWhenAsked()
+    {
+        await _player.LoadAsync(Wav("a.wav", 48000, 2), cancellationToken: Token);
+        await WaitUntilDecoded();
+        while (_player.State.Waveform is null)
+        {
+            await Task.Delay(5, Token);
+        }
+
+        await Task.Delay(50, Token);
+        Assert.Null(_player.State.Analysis);
+
+        await _player.LoadAsync(Wav("b.wav", 48000, 2), analyze: true, Token);
+        while (_player.State.Analysis is null)
+        {
+            await Task.Delay(5, Token);
+        }
+
+        Assert.NotNull(_player.State.Waveform);
     }
 }
