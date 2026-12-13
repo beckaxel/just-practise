@@ -1,0 +1,56 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:JustPractise.App.Controls">
+  <!--
+    Werkzeugkarte: oben klein Symbol, Name und Zahnrad, darunter groß das Werkzeug. Aus Abstand lesbar, mit dem
+    Finger bedienbar.
+  -->
+  <Style Selector="c|ToolCard">
+    <Setter Property="Padding" Value="16,6,12,14" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border CornerRadius="10" Padding="{TemplateBinding Padding}" BorderThickness="1"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <PathIcon Data="{TemplateBinding Icon}" Width="18" Height="18" Opacity="0.7" />
+              <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" FontSize="15" FontWeight="SemiBold"
+                         Opacity="0.75" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <Button Grid.Column="2" Classes="flat" Width="44" Height="44" Command="{TemplateBinding OpenCommand}"
+                      ToolTip.Tip="{TemplateBinding OpenTip}">
+                <PathIcon Data="{StaticResource SettingsIcon}" Width="20" Height="20" Opacity="0.8" />
+              </Button>
+            </Grid>
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalContentAlignment="Center"
+                              HorizontalContentAlignment="Stretch" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Aufgeklappte Einstellungen eines Werkzeugs -->
+  <Style Selector="c|ToolPanel">
+    <!-- sonst wäre der Schatten abgeschnitten -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="toolTitle" Text="{TemplateBinding Title}" />
+              <Button Grid.Column="1" Classes="flat tool" Command="{TemplateBinding CloseCommand}" ToolTip.Tip="{TemplateBinding CloseTip}">
+                <PathIcon Data="{StaticResource ChevronUpIcon}" />
+              </Button>
+            </Grid>
+            <ContentPresenter Content="{TemplateBinding Content}" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>

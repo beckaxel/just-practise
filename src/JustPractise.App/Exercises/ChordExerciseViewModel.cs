@@ -23,14 +23,14 @@ public sealed record ChordField(string Degree, string Name, bool IsPlayed);
 /// Aufrufe kommen vom UI-Thread. Mikrofon und MIDI liefert <see cref="ExerciseInput"/>, Grundton und Akkord spielt
 /// <see cref="ExerciseSound"/>; beide teilt sie sich mit der Intervallübung.
 /// </remarks>
-public sealed partial class ChordExerciseViewModel : ObservableObject
+public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
 {
     private const string ChordPrefix = "exercises.chord.";
 
     /// <summary>So lange steht ein falscher Ton da.</summary>
     public static readonly TimeSpan WrongTime = TimeSpan.FromSeconds(1.5);
 
-    private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly TaskStore<ChordExerciseSettings, ChordKind> _store;
     private readonly Translator _translator;
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly TimeProvider _time;
@@ -39,7 +39,6 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
     private ChordTask _task;
     private int? _wrong;
     private long _wrongSince;
-    private bool _applying;
 
     public ChordExerciseViewModel(
         DataFileKeeper<AppSettings> settings,
@@ -56,7 +55,6 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(time);
-        _settings = settings;
         _translator = translator;
         _keyOfTheWeek = keyOfTheWeek;
         Sound = sound;
@@ -64,16 +62,29 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
         _time = time;
         _random = random ?? Random.Shared;
 
-        Chords = [.. Core.Exercises.Chords.All.Select(kind => new Choice(kind, OnChoiceChanged))];
-        Levels = [.. Enumerable.Range(Core.Exercises.Chords.MinLevel, Core.Exercises.Chords.MaxLevel).Select(level => new LevelChoice(level))];
-
+        _store = new TaskStore<ChordExerciseSettings, ChordKind>(settings, all => all.Chords, (all, value) => all with { Chords = value });
         _task = Draw(null);
-        Roots = new RootPicker(keyOfTheWeek, () => Saved.Roots, (change, keep) => Change(chords => chords.WithRoots(change), keep), () => _task.Root.Pitch, () => Input.Naming);
+        Options = new TaskOptions(
+            _store,
+            translator,
+            keyOfTheWeek,
+            sound,
+            "exercises.chords",
+            Core.Exercises.Chords.All.Select(kind => (Enum)kind),
+            Enumerable.Range(Core.Exercises.Chords.MinLevel, Core.Exercises.Chords.MaxLevel),
+            kind => (ChordKind)kind == ChordKind.Major ? translator.Get("exercises.chords.major") : Core.Exercises.Chords.Symbol((ChordKind)kind),
+            () => _task.Root.Pitch,
+            Next);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
-        ShowChoices();
         ShowTask();
     }
+
+    public ExerciseKind Kind => ExerciseKind.Chords;
+
+    void IExercise.StartNext() => Next();
+
+    bool IExercise.Listens => true;
 
     /// <summary>Lautstärke, Lage und Ausgabe der Töne zum Anhören.</summary>
     public ExerciseSound Sound { get; }
@@ -81,12 +92,8 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
     /// <summary>Mikrofon und MIDI.</summary>
     public ExerciseInput Input { get; }
 
-    /// <summary>Woher der Grundton kommt.</summary>
-    public RootPicker Roots { get; }
-
-    public IReadOnlyList<Choice> Chords { get; }
-
-    public IReadOnlyList<LevelChoice> Levels { get; }
+    /// <summary>Grundton, Stufe, was gefragt wird, Klaviertastatur.</summary>
+    public TaskOptions Options { get; }
 
     /// <summary>Die jetzige Aufgabe; die Anleitung tippt damit die richtigen Tasten.</summary>
     public ChordTask Task => _task;
@@ -137,24 +144,14 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
     [ObservableProperty]
     public partial string TranspositionText { get; private set; } = "";
 
-    [ObservableProperty]
-    public partial bool ShowsKeyboard { get; private set; }
-
-    /// <summary>Der Grundton klingt bei jeder neuen Aufgabe von selbst.</summary>
-    [ObservableProperty]
-    public partial bool PlaysRoot { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsSettingsOpen { get; set; }
+    bool IExercise.IsSettingsOpen
+    {
+        get => Options.IsOpen;
+        set => Options.IsOpen = value;
+    }
 
     /// <summary>Die Übung ist zu sehen; sonst spielt sie nichts von selbst, z. B. bei einer neuen Karte der Woche.</summary>
     public bool IsShown { get; set; }
-
-    /// <summary>Was die gewählte Stufe bringt; bei einer eigenen Auswahl ein Hinweis darauf.</summary>
-    [ObservableProperty]
-    public partial string LevelText { get; private set; } = "";
-
-    private ChordExerciseSettings Saved => _settings.Value.Exercises.Chords;
 
     /// <summary>Die nächste Aufgabe (Taste N); eine ungelöste wird übersprungen.</summary>
     [RelayCommand]
@@ -166,7 +163,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
         IsRevealed = false;
         Input.Restart();
         ShowTask();
-        if (Saved.PlaysRoot && IsShown)
+        if (_store.Value.PlaysRoot && IsShown)
         {
             PlayRoot();
         }
@@ -180,6 +177,8 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
     [RelayCommand]
     public void PlayChord() =>
         Sound.Play(_task.Root.Pitch, Core.Exercises.Chords.Steps(_task.Kind).Select(step => step.Semitones));
+
+    void IExercise.PlayTarget() => PlayChord();
 
     /// <summary>Setzt in alle Felder die Tonnamen ein (Umschalt+N).</summary>
     [RelayCommand(CanExecute = nameof(CanShowSolution))]
@@ -238,77 +237,12 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
         ShowAnswer();
     }
 
-    [RelayCommand]
-    private void ToggleSettings()
-    {
-        IsSettingsOpen = !IsSettingsOpen;
-        if (IsSettingsOpen)
-        {
-            Sound.ShowOutputs();
-        }
-    }
-
-    [RelayCommand]
-    private void SelectLevel(LevelChoice? choice)
-    {
-        if (choice is not null)
-        {
-            Change(chords => chords.WithLevel(choice.Level));
-        }
-    }
-
-    [RelayCommand]
-    private void ShowKeyboard() => Change(chords => chords.WithKeyboard(true), keepTask: true);
-
-    [RelayCommand]
-    private void HideKeyboard() => Change(chords => chords.WithKeyboard(false), keepTask: true);
-
-    [RelayCommand]
-    private void UsePlayRoot() => Change(chords => chords.WithPlayRoot(true), keepTask: true);
-
-    [RelayCommand]
-    private void UseNoPlayRoot() => Change(chords => chords.WithPlayRoot(false), keepTask: true);
-
-    /// <summary>Ändert die Einstellungen; jede Änderung gilt sofort und bringt eine neue Aufgabe, außer sie hält nur fest, was dasteht.</summary>
-    private void Change(Func<ChordExerciseSettings, ChordExerciseSettings> change, bool keepTask = false)
-    {
-        var before = Saved;
-        _settings.Update(settings =>
-        {
-            var chords = change(settings.Exercises.Chords);
-            return chords == settings.Exercises.Chords
-                ? settings
-                : settings with { Exercises = settings.Exercises with { Chords = chords } };
-        });
-        if (Saved == before)
-        {
-            return;
-        }
-
-        ShowChoices();
-        if (!keepTask)
-        {
-            Next();
-        }
-    }
-
-    private void OnChoiceChanged()
-    {
-        if (_applying || Chords is null || Levels is null)
-        {
-            return;
-        }
-
-        Change(chords => chords.WithChords(Chords.Where(choice => choice.IsSelected).Select(choice => (ChordKind)choice.Value)));
-        ShowChoices();
-    }
-
     private ChordTask Draw(ChordTask? previous) =>
-        ChordTask.Next(Saved, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
+        ChordTask.Next(_store.Value, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
 
     private void ShowTask()
     {
-        TaskText = _task.Symbol(Input.Naming);
+        TaskText = _task.Symbol(_translator.NoteNaming);
         ChordName = _translator.Get(ChordPrefix + JsonNamingPolicy.CamelCase.ConvertName(_task.Kind.ToString()));
         TranspositionText = Input.TranspositionText;
         ShowAnswer();
@@ -316,7 +250,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
 
     private void ShowAnswer()
     {
-        var naming = Input.Naming;
+        var naming = _translator.NoteNaming;
         Fields =
         [
             .. _task.Tones.Select((tone, index) => new ChordField(
@@ -334,38 +268,11 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
         WrongKey = _wrong ?? -1;
     }
 
-    private void ShowChoices()
-    {
-        var settings = Saved;
-        var chords = settings.EffectiveChords;
-        _applying = true;
-        foreach (var choice in Chords)
-        {
-            var kind = (ChordKind)choice.Value;
-            choice.Label = kind == ChordKind.Major ? _translator.Get("exercises.chords.major") : Core.Exercises.Chords.Symbol(kind);
-            choice.IsSelected = chords.Contains(kind);
-            choice.CanToggle = !(choice.IsSelected && chords.Count == 1);
-        }
-
-        var level = settings.Level;
-        foreach (var choice in Levels)
-        {
-            choice.IsSelected = choice.Level == level;
-        }
-
-        _applying = false;
-
-        Roots.Show();
-        LevelText = _translator.Get(level is { } chosen ? $"exercises.chords.level.{chosen}" : "exercises.chords.ownChoice");
-        ShowsKeyboard = settings.ShowsKeyboard;
-        PlaysRoot = settings.PlaysRoot;
-    }
-
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(Translator.Language))
         {
-            ShowChoices();
+            Options.Show();
             ShowTask();
         }
     }
@@ -377,11 +284,11 @@ public sealed partial class ChordExerciseViewModel : ObservableObject
     {
         if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
         {
-            ShowChoices();
+            Options.Show();
             _task = ChordTask.Create(_task.Root.Pitch, _task.Kind, _keyOfTheWeek.FlatSixth);
             ShowTask();
         }
-        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText) && Saved.Roots.UsesKeyOfTheWeek)
+        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText) && _store.Value.Roots.UsesKeyOfTheWeek)
         {
             Next();
         }

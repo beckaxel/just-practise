@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Exercises.TaskOptionsView"
+             x:DataType="tr:TaskOptions">
+  <!-- Die Einstellungen von Intervall- und Akkordübung: jede Änderung gilt sofort -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,16,16">
+      <tr:RootPickerView DataContext="{Binding Roots}" />
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="label" Text="{l:Tr exercises.levelTitle}" />
+        <ItemsControl ItemsSource="{Binding Levels}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="tr:LevelChoice">
+              <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
+                      Command="{Binding $parent[UserControl].((tr:TaskOptions)DataContext).SelectLevelCommand}"
+                      CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="hint" Text="{Binding LevelText}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="label" Text="{Binding $parent[tr:TaskOptionsView].KindsTitle}" />
+        <ItemsControl ItemsSource="{Binding Kinds}" Width="560" HorizontalAlignment="Left">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="{Binding $parent[tr:TaskOptionsView].Columns}" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="tr:Choice">
+              <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="label" Text="{l:Tr exercises.intervals.autoRoot}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="choice" Classes.accent="{Binding !PlaysRoot}" Content="{l:Tr exercises.intervals.off}" Command="{Binding UseNoPlayRootCommand}" />
+          <Button Classes="choice" Classes.accent="{Binding PlaysRoot}" Content="{l:Tr exercises.intervals.on}" Command="{Binding UsePlayRootCommand}" />
+        </StackPanel>
+      </StackPanel>
+
+      <tr:ToneSettingsView DataContext="{Binding Sound}" TryCommand="{Binding $parent[tr:TaskOptionsView].TryCommand}" />
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="label" Text="{l:Tr exercises.intervals.keyboard}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="choice" Classes.accent="{Binding !ShowsKeyboard}" Content="{l:Tr exercises.intervals.off}" Command="{Binding HideKeyboardCommand}" />
+          <Button Classes="choice" Classes.accent="{Binding ShowsKeyboard}" Content="{l:Tr exercises.intervals.on}" Command="{Binding ShowKeyboardCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

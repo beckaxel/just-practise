@@ -30,25 +30,25 @@
         <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
         <PathIcon Grid.Column="1" Data="{StaticResource CardsIcon}" Width="20" Height="20" />
         <TextBlock Grid.Column="2" Text="{l:Tr keyOfTheWeek.title}" FontSize="16" VerticalAlignment="Center" />
-        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsKeyOfTheWeekOn}" OnContent="" OffContent="" MinWidth="0" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding KeyOfTheWeek.IsOn}" OnContent="" OffContent="" MinWidth="0" />
       </Grid>
       <Grid x:Name="TunerRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
         <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
         <PathIcon Grid.Column="1" Data="{StaticResource TuningForkIcon}" Width="20" Height="20" />
         <TextBlock Grid.Column="2" Text="{l:Tr tuner.title}" FontSize="16" VerticalAlignment="Center" />
-        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsTunerOn}" OnContent="" OffContent="" MinWidth="0" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding Tuner.IsOn}" OnContent="" OffContent="" MinWidth="0" />
       </Grid>
       <Grid x:Name="MetronomeRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
         <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
         <PathIcon Grid.Column="1" Data="{StaticResource TempoIcon}" Width="20" Height="20" />
         <TextBlock Grid.Column="2" Text="{l:Tr metronome.title}" FontSize="16" VerticalAlignment="Center" />
-        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsMetronomeOn}" OnContent="" OffContent="" MinWidth="0" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding Metronome.IsOn}" OnContent="" OffContent="" MinWidth="0" />
       </Grid>
       <Grid x:Name="TimerRow" Classes="tool" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
         <Border Classes="handle"><PathIcon Data="{StaticResource DragIcon}" Width="18" Height="18" Opacity="0.6" /></Border>
         <PathIcon Grid.Column="1" Data="{StaticResource TimerIcon}" Width="20" Height="20" />
         <TextBlock Grid.Column="2" Text="{l:Tr timer.title}" FontSize="16" VerticalAlignment="Center" />
-        <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsTimerOn}" OnContent="" OffContent="" MinWidth="0" />
+        <ToggleSwitch Grid.Column="3" IsChecked="{Binding Timer.IsOn}" OnContent="" OffContent="" MinWidth="0" />
       </Grid>
     </StackPanel>
     <TextBlock Classes="hint" Text="{l:Tr tools.hint}" />

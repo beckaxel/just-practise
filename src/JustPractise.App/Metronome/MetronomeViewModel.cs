@@ -7,6 +7,8 @@ using JustPractise.Audio;
 using JustPractise.Core.Metronome;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
+using JustPractise.App.Shell;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Metronome;
 
@@ -51,7 +53,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread. Den Schlag holt <see cref="Tick"/>, das die Oberfläche regelmäßig aufruft.</remarks>
-public sealed partial class MetronomeViewModel : ObservableObject
+public sealed partial class MetronomeViewModel : ObservableObject, ITool
 {
     public const int MinBpm = MetronomeSetup.MinBpm;
     public const int MaxBpm = MetronomeSetup.MaxBpm;
@@ -587,4 +589,16 @@ public sealed partial class MetronomeViewModel : ObservableObject
         _settings.Update(settings => settings with { Metronome = change(settings.Metronome) });
 
     private static BeatDot[] CreateBeats(Meter meter) => [.. Enumerable.Range(0, meter.Beats).Select(index => new BeatDot(index))];
+
+    ToolKind ITool.Kind => ToolKind.Metronome;
+
+    void ITool.Trigger() => StartStop();
+
+    void ITool.SwitchOff()
+    {
+        if (IsRunning)
+        {
+            StartStop();
+        }
+    }
 }

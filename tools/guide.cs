@@ -309,10 +309,14 @@ internal static class Scenes
             {
                 session.Wait(1);
                 session.Tap(session.Center(session.ByTip("player.keyTip")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByText(session.Text("player.correctKey"), session.Visible<KeyTempoChoiceView>())));
                 session.Wait(1.2);
                 session.Tap(session.Center(session.ByText(session.Shell.Player.KeyTempo.Suggestions[0].Label, session.Visible<KeyTempoChoiceView>())));
                 session.Wait(1.2);
                 session.Tap(session.Center(session.ByTip("player.keyTip")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByText(session.Text("player.correctKey"), session.Visible<KeyTempoChoiceView>())));
                 session.Wait(0.8);
                 session.Tap(session.Center(session.ByText(session.Text("player.useDetected"), session.Visible<KeyTempoChoiceView>())));
                 session.Wait(1);
@@ -413,7 +417,7 @@ internal static class Scenes
             KeysBelow: true),
 
         new("timer", "Practice timer",
-            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TimerCard")), session.Bounds(session.ByName<Border>("TimerPanel"))),
+            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TimerCard")), session.Bounds(session.Panel("TimerPanel"))),
             session =>
             {
                 session.Wait(0.6);
@@ -435,12 +439,12 @@ internal static class Scenes
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TimerToolView>("TimerTool"))[^1]));
                 session.Wait(1);
             },
-            session => session.Shell.IsTimerOpen = true,
+            session => session.Shell.Tools.Timer.Open(),
             CloseTools,
             KeysBelow: true),
 
         new("tuner", "Tuner",
-            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TunerCard")), session.Bounds(session.ByName<Border>("TunerPanel"))),
+            session => GuideSession.Union(session.Bounds(session.ByName<ToolCard>("TunerCard")), session.Bounds(session.Panel("TunerPanel"))),
             session =>
             {
                 session.Wait(0.6);
@@ -455,13 +459,13 @@ internal static class Scenes
                 session.Tap(session.Center(GuideSession.Buttons(session.ByName<TunerToolView>("TunerTool"))[^1]));
                 session.Wait(0.8);
             },
-            session => session.Shell.IsTunerOpen = true,
+            session => session.Shell.Tools.Tuner.Open(),
             CloseTools,
             KeysBelow: true),
 
         new("key-of-the-week", "Key of the week",
             session => GuideSession.Union(
-                session.Bounds(session.ByName<ToolCard>("KeyOfTheWeekCard")), session.Bounds(session.ByName<Border>("KeyOfTheWeekPanel"))),
+                session.Bounds(session.ByName<ToolCard>("KeyOfTheWeekCard")), session.Bounds(session.Panel("KeyOfTheWeekPanel"))),
             session =>
             {
                 var tool = session.ByName<KeyOfTheWeekToolView>("KeyOfTheWeekTool");
@@ -483,7 +487,7 @@ internal static class Scenes
                 session.Tap(session.Center(GuideSession.Buttons(tool)[0]));
                 session.Wait(1.5);
             },
-            session => session.Shell.IsKeyOfTheWeekOpen = true,
+            session => session.Shell.Tools.KeyOfTheWeek.Open(),
             CloseTools,
             KeysBelow: true),
 
@@ -574,7 +578,7 @@ internal static class Scenes
             Setup: session =>
             {
                 session.Shell.LibraryPane.ShowLibrary();
-                session.Shell.Exercises.Intervals.ShowKeyboardCommand.Execute(null);
+                session.Shell.Exercises.Intervals.Options.ShowKeyboardCommand.Execute(null);
             }),
 
         new("chords", "Practise chords",
@@ -615,7 +619,7 @@ internal static class Scenes
             Setup: session =>
             {
                 session.Shell.LibraryPane.ShowLibrary();
-                session.Shell.Exercises.Chords.ShowKeyboardCommand.Execute(null);
+                session.Shell.Exercises.Chords.Options.ShowKeyboardCommand.Execute(null);
             }),
     ];
 
@@ -628,7 +632,7 @@ internal static class Scenes
         // Wide enough for all tool cards in one row, so the settings open right below the metronome card.
         session.Window.Width = 1720;
         session.Wait(0.3);
-        session.Shell.IsMetronomeOpen = true;
+        session.Shell.Tools.Metronome.Open();
         if (!session.Shell.Metronome.ShowAdvanced)
         {
             session.Shell.Metronome.ToggleAdvancedCommand.Execute(null);
@@ -822,7 +826,7 @@ internal sealed class GuideSession : IDisposable
     public Control ByKey(string key, Control? within = null) => ByText(_translator.Get(key), within);
 
     /// <summary>The settings of a tool below the toolbar: MetronomePanel, TimerPanel or TunerPanel.</summary>
-    public Control Panel(string name) => ByName<Border>(name);
+    public Control Panel(string name) => ByName<ToolPanel>(name);
 
     /// <summary>The visible buttons inside a control, in the order they are laid out.</summary>
     public static IReadOnlyList<Button> Buttons(Control within) =>

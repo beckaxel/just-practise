@@ -82,7 +82,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         Assert.Equal("♭7 von C", exercise.TaskText);
         Assert.Equal("kleine Septime", exercise.IntervalName);
         Assert.True(exercise.IsWaiting);
-        Assert.False(exercise.ShowsKeyboard);
+        Assert.False(exercise.Options.ShowsKeyboard);
     }
 
     [Fact]
@@ -222,16 +222,16 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void ChoosesALevelAndRemembersTheKeyboard()
     {
         var exercise = Create();
-        Assert.Null(exercise.Levels.SingleOrDefault(level => level.IsSelected));
-        Assert.Equal("Eigene Auswahl an Intervallen.", exercise.LevelText);
+        Assert.Null(exercise.Options.Levels.SingleOrDefault(level => level.IsSelected));
+        Assert.Equal("Eigene Auswahl an Intervallen.", exercise.Options.LevelText);
 
-        exercise.SelectLevelCommand.Execute(exercise.Levels[0]);
-        Assert.True(exercise.Levels[0].IsSelected);
-        Assert.Equal(3, exercise.Intervals.Count(choice => choice.IsSelected));
+        exercise.Options.SelectLevelCommand.Execute(exercise.Options.Levels[0]);
+        Assert.True(exercise.Options.Levels[0].IsSelected);
+        Assert.Equal(3, exercise.Options.Kinds.Count(choice => choice.IsSelected));
         Assert.Equal(1, _settings.Value.Exercises.Intervals.Level);
 
-        exercise.ShowKeyboardCommand.Execute(null);
-        Assert.True(exercise.ShowsKeyboard);
+        exercise.Options.ShowKeyboardCommand.Execute(null);
+        Assert.True(exercise.Options.ShowsKeyboard);
         Assert.True(_settings.Value.Exercises.Intervals.ShowsKeyboard);
     }
 
@@ -239,13 +239,13 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void TogglingAnIntervalLeavesTheLevel()
     {
         var exercise = Create();
-        exercise.SelectLevelCommand.Execute(exercise.Levels[1]);
+        exercise.Options.SelectLevelCommand.Execute(exercise.Options.Levels[1]);
 
-        exercise.Intervals.Single(choice => choice.Value.Equals(IntervalKind.Ninth)).IsSelected = true;
+        exercise.Options.Kinds.Single(choice => choice.Value.Equals(IntervalKind.Ninth)).IsSelected = true;
 
         Assert.Null(_settings.Value.Exercises.Intervals.Level);
         Assert.Equal(7, _settings.Value.Exercises.Intervals.EffectiveIntervals.Count);
-        Assert.DoesNotContain(exercise.Levels, level => level.IsSelected);
+        Assert.DoesNotContain(exercise.Options.Levels, level => level.IsSelected);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.NextCommand.Execute(null);
         Assert.Empty(_tones.Played);
 
-        exercise.UsePlayRootCommand.Execute(null);
+        exercise.Options.UsePlayRootCommand.Execute(null);
         exercise.NextCommand.Execute(null);
 
         Assert.Single(_tones.Played);
@@ -358,7 +358,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void PlaysNothingByItselfWhileItIsHidden()
     {
         var exercise = Create();
-        exercise.UsePlayRootCommand.Execute(null);
+        exercise.Options.UsePlayRootCommand.Execute(null);
         exercise.IsShown = false;
 
         exercise.NextCommand.Execute(null);
@@ -417,7 +417,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     {
         _midi.Devices.Add("E-Piano");
         var exercise = Create(IntervalKind.Fifth);
-        exercise.ToggleSettingsCommand.Execute(null);
+        exercise.Options.IsOpen = true;
         Assert.True(exercise.Sound.IsSpeakerOutput);
         var piano = Assert.Single(exercise.Sound.Outputs);
 
@@ -438,7 +438,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         var exercise = Create();
 
         exercise.PlayRootCommand.Execute(null);
-        exercise.ToggleSettingsCommand.Execute(null);
+        exercise.Options.IsOpen = true;
 
         Assert.Single(_tones.Played);
         Assert.Equal("E-Piano (nicht angeschlossen)", Assert.Single(exercise.Sound.Outputs).Label);

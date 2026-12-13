@@ -26,7 +26,7 @@
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource MicrophoneIcon}" Width="22" Height="22" />
       </Button>
-      <ToggleButton Grid.Column="2" Classes="flat" Width="48" Height="48" IsChecked="{Binding IsSettingsOpen}"
+      <ToggleButton Grid.Column="2" Classes="flat" Width="48" Height="48" IsChecked="{Binding Options.IsOpen}"
                     ToolTip.Tip="{l:Tr exercises.settings}">
         <PathIcon Data="{StaticResource SettingsIcon}" Width="22" Height="22" />
       </ToggleButton>
@@ -34,7 +34,7 @@
 
     <Panel>
       <!-- Die Aufgabe -->
-      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" IsVisible="{Binding !IsSettingsOpen}" Margin="0,0,0,12">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" IsVisible="{Binding !Options.IsOpen}" Margin="0,0,0,12">
         <TextBlock Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock Grid.Row="1" Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center"
@@ -54,7 +54,7 @@
               <TextBlock Text="{l:Tr exercises.intervals.playTarget}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <tr:ToneVolumeView DataContext="{Binding Sound}" ShowsKeyboard="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).ShowsKeyboard}" />
+          <tr:ToneVolumeView DataContext="{Binding Sound}" ShowsKeyboard="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).Options.ShowsKeyboard}" />
         </WrapPanel>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,8,0,0">
           <TextBlock Text="{l:Tr exercises.intervals.play}" FontSize="17" Opacity="0.65" IsVisible="{Binding IsWaiting}" />
@@ -76,72 +76,15 @@
         </Panel>
 
         <!-- Die Klaviertastatur nimmt den Platz, der bleibt -->
-        <tr:PianoKeyboard Grid.Row="5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding ShowsKeyboard}"
+        <tr:PianoKeyboard Grid.Row="5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0,0,16" IsVisible="{Binding Options.ShowsKeyboard}"
                           Command="{Binding PlayKeyCommand}" CorrectKey="{Binding CorrectKey}" WrongKey="{Binding WrongKey}"
                           HeldKeys="{Binding Input.HeldKeys}"
                           CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
         <Button Grid.Row="6" Classes="next accent" Command="{Binding NextCommand}" Content="{l:Tr exercises.next}" />
       </Grid>
 
-      <!-- Die Einstellungen: jede Änderung gilt sofort -->
-      <ScrollViewer IsVisible="{Binding IsSettingsOpen}" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,16,16">
-        <tr:RootPickerView DataContext="{Binding Roots}" />
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.levelTitle}" />
-          <ItemsControl ItemsSource="{Binding Levels}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="8" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="tr:LevelChoice">
-                <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}"
-                        Command="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).SelectLevelCommand}"
-                        CommandParameter="{Binding}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Classes="hint" Text="{Binding LevelText}" TextWrapping="Wrap" />
-        </StackPanel>
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.intervals}" />
-          <ItemsControl ItemsSource="{Binding Intervals}" Width="560" HorizontalAlignment="Left">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="7" ColumnSpacing="8" RowSpacing="8" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="tr:Choice">
-                <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.autoRoot}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="choice" Classes.accent="{Binding !PlaysRoot}" Content="{l:Tr exercises.intervals.off}" Command="{Binding UseNoPlayRootCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding PlaysRoot}" Content="{l:Tr exercises.intervals.on}" Command="{Binding UsePlayRootCommand}" />
-          </StackPanel>
-        </StackPanel>
-
-        <tr:ToneSettingsView DataContext="{Binding Sound}" TryCommand="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).PlayRootCommand}" />
-
-        <StackPanel Spacing="6">
-          <TextBlock Classes="label" Text="{l:Tr exercises.intervals.keyboard}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="choice" Classes.accent="{Binding !ShowsKeyboard}" Content="{l:Tr exercises.intervals.off}" Command="{Binding HideKeyboardCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding ShowsKeyboard}" Content="{l:Tr exercises.intervals.on}" Command="{Binding ShowKeyboardCommand}" />
-          </StackPanel>
-        </StackPanel>
-      </StackPanel>
-      </ScrollViewer>
+      <tr:TaskOptionsView DataContext="{Binding Options}" IsVisible="{Binding IsOpen}" KindsTitle="{l:Tr exercises.intervals.intervals}" Columns="7"
+                          TryCommand="{Binding $parent[UserControl].((tr:IntervalExerciseViewModel)DataContext).PlayRootCommand}" />
     </Panel>
   </DockPanel>
 </UserControl>

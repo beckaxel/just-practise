@@ -314,11 +314,11 @@ public sealed class ChordExerciseViewModelTests : IAsyncDisposable
     public void ChoosesALevel()
     {
         var exercise = Create();
-        Assert.Equal("Eigene Auswahl an Akkorden.", exercise.LevelText);
+        Assert.Equal("Eigene Auswahl an Akkorden.", exercise.Options.LevelText);
 
-        exercise.SelectLevelCommand.Execute(exercise.Levels[0]);
+        exercise.Options.SelectLevelCommand.Execute(exercise.Options.Levels[0]);
 
         Assert.Equal([ChordKind.Major, ChordKind.Minor], _settings.Value.Exercises.Chords.EffectiveChords);
-        Assert.Equal(["Dur", "m"], exercise.Chords.Where(choice => choice.IsSelected).Select(choice => choice.Label));
+        Assert.Equal(["Dur", "m"], exercise.Options.Kinds.Where(choice => choice.IsSelected).Select(choice => choice.Label));
     }
 }

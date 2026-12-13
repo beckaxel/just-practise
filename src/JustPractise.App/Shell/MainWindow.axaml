@@ -16,28 +16,11 @@
         Icon="/Assets/icon.png"
         Width="1000" Height="700"
         MinWidth="640" MinHeight="480">
-  <Window.Resources>
-    <StreamGeometry x:Key="InfoIcon">M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M11,10 H13 V17 H11 Z M11,7 H13 V9 H11 Z</StreamGeometry>
-    <StreamGeometry x:Key="HelpIcon">M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M8,10 A4,4 0 1 1 13,13.87 V15 H11 V12 H12 A2,2 0 1 0 10,10 Z M11,16 H13 V18 H11 Z</StreamGeometry>
-    <StreamGeometry x:Key="FullScreenIcon">M3,3 H10 V5 H5 V10 H3 Z M14,3 H21 V10 H19 V5 H14 Z M3,14 H5 V19 H10 V21 H3 Z M19,14 H21 V21 H14 V19 H19 Z</StreamGeometry>
-    <StreamGeometry x:Key="CollapseIcon">M15.4,5 L8.4,12 L15.4,19 L16.8,17.6 L11.2,12 L16.8,6.4 Z</StreamGeometry>
-    <StreamGeometry x:Key="ChevronUpIcon">M5,15.4 L12,8.4 L19,15.4 L17.6,16.8 L12,11.2 L6.4,16.8 Z</StreamGeometry>
-    <StreamGeometry x:Key="ExpandIcon">M8.6,5 L15.6,12 L8.6,19 L7.2,17.6 L12.8,12 L7.2,6.4 Z</StreamGeometry>
-    <StreamGeometry x:Key="LibraryIcon">M2,5 H10 L12,7 H22 V20 H2 Z M4,9 V18 H20 V9 Z</StreamGeometry>
-    <StreamGeometry x:Key="ExerciseIcon">M3,6 H21 V7 H3 Z M3,10 H21 V11 H3 Z M3,14 H21 V15 H3 Z M3,18 H21 V19 H3 Z M7.5,14.5 A2.5,2 -20 1 1 7.5,18.5 A2.5,2 -20 1 1 7.5,14.5 Z M9.5,6.5 H10.5 V16.5 H9.5 Z M15.5,10.5 A2.5,2 -20 1 1 15.5,14.5 A2.5,2 -20 1 1 15.5,10.5 Z M17.5,2.5 H18.5 V12.5 H17.5 Z M9.5,2.5 H18.5 V5 H9.5 Z</StreamGeometry>
-  </Window.Resources>
-
   <Window.Styles>
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Opacity" Value="0.7" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <!-- Überschrift der aufgeklappten Werkzeuge: aus Abstand lesbar -->
-    <Style Selector="TextBlock.toolTitle">
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.panel">
@@ -54,16 +37,6 @@
       <Setter Property="Margin" Value="8,8,16,0" />
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
-    </Style>
-    <Style Selector="Button.tool">
-      <Setter Property="Width" Value="48" />
-      <Setter Property="Height" Value="48" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.tool PathIcon">
-      <Setter Property="Width" Value="20" />
-      <Setter Property="Height" Value="20" />
     </Style>
     <!-- Reiter der linken Seite: wie die Überschrift, der gewählte hervorgehoben -->
     <Style Selector="Button.tab">
@@ -232,23 +205,23 @@
         -->
         <c:ToolCardPanel x:Name="Cards" DockPanel.Dock="Top" Margin="8,8,16,0" IsVisible="{Binding Tools.HasTools}">
           <c:ToolCard x:Name="KeyOfTheWeekCard" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}"
-                      OpenCommand="{Binding OpenKeyOfTheWeekCommand}" OpenTip="{l:Tr keyOfTheWeek.open}" IsVisible="{Binding Tools.IsKeyOfTheWeekOn}">
+                      OpenCommand="{Binding Tools.KeyOfTheWeek.OpenCommand}" OpenTip="{l:Tr keyOfTheWeek.open}" IsVisible="{Binding Tools.KeyOfTheWeek.IsOn}">
             <k:KeyOfTheWeekToolView x:Name="KeyOfTheWeekTool" DataContext="{Binding KeyOfTheWeek}" />
           </c:ToolCard>
           <c:ToolCard x:Name="TunerCard" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}"
-                      OpenCommand="{Binding OpenTunerCommand}" OpenTip="{l:Tr tuner.open}" IsVisible="{Binding Tools.IsTunerOn}">
+                      OpenCommand="{Binding Tools.Tuner.OpenCommand}" OpenTip="{l:Tr tuner.open}" IsVisible="{Binding Tools.Tuner.IsOn}">
             <tu:TunerToolView x:Name="TunerTool" DataContext="{Binding Tuner}"
-                              OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenTunerCommand}" />
+                              OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Tools.Tuner.OpenCommand}" />
           </c:ToolCard>
           <c:ToolCard x:Name="MetronomeCard" Title="{l:Tr metronome.title}" Icon="{StaticResource TempoIcon}"
-                      OpenCommand="{Binding OpenMetronomeCommand}" OpenTip="{l:Tr metronome.open}" IsVisible="{Binding Tools.IsMetronomeOn}">
+                      OpenCommand="{Binding Tools.Metronome.OpenCommand}" OpenTip="{l:Tr metronome.open}" IsVisible="{Binding Tools.Metronome.IsOn}">
             <m:MetronomeToolView x:Name="MetronomeTool" DataContext="{Binding Metronome}"
-                                 OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenMetronomeCommand}" />
+                                 OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Tools.Metronome.OpenCommand}" />
           </c:ToolCard>
           <c:ToolCard x:Name="TimerCard" Title="{l:Tr timer.title}" Icon="{StaticResource TimerIcon}"
-                      OpenCommand="{Binding OpenTimerCommand}" OpenTip="{l:Tr timer.open}" IsVisible="{Binding Tools.IsTimerOn}">
+                      OpenCommand="{Binding Tools.Timer.OpenCommand}" OpenTip="{l:Tr timer.open}" IsVisible="{Binding Tools.Timer.IsOn}">
             <t:TimerToolView x:Name="TimerTool" DataContext="{Binding Timer}"
-                             OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).OpenTimerCommand}" />
+                             OpenCommand="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Tools.Timer.OpenCommand}" />
           </c:ToolCard>
         </c:ToolCardPanel>
 
@@ -276,83 +249,26 @@
   </DockPanel>
 
   <!--
-    Das Metronom zum Einstellen: eine Ebene im Hauptfenster (kein eigenes Popup-Fenster, sonst bekommt das Eingabefeld
-    unter Linux keinen Tastaturfokus). Ein Tipp daneben, das Chevron oben rechts oder Esc schließt es. Die Lage unter dem Werkzeug
-    setzt MainWindow.PlaceMetronomePanel.
+    Die Werkzeuge zum Einstellen: eine Ebene im Hauptfenster (kein eigenes Popup-Fenster, sonst bekommt ein Eingabefeld
+    unter Linux keinen Tastaturfokus). Ein Tipp daneben, das Chevron oben rechts oder Esc schließt sie. Die Lage unter
+    der Karte setzt MainWindow.PlaceToolPanel.
   -->
-  <Panel x:Name="Dismiss" Background="Transparent">
-    <Panel.IsVisible>
-      <MultiBinding Converter="{x:Static BoolConverters.Or}">
-        <Binding Path="IsMetronomeOpen" />
-        <Binding Path="IsTimerOpen" />
-        <Binding Path="IsTunerOpen" />
-        <Binding Path="IsKeyOfTheWeekOpen" />
-      </MultiBinding>
-    </Panel.IsVisible>
-  </Panel>
-  <Border x:Name="MetronomePanel" IsVisible="{Binding IsMetronomeOpen}"
-          VerticalAlignment="Top"
-          Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
-          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <StackPanel Spacing="12">
-      <!-- Kopf mit Chevron oben rechts: klappt die Einstellungen wieder ein -->
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="toolTitle" Text="{l:Tr metronome.title}" />
-        <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseMetronomeCommand}" ToolTip.Tip="{l:Tr layout.collapseTool}">
-          <PathIcon Data="{StaticResource ChevronUpIcon}" />
-        </Button>
-      </Grid>
-      <m:MetronomeView DataContext="{Binding Metronome}" />
-    </StackPanel>
-  </Border>
-  <!-- Das Stimmgerät zum Einstellen, genauso -->
-  <Border x:Name="TunerPanel" IsVisible="{Binding IsTunerOpen}"
-          VerticalAlignment="Top"
-          Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
-          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <StackPanel Spacing="12">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="toolTitle" Text="{l:Tr tuner.title}" />
-        <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseTunerCommand}" ToolTip.Tip="{l:Tr layout.collapseTool}">
-          <PathIcon Data="{StaticResource ChevronUpIcon}" />
-        </Button>
-      </Grid>
-      <tu:TunerView DataContext="{Binding Tuner}" />
-    </StackPanel>
-  </Border>
-  <!-- Die Tonart der Woche zum Einstellen, genauso -->
-  <Border x:Name="KeyOfTheWeekPanel" IsVisible="{Binding IsKeyOfTheWeekOpen}"
-          VerticalAlignment="Top"
-          Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
-          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <StackPanel Spacing="12">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="toolTitle" Text="{l:Tr keyOfTheWeek.title}" />
-        <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseKeyOfTheWeekCommand}" ToolTip.Tip="{l:Tr layout.collapseTool}">
-          <PathIcon Data="{StaticResource ChevronUpIcon}" />
-        </Button>
-      </Grid>
-      <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" />
-    </StackPanel>
-  </Border>
-  <!-- Der Übetimer zum Einstellen, genauso -->
-  <Border x:Name="TimerPanel" IsVisible="{Binding IsTimerOpen}"
-          VerticalAlignment="Top"
-          Padding="20" CornerRadius="8" BorderThickness="1" BoxShadow="0 4 16 0 #60000000"
-          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <StackPanel Spacing="12">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="toolTitle" Text="{l:Tr timer.title}" />
-        <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseTimerCommand}" ToolTip.Tip="{l:Tr layout.collapseTool}">
-          <PathIcon Data="{StaticResource ChevronUpIcon}" />
-        </Button>
-      </Grid>
-      <t:TimerView DataContext="{Binding Timer}" />
-    </StackPanel>
-  </Border>
+  <Panel x:Name="Dismiss" Background="Transparent" IsVisible="{Binding Tools.HasOpened}" />
+  <c:ToolPanel x:Name="KeyOfTheWeekPanel" Title="{l:Tr keyOfTheWeek.title}" IsVisible="{Binding Tools.KeyOfTheWeek.IsOpen}"
+               CloseCommand="{Binding Tools.KeyOfTheWeek.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
+    <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" />
+  </c:ToolPanel>
+  <c:ToolPanel x:Name="TunerPanel" Title="{l:Tr tuner.title}" IsVisible="{Binding Tools.Tuner.IsOpen}"
+               CloseCommand="{Binding Tools.Tuner.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
+    <tu:TunerView DataContext="{Binding Tuner}" />
+  </c:ToolPanel>
+  <c:ToolPanel x:Name="MetronomePanel" Title="{l:Tr metronome.title}" IsVisible="{Binding Tools.Metronome.IsOpen}"
+               CloseCommand="{Binding Tools.Metronome.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
+    <m:MetronomeView DataContext="{Binding Metronome}" />
+  </c:ToolPanel>
+  <c:ToolPanel x:Name="TimerPanel" Title="{l:Tr timer.title}" IsVisible="{Binding Tools.Timer.IsOpen}"
+               CloseCommand="{Binding Tools.Timer.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
+    <t:TimerView DataContext="{Binding Timer}" />
+  </c:ToolPanel>
   </Panel>
 </Window>

@@ -14,10 +14,18 @@ public sealed partial class MainWindow : Window
     private WindowState _beforeMinimized = WindowState.Normal;
     private WindowState _beforeFullScreen = WindowState.Normal;
     private readonly Dictionary<Control, Control> _placed = [];
+    private readonly Dictionary<ToolKind, ToolControls> _tools;
 
     public MainWindow()
     {
         InitializeComponent();
+        _tools = new()
+        {
+            [ToolKind.KeyOfTheWeek] = new(KeyOfTheWeekCard, KeyOfTheWeekPanel, () => KeyOfTheWeekTool.DrawTargets),
+            [ToolKind.Tuner] = new(TunerCard, TunerPanel, () => [TunerTool.Toggle]),
+            [ToolKind.Metronome] = new(MetronomeCard, MetronomePanel, () => [MetronomeTool.StartStop]),
+            [ToolKind.Timer] = new(TimerCard, TimerPanel, () => [TimerTool.StartPause]),
+        };
 
         // Vor den Bedienelementen abfangen: Ein Kürzel wirkt immer gleich, egal was den Fokus hat
         // (sonst würde z. B. die Leertaste den fokussierten Knopf auslösen).
@@ -44,45 +52,14 @@ public sealed partial class MainWindow : Window
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();
                 AttachLibraryPane(viewModel.LibraryPane);
                 AttachTools(viewModel.Tools);
-                viewModel.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(MainWindowViewModel.IsMetronomeOpen) && viewModel.IsMetronomeOpen)
-                    {
-                        PlaceToolPanel(MetronomePanel, MetronomeCard);
-                    }
-                    else if (e.PropertyName == nameof(MainWindowViewModel.IsTimerOpen) && viewModel.IsTimerOpen)
-                    {
-                        PlaceToolPanel(TimerPanel, TimerCard);
-                    }
-                    else if (e.PropertyName == nameof(MainWindowViewModel.IsTunerOpen) && viewModel.IsTunerOpen)
-                    {
-                        PlaceToolPanel(TunerPanel, TunerCard);
-                    }
-                    else if (e.PropertyName == nameof(MainWindowViewModel.IsKeyOfTheWeekOpen) && viewModel.IsKeyOfTheWeekOpen)
-                    {
-                        PlaceToolPanel(KeyOfTheWeekPanel, KeyOfTheWeekCard);
-                    }
-                };
                 Dismiss.PointerPressed += (_, e) =>
                 {
-                    // Ein Tipp neben die Einstellungen schließt sie; trifft er Start/Stopp eines Werkzeugs, wird das
+                    // Ein Tipp neben die Einstellungen schließt sie; trifft er den großen Knopf eines Werkzeugs, wird der
                     // zugleich ausgelöst (die Knöpfe liegen unter dieser Ebene und bekommen den Tipp sonst nicht).
                     viewModel.CloseTools();
-                    if (Hits(MetronomeTool.StartStop, e))
+                    if (_tools.FirstOrDefault(tool => tool.Value.Triggers().Any(target => Hits(target, e))) is { Value: not null } hit)
                     {
-                        viewModel.Metronome.StartStop();
-                    }
-                    else if (Hits(TimerTool.StartPause, e))
-                    {
-                        viewModel.Timer.StartPause();
-                    }
-                    else if (Hits(TunerTool.Toggle, e))
-                    {
-                        viewModel.Tuner.Toggle();
-                    }
-                    else if (KeyOfTheWeekTool.DrawTargets.Any(target => Hits(target, e)))
-                    {
-                        viewModel.KeyOfTheWeek.Draw();
+                        viewModel.Tools[hit.Key].Tool.Trigger();
                     }
 
                     e.Handled = true;
@@ -198,22 +175,23 @@ public sealed partial class MainWindow : Window
         Splitter.DragCompleted += (_, _) => pane.Resized(Body.ColumnDefinitions[0].ActualWidth);
     }
 
-    /// <summary>Stellt die Werkzeugkarten in die Reihenfolge des Werkzeugbereichs, jetzt und nach jeder Änderung.</summary>
+    /// <summary>
+    /// Stellt die Werkzeugkarten in die Reihenfolge des Werkzeugbereichs, jetzt und nach jeder Änderung, und legt
+    /// aufgeklappte Einstellungen unter ihre Karte.
+    /// </summary>
     private void AttachTools(ToolArea tools)
     {
-        var cards = new Dictionary<ToolKind, Control>
-        {
-            [ToolKind.KeyOfTheWeek] = KeyOfTheWeekCard,
-            [ToolKind.Tuner] = TunerCard,
-            [ToolKind.Metronome] = MetronomeCard,
-            [ToolKind.Timer] = TimerCard,
-        };
+        var cards = _tools.ToDictionary(tool => tool.Key, tool => tool.Value.Card);
         ToolsMenu.Arrange(Cards.Children, cards, tools.Arrangement.Order);
         tools.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ToolArea.Arrangement))
             {
                 ToolsMenu.Arrange(Cards.Children, cards, tools.Arrangement.Order);
+            }
+            else if (e.PropertyName == nameof(ToolArea.Opened) && tools.Opened is { } slot)
+            {
+                PlaceToolPanel(_tools[slot.Kind].Panel, _tools[slot.Kind].Card);
             }
         };
     }
@@ -268,4 +246,7 @@ public sealed partial class MainWindow : Window
 
     private static bool Hits(Control control, PointerEventArgs e) =>
         new Rect(control.Bounds.Size).Contains(e.GetPosition(control));
+
+    /// <summary>Was zu einem Werkzeug im Fenster gehört: Karte, Einstellungen und die Flächen des großen Knopfs.</summary>
+    private sealed record ToolControls(Control Card, Control Panel, Func<IEnumerable<Control>> Triggers);
 }

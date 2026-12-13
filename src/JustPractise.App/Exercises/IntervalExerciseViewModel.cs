@@ -19,18 +19,17 @@ namespace JustPractise.App.Exercises;
 /// Aufrufe kommen vom UI-Thread. Mikrofon und MIDI liefert <see cref="ExerciseInput"/>, Grundton und Zielton spielt
 /// <see cref="ExerciseSound"/>; beide teilt sie sich mit der Akkordübung.
 /// </remarks>
-public sealed partial class IntervalExerciseViewModel : ObservableObject
+public sealed partial class IntervalExerciseViewModel : ObservableObject, IExercise
 {
     private const string IntervalPrefix = "exercises.interval.";
 
-    private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly TaskStore<IntervalExerciseSettings, IntervalKind> _store;
     private readonly Translator _translator;
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly Random _random;
     private IntervalTask _task;
     private IntervalAnswer? _answer;
     private int _played;
-    private bool _applying;
 
     public IntervalExerciseViewModel(
         DataFileKeeper<AppSettings> settings,
@@ -45,23 +44,35 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(input);
-        _settings = settings;
         _translator = translator;
         _keyOfTheWeek = keyOfTheWeek;
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
 
-        Intervals = [.. Core.Exercises.Intervals.All.Select(kind => new Choice(kind, OnChoiceChanged))];
-        Levels = [.. Enumerable.Range(Core.Exercises.Intervals.MinLevel, Core.Exercises.Intervals.MaxLevel).Select(level => new LevelChoice(level))];
-
+        _store = new TaskStore<IntervalExerciseSettings, IntervalKind>(settings, all => all.Intervals, (all, value) => all with { Intervals = value });
         _task = Draw(null);
-        Roots = new RootPicker(keyOfTheWeek, () => Saved.Roots, (change, keep) => Change(intervals => intervals.WithRoots(change), keep), () => _task.Root.Pitch, () => Input.Naming);
+        Options = new TaskOptions(
+            _store,
+            translator,
+            keyOfTheWeek,
+            sound,
+            "exercises.intervals",
+            Core.Exercises.Intervals.All.Select(kind => (Enum)kind),
+            Enumerable.Range(Core.Exercises.Intervals.MinLevel, Core.Exercises.Intervals.MaxLevel),
+            kind => Core.Exercises.Intervals.Symbol((IntervalKind)kind),
+            () => _task.Root.Pitch,
+            Next);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
-        ShowChoices();
         ShowTask();
     }
+
+    public ExerciseKind Kind => ExerciseKind.Intervals;
+
+    void IExercise.StartNext() => Next();
+
+    bool IExercise.Listens => true;
 
     /// <summary>Lautstärke, Lage und Ausgabe der Töne zum Anhören.</summary>
     public ExerciseSound Sound { get; }
@@ -69,12 +80,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     /// <summary>Mikrofon und MIDI.</summary>
     public ExerciseInput Input { get; }
 
-    /// <summary>Woher der Grundton kommt.</summary>
-    public RootPicker Roots { get; }
-
-    public IReadOnlyList<Choice> Intervals { get; }
-
-    public IReadOnlyList<LevelChoice> Levels { get; }
+    /// <summary>Grundton, Stufe, was gefragt wird, Klaviertastatur.</summary>
+    public TaskOptions Options { get; }
 
     /// <summary>Die jetzige Aufgabe; die Oberfläche zeigt sie über die Texte, die Anleitung tippt damit die richtige Taste.</summary>
     public IntervalTask Task => _task;
@@ -116,24 +123,14 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
 
     public bool HasTranspositionText => TranspositionText.Length > 0;
 
-    [ObservableProperty]
-    public partial bool ShowsKeyboard { get; private set; }
-
-    /// <summary>Der Grundton klingt bei jeder neuen Aufgabe von selbst.</summary>
-    [ObservableProperty]
-    public partial bool PlaysRoot { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsSettingsOpen { get; set; }
+    bool IExercise.IsSettingsOpen
+    {
+        get => Options.IsOpen;
+        set => Options.IsOpen = value;
+    }
 
     /// <summary>Die Übung ist zu sehen; sonst spielt sie nichts von selbst, z. B. bei einer neuen Karte der Woche.</summary>
     public bool IsShown { get; set; }
-
-    /// <summary>Was die gewählte Stufe bringt; bei einer eigenen Auswahl ein Hinweis darauf.</summary>
-    [ObservableProperty]
-    public partial string LevelText { get; private set; } = "";
-
-    private IntervalExerciseSettings Saved => _settings.Value.Exercises.Intervals;
 
     /// <summary>Die nächste Aufgabe (Taste N); ohne Antwort wird die jetzige übersprungen.</summary>
     [RelayCommand]
@@ -142,7 +139,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         _task = Draw(_task);
         Input.Restart();
         ShowTask();
-        if (Saved.PlaysRoot && IsShown)
+        if (_store.Value.PlaysRoot && IsShown)
         {
             PlayRoot();
         }
@@ -187,73 +184,8 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         ShowAnswer();
     }
 
-    [RelayCommand]
-    private void ToggleSettings()
-    {
-        IsSettingsOpen = !IsSettingsOpen;
-        if (IsSettingsOpen)
-        {
-            Sound.ShowOutputs();
-        }
-    }
-
-    [RelayCommand]
-    private void SelectLevel(LevelChoice? choice)
-    {
-        if (choice is not null)
-        {
-            Change(intervals => intervals.WithLevel(choice.Level));
-        }
-    }
-
-    [RelayCommand]
-    private void ShowKeyboard() => Change(intervals => intervals.WithKeyboard(true), keepTask: true);
-
-    [RelayCommand]
-    private void HideKeyboard() => Change(intervals => intervals.WithKeyboard(false), keepTask: true);
-
-    [RelayCommand]
-    private void UsePlayRoot() => Change(intervals => intervals.WithPlayRoot(true), keepTask: true);
-
-    [RelayCommand]
-    private void UseNoPlayRoot() => Change(intervals => intervals.WithPlayRoot(false), keepTask: true);
-
-    /// <summary>Ändert die Einstellungen; jede Änderung gilt sofort und bringt eine neue Aufgabe, außer sie hält nur fest, was dasteht.</summary>
-    private void Change(Func<IntervalExerciseSettings, IntervalExerciseSettings> change, bool keepTask = false)
-    {
-        var before = Saved;
-        _settings.Update(settings =>
-        {
-            var intervals = change(settings.Exercises.Intervals);
-            return intervals == settings.Exercises.Intervals
-                ? settings
-                : settings with { Exercises = settings.Exercises with { Intervals = intervals } };
-        });
-        if (Saved == before)
-        {
-            return;
-        }
-
-        ShowChoices();
-        if (!keepTask)
-        {
-            Next();
-        }
-    }
-
-    private void OnChoiceChanged()
-    {
-        if (_applying || Intervals is null || Levels is null)
-        {
-            return;
-        }
-
-        Change(intervals => intervals.WithIntervals(Intervals.Where(choice => choice.IsSelected).Select(choice => (IntervalKind)choice.Value)));
-        ShowChoices();
-    }
-
     private IntervalTask Draw(IntervalTask? previous) =>
-        IntervalTask.Next(Saved, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
+        IntervalTask.Next(_store.Value, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
 
     private void ShowTask()
     {
@@ -261,7 +193,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         TaskText = _translator.Format("exercises.intervals.task", new Dictionary<string, object?>
         {
             ["interval"] = Core.Exercises.Intervals.Symbol(_task.Interval),
-            ["root"] = _task.Root.Name(Input.Naming),
+            ["root"] = _task.Root.Name(_translator.NoteNaming),
         });
         IntervalName = _translator.Get(IntervalPrefix + Name(_task.Interval));
         TranspositionText = Input.TranspositionText;
@@ -273,7 +205,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         IsWaiting = _answer is null;
         IsCorrect = _answer == IntervalAnswer.Correct;
         IsWrong = _answer == IntervalAnswer.Wrong;
-        var target = _task.Target.Name(Input.Naming);
+        var target = _task.Target.Name(_translator.NoteNaming);
         ResultText = _answer switch
         {
             IntervalAnswer.Correct => _translator.Format("exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = target }),
@@ -288,40 +220,13 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
         WrongKey = _answer == IntervalAnswer.Wrong ? _played : -1;
     }
 
-    private void ShowChoices()
-    {
-        var settings = Saved;
-        var intervals = settings.EffectiveIntervals;
-        _applying = true;
-        foreach (var choice in Intervals)
-        {
-            var kind = (IntervalKind)choice.Value;
-            choice.Label = Core.Exercises.Intervals.Symbol(kind);
-            choice.IsSelected = intervals.Contains(kind);
-            choice.CanToggle = !(choice.IsSelected && intervals.Count == 1);
-        }
-
-        var level = settings.Level;
-        foreach (var choice in Levels)
-        {
-            choice.IsSelected = choice.Level == level;
-        }
-
-        _applying = false;
-
-        Roots.Show();
-        LevelText = _translator.Get(level is { } chosen ? $"exercises.intervals.level.{chosen}" : "exercises.intervals.ownChoice");
-        ShowsKeyboard = settings.ShowsKeyboard;
-        PlaysRoot = settings.PlaysRoot;
-    }
-
     private static string Name(IntervalKind kind) => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString());
 
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(Translator.Language))
         {
-            ShowChoices();
+            Options.Show();
             ShowTask(keepAnswer: true);
         }
     }
@@ -344,13 +249,13 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject
     {
         if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
         {
-            ShowChoices();
+            Options.Show();
             _task = IntervalTask.Create(_task.Root.Pitch, _task.Interval, _keyOfTheWeek.FlatSixth);
             ShowTask(keepAnswer: true);
         }
         else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText))
         {
-            if (Saved.Roots.UsesKeyOfTheWeek)
+            if (_store.Value.Roots.UsesKeyOfTheWeek)
             {
                 Next();
             }

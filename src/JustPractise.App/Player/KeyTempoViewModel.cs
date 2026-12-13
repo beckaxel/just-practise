@@ -367,5 +367,5 @@ public sealed partial class KeyTempoViewModel : ObservableObject
 
     private string Name(PieceKey key) => _translator.Format(
         key.IsMinor ? "player.minorKey" : "player.majorKey",
-        new Dictionary<string, object?> { ["root"] = key.RootName(_translator.Language == "de" ? NoteNaming.German : NoteNaming.English) });
+        new Dictionary<string, object?> { ["root"] = key.RootName(_translator.NoteNaming) });
 }
