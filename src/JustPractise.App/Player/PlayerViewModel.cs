@@ -18,7 +18,7 @@ namespace JustPractise.App.Player;
 /// Aufrufe kommen vom UI-Thread. Den Stand des Audio-Threads holt <see cref="Tick"/>, das die Oberfläche regelmäßig
 /// aufruft. Wählt man schneller neue Dateien, als sie laden, zählt nur die zuletzt gewählte.
 /// </remarks>
-public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
+public sealed partial class PlayerViewModel(IPlayer player, KeyTempoViewModel keyTempo, AnalysisCache cache) : ObservableObject
 {
     public const double MinTempoPercent = FileSettings.MinTempo * 100;
     public const double MaxTempoPercent = FileSettings.MaxTempo * 100;
@@ -31,6 +31,11 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
     private int _version;
     private double _positionSeconds;
     private DataFileKeeper<SidecarFile>? _sidecar;
+    private bool _analyzing;
+    private Task _caching = Task.CompletedTask;
+
+    /// <summary>Tonart und Tempo des Stücks mit ihrer Auswahl.</summary>
+    public KeyTempoViewModel KeyTempo { get; } = keyTempo;
 
     /// <summary>Die gewählte Datei, auch während sie lädt oder wenn sie sich nicht öffnen ließ.</summary>
     [ObservableProperty]
@@ -126,11 +131,19 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         ShowPosition(TimeSpan.Zero, TimeSpan.Zero);
         Waveform = null;
         ResetSections();
+        ResetAnalysis();
 
         try
         {
-            var sidecar = await Task.Run(() => new DataFileKeeper<SidecarFile>(AppDataLocation.Sidecar(file.Folder, file.PieceTitle)));
-            await player.LoadAsync(file.Path);
+            var (sidecar, analysis) = await Task.Run(() => (
+                new DataFileKeeper<SidecarFile>(AppDataLocation.Sidecar(file.Folder, file.PieceTitle)),
+                cache.Find(file.Path)));
+            if (version != _version)
+            {
+                return;
+            }
+
+            await player.LoadAsync(file.Path, analyze: analysis is null);
             if (version != _version)
             {
                 return;
@@ -146,6 +159,8 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
             ApplyRange();
             IsLooping = settings.Loop == true;
             player.SetLoop(IsLooping);
+            KeyTempo.Show(NameHints.Read(file.FileName), settings, analysis, SaveSettings);
+            _analyzing = analysis is null;
             _sidecar = sidecar;
             IsLoading = false;
             Tick();
@@ -185,14 +200,21 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         ShowPosition(TimeSpan.Zero, TimeSpan.Zero);
         Waveform = null;
         ResetSections();
+        ResetAnalysis();
         if (sidecar is not null)
         {
             await sidecar.FlushAsync();
         }
     }
 
-    /// <summary>Wartet, bis Änderungen an der Sidecar-Datei geschrieben sind, z. B. beim Beenden.</summary>
-    public Task FlushAsync() => _sidecar?.FlushAsync() ?? Task.CompletedTask;
+    /// <summary>Wartet, bis Änderungen an der Sidecar-Datei und im Cache geschrieben sind, z. B. beim Beenden.</summary>
+    public async Task FlushAsync()
+    {
+        // Ohne den UI-Thread: Beim Beenden wartet er hier.
+        await (_sidecar?.FlushAsync() ?? Task.CompletedTask).ConfigureAwait(false);
+        await _caching.ConfigureAwait(false);
+        await cache.FlushAsync().ConfigureAwait(false);
+    }
 
     /// <summary>Holt den Stand vom Audio-Thread; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
     public void Tick()
@@ -206,6 +228,13 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         IsPlaying = state.IsPlaying;
         ShowPosition(state.Position, state.Duration);
         Waveform = state.Waveform;
+        if (_analyzing && state.Analysis is { } analysis && File is { } file)
+        {
+            _analyzing = false;
+            KeyTempo.ShowDetected(analysis);
+            _caching = _caching.ContinueWith(
+                _ => cache.Store(file.Path, analysis), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        }
     }
 
     [RelayCommand]
@@ -513,6 +542,12 @@ public sealed partial class PlayerViewModel(IPlayer player) : ObservableObject
         IsLooping = false;
         SelectedMarker = -1;
         MagnifierStart = double.NaN;
+    }
+
+    private void ResetAnalysis()
+    {
+        _analyzing = false;
+        KeyTempo.Reset();
     }
 
     private void SaveSettings(Func<FileSettings, FileSettings> change)

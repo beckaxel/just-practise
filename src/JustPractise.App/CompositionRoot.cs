@@ -67,6 +67,8 @@ public static class CompositionRoot
         services.AddSingleton<TunerViewModel>();
         services.AddSingleton<IAudioDevice>(sp => sp.GetRequiredService<AudioSession>());
         services.AddSingleton<IPlayer, AudioPlayer>();
+        services.AddSingleton(sp => new AnalysisCache(sp.GetRequiredService<AppDataLocation>().Analysis()));
+        services.AddSingleton<KeyTempoViewModel>();
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<IMetronome, AudioMetronome>();
         services.AddSingleton<MetronomeViewModel>();

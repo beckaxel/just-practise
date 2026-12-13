@@ -8,6 +8,12 @@ public sealed partial class PlayerView : UserControl
     {
         InitializeComponent();
 
+        Dismiss.PointerPressed += (_, e) =>
+        {
+            ViewModel?.KeyTempo.Close();
+            e.Handled = true;
+        };
+
         Waveform.MarkerRequested += (_, e) => ViewModel?.AddMarkerAt(e.Seconds);
 
         // Die Abschnittsleiste meldet Tippen und Ziehen als Ereignisse; das ViewModel entscheidet, was daraus wird.

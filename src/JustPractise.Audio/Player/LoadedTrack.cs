@@ -1,3 +1,4 @@
+using JustPractise.Core.Analysis;
 using JustPractise.Core.Waveform;
 
 namespace JustPractise.Audio.Player;
@@ -42,6 +43,9 @@ public sealed class LoadedTrack : IDisposable
 
     /// <summary>Die Spitzen der Wellenform; fertig, sobald die Datei decodiert und durchgerechnet ist.</summary>
     public Task<WaveformPeaks?> Waveform { get; init; } = Task.FromResult<WaveformPeaks?>(null);
+
+    /// <summary>Tonart und Tempo; fertig nach der Wellenform, <c>null</c>, wenn niemand danach gefragt hat.</summary>
+    public Task<PieceAnalysis?> Analysis { get; init; } = Task.FromResult<PieceAnalysis?>(null);
 
     internal float[] Input { get; }
 

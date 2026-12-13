@@ -15,6 +15,9 @@ internal sealed class FakePlayer : IPlayer
 
     public double VolumeDb { get; private set; }
 
+    /// <summary>Ob beim letzten Laden nach Tonart und Tempo gefragt wurde.</summary>
+    public bool Analyzes { get; private set; }
+
     public Exception? LoadFailure { get; set; }
 
     /// <summary>Laden dieser Datei wartet, bis <see cref="Release"/> aufgerufen wird.</summary>
@@ -22,8 +25,9 @@ internal sealed class FakePlayer : IPlayer
 
     public void Release(string path) => _gates[path].SetResult();
 
-    public async Task LoadAsync(string path, CancellationToken cancellationToken = default)
+    public async Task LoadAsync(string path, bool analyze = false, CancellationToken cancellationToken = default)
     {
+        Analyzes = analyze;
         Calls.Add($"load {Path.GetFileName(path)}");
         if (_gates.TryGetValue(path, out var gate))
         {

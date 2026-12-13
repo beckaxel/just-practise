@@ -47,7 +47,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
         _shell = new MainWindowViewModel(
             browser,
-            new PlayerViewModel(_player),
+            new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis())),
             new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker()),
             new TimerViewModel(TimeProvider.System, _settings),
             new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),

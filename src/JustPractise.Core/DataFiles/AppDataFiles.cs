@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using JustPractise.Core.Analysis;
 using JustPractise.Core.Pieces;
 using JustPractise.Core.Settings;
 
@@ -35,6 +36,8 @@ public static class AppDataFiles
     public static DataFile<AppSettings> Settings { get; } = Create<AppSettings>(AppSettings.CurrentFormat);
 
     public static DataFile<DeviceMemory> Device { get; } = Create<DeviceMemory>(DeviceMemory.CurrentFormat);
+
+    public static DataFile<AnalysisFile> Analysis { get; } = Create<AnalysisFile>(AnalysisFile.CurrentFormat);
 
     private static DataFile<T> Create<T>(int currentFormat)
         where T : class, new() =>

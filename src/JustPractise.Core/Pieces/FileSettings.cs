@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using JustPractise.Core.Analysis;
 using JustPractise.Core.DataFiles;
 
 namespace JustPractise.Core.Pieces;
@@ -9,6 +10,8 @@ public sealed record FileSettings : IDataSection
 {
     public const double MinTempo = 0.5;
     public const double MaxTempo = 1.5;
+    public const int MinBpm = 30;
+    public const int MaxBpm = 400;
 
     public static FileSettings Default { get; } = new();
 
@@ -27,6 +30,12 @@ public sealed record FileSettings : IDataSection
     /// <summary>Die Auswahl wird nahtlos wiederholt. <c>null</c> heißt aus.</summary>
     public bool? Loop { get; init; }
 
+    /// <summary>Die Tonart von Hand, z. B. <c>Ebm</c>. <c>null</c> heißt: aus dem Namen oder erkannt.</summary>
+    public string? Key { get; init; }
+
+    /// <summary>Das Tempo des Stücks in BPM von Hand. <c>null</c> heißt: aus dem Namen oder erkannt.</summary>
+    public int? Bpm { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -37,7 +46,7 @@ public sealed record FileSettings : IDataSection
     public double EffectiveVolumeDb => VolumeDb ?? 0.0;
 
     [JsonIgnore]
-    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Key is null && Bpm is null && Unknown is not { Count: > 0 };
 
     /// <summary>Setzt das Tempo, auf ganze Prozent gerundet. 100 % wird nicht gespeichert.</summary>
     public FileSettings WithTempo(double tempo)
@@ -55,6 +64,12 @@ public sealed record FileSettings : IDataSection
 
     /// <summary>Schaltet den Loop. Aus wird nicht gespeichert.</summary>
     public FileSettings WithLoop(bool loop) => this with { Loop = loop ? true : null };
+
+    /// <summary>Setzt die Tonart von Hand; <c>null</c> nimmt wieder die aus dem Namen oder die erkannte.</summary>
+    public FileSettings WithKey(PieceKey? key) => this with { Key = key?.ToFile() };
+
+    /// <summary>Setzt das Tempo des Stücks von Hand; <c>null</c> nimmt wieder das aus dem Namen oder das erkannte.</summary>
+    public FileSettings WithBpm(int? bpm) => this with { Bpm = bpm is { } value ? Math.Clamp(value, MinBpm, MaxBpm) : null };
 
     /// <summary>Übernimmt Übemarker und Auswahl. Ohne Übemarker und mit dem ganzen Stück gewählt wird nichts gespeichert.</summary>
     public FileSettings WithSections(PracticeSections sections)

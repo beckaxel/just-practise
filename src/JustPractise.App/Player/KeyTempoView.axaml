@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="using:JustPractise.App.Player"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Player.KeyTempoView"
+             x:DataType="p:KeyTempoViewModel">
+  <!-- Tonart und Tempo neben dem Dateinamen; ein Tipp öffnet die Auswahl. Nur Erkanntes ist blasser. -->
+  <UserControl.Styles>
+    <Style Selector="Button.fact">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.fact.pale">
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal">
+    <Button Classes="flat fact" Classes.pale="{Binding IsKeyPale}" Content="{Binding KeyText}"
+            Command="{Binding ToggleKeyCommand}" ToolTip.Tip="{l:Tr player.keyTip}" />
+    <Button Classes="flat fact" Classes.pale="{Binding IsBpmPale}" Content="{Binding BpmText}"
+            Command="{Binding ToggleBpmCommand}" ToolTip.Tip="{l:Tr player.bpmTip}" />
+    <TextBlock Text="{Binding CentsText}" IsVisible="{Binding HasCents}" FontSize="17" Opacity="0.6" Margin="10,0"
+               VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{l:Tr player.centsTip}" />
+  </StackPanel>
+</UserControl>
