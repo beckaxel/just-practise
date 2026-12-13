@@ -534,6 +534,8 @@ internal static class Scenes
                 session.Wait(1);
                 session.Tap(session.Center(session.ByKey("exercises.intervals.title")));
                 session.Wait(1.5);
+                session.Tap(session.Center(session.ByKey("exercises.intervals.playRoot")));
+                session.Wait(1.5);
                 session.Tap(KeyAt((exercise.Task.Target.Pitch + 1) % 12 == exercise.Task.Root.Pitch ? (exercise.Task.Target.Pitch + 2) % 12 : (exercise.Task.Target.Pitch + 1) % 12));
                 session.Wait(2.5);
                 session.Key(Avalonia.Input.Key.N, "N", "N");
