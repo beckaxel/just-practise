@@ -67,6 +67,9 @@ public sealed class StretchVoice : IDisposable
         }
     }
 
+    /// <summary>Verschiebt die Tonhöhe um Halbtöne, auch um Bruchteile davon; das Tempo bleibt. Legt keinen Speicher an.</summary>
+    public void SetPitch(double semitones) => StretchNativeMethods.SetPitch(_handle, Math.Pow(2, semitones / 12));
+
     /// <summary>Wie viele Frames ab der Zielposition <see cref="OutputSeek"/> bei diesem Verhältnis braucht.</summary>
     public int OutputSeekLength(double rate) => StretchNativeMethods.OutputSeekLength(_handle, rate);
 

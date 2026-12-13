@@ -76,5 +76,9 @@ internal sealed class FakePlayer : IPlayer
 
     public void SetTempo(double tempo) => Tempo = tempo;
 
+    public double Pitch { get; private set; }
+
+    public void SetPitch(double semitones) => Pitch = semitones;
+
     public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
 }

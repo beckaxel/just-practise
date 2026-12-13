@@ -58,5 +58,8 @@ public interface IPlayer
     /// <summary>Tempo als Faktor, 0,5 bis 1,5.</summary>
     void SetTempo(double tempo);
 
+    /// <summary>Verschiebt die Tonhöhe um Halbtöne, auch um Bruchteile davon, ohne das Tempo zu ändern; 0 heißt unverändert.</summary>
+    void SetPitch(double semitones);
+
     void SetVolume(double volumeDb);
 }

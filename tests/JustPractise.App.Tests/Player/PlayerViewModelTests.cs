@@ -507,4 +507,22 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         Assert.False(_viewModel.KeyTempo.IsKeyPale);
         Assert.Equal(66, _viewModel.KeyTempo.Bpm);
     }
+
+    [Fact]
+    public async Task TransposesPerFileAndKeepsItInTheSidecar()
+    {
+        await _viewModel.OpenAsync(File());
+        _viewModel.Transpose.DownCommand.Execute(null);
+        _viewModel.Transpose.DownCommand.Execute(null);
+        Assert.Equal(-2, _player.Pitch);
+
+        await _viewModel.OpenAsync(File("Blues - Demo.mp3"));
+        Assert.Equal(0, _player.Pitch);
+
+        await _viewModel.OpenAsync(File()); // ohne zu warten: Öffnen schreibt erst die letzte Änderung
+
+        Assert.Equal(-2, ReadSettings("Blues - Playalong.mp3").Transpose);
+        Assert.Equal(-2, _viewModel.Transpose.Semitones);
+        Assert.Equal(-2, _player.Pitch);
+    }
 }

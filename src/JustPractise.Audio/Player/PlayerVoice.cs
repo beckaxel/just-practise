@@ -22,6 +22,9 @@ namespace JustPractise.Audio.Player;
 /// </remarks>
 public sealed class PlayerVoice
 {
+    /// <summary>So weit lässt sich die Tonhöhe verschieben: die Halbtöne und dazu die Feinstimmung, in Halbtönen.</summary>
+    public const double MaxPitch = FileSettings.MaxTranspose + 1;
+
     private LoadedTrack? _track;
     private bool _playing;
     private bool _startPending;
@@ -31,6 +34,7 @@ public sealed class PlayerVoice
     private long _inputPosition;
     private double _inputFraction;
     private double _tempo = 1.0;
+    private double _pitch;
     private float _gain = 1f;
     private float _targetGain = 1f;
     private int _fadeInRemaining;
@@ -49,6 +53,7 @@ public sealed class PlayerVoice
     {
         previous = _track;
         _track = track;
+        track?.Stretch.SetPitch(_pitch);
         _playing = false;
         _startPending = false;
         _pauseRequested = false;
@@ -87,6 +92,13 @@ public sealed class PlayerVoice
     public void Seek(long frame) => _pendingSeek = Math.Max(0, frame);
 
     public void SetTempo(double tempo) => _tempo = Math.Clamp(tempo, FileSettings.MinTempo, FileSettings.MaxTempo);
+
+    /// <summary>Verschiebt die Tonhöhe um Halbtöne, auch um Bruchteile davon; das Tempo bleibt. Gilt auch für später geladene Dateien.</summary>
+    public void SetPitch(double semitones)
+    {
+        _pitch = Math.Clamp(semitones, -MaxPitch, MaxPitch);
+        _track?.Stretch.SetPitch(_pitch);
+    }
 
     public void SetVolume(double volumeDb) => _targetGain = Decibels.ToGain(volumeDb);
 

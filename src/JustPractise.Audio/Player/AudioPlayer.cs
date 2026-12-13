@@ -198,6 +198,8 @@ public sealed class AudioPlayer(AudioSession session) : IPlayer
 
     public void SetTempo(double tempo) => session.SetPlayerTempo(tempo);
 
+    public void SetPitch(double semitones) => session.SetPlayerPitch(semitones);
+
     public void SetVolume(double volumeDb) => session.SetPlayerVolume(volumeDb);
 
     private void SendIfLoaded(AudioCommand command)

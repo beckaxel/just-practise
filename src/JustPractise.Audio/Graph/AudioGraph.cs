@@ -113,6 +113,9 @@ public sealed class AudioGraph(
             case AudioCommandKind.PlayerTempo:
                 player.SetTempo(command.Value);
                 break;
+            case AudioCommandKind.PlayerPitch:
+                player.SetPitch(command.Value);
+                break;
             case AudioCommandKind.PlayerVolume:
                 player.SetVolume(command.Value);
                 break;

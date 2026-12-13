@@ -204,17 +204,28 @@ Wer übt, nimmt sich selten das ganze Stück auf einmal vor, sondern einzelne St
 
 ### Tonart und Tempo
 
-Zu jedem Stück zeigt der Player Tonart und Tempo, z. B. „G-Dur · 132 BPM“. Wer mitspielen will, weiß so sofort, worauf er sich einstellt; das spätere Transponieren der Stücke baut darauf auf.
+Zu jedem Stück zeigt der Player Tonart und Tempo, z. B. „G-Dur · 132 BPM“. Wer mitspielen will, weiß so sofort, worauf er sich einstellt; das [Transponieren](#transponieren) baut darauf auf.
 
 - **Woher:** Stehen Tonart oder Tempo im Dateinamen (`in Eb`, `100bpm`, siehe [Stücke und Gruppierung](#stücke-und-gruppierung)), gilt das. Sonst bestimmt die App beides aus der Aufnahme, im Hintergrund, sobald man das Stück öffnet; die Wiedergabe wartet nicht darauf.
   - Nennt der Name eine Tonart und dahinter eine Stimmung (`C Dur 100 Eb`), ist die Tonart für Instrumente in Es geschrieben; der Player zeigt die klingende, hier Es-Dur. Bei `Alto` oder `Tenor` ist das nicht eindeutig, dann gilt die Erkennung, ebenso bei `in B` (deutsch B♭, englisch H).
 - **Tonart:** Die App misst über das ganze Stück, wie stark jeder der zwölf Töne vorkommt, und vergleicht das mit typischen Verteilungen für Dur und Moll. Die häufigsten Verwechslungen sind die Paralleltonart (G-Dur und e-Moll) und die Quinte. Wie sicher sie ist, kann die App schlecht einschätzen; deshalb steht immer nur eine Tonart da, und die zweite Möglichkeit ganz oben in der Auswahl. So ist die richtige meist mit zwei Tipps gesetzt. Stücke mit vielen Tonartwechseln, etwa im Jazz, bekommen die Tonart, die am meisten Zeit hat.
 - **Tempo:** aus dem Abstand der Anschläge, als ganze BPM. Typischer Fehler ist das halbe oder doppelte Tempo; deshalb stehen das halbe und das doppelte direkt in der Auswahl. Für frei gespielte Stücke ohne festen Puls zeigt die App kein Tempo.
-- **Stimmung:** Liegt die ganze Aufnahme merklich neben dem Kammerton (ab etwa 10 Cent), steht das dabei, z. B. „+20 Cent“. Dann weiß man, warum das eigene Instrument nicht passt, und kann es danach stimmen.
+- **Stimmung:** Liegt die ganze Aufnahme merklich neben dem Kammerton (ab etwa 10 Cent), steht das dabei, z. B. „+20 Cent“. Bezugspunkt ist der Kammerton, der am Stimmgerät eingestellt ist. Dann weiß man, warum das eigene Instrument nicht passt, und kann es danach stimmen oder die Aufnahme [ausgleichen](#transponieren).
 - **Transponierende Instrumente:** Ist am [Stimmgerät](#transponierende-instrumente) eine transponierende Stimmung gewählt, steht die Tonart auch so da, wie das Instrument sie liest: „klingt F-Dur · für dich D-Dur“.
-- **Korrigieren:** Ein Tipp auf Tonart oder Tempo öffnet eine kleine Auswahl (Tonart aus den 24 mit der zweiten Möglichkeit ganz oben, Tempo per Eingabe, ± oder Tap-Tempo wie beim Metronom). Die Korrektur steht in der Sidecar-Datei und gilt dann statt der Erkennung.
+- **Korrigieren:** Ein Tipp auf Tonart oder Tempo öffnet eine kleine Auswahl (Tonart unter „Tonart korrigieren“ aus den 24 mit der zweiten Möglichkeit ganz oben, Tempo per Eingabe, ± oder Tap-Tempo wie beim Metronom). Die Korrektur steht in der Sidecar-Datei und gilt dann statt der Erkennung.
 - **Gespeichert:** Was die App erkannt hat, liegt im Cache, nicht in der Sidecar-Datei; so entsteht durch bloßes Öffnen keine Datei. Nur eine Korrektur von Hand landet in der Sidecar-Datei.
 - **Ehrlich als Vorschlag:** Erkanntes ist etwas blasser dargestellt als Angaben aus dem Namen oder von Hand; so sieht man, worauf man sich verlassen kann.
+
+### Transponieren
+
+Der Player verschiebt ein Stück in eine andere Tonart, ohne das Tempo zu ändern, z. B. damit es zum eigenen Instrument oder zur eigenen Stimmlage passt.
+
+- **In Halbtönen:** `−` und `+` neben den Wiedergabeknöpfen, von −6 bis +6. Ein Tipp auf den Wert geht zurück zur Tonhöhe der Aufnahme.
+- **In eine Tonart:** Ein Tipp auf die Tonart öffnet unter „Spielen in …“ die zwölf Tonarten im Tongeschlecht des Stücks. Die App nimmt den kürzeren Weg, beim Tritonus nach unten.
+- **Anzeige:** „G-Dur → B-Dur“. Für transponierende Instrumente steht auch die Tonart dabei, die man dann liest.
+- **Feinstimmung:** Liegt die Aufnahme neben dem Kammerton, ist die Anzeige „+20 Cent“ zugleich ein Schalter: Er gleicht die Abweichung aus, zusätzlich zum Transponieren, und ist hervorgehoben, solange er an ist.
+- **Gespeichert:** pro Audiodatei in der Sidecar-Datei.
+- **Grenze:** Je weiter man verschiebt, desto mehr verändert sich der Klang, vor allem bei Stimmen.
 
 ### Dateibrowser
 

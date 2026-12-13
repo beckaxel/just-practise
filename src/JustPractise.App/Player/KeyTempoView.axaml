@@ -23,7 +23,9 @@
             Command="{Binding ToggleKeyCommand}" ToolTip.Tip="{l:Tr player.keyTip}" />
     <Button Classes="flat fact" Classes.pale="{Binding IsBpmPale}" Content="{Binding BpmText}"
             Command="{Binding ToggleBpmCommand}" ToolTip.Tip="{l:Tr player.bpmTip}" />
-    <TextBlock Text="{Binding CentsText}" IsVisible="{Binding HasCents}" FontSize="17" Opacity="0.6" Margin="10,0"
-               VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{l:Tr player.centsTip}" />
+    <!-- Stimmung der Aufnahme: ein Schalter, hervorgehoben, solange die Abweichung ausgeglichen wird -->
+    <Button Classes="fact" Classes.flat="{Binding !Transpose.IsFineTuned}" Classes.pale="{Binding !Transpose.IsFineTuned}"
+            Classes.accent="{Binding Transpose.IsFineTuned}" Content="{Binding CentsText}" IsVisible="{Binding Transpose.HasDeviation}"
+            Command="{Binding Transpose.ToggleFineTuneCommand}" ToolTip.Tip="{l:Tr player.centsTip}" />
   </StackPanel>
 </UserControl>

@@ -66,7 +66,7 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
     public void ASmallDeviationInTuningIsNotShown()
     {
         Show(detected: Detected with { Cents = -9 });
-        Assert.False(_viewModel.HasCents);
+        Assert.False(_viewModel.Transpose.HasDeviation);
 
         Show(detected: Detected with { Cents = -10 });
         Assert.Equal("−10 Cent", _viewModel.CentsText);
@@ -142,7 +142,7 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
         Show(detected: Detected with { Key = new PieceKey(5, false) });
 
         _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
-        _viewModel.OnTranspositionChanged();
+        _viewModel.OnTunerChanged();
         Assert.Equal("klingt F-Dur · für dich D-Dur", _viewModel.KeyText);
 
         _translator.SetLanguage("en");
@@ -160,5 +160,107 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
         _viewModel.Reset();
         Assert.False(_viewModel.IsOpen);
         Assert.Null(_viewModel.Key);
+    }
+
+    [Fact]
+    public void TransposesInSemitonesAndShowsTheNewKey()
+    {
+        Show(detected: Detected);
+        for (var i = 0; i < 3; i++)
+        {
+            _viewModel.Transpose.UpCommand.Execute(null);
+        }
+
+        Assert.Equal("G-Dur → B-Dur", _viewModel.KeyText);
+        Assert.Equal("+3", _viewModel.Transpose.Text);
+        Assert.Equal(3, _viewModel.Transpose.Pitch);
+        Assert.Equal(3, _saved.Transpose);
+        Assert.Null(_saved.Key);
+
+        _viewModel.Transpose.OriginalCommand.Execute(null);
+
+        Assert.Equal("G-Dur", _viewModel.KeyText);
+        Assert.True(_saved.IsDefault);
+    }
+
+    [Theory]
+    [InlineData(10, 3)] // B♭
+    [InlineData(4, -3)] // E
+    [InlineData(1, -6)] // D♭, gleich weit in beide Richtungen
+    [InlineData(7, 0)]
+    public void TransposesToAKeyOnTheShortestWay(int root, int semitones)
+    {
+        Show(detected: Detected);
+        _viewModel.ToggleKeyCommand.Execute(null);
+        Assert.True(_viewModel.IsChoosingTarget);
+
+        _viewModel.UseTargetCommand.Execute(_viewModel.TargetKeys.Single(choice => choice.Key.Root == root));
+
+        Assert.Equal(semitones, _viewModel.Transpose.Semitones);
+        Assert.Equal(root, _viewModel.TargetKeys.Single(choice => choice.IsSelected).Key.Root);
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public void WithoutAKeyTheChoiceStartsWithCorrecting()
+    {
+        Show();
+        _viewModel.ToggleKeyCommand.Execute(null);
+
+        Assert.True(_viewModel.IsCorrectingKey);
+        Assert.Empty(_viewModel.TargetKeys);
+    }
+
+    [Fact]
+    public void FineTuningEvensOutTheDeviation()
+    {
+        Show(detected: Detected);
+        _viewModel.Transpose.UpCommand.Execute(null);
+        _viewModel.Transpose.ToggleFineTuneCommand.Execute(null);
+
+        Assert.Equal(0.8, _viewModel.Transpose.Pitch, 6);
+        Assert.True(_saved.FineTune);
+
+        _viewModel.Transpose.ToggleFineTuneCommand.Execute(null);
+
+        Assert.Equal(1, _viewModel.Transpose.Pitch);
+        Assert.Null(_saved.FineTune);
+    }
+
+    [Fact]
+    public void FineTuningFollowsTheConcertPitchOfTheTuner()
+    {
+        Show(detected: Detected); // +20 Cent über 440 Hz
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithReferenceHz(445) }); // 445 Hz liegen 19,6 Cent höher
+        _viewModel.OnTunerChanged();
+
+        Assert.False(_viewModel.Transpose.HasDeviation);
+
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithReferenceHz(415) }); // 101,3 Cent tiefer
+        _viewModel.OnTunerChanged();
+
+        Assert.Equal(21.3, _viewModel.Transpose.DeviationCents, 1); // zum nächsten Halbton, nicht 121
+    }
+
+    [Fact]
+    public void ATransposingInstrumentReadsTheTransposedKey()
+    {
+        Show(detected: Detected);
+        _settings.Update(settings => settings with { Tuner = settings.Tuner with { TransposeSemitones = 9 } });
+        _viewModel.OnTunerChanged();
+        _viewModel.Transpose.DownCommand.Execute(null);
+        _viewModel.Transpose.DownCommand.Execute(null);
+
+        Assert.Equal("klingt G-Dur → F-Dur · für dich D-Dur", _viewModel.KeyText);
+    }
+
+    [Fact]
+    public void StopsAtSixSemitones()
+    {
+        _saved = _saved.WithTranspose(6);
+        Show();
+
+        Assert.False(_viewModel.Transpose.UpCommand.CanExecute(null));
+        Assert.True(_viewModel.Transpose.DownCommand.CanExecute(null));
     }
 }

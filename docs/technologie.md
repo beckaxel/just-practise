@@ -226,6 +226,7 @@ Beispiel:
 - **Tempo:** als Faktor, `0.8` entspricht 80 %
 - **Lautstärke:** Verstärkung in dB, 0 heißt unverändert
 - **Tonart und Tempo des Stücks:** nur nach einer Korrektur von Hand, als `key` (klingend, englisch, Moll mit `m`: `Eb`, `F#m`) und `bpm` (30 bis 400)
+- **Transponieren:** `transpose` in Halbtönen (−6 bis 6) und `fineTune` (`true`, wenn die Abweichung vom Kammerton ausgeglichen wird); ohne Verschiebung steht nichts da
 - **`members`:** nur vorhanden, wenn die Gruppierung von Hand korrigiert wurde. Die Liste hat Vorrang vor der automatischen Erkennung. Eine Datei, die hier steht, ordnet die Erkennung keinem anderen Stück mehr zu.
 - **Umbenennen in der App:** über `File.Move`. Die App passt dabei die Einträge in `files` und `members` an.
 - **Verwaiste Einträge:** Wird eine Datei außerhalb der App umbenannt oder gelöscht, bleibt ihr Eintrag erhalten. Taucht die Datei wieder auf, sind ihre Einstellungen noch da. Die App löscht verwaiste Einträge nicht.
