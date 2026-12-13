@@ -43,6 +43,7 @@
         <li><a href="#werkzeuge">Werkzeuge ein- und ausschalten</a></li>
         <li><a href="#tonleitern">Tonleitern üben</a></li>
         <li><a href="#intervalle">Intervalle üben</a></li>
+        <li><a href="#akkorde">Akkorde üben</a></li>
         <li><a href="#bibliothek">Musikordner und Bibliothek</a></li>
         <li><a href="#updates">Updates</a></li>
         <li><a href="#tastenkuerzel">Tastenkürzel</a></li>
@@ -156,7 +157,7 @@
     <p>Du kannst auf drei Arten antworten:</p>
     <ul>
       <li><strong>Mikrofon:</strong> Schalte es mit seinem Knopf neben dem Titel ein und spiel oder sing. Es schließt sich, wenn du die Übung verlässt.</li>
-      <li><strong>MIDI-Keyboard oder E-Piano:</strong> anstecken und spielen, einstellen musst du nichts.</li>
+      <li><strong>MIDI-Keyboard oder E-Piano:</strong> anstecken und spielen. Gehaltene Tasten erscheinen auch auf der Klaviertastatur auf dem Bildschirm.</li>
       <li><strong>Klaviertastatur auf dem Bildschirm:</strong> Du schaltest sie in den Einstellungen der Übung ein. Die Tasten klingen beim Antippen; der Lautsprecher-Knopf schaltet nur sie stumm.</li>
     </ul>
     <p><strong>Grundton</strong> (<kbd>R</kbd>) und <strong>Zielton</strong> (<kbd>Umschalt</kbd>+<kbd>R</kbd>) spielen die beiden Töne, wann immer du willst, zum Beispiel um das Intervall zu singen. Der Regler daneben stellt die Lautstärke ein. Solange ein Ton klingt, hört das Mikrofon nicht zu.</p>
@@ -166,8 +167,16 @@
       <li><strong>Stufe:</strong> fünf Stufen, von Dreiklangstönen bis zu alterierten Optionen. Unter <strong>Intervalle</strong> stellst du deine eigene Auswahl zusammen.</li>
       <li><strong>Grundton bei jeder Aufgabe spielen</strong> und die <strong>Lage der Töne</strong>, hoch oder tief.</li>
       <li><strong>Töne über:</strong> den Lautsprecher oder ein MIDI-Gerät, zum Beispiel dein E-Piano.</li>
+      <li><strong>Spielen auf dem MIDI-Keyboard:</strong> Hat dein Keyboard keinen eigenen Klang, wähl <strong>App spielt den Ton</strong>. Dann hörst du ein Klavier aus dem Lautsprecher, solange du die Tasten hältst, bis zu vier Sekunden, und lauter oder leiser je nach Anschlag.</li>
     </ul>
     <p>Spielst du ein transponierendes Instrument, stell seine Stimmung im <a href="#stimmgeraet">Stimmgerät</a> ein. Die Aufgaben stehen dann für dein Instrument, und das Mikrofon versteht dein Instrument. Auf einem MIDI-Keyboard und auf den Klaviertasten auf dem Bildschirm spielst du den Ton so, wie er notiert ist.</p>
+
+    <h2 id="akkorde">Akkorde üben</h2>
+    <video class="howto" src="../videos/de/chords.mp4" width="1280" height="1000" autoplay muted loop playsinline controls preload="metadata" aria-label="Die Akkordübung öffnen, die Töne eines Akkords mit einem falschen Ton spielen, mit N weitergehen und die Lösung zeigen"></video>
+    <p>Stell die Bibliothek links auf <strong>Übungen</strong> um und tippe auf <strong>Akkorde</strong>. Die Übung nennt einen Akkord, zum Beispiel <em>Fmaj7</em>, mit einem Feld für jeden Akkordton: 1, 3, 5 und 7. Spiel alle Töne, auch den Grundton, in beliebiger Oktave und Reihenfolge. Jedes Feld wird grün und zeigt den Tonnamen, sobald du den Ton gespielt hast. Ein Ton, der nicht zum Akkord gehört, erscheint kurz, und du spielst einfach weiter. <strong>weiter</strong> oder <kbd>N</kbd> bringt den nächsten Akkord, wann immer du willst.</p>
+    <p>Du antwortest über das Mikrofon, auf einem MIDI-Keyboard oder auf der Klaviertastatur auf dem Bildschirm, wie bei den <a href="#intervalle">Intervallen</a>. Über das Mikrofon spielst du die Töne nacheinander, auf dem MIDI-Keyboard auch zusammen.</p>
+    <p><strong>Grundton</strong> (<kbd>R</kbd>) spielt den Grundton, <strong>Akkord</strong> (<kbd>Umschalt</kbd>+<kbd>R</kbd>) alle Töne zugleich. <strong>Lösung zeigen</strong> (<kbd>Umschalt</kbd>+<kbd>N</kbd>) setzt die Tonnamen ein; spielen kannst du den Akkord danach trotzdem noch.</p>
+    <p>Das Zahnrad neben dem Titel öffnet die Einstellungen. Es gibt fünf Stufen: Dur- und Moll-Dreiklänge, dann maj7, 7 und m7, dann dim, aug und sus4, dann m7♭5, dim7, 6 und m6 und zuletzt m(maj7). Unter <strong>Akkorde</strong> stellst du deine eigene Auswahl zusammen. Lautstärke, Lage der Töne und die MIDI-Einstellungen gelten gemeinsam mit der Intervallübung.</p>
 
     <h2 id="bibliothek">Musikordner und Bibliothek</h2>
     <p>Die Bibliothek zeigt deine Musikordner als Baum. Dateien, die zusammengehören, etwa ein Demo und ein Playalong desselben Songs, erscheinen als ein Stück. Fügst du in einem Ordner Dateien hinzu, benennst sie um oder löschst sie, aktualisiert sich die Bibliothek von selbst.</p>
@@ -198,7 +207,8 @@
       <tr><td><kbd>S</kbd></td><td>Stimmgerät an oder aus</td></tr>
       <tr><td><kbd>K</kbd></td><td>Tonart der Woche: nächste Karte ziehen</td></tr>
       <tr><td><kbd>N</kbd></td><td>Übung: nächste Tonleiter oder Aufgabe</td></tr>
-      <tr><td><kbd>R</kbd> / <kbd>Umschalt</kbd>+<kbd>R</kbd></td><td>Intervallübung: Grundton / Zielton spielen</td></tr>
+      <tr><td><kbd>R</kbd> / <kbd>Umschalt</kbd>+<kbd>R</kbd></td><td>Intervall- und Akkordübung: Grundton / Zielton bzw. Akkord spielen</td></tr>
+      <tr><td><kbd>Umschalt</kbd>+<kbd>N</kbd></td><td>Akkordübung: Lösung zeigen</td></tr>
       <tr><td><kbd>Strg</kbd>+<kbd>1</kbd> bis <kbd>Strg</kbd>+<kbd>5</kbd></td><td>Einstellungen der ersten bis fünften Werkzeugkarte</td></tr>
       <tr><td><kbd>Strg</kbd>+<kbd>,</kbd></td><td>Einstellungen</td></tr>
       <tr><td><kbd>F11</kbd></td><td>Vollbild an oder aus (<kbd>Esc</kbd> verlässt es ebenfalls)</td></tr>
