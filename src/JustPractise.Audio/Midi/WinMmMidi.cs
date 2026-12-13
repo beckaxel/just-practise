@@ -30,7 +30,13 @@ internal sealed unsafe class WinMmMidi : IMidi
     private nint _out;
     private string? _outName;
 
-    public WinMmMidi() => _enqueue = _notes.Enqueue;
+    public WinMmMidi() => _enqueue = note =>
+    {
+        Received?.Invoke(note);
+        _notes.Enqueue(note);
+    };
+
+    public event Action<MidiNote>? Received;
 
     public bool IsAvailable { get; private set; } = true;
 

@@ -32,6 +32,12 @@ public sealed record DeviceMemory
     /// </summary>
     public string? ToneOutput { get; init; }
 
+    /// <summary>
+    /// Was man auf einem MIDI-Keyboard spielt, klingt über den Lautsprecher; für Keyboards ohne eigenen Klang. Ohne
+    /// Angabe aus, denn ein E-Piano klingt selbst.
+    /// </summary>
+    public bool? MidiKeysSound { get; init; }
+
     /// <summary>Der Entwickler-Modus zeigt Angaben für die Fehlersuche, z. B. verspätete Audio-Callbacks.</summary>
     public DeveloperSettings Developer { get; init; } = DeveloperSettings.Default;
 

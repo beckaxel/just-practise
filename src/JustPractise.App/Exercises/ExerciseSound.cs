@@ -31,6 +31,7 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private readonly MidiTones _midiTones;
     private readonly TimeProvider _time;
     private readonly bool _ready;
+    private readonly IMidi _midi;
     private long _quietUntil = long.MinValue;
 
     public ExerciseSound(
@@ -53,12 +54,15 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         _tones = tones;
         _midiTones = new MidiTones(midi, time, ToneSound.Length);
         _time = time;
+        _midi = midi;
         HasMidi = midi.IsAvailable;
+        MidiKeysSound = memory.Value.MidiKeysSound ?? false;
         IsSpeakerOutput = memory.Value.ToneOutput is null;
         VolumeDb = Saved.EffectiveVolumeDb;
         IsLow = Saved.IsLow;
         KeyboardSounds = Saved.KeyboardSounds;
         _ready = true;
+        midi.Received += OnMidiReceived;
     }
 
     /// <summary>Die Lautstärke aller Töne in dB.</summary>
@@ -80,6 +84,10 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsSpeakerOutput { get; private set; }
 
+    /// <summary>Was man auf einem MIDI-Keyboard spielt, klingt über den Lautsprecher, solange man die Taste hält.</summary>
+    [ObservableProperty]
+    public partial bool MidiKeysSound { get; private set; }
+
     /// <summary>Es gibt MIDI auf diesem System; sonst fehlt die Wahl „Töne über“.</summary>
     public bool HasMidi { get; }
 
@@ -92,6 +100,30 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
 
     /// <summary>Ob eine empfangene MIDI-Note das Echo eines eben gespielten Tons sein kann (MIDI Thru).</summary>
     public bool IsEcho(int note) => _midiTones.IsEcho(note);
+
+    /// <summary>Tasten eines MIDI-Keyboards klingen gerade: Das Mikrofon hört so lange weg und bis sie verklungen sind.</summary>
+    public void KeepQuiet() =>
+        _quietUntil = Math.Max(_quietUntil, _time.GetTimestamp() + (long)((KeyVoice.Release + Echo).TotalSeconds * _time.TimestampFrequency));
+
+    /// <summary>Lässt alle Tasten los, z. B. wenn man die Übung mit gehaltener Taste verlässt: Ihr Loslassen kommt nicht mehr an.</summary>
+    public void ReleaseMidiKeys() => _tones.ReleaseKeys();
+
+    /// <summary>
+    /// Spielt die Tasten eines MIDI-Keyboards sofort, auf dem MIDI-Thread; der Takt der Oberfläche wäre beim Spielen zu
+    /// hören. Sie klingen wie die Klaviertastatur, bei transponierenden Instrumenten also wie das Instrument.
+    /// </summary>
+    private void OnMidiReceived(MidiNote key)
+    {
+        if (!key.On)
+        {
+            _tones.ReleaseKey(key.Note);
+        }
+        else if (_memory.Value.MidiKeysSound == true && !_midiTones.IsEcho(key.Note))
+        {
+            var sounding = key.Note - (((Transposition % 12) + 12) % 12);
+            _tones.PressKey(key.Note, ToneSound.Frequency(sounding, _settings.Value.Tuner.EffectiveReferenceHz), key.Velocity);
+        }
+    }
 
     /// <summary>Spielt Töne zugleich, als Halbtöne über dem Grundton <paramref name="writtenRoot"/>, klingend in der gewählten Lage.</summary>
     public void Play(int writtenRoot, params IEnumerable<int> semitones)
@@ -148,6 +180,22 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         }
     }
 
+    [RelayCommand]
+    private void UseMidiKeysSound() => ChangeMidiKeysSound(true);
+
+    [RelayCommand]
+    private void UseNoMidiKeysSound() => ChangeMidiKeysSound(false);
+
+    private void ChangeMidiKeysSound(bool sounds)
+    {
+        _memory.Update(memory => (memory.MidiKeysSound ?? false) == sounds ? memory : memory with { MidiKeysSound = sounds ? true : null });
+        MidiKeysSound = sounds;
+        if (!sounds)
+        {
+            _tones.ReleaseKeys();
+        }
+    }
+
     /// <summary>Liest die MIDI-Geräte neu ein; ein gewähltes, das gerade fehlt, steht als „nicht angeschlossen“ dabei.</summary>
     public void ShowOutputs()
     {
@@ -168,7 +216,11 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     }
 
     /// <summary>Beim Beenden: Ein Ton auf dem MIDI-Gerät hört auf.</summary>
-    public void Dispose() => _midiTones.Dispose();
+    public void Dispose()
+    {
+        _midi.Received -= OnMidiReceived;
+        _midiTones.Dispose();
+    }
 
     private void ChooseOutput(string? name)
     {

@@ -15,6 +15,12 @@ public interface IMidi : IDisposable
 
     bool IsRunning { get; }
 
+    /// <summary>
+    /// Jede empfangene Note, sofort auf dem Empfangs-Thread und zusätzlich zu <see cref="TryRead"/>. Wer zuhört, muss
+    /// schnell fertig sein und darf keine Ausnahme werfen.
+    /// </summary>
+    event Action<MidiNote>? Received;
+
     /// <summary>Beginnt zu hören. Gibt zurück, ob das geklappt hat.</summary>
     bool StartListening();
 

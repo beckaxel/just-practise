@@ -2915,7 +2915,7 @@ License: Creative Commons Attribution 3.0 Unported (CC BY 3.0),
 Salamander Grand Piano by Alexander Holm, a Yamaha C5.
 
 just practise uses 16 of its samples (velocity layer 8, from C3 to A6 in minor
-thirds), changed by tools/piano.cs: mixed to mono, shortened to 1.6 seconds
+thirds), changed by tools/piano.cs: mixed to mono, shortened to 4 seconds
 with a fade-out, retuned to equal temperament at A = 440 Hz and normalized.
 At playback they are shifted by up to a semitone and to the chosen concert
 pitch.

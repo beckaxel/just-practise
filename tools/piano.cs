@@ -1,6 +1,6 @@
 // Prepares the piano tones of the exercises from the Salamander Grand Piano (Alexander Holm, CC BY 3.0) into
 // src/JustPractise.Audio/Tones/Piano/. Takes one velocity layer of the notes sampled in minor thirds from C2 to A6,
-// mixes it to mono, cuts it to the attack and the first seconds, tunes each note to equal temperament at A = 440 Hz
+// mixes it to mono, cuts it to the first four seconds, tunes each note to equal temperament at A = 440 Hz
 // as the tuner of the app hears it (the piano is stretch-tuned, and its overtones lie a little sharp) and writes
 // 16-bit WAV files.
 // Download "SFZ WAV, 44.1kHz 16bit" from https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html and unpack it.
@@ -28,7 +28,7 @@ var target = Path.Combine(FindRoot(), "src", "JustPractise.Audio", "Tones", "Pia
 Directory.CreateDirectory(target);
 
 const int Rate = 44100;
-const double Seconds = 1.6;
+const double Seconds = 4;
 const double FadeSeconds = 0.1;
 string[] names = ["C", "D#", "F#", "A"];
 

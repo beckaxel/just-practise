@@ -247,6 +247,35 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    /// <summary>
+    /// Schlägt eine Taste an, die bis <see cref="ReleaseKey"/> klingt. Darf vom MIDI-Thread kommen: Es wirft nicht,
+    /// wenn der Audio-Thread steht, denn dort würde eine Ausnahme die App beenden; die Taste bleibt dann stumm.
+    /// </summary>
+    internal void PressKey(int key, double frequency, int velocity)
+    {
+        lock (_lock)
+        {
+            var (samples, step) = Tones.ToneSound.Recording(SampleRate, frequency);
+            _ = _commands.TryEnqueue(AudioCommand.KeyPress(key, velocity, samples, step));
+        }
+    }
+
+    internal void ReleaseKey(int key)
+    {
+        lock (_lock)
+        {
+            _ = _commands.TryEnqueue(AudioCommand.KeyRelease(key));
+        }
+    }
+
+    internal void ReleaseKeys()
+    {
+        lock (_lock)
+        {
+            _ = _commands.TryEnqueue(AudioCommand.KeyReleaseAll());
+        }
+    }
+
     internal void SetToneVolume(double volumeDb)
     {
         lock (_lock)
@@ -347,7 +376,9 @@ public sealed class AudioSession : IAudioDevice, IDisposable
 
         var tone = new Tones.ToneVoice();
         tone.SetVolume(_toneVolumeDb);
-        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone);
+        var keys = new Tones.KeyVoice(sampleRate);
+        keys.SetVolume(_toneVolumeDb);
+        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone, keys);
         if (_metronomeRunning)
         {
             _commands.TryEnqueue(AudioCommand.MetronomeStart());
@@ -396,7 +427,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
             new ClickVoice(new BeatClock(sampleRate, 120, Meter.FourFour), ClickSound.Create(sampleRate)),
             commands,
             new CommandRing<RetiredTrack>(4),
-            new AudioStatus());
+            new AudioStatus(),
+            keys: new Tones.KeyVoice(sampleRate));
 
         using var pool = new BlockPool(blockSamples: sampleRate * Channels);
         LoadedTrack? track = null;
@@ -414,6 +446,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
 
         commands.TryEnqueue(AudioCommand.MetronomeStart());
+        commands.TryEnqueue(AudioCommand.KeyPress(60, 80, new float[sampleRate], 1));
         var buffer = new float[WarmUpBlockFrames * Channels];
         for (var i = 0; i < WarmUpBlocks; i++)
         {

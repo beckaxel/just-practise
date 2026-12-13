@@ -228,7 +228,11 @@
       "outputMissing": "{device} (nicht angeschlossen)",
       "tryOutput": "Probe",
       "tryOutputTip": "Grundton über die gewählte Ausgabe spielen",
-      "outputHint": "Ein MIDI-Gerät spielt mit seinem eigenen Klang und seiner Stimmung. Bleibt es still, hat es keinen eigenen Klang."
+      "outputHint": "Ein MIDI-Gerät spielt mit seinem eigenen Klang und seiner Stimmung. Bleibt es still, hat es keinen eigenen Klang.",
+      "midiKeys": "Spielen auf dem MIDI-Keyboard",
+      "midiKeysOff": "ohne Ton der App",
+      "midiKeysOn": "App spielt den Ton",
+      "midiKeysHint": "Für Keyboards ohne eigenen Klang. Die Töne kommen aus dem Lautsprecher, solange du die Tasten hältst."
     },
     "level": {
       "1": "Ein Notenwert durchgehend, keine Pausen.",

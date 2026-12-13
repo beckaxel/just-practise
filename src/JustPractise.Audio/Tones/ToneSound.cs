@@ -21,8 +21,7 @@ public static class ToneSound
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(frequency);
-        var (midi, source) = PianoSamples.Nearest(69 + (12 * Math.Log2(frequency / 440)));
-        var step = frequency / Frequency(midi) * PianoSamples.SampleRate / sampleRate;
+        var (source, step) = Recording(sampleRate, frequency);
         var length = (int)(Length.TotalSeconds * sampleRate);
         var samples = new float[length];
         var attack = AttackSeconds * sampleRate;
@@ -34,6 +33,13 @@ public static class ToneSound
         }
 
         return samples;
+    }
+
+    /// <summary>Die nächstgelegene Aufnahme und der Vorschub darin je Frame, mit dem sie auf <paramref name="frequency"/> klingt.</summary>
+    internal static (float[] Samples, double Step) Recording(int sampleRate, double frequency)
+    {
+        var (midi, source) = PianoSamples.Nearest(69 + (12 * Math.Log2(frequency / 440)));
+        return (source, frequency / Frequency(midi) * PianoSamples.SampleRate / sampleRate);
     }
 
     /// <summary>
@@ -71,7 +77,7 @@ public static class ToneSound
     public static double Frequency(int midi, double referenceHz = 440) => referenceHz * Math.Pow(2, (midi - 69) / 12.0);
 
     /// <summary>Der Wert zwischen zwei Samples, kubisch (Hermite) interpoliert.</summary>
-    private static double Interpolate(float[] source, double position)
+    internal static double Interpolate(float[] source, double position)
     {
         var j = (int)position;
         var t = position - j;

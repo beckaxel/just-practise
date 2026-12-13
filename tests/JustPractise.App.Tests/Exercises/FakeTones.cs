@@ -9,5 +9,15 @@ internal sealed class FakeTones : Audio.ITonePlayer
 
     public void Play(params IReadOnlyList<double> frequencies) => Played.AddRange(frequencies);
 
+    /// <summary>Angeschlagene und losgelassene Tasten, z. B. „+60 261,6 90“ und „-60“.</summary>
+    public List<string> Keys { get; } = [];
+
+    public void PressKey(int key, double frequency, int velocity) =>
+        Keys.Add(System.FormattableString.Invariant($"+{key} {frequency:F1} {velocity}"));
+
+    public void ReleaseKey(int key) => Keys.Add($"-{key}");
+
+    public void ReleaseKeys() => Keys.Add("-");
+
     public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
 }

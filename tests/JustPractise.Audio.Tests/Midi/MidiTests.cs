@@ -114,6 +114,12 @@ public sealed class MidiTests
 
     private sealed class FakeMidi : IMidi
     {
+        public event Action<MidiNote>? Received
+        {
+            add { }
+            remove { }
+        }
+
         public List<string> Sent { get; } = [];
 
         public bool IsAvailable => true;
