@@ -4,6 +4,8 @@ using JustPractise.App.Controls;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Timer;
 using JustPractise.Storage;
+using JustPractise.App.Shell;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Timer;
 
@@ -14,7 +16,7 @@ namespace JustPractise.App.Timer;
 /// er lief, wird nicht gemerkt. Er macht nie Geräusche.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread. Die Anzeige holt <see cref="Tick"/>, das die Oberfläche regelmäßig aufruft.</remarks>
-public sealed partial class TimerViewModel : ObservableObject
+public sealed partial class TimerViewModel : ObservableObject, ITool
 {
     public const int MinMinutes = TimerSettings.MinMinutes;
     public const int MaxMinutes = TimerSettings.MaxMinutes;
@@ -140,6 +142,18 @@ public sealed partial class TimerViewModel : ObservableObject
         foreach (var preset in Presets ?? [])
         {
             preset.IsSelected = preset.Value == _currentMinutes;
+        }
+    }
+
+    ToolKind ITool.Kind => ToolKind.Timer;
+
+    void ITool.Trigger() => StartPause();
+
+    void ITool.SwitchOff()
+    {
+        if (IsRunning)
+        {
+            StartPause();
         }
     }
 }

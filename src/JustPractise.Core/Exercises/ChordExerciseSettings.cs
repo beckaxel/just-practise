@@ -8,7 +8,7 @@ namespace JustPractise.Core.Exercises;
 /// Die Akkordübung: woher der Grundton kommt, welche Akkorde gefragt werden und ob die Klaviertastatur zu sehen ist.
 /// Eine leere Liste heißt Standard (die Akkorde der Stufe 2); die Namen stehen englisch in der Datei.
 /// </summary>
-public sealed record ChordExerciseSettings : IDataSection
+public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordExerciseSettings, ChordKind>
 {
     public static ChordExerciseSettings Default { get; } = new();
 
@@ -51,6 +51,8 @@ public sealed record ChordExerciseSettings : IDataSection
     [JsonIgnore]
     public int? Level => Exercises.Chords.LevelOf(EffectiveChords);
 
+    IReadOnlyList<ChordKind> ITaskSettings<ChordExerciseSettings, ChordKind>.Kinds => EffectiveChords;
+
     [JsonIgnore]
     public bool ShowsKeyboard => Keyboard ?? false;
 
@@ -86,6 +88,8 @@ public sealed record ChordExerciseSettings : IDataSection
                 : [.. ordered.Select(kind => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString()))],
         };
     }
+
+    ChordExerciseSettings ITaskSettings<ChordExerciseSettings, ChordKind>.WithKinds(IEnumerable<ChordKind> kinds) => WithChords(kinds);
 
     public ChordExerciseSettings WithLevel(int level) => WithChords(Exercises.Chords.ForLevel(level));
 

@@ -7,7 +7,7 @@ namespace JustPractise.App.Controls;
 
 /// <summary>
 /// Eine Werkzeugkarte im Werkzeugbereich: oben klein Symbol und Name, rechts das Zahnrad für die Einstellungen,
-/// darunter groß das Werkzeug. Das Aussehen steht in <c>App.axaml</c>.
+/// darunter groß das Werkzeug. Das Aussehen steht in <c>Styles/Tools.axaml</c>.
 /// </summary>
 public sealed class ToolCard : ContentControl
 {

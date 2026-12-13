@@ -29,7 +29,7 @@ public sealed partial class LevelChoice(int level) : ObservableObject
 /// App prüft nichts, das Tempo kommt vom Metronom.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
-public sealed partial class ScaleExerciseViewModel : ObservableObject
+public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 {
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly Translator _translator;
@@ -155,6 +155,10 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsAccidentalsAtNotes { get; private set; }
+
+    public ExerciseKind Kind => ExerciseKind.Scales;
+
+    void IExercise.StartNext() => Next();
 
     private ScaleExerciseSettings Saved => _settings.Value.Exercises.Scales;
 
@@ -298,7 +302,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject
     private static IEnumerable<T> Selected<T>(IEnumerable<Choice> choices)
         where T : struct, Enum => choices.Where(choice => choice.IsSelected).Select(choice => (T)choice.Value);
 
-    private NoteNaming Naming => _translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
+    private NoteNaming Naming => _translator.NoteNaming;
 
     private void ShowExercise()
     {

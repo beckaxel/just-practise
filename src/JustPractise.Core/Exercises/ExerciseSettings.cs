@@ -57,7 +57,7 @@ internal static class RootKeys
 /// Die Intervallübung: woher der Grundton kommt, welche Intervalle gefragt werden und ob die Klaviertastatur zu sehen
 /// ist. Eine leere Liste heißt Standard (die Intervalle der Stufe 2); die Namen stehen englisch in der Datei.
 /// </summary>
-public sealed record IntervalExerciseSettings : IDataSection
+public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<IntervalExerciseSettings, IntervalKind>
 {
     public static IntervalExerciseSettings Default { get; } = new();
 
@@ -110,6 +110,8 @@ public sealed record IntervalExerciseSettings : IDataSection
     [JsonIgnore]
     public int? Level => Exercises.Intervals.LevelOf([.. EffectiveIntervals]);
 
+    IReadOnlyList<IntervalKind> ITaskSettings<IntervalExerciseSettings, IntervalKind>.Kinds => EffectiveIntervals;
+
     [JsonIgnore]
     public bool ShowsKeyboard => Keyboard ?? false;
 
@@ -152,6 +154,8 @@ public sealed record IntervalExerciseSettings : IDataSection
                 : [.. ordered.Select(kind => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString()))],
         };
     }
+
+    IntervalExerciseSettings ITaskSettings<IntervalExerciseSettings, IntervalKind>.WithKinds(IEnumerable<IntervalKind> kinds) => WithIntervals(kinds);
 
     public IntervalExerciseSettings WithLevel(int level) => WithIntervals(Exercises.Intervals.ForLevel(level));
 

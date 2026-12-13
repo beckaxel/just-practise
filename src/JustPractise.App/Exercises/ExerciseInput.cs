@@ -56,7 +56,7 @@ public sealed partial class ExerciseInput(
     public bool HasHeard => HeardText.Length > 0;
 
     /// <summary>Wie die Tonnamen der Aufgaben heißen; sie folgen der Sprache.</summary>
-    public NoteNaming Naming => translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
+    public NoteNaming Naming => translator.NoteNaming;
 
     /// <summary>Um wie viele Halbtöne das Instrument höher liest, als es klingt, eingestellt am Stimmgerät.</summary>
     public int Transposition => settings.Value.Tuner.EffectiveTransposeSemitones;

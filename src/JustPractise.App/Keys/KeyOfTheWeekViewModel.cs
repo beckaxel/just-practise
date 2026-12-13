@@ -7,6 +7,8 @@ using JustPractise.Core.Keys;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Tuner;
 using JustPractise.Storage;
+using JustPractise.App.Shell;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Keys;
 
@@ -16,7 +18,7 @@ namespace JustPractise.App.Keys;
 /// stehen in den App-Einstellungen und überstehen so jeden Neustart.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
-public sealed partial class KeyOfTheWeekViewModel : ObservableObject
+public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
 {
     /// <summary>So viele Karten zeigt der restliche Stapel höchstens unter der offenen.</summary>
     public const int MaxLayers = 3;
@@ -145,7 +147,7 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject
 
     private void Show()
     {
-        var naming = _translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
+        var naming = _translator.NoteNaming;
         HasCard = _deck.Current is not null;
         CardText = _deck.Current is { } current ? KeyName.Display(current, FlatSixth, naming) : "";
         ProgressText = string.Create(CultureInfo.InvariantCulture, $"{_deck.Position} / {_deck.Total}");
@@ -177,4 +179,8 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject
     }
 
     private bool Matches(IReadOnlyList<int> keys) => _deck.Selected.Count == keys.Count && keys.All(_deck.Selected.Contains);
+
+    ToolKind ITool.Kind => ToolKind.KeyOfTheWeek;
+
+    void ITool.Trigger() => Draw();
 }

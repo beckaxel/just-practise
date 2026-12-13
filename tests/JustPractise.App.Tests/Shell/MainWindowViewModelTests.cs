@@ -45,25 +45,33 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
         var sound = new ExerciseSound(_settings, _memory, translator, _tones, _midi, TimeProvider.System);
         var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
+        var player = new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis()));
+        var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker());
+        var timer = new TimerViewModel(TimeProvider.System, _settings);
+        var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
+        var tools = new ToolArea(_memory, [keyOfTheWeek, tuner, metronome, timer]);
+        var pane = new LibraryPane(_memory);
+        var exercises = new ExercisesViewModel(
+            _memory,
+            translator,
+            new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
+            new IntervalExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, new Random(3)),
+            new ChordExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
+            input);
         _shell = new MainWindowViewModel(
             browser,
-            new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis())),
-            new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker()),
-            new TimerViewModel(TimeProvider.System, _settings),
-            new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System),
+            player,
+            metronome,
+            timer,
+            tuner,
             keyOfTheWeek,
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
-            new LibraryPane(_memory),
-            new ToolArea(_memory),
+            pane,
+            tools,
             new AboutViewModel(translator, new HelpLinks(translator)),
-            new ExercisesViewModel(
-                _memory,
-                translator,
-                new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
-                new IntervalExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, new Random(3)),
-                new ChordExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
-                input));
+            exercises,
+            new ShortcutRunner(player, metronome, timer, tuner, keyOfTheWeek, tools, exercises, pane));
     }
 
     public async ValueTask DisposeAsync()
@@ -211,13 +219,13 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     [Fact]
     public void OpensOneToolAtATimeAndClosesThemAll()
     {
-        _shell.OpenMetronomeCommand.Execute(null);
-        _shell.OpenTimerCommand.Execute(null);
-        Assert.False(_shell.IsMetronomeOpen);
-        Assert.True(_shell.IsTimerOpen);
+        _shell.Tools.Metronome.OpenCommand.Execute(null);
+        _shell.Tools.Timer.OpenCommand.Execute(null);
+        Assert.False(_shell.Tools.Metronome.IsOpen);
+        Assert.True(_shell.Tools.Timer.IsOpen);
 
         Assert.True(_shell.CloseTools());
-        Assert.False(_shell.IsTimerOpen);
+        Assert.False(_shell.Tools.Timer.IsOpen);
         Assert.False(_shell.CloseTools());
     }
 
@@ -246,10 +254,10 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.Execute(ShortcutAction.TunerToggle);
         Assert.True(_shell.Tuner.IsUnavailable); // im Test gibt es kein Mikrofon
 
-        _shell.OpenTimerCommand.Execute(null);
-        _shell.OpenTunerCommand.Execute(null);
-        Assert.False(_shell.IsTimerOpen);
-        Assert.True(_shell.IsTunerOpen);
+        _shell.Tools.Timer.OpenCommand.Execute(null);
+        _shell.Tools.Tuner.OpenCommand.Execute(null);
+        Assert.False(_shell.Tools.Timer.IsOpen);
+        Assert.True(_shell.Tools.Tuner.IsOpen);
     }
 
     [Fact]
@@ -268,11 +276,11 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     [Fact]
     public void OpensAndClosesTheMetronomeSettings()
     {
-        _shell.OpenMetronomeCommand.Execute(null);
-        Assert.True(_shell.IsMetronomeOpen);
+        _shell.Tools.Metronome.OpenCommand.Execute(null);
+        Assert.True(_shell.Tools.Metronome.IsOpen);
 
-        _shell.CloseMetronomeCommand.Execute(null);
-        Assert.False(_shell.IsMetronomeOpen);
+        _shell.Tools.Metronome.CloseCommand.Execute(null);
+        Assert.False(_shell.Tools.Metronome.IsOpen);
     }
 
     [Fact]
@@ -291,12 +299,12 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     public void StopsTheMetronomeAndClosesItsSettingsWhenItIsSwitchedOff()
     {
         _shell.Execute(ShortcutAction.MetronomeStartStop);
-        _shell.OpenMetronomeCommand.Execute(null);
+        _shell.Tools.Metronome.OpenCommand.Execute(null);
 
-        _shell.Tools.IsMetronomeOn = false;
+        _shell.Tools.Metronome.IsOn = false;
 
         Assert.False(_metronome.IsRunning);
-        Assert.False(_shell.IsMetronomeOpen);
+        Assert.False(_shell.Tools.Metronome.IsOpen);
     }
 
     [Fact]
@@ -304,7 +312,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     {
         _shell.Execute(ShortcutAction.TimerStartPause);
 
-        _shell.Tools.IsTimerOn = false;
+        _shell.Tools.Timer.IsOn = false;
 
         Assert.False(_shell.Timer.IsRunning);
     }
@@ -312,7 +320,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     [Fact]
     public void IgnoresTheShortcutsOfAToolThatIsOff()
     {
-        _shell.Tools.IsMetronomeOn = false;
+        _shell.Tools.Metronome.IsOn = false;
 
         _shell.Execute(ShortcutAction.MetronomeStartStop);
 
@@ -325,31 +333,31 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         _shell.Tools.Move(ToolKind.Timer, 0);
 
         _shell.Execute(ShortcutAction.ToolSettings1);
-        Assert.True(_shell.IsTimerOpen);
+        Assert.True(_shell.Tools.Timer.IsOpen);
 
         _shell.Execute(ShortcutAction.ToolSettings4);
-        Assert.True(_shell.IsMetronomeOpen);
-        Assert.False(_shell.IsTimerOpen);
+        Assert.True(_shell.Tools.Metronome.IsOpen);
+        Assert.False(_shell.Tools.Timer.IsOpen);
 
         _shell.Execute(ShortcutAction.ToolSettings4);
-        Assert.False(_shell.IsMetronomeOpen);
+        Assert.False(_shell.Tools.Metronome.IsOpen);
 
         _shell.Execute(ShortcutAction.ToolSettings2);
-        Assert.True(_shell.IsKeyOfTheWeekOpen);
+        Assert.True(_shell.Tools.KeyOfTheWeek.IsOpen);
     }
 
     [Fact]
     public void CountsOnlyToolsThatAreOnForThePosition()
     {
-        _shell.Tools.IsKeyOfTheWeekOn = false;
-        _shell.Tools.IsTunerOn = false;
+        _shell.Tools.KeyOfTheWeek.IsOn = false;
+        _shell.Tools.Tuner.IsOn = false;
 
         _shell.Execute(ShortcutAction.ToolSettings1);
-        Assert.True(_shell.IsMetronomeOpen);
+        Assert.True(_shell.Tools.Metronome.IsOpen);
 
         _shell.CloseTools();
         _shell.Execute(ShortcutAction.ToolSettings3);
-        Assert.False(_shell.IsMetronomeOpen || _shell.IsTimerOpen || _shell.IsTunerOpen);
+        Assert.False(_shell.Tools.Metronome.IsOpen || _shell.Tools.Timer.IsOpen || _shell.Tools.Tuner.IsOpen);
     }
 
     [Fact]
@@ -361,7 +369,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         Assert.True(_shell.KeyOfTheWeek.HasCard);
         Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
 
-        _shell.Tools.IsKeyOfTheWeekOn = false;
+        _shell.Tools.KeyOfTheWeek.IsOn = false;
         _shell.Execute(ShortcutAction.KeyOfTheWeekDraw);
         Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
     }
@@ -371,12 +379,12 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     {
         _shell.KeyOfTheWeek.Draw();
         var card = _shell.KeyOfTheWeek.CardText;
-        _shell.ToggleToolSettings(ToolKind.KeyOfTheWeek);
-        Assert.True(_shell.IsKeyOfTheWeekOpen);
+        _shell.Tools.KeyOfTheWeek.Open();
+        Assert.True(_shell.Tools.KeyOfTheWeek.IsOpen);
 
-        _shell.Tools.IsKeyOfTheWeekOn = false;
+        _shell.Tools.KeyOfTheWeek.IsOn = false;
 
-        Assert.False(_shell.IsKeyOfTheWeekOpen);
+        Assert.False(_shell.Tools.KeyOfTheWeek.IsOpen);
         Assert.Equal(card, _shell.KeyOfTheWeek.CardText);
     }
 

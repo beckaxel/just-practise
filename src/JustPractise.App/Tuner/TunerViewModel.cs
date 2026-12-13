@@ -6,6 +6,8 @@ using JustPractise.Audio.Tuner;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Tuner;
 using JustPractise.Storage;
+using JustPractise.App.Shell;
+using JustPractise.Core.Tools;
 
 namespace JustPractise.App.Tuner;
 
@@ -30,7 +32,7 @@ public sealed partial class TranspositionChoice(int semitones) : ObservableObjec
 /// Aufrufe kommen vom UI-Thread; gemessen wird im <see cref="PitchTracker"/>, <see cref="Tick"/> holt das Ergebnis ab.
 /// Die Abweichung wird leicht geglättet, damit die Anzeige ruhig steht; bei einem neuen Ton springt sie sofort.
 /// </remarks>
-public sealed partial class TunerViewModel : ObservableObject, IDisposable
+public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposable
 {
     public const double MinReferenceHz = TunerSettings.MinReferenceHz;
     public const double MaxReferenceHz = TunerSettings.MaxReferenceHz;
@@ -276,7 +278,7 @@ public sealed partial class TunerViewModel : ObservableObject, IDisposable
         IsInTune = false;
     }
 
-    private NoteNaming Naming => _translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
+    private NoteNaming Naming => _translator.NoteNaming;
 
     private void SetAccidentals(Accidentals accidentals)
     {
@@ -369,4 +371,18 @@ public sealed partial class TunerViewModel : ObservableObject, IDisposable
             Relabel();
         }
     }
+
+    ToolKind ITool.Kind => ToolKind.Tuner;
+
+    void ITool.Trigger() => Toggle();
+
+    void ITool.SwitchOff()
+    {
+        if (IsOn)
+        {
+            Toggle();
+        }
+    }
+
+    void ITool.PrepareSettings() => RefreshDevices();
 }

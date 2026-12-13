@@ -23,6 +23,7 @@
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="14" />
       <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="Margin" Value="0" />
     </Style>
   </UserControl.Styles>
 

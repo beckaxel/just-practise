@@ -32,7 +32,7 @@ public sealed class ToolAreaTests : IAsyncDisposable
     public void StartsWithAllToolsInTheDefaultOrderAndSavesNothing()
     {
         var memory = Memory();
-        var area = new ToolArea(memory);
+        var area = new ToolArea(memory, FakeTool.All());
 
         Assert.Equal(ToolArrangement.DefaultOrder, area.Arrangement.Shown);
         Assert.True(area.HasTools);
@@ -43,14 +43,14 @@ public sealed class ToolAreaTests : IAsyncDisposable
     public async Task RemembersSwitchAndOrderAfterARestart()
     {
         var memory = Memory();
-        var area = new ToolArea(memory);
-        area.IsTunerOn = false;
+        var area = new ToolArea(memory, FakeTool.All());
+        area.Tuner.IsOn = false;
         area.Move(ToolKind.Timer, 0);
         await memory.FlushAsync();
 
-        var again = new ToolArea(Memory());
+        var again = new ToolArea(Memory(), FakeTool.All());
 
-        Assert.False(again.IsTunerOn);
+        Assert.False(again.Tuner.IsOn);
         Assert.Equal([ToolKind.Timer, ToolKind.KeyOfTheWeek, ToolKind.Tuner, ToolKind.Metronome], again.Arrangement.Order);
         Assert.Equal([ToolKind.Timer, ToolKind.KeyOfTheWeek, ToolKind.Metronome], again.Arrangement.Shown);
     }
@@ -58,14 +58,14 @@ public sealed class ToolAreaTests : IAsyncDisposable
     [Fact]
     public void HasNoToolsWhenAllAreOff()
     {
-        var area = new ToolArea(Memory());
+        var area = new ToolArea(Memory(), FakeTool.All());
         var changed = new List<string?>();
         area.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        area.IsKeyOfTheWeekOn = false;
-        area.IsTunerOn = false;
-        area.IsMetronomeOn = false;
-        area.IsTimerOn = false;
+        area.KeyOfTheWeek.IsOn = false;
+        area.Tuner.IsOn = false;
+        area.Metronome.IsOn = false;
+        area.Timer.IsOn = false;
 
         Assert.False(area.HasTools);
         Assert.Contains(nameof(ToolArea.HasTools), changed);
@@ -76,12 +76,48 @@ public sealed class ToolAreaTests : IAsyncDisposable
     public void ForgetsTheStateWhenEverythingIsBackToTheDefault()
     {
         var memory = Memory();
-        var area = new ToolArea(memory);
-        area.IsTimerOn = false;
+        var area = new ToolArea(memory, FakeTool.All());
+        area.Timer.IsOn = false;
         Assert.False(memory.Value.Tools.IsDefault);
 
-        area.IsTimerOn = true;
+        area.Timer.IsOn = true;
 
         Assert.True(memory.Value.Tools.IsDefault);
+    }
+
+    [Fact]
+    public void OpensTheSettingsOfOneToolAtATime()
+    {
+        var area = new ToolArea(Memory(), FakeTool.All());
+
+        area.Timer.Open();
+        area.Tuner.Open();
+
+        Assert.False(area.Timer.IsOpen);
+        Assert.True(area.Tuner.IsOpen);
+        Assert.Equal(["settings"], ((FakeTool)area.Tuner.Tool).Calls);
+
+        area.Timer.Close(); // schließt nur sich selbst
+        Assert.True(area.Tuner.IsOpen);
+
+        area.Tuner.Close();
+        Assert.False(area.HasOpened);
+    }
+
+    [Fact]
+    public void SwitchingOffStopsTheToolAndClosesItsSettings()
+    {
+        var area = new ToolArea(Memory(), FakeTool.All());
+        area.Metronome.Open();
+        var changed = new List<string?>();
+        area.Metronome.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        area.Metronome.IsOn = false;
+
+        Assert.False(area.Metronome.IsOpen);
+        Assert.Equal(["settings", "off"], ((FakeTool)area.Metronome.Tool).Calls);
+        Assert.Empty(((FakeTool)area.Timer.Tool).Calls);
+        Assert.Contains(nameof(ToolSlot.IsOn), changed);
+        Assert.Contains(nameof(ToolSlot.IsOpen), changed);
     }
 }

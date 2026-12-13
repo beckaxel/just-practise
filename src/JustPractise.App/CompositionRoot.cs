@@ -5,6 +5,7 @@ using JustPractise.App.Player;
 using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
 using JustPractise.App.Keys;
+using JustPractise.App.Shortcuts;
 using JustPractise.App.Timer;
 using JustPractise.App.Exercises;
 using JustPractise.App.Tuner;
@@ -89,7 +90,15 @@ public static class CompositionRoot
         services.AddSingleton<StatusBarViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryPane>();
-        services.AddSingleton<ToolArea>();
+        services.AddSingleton(sp => new ToolArea(
+            sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
+            [
+                sp.GetRequiredService<KeyOfTheWeekViewModel>(),
+                sp.GetRequiredService<TunerViewModel>(),
+                sp.GetRequiredService<MetronomeViewModel>(),
+                sp.GetRequiredService<TimerViewModel>(),
+            ]));
+        services.AddSingleton<ShortcutRunner>();
         services.AddSingleton<HelpLinks>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<MainWindowViewModel>();

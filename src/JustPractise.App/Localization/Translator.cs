@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Jeffijoe.MessageFormat;
+using JustPractise.Core.Tuner;
 
 namespace JustPractise.App.Localization;
 
@@ -40,6 +41,9 @@ public sealed partial class Translator : ObservableObject
 
     /// <summary>Die Kultur für Zahlen und Datumsangaben, passend zur Sprache.</summary>
     public CultureInfo Culture { get; private set; } = CultureInfo.InvariantCulture;
+
+    /// <summary>Wie Töne heißen: auf Deutsch H und B, sonst B und B♭.</summary>
+    public NoteNaming NoteNaming => Language == "de" ? NoteNaming.German : NoteNaming.English;
 
     /// <summary>Alle verfügbaren Sprachen, nach Namen sortiert.</summary>
     public IReadOnlyList<LanguageOption> Languages { get; }
