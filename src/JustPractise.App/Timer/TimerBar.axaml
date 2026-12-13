@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="using:JustPractise.App.Timer"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Timer.TimerBar"
+             x:DataType="t:TimerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.fill">
+      <Setter Property="Background" Value="{DynamicResource TimerReadyBrush}" />
+    </Style>
+    <Style Selector="Border.fill.running">
+      <Setter Property="Background" Value="{DynamicResource TimerRunningBrush}" />
+    </Style>
+    <Style Selector="Border.fill.paused">
+      <Setter Property="Background" Value="{DynamicResource TimerPausedBrush}" />
+    </Style>
+    <Style Selector="Border.fill.last">
+      <Setter Property="Background" Value="{DynamicResource TimerLastBrush}" />
+    </Style>
+    <Style Selector="Border.fill.finished">
+      <Setter Property="Background" Value="{DynamicResource TimerFinishedBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="Track" CornerRadius="8" ClipToBounds="True" UseLayoutRounding="False"
+          Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+    <Panel>
+      <Border x:Name="Fill" Classes="fill" HorizontalAlignment="Left" UseLayoutRounding="False"
+              Classes.running="{Binding IsRunningPhase}" Classes.paused="{Binding IsPaused}"
+              Classes.last="{Binding IsLastSeconds}" Classes.finished="{Binding IsFinished}" />
+      <TextBlock Text="{Binding DisplayText}" FontWeight="SemiBold" IsVisible="{Binding !IsFinished}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Foreground="{DynamicResource TimerTextBrush}" />
+      <TextBlock Text="{l:Tr timer.finished}" FontWeight="SemiBold" IsVisible="{Binding IsFinished}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Foreground="{DynamicResource TimerTextBrush}" />
+    </Panel>
+  </Border>
+</UserControl>

@@ -39,22 +39,6 @@
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
     </Style>
     <!-- Reiter der linken Seite: wie die Überschrift, der gewählte hervorgehoben -->
-    <Style Selector="Button.tab">
-      <Setter Property="Height" Value="48" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="BorderThickness" Value="0,0,0,3" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Opacity" Value="0.6" />
-    </Style>
-    <Style Selector="Button.tab:not(.tool)">
-      <Setter Property="Padding" Value="10,4" />
-    </Style>
-    <Style Selector="Button.tab.selected">
-      <Setter Property="Opacity" Value="1" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-    </Style>
     <Style Selector="Button.crumb">
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="Padding" Value="8,2" />
@@ -72,23 +56,6 @@
     </Style>
     <Style Selector="TextBlock.warning">
       <Setter Property="Foreground" Value="{DynamicResource SystemErrorTextColor}" />
-    </Style>
-
-    <!-- Der Trenner zur Bibliothek: breit genug für den Finger und mit Griff, damit man sieht, dass er sich ziehen lässt -->
-    <Style Selector="GridSplitter#Splitter">
-      <Setter Property="Width" Value="16" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Background="{TemplateBinding Background}">
-            <Border Width="4" Height="56" CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
-          </Border>
-        </ControlTemplate>
-      </Setter>
-    </Style>
-    <Style Selector="GridSplitter#Splitter:pointerover">
-      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
     </Style>
   </Window.Styles>
 
@@ -195,7 +162,7 @@
         </Border>
       </Panel>
 
-      <GridSplitter Grid.Column="1" x:Name="Splitter" ResizeDirection="Columns"
+      <GridSplitter Grid.Column="1" x:Name="Splitter" Classes="pane" ResizeDirection="Columns"
                     IsVisible="{Binding !LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
 
       <DockPanel Grid.Column="2">
@@ -264,7 +231,7 @@
   </c:ToolPanel>
   <c:ToolPanel x:Name="MetronomePanel" Title="{l:Tr metronome.title}" IsVisible="{Binding Tools.Metronome.IsOpen}"
                CloseCommand="{Binding Tools.Metronome.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
-    <m:MetronomeView DataContext="{Binding Metronome}" />
+    <m:MetronomeView Width="1120" DataContext="{Binding Metronome}" />
   </c:ToolPanel>
   <c:ToolPanel x:Name="TimerPanel" Title="{l:Tr timer.title}" IsVisible="{Binding Tools.Timer.IsOpen}"
                CloseCommand="{Binding Tools.Timer.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">

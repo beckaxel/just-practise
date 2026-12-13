@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Instruments;
 using JustPractise.Audio;
 using JustPractise.Core.Pieces;
 using JustPractise.Core.Waveform;
@@ -31,18 +32,23 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     private readonly IPlayer _player;
     private readonly AnalysisCache _cache;
+    private readonly InstrumentScope _scope;
     private int _version;
     private double _positionSeconds;
     private DataFileKeeper<SidecarFile>? _sidecar;
+
+    /// <summary>Das Instrument, für das die Datei geöffnet wurde; unter ihm stehen ihre Einstellungen.</summary>
+    private string? _instrument;
     private bool _analyzing;
     private Task _caching = Task.CompletedTask;
     private Task _saving = Task.CompletedTask;
 
-    public PlayerViewModel(IPlayer player, KeyTempoViewModel keyTempo, AnalysisCache cache)
+    public PlayerViewModel(IPlayer player, KeyTempoViewModel keyTempo, AnalysisCache cache, InstrumentScope scope)
     {
         ArgumentNullException.ThrowIfNull(keyTempo);
         _player = player;
         _cache = cache;
+        _scope = scope;
         KeyTempo = keyTempo;
         Transpose.PropertyChanged += OnTransposeChanged;
     }
@@ -141,6 +147,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         var version = ++_version;
         _saving = SaveAsync(_saving, _sidecar);
         _sidecar = null; // Änderungen während des Ladens gehören zu keiner Datei.
+        _instrument = _scope.Instrument;
         File = file;
         IsLoading = true;
         HasError = false;
@@ -169,7 +176,7 @@ public sealed partial class PlayerViewModel : ObservableObject
             }
 
             // Erst die Werte setzen (das stellt den Player ein), dann die Sidecar-Datei anhängen, damit Laden nicht schreibt.
-            var settings = sidecar.Value.SettingsFor(file.FileName);
+            var settings = sidecar.Value.SettingsFor(file.FileName).For(_instrument);
             TempoPercent = Math.Round(settings.EffectiveTempo * 100);
             VolumeDb = Math.Clamp(settings.EffectiveVolumeDb, MinVolumeDb, MaxVolumeDb);
             _player.SetTempo(TempoPercent / 100);
@@ -591,7 +598,12 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         if (_sidecar is { } sidecar && File is { } file)
         {
-            sidecar.Update(value => value.WithSettings(file.FileName, change(value.SettingsFor(file.FileName))));
+            var instrument = _instrument;
+            sidecar.Update(value =>
+            {
+                var settings = value.SettingsFor(file.FileName);
+                return value.WithSettings(file.FileName, settings.With(instrument, change(settings.For(instrument))));
+            });
         }
     }
 

@@ -3,7 +3,7 @@ namespace JustPractise.Core.Metronome;
 /// <summary>Ein Klick des Metronoms: ein Schlag oder eine Unterteilung dazwischen.</summary>
 /// <param name="Frame">das Sample, in dem der Klick beginnt</param>
 /// <param name="IndexInBar">der Schlag im Takt, 0 ist die Eins; bei einer Unterteilung der Schlag davor</param>
-/// <param name="Accented">betont: die Eins, solange ihre Betonung an ist</param>
+/// <param name="Accented">der Schlag ist betont</param>
 /// <param name="Subdivision">0 für den Schlag selbst, sonst die wievielte Unterteilung nach ihm (ab 1)</param>
 public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, int Subdivision = 0)
 {
@@ -72,8 +72,8 @@ public sealed class BeatClock
         set => field = Math.Clamp(value, StraightSwing, MaxSwing);
     } = StraightSwing;
 
-    /// <summary>Die Eins ist betont (Standard); aus klingt sie wie die anderen Schläge.</summary>
-    public bool AccentFirst { get; set; } = true;
+    /// <summary>Die betonten Schläge, ab Werk nur die Eins.</summary>
+    public BeatAccents Accents { get; set; } = BeatAccents.First;
 
     public bool IsRunning { get; private set; }
 
@@ -150,7 +150,7 @@ public sealed class BeatClock
             return true;
         }
 
-        beat = new Beat(frame, _nextIndexInBar, _nextIndexInBar == 0 && AccentFirst);
+        beat = new Beat(frame, _nextIndexInBar, Accents.Contains(_nextIndexInBar));
         _lastBeat = time;
         _hasLastBeat = true;
         _beatsSinceAnchor++;

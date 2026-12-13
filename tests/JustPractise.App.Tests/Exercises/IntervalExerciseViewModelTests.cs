@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.Exercises;
 using JustPractise.App.Keys;
@@ -14,6 +15,7 @@ namespace JustPractise.App.Tests.Exercises;
 
 public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private readonly TemporaryDirectory _directory = new();
     private readonly ToneInput _input = new();
     private readonly SteppedTime _time = new();
@@ -53,10 +55,11 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
 
     private IntervalExerciseViewModel Open()
     {
-        var sound = new ExerciseSound(_settings, _memory, _translator, _tones, _midi, _time);
-        var input = new ExerciseInput(_settings, _memory, _translator, _tracker, _midi, sound);
+        var store = new ExerciseStore(_settings, _scope);
+        var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, _midi, _time);
+        var input = new ExerciseInput(_settings, store, _memory, _translator, _tracker, _midi, sound);
         return new IntervalExerciseViewModel(
-            _settings, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, new Random(2))
+            store, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, new Random(2))
         {
             IsShown = true,
         };
@@ -458,5 +461,24 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.Tick();
 
         Assert.True(exercise.IsWaiting);
+    }
+
+    [Fact]
+    public void EveryInstrumentHasItsOwnSettings()
+    {
+        var exercise = Create();
+        exercise.Sound.UseLowCommand.Execute(null);
+        exercise.Options.ShowKeyboardCommand.Execute(null);
+
+        _scope.Instrument = "klavier";
+        Assert.False(exercise.Sound.IsLow);
+        Assert.False(exercise.Options.ShowsKeyboard);
+        exercise.Options.SelectLevelCommand.Execute(exercise.Options.Levels[2]);
+
+        _scope.Instrument = null;
+        Assert.True(exercise.Sound.IsLow);
+        Assert.True(exercise.Options.ShowsKeyboard);
+        Assert.Equal((IntervalKind.FlatSeventh, 0), (exercise.Task.Interval, exercise.Task.Root.Pitch));
+        Assert.Equal(3, _settings.Value.ExercisesFor("klavier").Intervals.Level);
     }
 }

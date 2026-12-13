@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             xmlns:fb="using:JustPractise.App.FileBrowser"
+             xmlns:p="using:JustPractise.App.Player"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Shell.Workspace"
+             x:DataType="shell:NewMainWindowViewModel">
+  <!--
+    Alles unter der Kopfzeile. Im Modus „Mitspielen“ links die Bibliothek (verstellbar, einklappbar), rechts der Player;
+    „Üben“ ist noch leer. Die Werkzeuge stehen in beiden Modi über oder unter dem Inhalt rechts.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Border.strip">
+      <Setter Property="Margin" Value="16,8,16,0" />
+      <Setter Property="Padding" Value="12,8,8,8" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+    </Style>
+    <Style Selector="StackPanel#Below > Border.strip">
+      <Setter Property="Margin" Value="16,0,16,8" />
+    </Style>
+    <Style Selector="Border.strip PathIcon.kind">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid x:Name="Body" ColumnDefinitions="400,Auto,*">
+    <Panel IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+      <DockPanel Margin="16,8,8,16" IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+          <TextBlock Classes="toolTitle" Text="{l:Tr browser.title}" Margin="4,0,0,0" VerticalAlignment="Center" />
+          <Button x:Name="Collapse" Grid.Column="1" Classes="flat tool" Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.collapseLibrary}">
+            <PathIcon Data="{StaticResource CollapseIcon}" />
+          </Button>
+        </Grid>
+        <fb:FileBrowserView DataContext="{Binding Shell.Browser}" />
+      </DockPanel>
+      <!-- Eingeklappt: eine schmale Leiste mit dem Knopf zum Ausklappen -->
+      <Border Padding="4,8" IsVisible="{Binding Shell.LibraryPane.IsCollapsed}"
+              Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+        <Button x:Name="Expand" Classes="flat tool" VerticalAlignment="Top" HorizontalAlignment="Center"
+                Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
+          <PathIcon Data="{StaticResource ExpandIcon}" />
+        </Button>
+      </Border>
+    </Panel>
+    <Panel Grid.Column="1" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+      <GridSplitter x:Name="Splitter" Classes="pane" ResizeDirection="Columns"
+                    IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
+    </Panel>
+
+    <DockPanel x:Name="Main" Grid.Column="2">
+      <!-- Die Streifen stellt Workspace.axaml.cs je nach Einstellung nach oben oder unten, in dieser Reihenfolge -->
+      <StackPanel x:Name="Above" DockPanel.Dock="Top">
+        <Border x:Name="TunerStrip" Classes="strip" IsVisible="{Binding Strips.Tuner.IsShown}">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
+              <tu:TunerStripView Grid.Column="1" DataContext="{Binding Shell.Tuner}"
+                                 IsLarge="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsExpanded}" />
+              <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Tuner.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+                <Panel>
+                  <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Tuner.IsExpanded}" />
+                  <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Tuner.IsExpanded}" />
+                </Panel>
+              </Button>
+            </Grid>
+            <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap" Margin="34,0,0,0"
+                       FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
+            <Button Classes="flat" Margin="28,0,0,0" MinHeight="40" Padding="8,4" IsVisible="{Binding Strips.Tuner.IsExpanded}"
+                    Click="OnTunerSettings" ToolTip.Tip="{l:Tr settings.open}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource SettingsIcon}" Width="16" Height="16" />
+                <TextBlock Text="{l:Tr tuner.reference}" Opacity="0.7" FontSize="15" />
+                <TextBlock Text="{Binding Shell.Tuner.ReferenceText}" FontSize="15" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border x:Name="MetronomeStrip" Classes="strip" IsVisible="{Binding Strips.Metronome.IsShown}">
+          <StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <PathIcon Classes="kind" Data="{StaticResource TempoIcon}" ToolTip.Tip="{l:Tr metronome.title}" />
+              <m:MetronomeStripView Grid.Column="1" DataContext="{Binding Shell.Metronome}" />
+              <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Metronome.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+                <Panel>
+                  <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Metronome.IsExpanded}" />
+                  <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Metronome.IsExpanded}" />
+                </Panel>
+              </Button>
+            </Grid>
+            <!-- Nimmt in kleinen Fenstern nicht den ganzen Platz weg, sondern scrollt; die Höhe setzt Workspace.axaml.cs -->
+            <ScrollViewer x:Name="MetronomeMore" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Strips.Metronome.IsExpanded}">
+              <m:MetronomeView ShowsRhythm="False" DataContext="{Binding Shell.Metronome}" Margin="4,12,20,8" MaxWidth="1200" />
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <StackPanel x:Name="Below" DockPanel.Dock="Bottom" />
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+        <p:PlayerView DataContext="{Binding Shell.Player}" Margin="24,16" />
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

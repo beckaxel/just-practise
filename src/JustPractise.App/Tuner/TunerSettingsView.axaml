@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Tuner.TunerSettingsView"
+             x:DataType="tu:TunerViewModel">
+  <!-- Kammerton, Eingabegerät und Vorzeichen; am Stimmgerät selbst und in den Einstellungen -->
+  <StackPanel Spacing="16">
+    <!-- Kammerton wie die Regler von Metronom und Player; ein Tipp auf den Wert setzt auf 440 Hz zurück -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr tuner.reference}" />
+      <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
+        <c:StepSlider Minimum="{x:Static tu:TunerViewModel.MinReferenceHz}"
+                      Maximum="{x:Static tu:TunerViewModel.MaxReferenceHz}"
+                      Step="1" LargeChange="5" ShowValue="False"
+                      Value="{Binding ReferenceHz}"
+                      DecreaseTip="{l:Tr tuner.lower}" IncreaseTip="{l:Tr tuner.higher}" />
+        <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Left" MinWidth="104" MinHeight="44"
+                FontSize="17" FontWeight="SemiBold" Content="{Binding ReferenceText}"
+                Command="{Binding ResetReferenceCommand}" ToolTip.Tip="{l:Tr tuner.resetReference}" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr tuner.input}" />
+      <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding InputDevice}"
+                MinHeight="44" FontSize="16" HorizontalAlignment="Stretch" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="{l:Tr tuner.accidentals}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="choice" Classes.accent="{Binding UsesSharps}" Content="♯" Command="{Binding UseSharpsCommand}" />
+        <Button Classes="choice" Classes.accent="{Binding UsesFlats}" Content="♭" Command="{Binding UseFlatsCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

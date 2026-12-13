@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.FileBrowser;
 using JustPractise.App.Keys;
@@ -34,19 +35,21 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     private readonly MainWindowViewModel _shell;
     private readonly Exercises.FakeTones _tones = new();
     private readonly Exercises.FakeMidi _midi = new();
+    private readonly Timer.FakeAlarm _alarm = new();
 
     public MainWindowViewModelTests()
     {
         _settings = new DataFileKeeper<AppSettings>(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
         _memory = new DataFileKeeper<DeviceMemory>(new DataFileStore<DeviceMemory>(_directory.File("device.json"), AppDataFiles.Device));
         var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
-        var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog());
+        var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog(), new InstrumentScope());
         var developer = new DeveloperMode(_memory);
         var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
-        var sound = new ExerciseSound(_settings, _memory, translator, _tones, _midi, TimeProvider.System);
-        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
-        var player = new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis()));
-        var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker());
+        var store = new ExerciseStore(_settings, new InstrumentScope());
+        var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, TimeProvider.System);
+        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
+        var player = new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis()), new InstrumentScope());
+        var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker(), new InstrumentScope());
         var timer = new TimerViewModel(TimeProvider.System, _settings);
         var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
         var tools = new ToolArea(_memory, [keyOfTheWeek, tuner, metronome, timer]);
@@ -54,9 +57,9 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var exercises = new ExercisesViewModel(
             _memory,
             translator,
-            new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
-            new IntervalExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, new Random(3)),
-            new ChordExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
+            new ScaleExerciseViewModel(_settings, store, translator, keyOfTheWeek, new Random(2)),
+            new IntervalExerciseViewModel(store, translator, keyOfTheWeek, sound, input, new Random(3)),
+            new ChordExerciseViewModel(store, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
             input);
         _shell = new MainWindowViewModel(
             browser,
@@ -66,7 +69,9 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             tuner,
             keyOfTheWeek,
             new StatusBarViewModel(new NoDevice(), translator, developer),
-            new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
+            new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings),
+                new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, keyOfTheWeek,
+                new ToolStrips(tuner, metronome, _memory, _settings)),
             pane,
             tools,
             new AboutViewModel(translator, new HelpLinks(translator)),
@@ -188,8 +193,11 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
         _shell.Execute(ShortcutAction.OpenSettings);
         _shell.OpenSettingsCommand.Execute(null);
+        Assert.Null(_shell.Settings.StartGroup);
+        _shell.OpenSettingsAt(SettingsGroup.Timer);
+        Assert.Equal(SettingsGroup.Timer, _shell.Settings.StartGroup);
 
-        Assert.Equal(2, requested);
+        Assert.Equal(3, requested);
     }
 
     private static async Task WaitUntil(Func<bool> condition)

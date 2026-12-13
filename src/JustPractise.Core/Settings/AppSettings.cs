@@ -4,6 +4,8 @@ using JustPractise.Core.DataFiles;
 using JustPractise.Core.Keys;
 using JustPractise.Core.Metronome;
 using JustPractise.Core.Exercises;
+using JustPractise.Core.Instruments;
+using JustPractise.Core.Timer;
 
 namespace JustPractise.Core.Settings;
 
@@ -17,6 +19,10 @@ public sealed record AppSettings
 
     public LanguageSettings Language { get; init; } = LanguageSettings.Default;
 
+    public AppearanceSettings Appearance { get; init; } = AppearanceSettings.Default;
+
+    public InstrumentSettings Instruments { get; init; } = InstrumentSettings.Default;
+
     public MetronomeSettings Metronome { get; init; } = MetronomeSettings.Default;
 
     public TimerSettings Timer { get; init; } = TimerSettings.Default;
@@ -27,8 +33,43 @@ public sealed record AppSettings
 
     public ExerciseSettings Exercises { get; init; } = ExerciseSettings.Default;
 
+    /// <summary>
+    /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
+    /// <c>tuner</c>; ohne Angabe die Grundeinstellung.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ToolPositions { get; init; } = new Dictionary<string, string>();
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Das Metronom eines Instruments; <c>null</c> für das Hauptinstrument.</summary>
+    public MetronomeSettings MetronomeFor(string? instrument) => instrument is null
+        ? Metronome
+        : Instruments.Metronomes.GetValueOrDefault(instrument) ?? MetronomeSettings.Default;
+
+    public AppSettings WithMetronome(string? instrument, MetronomeSettings metronome)
+    {
+        ArgumentNullException.ThrowIfNull(metronome);
+        if (instrument is null)
+        {
+            return this with { Metronome = metronome };
+        }
+
+        return this with { Instruments = Instruments with { Metronomes = Instruments.Metronomes.With(instrument, metronome) } };
+    }
+
+    /// <summary>Die Übungen eines Instruments; <c>null</c> für das Hauptinstrument.</summary>
+    public ExerciseSettings ExercisesFor(string? instrument) => instrument is null
+        ? Exercises
+        : Instruments.Exercises.GetValueOrDefault(instrument) ?? ExerciseSettings.Default;
+
+    public AppSettings WithExercises(string? instrument, ExerciseSettings exercises)
+    {
+        ArgumentNullException.ThrowIfNull(exercises);
+        return instrument is null
+            ? this with { Exercises = exercises }
+            : this with { Instruments = Instruments with { Exercises = Instruments.Exercises.With(instrument, exercises) } };
+    }
 }
 
 public sealed record LanguageSettings : IDataSection
@@ -54,6 +95,46 @@ public sealed record LanguageSettings : IDataSection
 
     public LanguageSettings WithAccidentals(Tuner.Accidentals accidentals) =>
         this with { Accidentals = accidentals == Tuner.Accidentals.Flat ? "flat" : null };
+}
+
+/// <summary>Helles oder dunkles Design, oder wie es das System vorgibt.</summary>
+public enum Theme
+{
+    System,
+    Light,
+    Dark,
+}
+
+public sealed record AppearanceSettings : IDataSection
+{
+    public static AppearanceSettings Default { get; } = new();
+
+    /// <summary><c>light</c> oder <c>dark</c>; <c>null</c> folgt dem System. Bleibt Text, damit ein unbekanntes erhalten bleibt.</summary>
+    public string? Theme { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public Theme EffectiveTheme => Theme switch
+    {
+        "light" => Settings.Theme.Light,
+        "dark" => Settings.Theme.Dark,
+        _ => Settings.Theme.System,
+    };
+
+    [JsonIgnore]
+    public bool IsDefault => Theme is null && Unknown is not { Count: > 0 };
+
+    public AppearanceSettings WithTheme(Theme theme) => this with
+    {
+        Theme = theme switch
+        {
+            Settings.Theme.Light => "light",
+            Settings.Theme.Dark => "dark",
+            _ => null,
+        },
+    };
 }
 
 public sealed record MetronomeSettings : IDataSection
@@ -172,6 +253,9 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Die Eins betonen; <c>null</c> heißt ja (Standard), gespeichert wird nur <c>false</c>.</summary>
     public bool? AccentFirst { get; init; }
 
+    /// <summary>Die weiteren betonten Schläge, gezählt ab 1, also ab 2 aufwärts; <c>null</c> heißt keine.</summary>
+    public IReadOnlyList<int>? Accents { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -196,7 +280,8 @@ public sealed record MetronomeSetup : IDataSection
     public int EffectiveSwingPercent => Math.Clamp(SwingPercent ?? DefaultSwingPercent, MinSwingPercent, MaxSwingPercent);
 
     [JsonIgnore]
-    public bool EffectiveAccentFirst => AccentFirst ?? true;
+    public BeatAccents EffectiveAccents => (Accents ?? []).Where(beat => beat > 1)
+        .Aggregate(BeatAccents.First.With(0, AccentFirst ?? true), (accents, beat) => accents.With(beat - 1, true));
 
     [JsonIgnore]
     public int EffectiveSubdivisions => Math.Clamp(Subdivisions ?? 1, 1, BeatClock.MaxSubdivisions);
@@ -209,7 +294,7 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Swing is null && SwingPercent is null && Trainer is null && TrainerBars is null && TrainerStepBpm is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Accents is not { Count: > 0 } && Swing is null && SwingPercent is null && Trainer is null && TrainerBars is null && TrainerStepBpm is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
@@ -239,7 +324,11 @@ public sealed record MetronomeSetup : IDataSection
         return this with { SwingPercent = clamped == DefaultSwingPercent ? null : clamped };
     }
 
-    public MetronomeSetup WithAccentFirst(bool accent) => this with { AccentFirst = accent ? null : false };
+    public MetronomeSetup WithAccents(BeatAccents accents)
+    {
+        int[] others = [.. Enumerable.Range(2, 31).Where(beat => accents.Contains(beat - 1))];
+        return this with { AccentFirst = accents.Contains(0) ? null : false, Accents = others.Length == 0 ? null : others };
+    }
 
     public MetronomeSetup WithSubdivisions(int subdivisions)
     {
@@ -251,7 +340,54 @@ public sealed record MetronomeSetup : IDataSection
         this with { Meter = meter == Metronome.Meter.FourFour ? null : meter.ToString() };
 }
 
-/// <summary>Der Übetimer: die zuletzt eingestellte Dauer in ganzen Minuten.</summary>
+/// <summary>Ob und womit sich der abgelaufene Übetimer bemerkbar macht; ab Werk still.</summary>
+public sealed record TimerSoundSettings : IDataSection
+{
+    public const double MinVolumeDb = -30;
+    public const double MaxVolumeDb = 6;
+
+    public static TimerSoundSettings Default { get; } = new();
+
+    public bool? Enabled { get; init; }
+
+    /// <summary>Der Klang als Name, z. B. <c>bell</c>; <c>null</c> heißt Gong. Bleibt Text, damit ein unbekannter erhalten bleibt.</summary>
+    public string? Sound { get; init; }
+
+    /// <summary>Die eigene Audiodatei; bleibt stehen, auch wenn ein anderer Klang gewählt ist.</summary>
+    public string? File { get; init; }
+
+    public double? VolumeDb { get; init; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public bool IsEnabled => Enabled == true;
+
+    [JsonIgnore]
+    public TimerSound EffectiveSound =>
+        Enum.TryParse<TimerSound>(Sound, ignoreCase: true, out var sound) && Enum.IsDefined(sound) ? sound : TimerSound.Gong;
+
+    [JsonIgnore]
+    public double EffectiveVolumeDb => Math.Clamp(VolumeDb ?? 0, MinVolumeDb, MaxVolumeDb);
+
+    [JsonIgnore]
+    public bool IsDefault => Enabled is null && Sound is null && File is null && VolumeDb is null && Unknown is not { Count: > 0 };
+
+    public TimerSoundSettings WithEnabled(bool enabled) => this with { Enabled = enabled ? true : null };
+
+    public TimerSoundSettings WithSound(TimerSound sound) =>
+        this with { Sound = sound == TimerSound.Gong ? null : JsonNamingPolicy.CamelCase.ConvertName(sound.ToString()) };
+
+    /// <summary>Setzt die Lautstärke, auf 0,1 dB gerundet.</summary>
+    public TimerSoundSettings WithVolumeDb(double volumeDb)
+    {
+        var rounded = Math.Round(Math.Clamp(volumeDb, MinVolumeDb, MaxVolumeDb), 1);
+        return this with { VolumeDb = rounded == 0 ? null : rounded };
+    }
+}
+
+/// <summary>Der Übetimer: die zuletzt eingestellte Dauer in ganzen Minuten und sein Klang beim Ablaufen.</summary>
 public sealed record TimerSettings : IDataSection
 {
     public const int DefaultMinutes = 10;
@@ -260,7 +396,19 @@ public sealed record TimerSettings : IDataSection
 
     public static TimerSettings Default { get; } = new();
 
+    /// <summary>Unter diesem Namen stehen in <see cref="OwnSounds"/> die Einstellungen des Hauptinstruments.</summary>
+    public const string MainInstrument = "main";
+
     public int? Minutes { get; init; }
+
+    /// <summary>Der Klang für alle Instrumente.</summary>
+    public TimerSoundSettings Sound { get; init; } = TimerSoundSettings.Default;
+
+    /// <summary>Jedes Instrument hat seinen eigenen Klang; <c>null</c> heißt, <see cref="Sound"/> gilt für alle.</summary>
+    public bool? SoundPerInstrument { get; init; }
+
+    /// <summary>Die eigenen Klänge der Instrumente; sie bleiben stehen, auch solange der gemeinsame gilt.</summary>
+    public IReadOnlyDictionary<string, TimerSoundSettings> OwnSounds { get; init; } = new Dictionary<string, TimerSoundSettings>();
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -269,7 +417,24 @@ public sealed record TimerSettings : IDataSection
     public int EffectiveMinutes => Math.Clamp(Minutes ?? DefaultMinutes, MinMinutes, MaxMinutes);
 
     [JsonIgnore]
-    public bool IsDefault => Minutes is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Minutes is null && Sound.IsDefault && SoundPerInstrument is null && OwnSounds.Count == 0 && Unknown is not { Count: > 0 };
+
+    /// <summary>
+    /// Der Klang, der für ein Instrument gilt (<c>null</c> für das Hauptinstrument). Solange es noch keinen eigenen
+    /// hat, ist es der gemeinsame.
+    /// </summary>
+    public TimerSoundSettings SoundFor(string? instrument) =>
+        SoundPerInstrument == true ? OwnSounds.GetValueOrDefault(instrument ?? MainInstrument) ?? Sound : Sound;
+
+    /// <summary>Ändert den Klang, der gerade gilt: den gemeinsamen oder den des Instruments.</summary>
+    public TimerSettings WithSoundFor(string? instrument, TimerSoundSettings sound) => SoundPerInstrument == true
+        ? this with { OwnSounds = new Dictionary<string, TimerSoundSettings>(OwnSounds) { [instrument ?? MainInstrument] = sound } }
+        : this with { Sound = sound };
+
+    /// <summary>Vergisst den eigenen Klang eines entfernten Instruments.</summary>
+    public TimerSettings WithoutInstrument(string instrument) => OwnSounds.ContainsKey(instrument)
+        ? this with { OwnSounds = OwnSounds.Where(own => own.Key != instrument).ToDictionary() }
+        : this;
 
     public TimerSettings WithMinutes(int minutes)
     {

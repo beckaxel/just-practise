@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.Exercises;
 using JustPractise.App.Keys;
@@ -13,6 +14,7 @@ namespace JustPractise.App.Tests.Exercises;
 
 public sealed class ChordExerciseViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private readonly TemporaryDirectory _directory = new();
     private readonly ToneInput _input = new();
     private readonly SteppedTime _time = new();
@@ -47,10 +49,11 @@ public sealed class ChordExerciseViewModelTests : IAsyncDisposable
                 Chords = ChordExerciseSettings.Default.WithRoots(roots => roots.WithFixedRoot(root, false)).WithChords([only]),
             },
         });
-        var sound = new ExerciseSound(_settings, _memory, _translator, _tones, _midi, _time);
-        var input = new ExerciseInput(_settings, _memory, _translator, _tracker, _midi, sound);
+        var store = new ExerciseStore(_settings, _scope);
+        var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, _midi, _time);
+        var input = new ExerciseInput(_settings, store, _memory, _translator, _tracker, _midi, sound);
         return new ChordExerciseViewModel(
-            _settings, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, _time, new Random(2))
+            store, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, _time, new Random(2))
         {
             IsShown = true,
         };

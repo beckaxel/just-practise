@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
@@ -11,6 +12,7 @@ namespace JustPractise.App.Tests.Exercises;
 
 public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private readonly TemporaryDirectory _directory = new();
     private readonly DataFileKeeper<AppSettings> _settings;
 
@@ -30,7 +32,7 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     {
         var translator = Translator(language);
         var keys = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
-        return (new ScaleExerciseViewModel(_settings, translator, keys, new Random(2)), keys);
+        return (new ScaleExerciseViewModel(_settings, new ExerciseStore(_settings, _scope), translator, keys, new Random(2)), keys);
     }
 
     private static void Only(IEnumerable<Choice> choices, Enum value)

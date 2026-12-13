@@ -1,7 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustPractise.App.Exercises;
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Keys;
 using JustPractise.App.Localization;
+using JustPractise.App.Metronome;
+using JustPractise.App.Timer;
+using JustPractise.App.Tuner;
 using JustPractise.App.Updates;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
@@ -14,8 +19,11 @@ public sealed record LanguageChoice(string? Code, string Name)
     public bool IsSystem => Code is null;
 }
 
-/// <summary>Das Einstellungsfenster: Sprache der Oberfläche, Musikordner, Entwickler-Modus und Updates.</summary>
-/// <remarks>Die Musikordner verwaltet der Dateibrowser; dieses Fenster zeigt sie nur an und reicht Änderungen weiter.</remarks>
+/// <summary>Das Einstellungsfenster: alle Einstellungen der App, nach Zugehörigkeit gruppiert (<see cref="SettingsGroup"/>).</summary>
+/// <remarks>
+/// Außer der Sprache gehört jede Einstellung dem Werkzeug, das sie benutzt; dieses Fenster zeigt sie nur an und reicht
+/// Änderungen weiter. Alles gilt sofort.
+/// </remarks>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly Translator _translator;
@@ -26,7 +34,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         DataFileKeeper<AppSettings> settings,
         FileBrowserViewModel browser,
         UpdatesViewModel updates,
-        DeveloperMode developer)
+        DeveloperMode developer,
+        ThemeChoice theme,
+        TimerAlarmViewModel timerAlarm,
+        MetronomeViewModel metronome,
+        TunerViewModel tuner,
+        ExerciseSound tones,
+        KeyOfTheWeekViewModel keyOfTheWeek,
+        ToolStrips strips)
     {
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(settings);
@@ -35,6 +50,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         Browser = browser;
         Updates = updates;
         Developer = developer;
+        Theme = theme;
+        TimerAlarm = timerAlarm;
+        Metronome = metronome;
+        Tuner = tuner;
+        Tones = tones;
+        KeyOfTheWeek = keyOfTheWeek;
+        Strips = strips;
         Languages = [new LanguageChoice(null, ""), .. translator.Languages.Select(option => new LanguageChoice(option.Code, option.Name))];
         var saved = settings.Value.Language.Ui;
         Language = Languages.FirstOrDefault(choice => choice.Code == saved) ?? Languages[0];
@@ -53,6 +75,47 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Der Entwickler-Modus zum Ein- und Ausschalten.</summary>
     public DeveloperMode Developer { get; }
+
+    /// <summary>Hell, dunkel oder wie das System.</summary>
+    public ThemeChoice Theme { get; }
+
+    /// <summary>Der Klang des Übetimers.</summary>
+    public TimerAlarmViewModel TimerAlarm { get; }
+
+    public MetronomeViewModel Metronome { get; }
+
+    public TunerViewModel Tuner { get; }
+
+    /// <summary>Die Töne zum Anhören in den Übungen.</summary>
+    public ExerciseSound Tones { get; }
+
+    public KeyOfTheWeekViewModel KeyOfTheWeek { get; }
+
+    /// <summary>Bei dieser Gruppe öffnet sich das Fenster; <c>null</c> heißt ganz oben.</summary>
+    public SettingsGroup? StartGroup { get; set; }
+
+    /// <summary>Stimmgerät und Metronom in der neuen Oberfläche: wo sie stehen.</summary>
+    public ToolStrips Strips { get; }
+
+    /// <summary>Die neue Oberfläche kennt eigene Instrumente und die Lage der Werkzeuge; in der alten fehlt beides.</summary>
+    public bool IsNewInterface { get; set; }
+
+    /// <summary>Das Fenster „Instrumente“ soll sich über dem Einstellungsfenster öffnen.</summary>
+    public event EventHandler? InstrumentsRequested;
+
+    [RelayCommand]
+    private void OpenInstruments() => InstrumentsRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Vor dem Öffnen: Geräte neu auflisten, es könnte eines angesteckt worden sein.</summary>
+    public void Prepare()
+    {
+        Tuner.RefreshDevices();
+        Tones.ShowOutputs();
+    }
+
+    /// <summary>Spielt einen Ton, damit man hört, ob das gewählte Gerät klingt.</summary>
+    [RelayCommand]
+    private void TryTone() => Tones.Play(0, 0);
 
     /// <summary>Fordert das Schließen des Fensters an.</summary>
     public event EventHandler? CloseRequested;

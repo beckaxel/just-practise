@@ -50,7 +50,7 @@ public sealed partial class MainWindow : Window
                 viewModel.AboutRequested += (_, _) => ShowAbout(this);
                 viewModel.Settings.AboutRequested += (_, _) => ShowAbout(_settings ?? (Window)this);
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();
-                AttachLibraryPane(viewModel.LibraryPane);
+                LibraryColumn.Attach(viewModel.LibraryPane, Body.ColumnDefinitions[0], Splitter);
                 AttachTools(viewModel.Tools);
                 Dismiss.PointerPressed += (_, e) =>
                 {
@@ -149,30 +149,6 @@ public sealed partial class MainWindow : Window
         _settings = new SettingsWindow { DataContext = viewModel.Settings };
         _settings.Closed += (_, _) => _settings = null;
         _ = _settings.ShowDialog(this);
-    }
-
-    /// <summary>
-    /// Setzt die Breite der Bibliothek aus <see cref="LibraryPane"/> und merkt sich, was der Nutzer am Trenner zieht.
-    /// </summary>
-    private void AttachLibraryPane(LibraryPane pane)
-    {
-        void Apply()
-        {
-            var column = Body.ColumnDefinitions[0];
-            column.MinWidth = pane.IsCollapsed ? LibraryPane.CollapsedWidth : LibraryPane.MinWidth;
-            column.MaxWidth = pane.IsCollapsed ? LibraryPane.CollapsedWidth : LibraryPane.MaxWidth;
-            column.Width = new GridLength(pane.IsCollapsed ? LibraryPane.CollapsedWidth : pane.Width);
-        }
-
-        Apply();
-        pane.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(LibraryPane.IsCollapsed))
-            {
-                Apply();
-            }
-        };
-        Splitter.DragCompleted += (_, _) => pane.Resized(Body.ColumnDefinitions[0].ActualWidth);
     }
 
     /// <summary>

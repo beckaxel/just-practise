@@ -15,8 +15,8 @@ public interface IMetronome
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     int Subdivisions { get; }
 
-    /// <summary>Die Eins ist betont; Standard an.</summary>
-    bool AccentFirst { get; }
+    /// <summary>Die betonten Schläge; ab Werk nur die Eins.</summary>
+    BeatAccents Accents { get; }
 
     /// <summary>Swing für Achtel und Sechzehntel, 0,5 (gerade) bis 0,75 (punktiert).</summary>
     double Swing { get; }
@@ -36,7 +36,7 @@ public interface IMetronome
 
     void SetSubdivisions(int subdivisions);
 
-    void SetAccentFirst(bool accent);
+    void SetAccents(BeatAccents accents);
 
     void SetSwing(double swing);
 

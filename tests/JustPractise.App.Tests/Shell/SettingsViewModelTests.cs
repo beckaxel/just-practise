@@ -1,3 +1,11 @@
+using JustPractise.App.Exercises;
+using JustPractise.App.Keys;
+using JustPractise.App.Metronome;
+using JustPractise.App.Tests.Metronome;
+using JustPractise.App.Timer;
+using JustPractise.App.Tuner;
+using JustPractise.Audio.Tuner;
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.FileBrowser;
 using JustPractise.App.Localization;
@@ -32,8 +40,27 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         _directory.Dispose();
     }
 
-    private SettingsViewModel Create() =>
-        new(_translator, _settings, new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog()), new UpdatesViewModel(new FakeUpdateService(), _translator), new DeveloperMode(_memory));
+    private SettingsViewModel Create()
+    {
+        var time = TimeProvider.System;
+        var scope = new InstrumentScope();
+        var picker = new FakeClickFilePicker();
+        var metronome = new MetronomeViewModel(new FakeMetronome(), _settings, time, _translator, picker, scope);
+        var tuner = new TunerViewModel(new PitchTracker(new Tuner.ToneInput(), time), _settings, _memory, _translator, time);
+        return new SettingsViewModel(
+            _translator,
+            _settings,
+            new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog(), scope),
+            new UpdatesViewModel(new FakeUpdateService(), _translator),
+            new DeveloperMode(_memory),
+            new ThemeChoice(_settings),
+            new TimerAlarmViewModel(new TimerViewModel(time, _settings), new Timer.FakeAlarm(), _settings, scope, picker, time),
+            metronome,
+            tuner,
+            new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time),
+            new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)),
+            new ToolStrips(tuner, metronome, _memory, _settings));
+    }
 
     [Fact]
     public async Task TurnsTheDeveloperModeOnAndOffAndSavesItForThisComputer()

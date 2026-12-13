@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.MetronomeVolumeView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Die drei Lautstärken des Metronoms; am Metronom selbst und in den Einstellungen -->
+  <Grid ColumnDefinitions="*,150" RowDefinitions="44,Auto" ColumnSpacing="8" RowSpacing="2">
+    <c:LevelSlider Margin="48,0" Minimum="{x:Static m:MetronomeViewModel.MinVolumeDb}"
+                   Maximum="{x:Static m:MetronomeViewModel.MaxVolumeDb}" Step="0.5"
+                   Low="{Binding SubdivisionVolumeDb}" Middle="{Binding VolumeDb}" High="{Binding AccentVolumeDb}"
+                   IsLowActive="{Binding HasSubdivisions}" IsHighActive="{Binding HasAccents}"
+                   TrackBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                   LowBrush="{DynamicResource MetronomeSubdivisionBrush}"
+                   KnobBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                   HighBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                   ToolTip.Tip="{l:Tr metronome.levelsTip}" />
+    <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Left" MinWidth="104" MinHeight="44"
+            FontSize="17" FontWeight="SemiBold" Content="{l:Tr metronome.defaultLevels}"
+            Command="{Binding ResetVolumeCommand}" ToolTip.Tip="{l:Tr metronome.resetVolume}" />
+    <!-- Über beide Spalten; reicht auch das nicht, bricht die Zeile um -->
+    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="48,0,0,0" ItemSpacing="18" LineSpacing="2">
+      <WrapPanel.Styles>
+        <Style Selector="TextBlock">
+          <Setter Property="FontSize" Value="14" />
+          <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+      </WrapPanel.Styles>
+      <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding HasSubdivisions, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
+        <Ellipse Width="14" Height="14" Fill="{DynamicResource MetronomeSubdivisionBrush}" />
+        <TextBlock>
+          <Run Text="{l:Tr metronome.subdivisionLevel}" />
+          <Run Text="{Binding SubdivisionVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+        </TextBlock>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Ellipse Width="15" Height="15" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <TextBlock>
+          <Run Text="{l:Tr metronome.beatLevel}" />
+          <Run Text="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+        </TextBlock>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding HasAccents, Converter={x:Static m:MetronomeView.ActiveOpacity}}">
+        <Ellipse Width="16" Height="16" Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+        <TextBlock>
+          <Run Text="{l:Tr metronome.accentLevel}" />
+          <Run Text="{Binding AccentVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
+        </TextBlock>
+      </StackPanel>
+    </WrapPanel>
+  </Grid>
+</UserControl>

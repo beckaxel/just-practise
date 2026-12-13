@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.FileBrowser;
 using JustPractise.App.Localization;
@@ -13,6 +14,7 @@ namespace JustPractise.App.Tests.Player;
 
 public sealed class PlayerViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private readonly TemporaryDirectory _directory = new();
     private readonly FakePlayer _player = new();
     private readonly PlayerViewModel _viewModel;
@@ -22,7 +24,7 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         var location = new AppDataLocation(_directory.File("config"));
         var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
         var settings = new DataFileKeeper<AppSettings>(location.Settings());
-        _viewModel = new PlayerViewModel(_player, new KeyTempoViewModel(translator, settings, TimeProvider.System), new AnalysisCache(location.Analysis()));
+        _viewModel = new PlayerViewModel(_player, new KeyTempoViewModel(translator, settings, TimeProvider.System), new AnalysisCache(location.Analysis()), _scope);
     }
 
     /// <summary>Erst warten, bis die Sidecar-Datei im Hintergrund geschrieben ist, dann den Ordner löschen.</summary>
@@ -524,5 +526,26 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
         Assert.Equal(-2, ReadSettings("Blues - Playalong.mp3").Transpose);
         Assert.Equal(-2, _viewModel.Transpose.Semitones);
         Assert.Equal(-2, _player.Pitch);
+    }
+
+    [Fact]
+    public async Task EveryInstrumentHasItsOwnSettingsButSharesKeyAndBpm()
+    {
+        WriteSidecar("Blues - Playalong.mp3", FileSettings.Default.WithTempo(0.8).WithBpm(96));
+        _scope.Instrument = "klavier";
+        await _viewModel.OpenAsync(File());
+        Assert.Equal(100, _viewModel.TempoPercent);
+        Assert.Equal(96, _viewModel.KeyTempo.Bpm);
+
+        _viewModel.TempoPercent = 70;
+        await _viewModel.CloseAsync();
+        var saved = ReadSettings("Blues - Playalong.mp3");
+        Assert.Equal(0.8, saved.For(null).Tempo);
+        Assert.Equal(0.7, saved.For("klavier").Tempo);
+        Assert.Equal(96, saved.For("klavier").Bpm);
+
+        _scope.Instrument = null;
+        await _viewModel.OpenAsync(File());
+        Assert.Equal(80, _viewModel.TempoPercent);
     }
 }

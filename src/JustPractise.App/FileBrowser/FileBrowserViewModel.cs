@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustPractise.App.Instruments;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 
@@ -9,13 +10,13 @@ namespace JustPractise.App.FileBrowser;
 /// <summary>
 /// Die Bibliothek: ein Baum aus den Musikordnern mit ihren Unterordnern und Stücken, die sich an Ort und Stelle
 /// aufklappen lassen. Eine Pfadzeile zeigt, wo die gewählte Stelle liegt. Was aufgeklappt und gewählt war, merkt sich
-/// das gerätespezifische Gedächtnis; die zuletzt gewählte Datei wird beim Start wieder geladen.
+/// das gerätespezifische Gedächtnis, für jedes Instrument eigens; die zuletzt gewählte Datei wird beim Start wieder geladen.
 /// </summary>
 /// <remarks>
 /// Ordner werden im Hintergrund gelesen, weil Cloud-Ordner blockieren können. Wird der Baum währenddessen neu
 /// aufgebaut, verfällt das ältere Ergebnis. Aufrufe kommen vom UI-Thread.
 /// </remarks>
-public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> memory, IFolderPicker picker, IRemoveFolderDialog removeDialog)
+public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> memory, IFolderPicker picker, IRemoveFolderDialog removeDialog, InstrumentScope scope)
     : ObservableObject
 {
     private static readonly StringComparer PathComparer =
@@ -24,6 +25,7 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
     private readonly HashSet<string> _expandedFolders = new(PathComparer);
     private readonly HashSet<string> _expandedPieces = new(PathComparer);
     private int _version;
+    private int _restoring;
 
     /// <summary>Die Zeilen des Baums in Anzeigereihenfolge.</summary>
     public ObservableCollection<LibraryRow> Rows { get; } = [];
@@ -59,16 +61,52 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
     public Func<Task>? ReleaseSelection { get; set; }
 
     /// <summary>Die gewählten Musikordner.</summary>
-    public IReadOnlyList<string> MusicFolders => memory.Value.MusicFolders;
+    public IReadOnlyList<string> MusicFolders => memory.Value.LibraryFor(scope.Instrument).MusicFolders;
 
     public bool HasMusicFolders => MusicFolders.Count > 0;
 
     /// <summary>
     /// Baut den Baum wie beim letzten Beenden auf und wählt die zuletzt gewählte Datei wieder, wenn es sie noch gibt.
     /// </summary>
-    public async Task StartAsync()
+    public Task StartAsync()
     {
-        var saved = memory.Value;
+        scope.PropertyChanged += (_, _) => Switched = SwitchInstrumentAsync();
+        return RestoreAsync();
+    }
+
+    /// <summary>Fertig, sobald nach einem Wechsel des Instruments dessen Bibliothek steht.</summary>
+    public Task Switched { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Zeigt die Bibliothek des neuen Instruments. Vom alten bleibt nichts stehen, auch nicht, während noch gelesen
+    /// wird: Sonst landete dessen Zustand beim neuen.
+    /// </summary>
+    private async Task SwitchInstrumentAsync()
+    {
+        var restoring = ++_restoring;
+        ++_version; // Was noch liest, gehört zum alten Instrument.
+        _expandedFolders.Clear();
+        _expandedPieces.Clear();
+        Rows.Clear();
+        SelectedFile = null;
+        SetLocation(null);
+        OnPropertyChanged(nameof(MusicFolders));
+        OnPropertyChanged(nameof(HasMusicFolders));
+        if (ReleaseSelection is { } release)
+        {
+            await release();
+        }
+
+        if (restoring == _restoring)
+        {
+            await RestoreAsync();
+        }
+    }
+
+    private async Task RestoreAsync()
+    {
+        var restoring = ++_restoring;
+        var saved = memory.Value.LibraryFor(scope.Instrument);
         _expandedFolders.UnionWith(saved.Library.ExpandedFolders);
         _expandedPieces.UnionWith(saved.Library.ExpandedPieces);
         if (saved.Library.IsDefault && saved.LastFolder is { } last)
@@ -80,7 +118,7 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
         SetLocation(saved.LastFolder);
         await RebuildAsync();
 
-        if (saved.Library.SelectedFile is { } path && FolderPaths.FindRoot(MusicFolders, path) is not null && File.Exists(path))
+        if (restoring == _restoring && SelectedFile is null && saved.Library.SelectedFile is { } path && FolderPaths.FindRoot(MusicFolders, path) is not null && File.Exists(path))
         {
             var row = Rows.FirstOrDefault(candidate => candidate.IsFile && SamePath(candidate.Key, path));
             if (row is not null)
@@ -160,9 +198,11 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
         }
 
         var path = FolderPaths.Normalize(picked);
-        memory.Update(value => value.MusicFolders.Any(folder => FolderPaths.AreSame(folder, path))
-            ? value
-            : value with { MusicFolders = [.. value.MusicFolders, path] });
+        if (!MusicFolders.Any(folder => FolderPaths.AreSame(folder, path)))
+        {
+            UpdateLibrary(library => library with { MusicFolders = [.. library.MusicFolders, path] });
+        }
+
         OnPropertyChanged(nameof(MusicFolders));
         OnPropertyChanged(nameof(HasMusicFolders));
 
@@ -189,7 +229,11 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
         }
 
         var others = MusicFolders.Where(folder => !FolderPaths.AreSame(folder, root)).ToList();
-        IReadOnlyList<string> sidecars = await Task.Run(() => Directory.Exists(root) ? SidecarCleanup.Find(root, others) : []);
+        // Nutzt ein anderes Instrument den Ordner auch, stehen dessen Einstellungen in denselben Sidecar-Dateien.
+        var shared = OtherInstrumentsFolders();
+        var keep = others.Concat(shared).ToList();
+        var deletable = FolderPaths.FindRoot(shared, root) is null;
+        IReadOnlyList<string> sidecars = await Task.Run(() => deletable && Directory.Exists(root) ? SidecarCleanup.Find(root, keep) : []);
         var choice = await removeDialog.AskAsync(FolderPaths.DisplayName(root), sidecars.Count);
         if (choice == RemoveFolderChoice.Cancel)
         {
@@ -206,9 +250,9 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
             SelectedFile = null;
         }
 
-        memory.Update(value => value with
+        UpdateLibrary(library => library with
         {
-            MusicFolders = [.. value.MusicFolders.Where(folder => !FolderPaths.AreSame(folder, root))],
+            MusicFolders = [.. library.MusicFolders.Where(folder => !FolderPaths.AreSame(folder, root))],
         });
         OnPropertyChanged(nameof(MusicFolders));
         OnPropertyChanged(nameof(HasMusicFolders));
@@ -436,7 +480,7 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
             ExpandedPieces = [.. _expandedPieces.Order(StringComparer.Ordinal)],
             SelectedFile = SelectedFile?.Path,
         };
-        memory.Update(value =>
+        UpdateLibrary(value =>
         {
             var changed = value with { LastFolder = Location, Library = library with { Unknown = value.Library.Unknown } };
             return changed.LastFolder == value.LastFolder
@@ -446,6 +490,25 @@ public sealed partial class FileBrowserViewModel(DataFileKeeper<DeviceMemory> me
                 ? value
                 : changed;
         });
+    }
+
+    private void UpdateLibrary(Func<InstrumentLibrary, InstrumentLibrary> change)
+    {
+        var instrument = scope.Instrument;
+        memory.Update(value =>
+        {
+            var library = value.LibraryFor(instrument);
+            var changed = change(library);
+            return ReferenceEquals(changed, library) ? value : value.WithLibrary(instrument, changed);
+        });
+    }
+
+    /// <summary>Die Musikordner aller anderen Instrumente.</summary>
+    private List<string> OtherInstrumentsFolders()
+    {
+        var value = memory.Value;
+        IEnumerable<string?> instruments = [null, .. value.InstrumentLibraries.Keys];
+        return [.. instruments.Where(instrument => instrument != scope.Instrument).SelectMany(instrument => value.LibraryFor(instrument).MusicFolders)];
     }
 
     private static bool SamePath(string a, string b) => string.Equals(a, b, FolderPaths.Comparison);

@@ -29,10 +29,13 @@ public sealed class ShortcutRunner(
     private const int BpmStep = 1;
     private const int BpmLargeStep = 10;
 
-    public void Run(ShortcutAction action)
+    /// <param name="isOn">ob ein Werkzeug zu sehen ist</param>
+    public void Run(ShortcutAction action, Func<ToolKind, bool> isOn)
     {
+        ArgumentNullException.ThrowIfNull(isOn);
+
         // Kürzel eines ausgeschalteten Werkzeugs wirken nicht: Es soll nichts unsichtbar laufen.
-        if (ToolOf(action) is { } tool && !tools.IsOn(tool))
+        if (ToolOf(action) is { } tool && !isOn(tool))
         {
             return;
         }

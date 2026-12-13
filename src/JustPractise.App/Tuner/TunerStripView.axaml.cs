@@ -1,0 +1,23 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data.Converters;
+
+namespace JustPractise.App.Tuner;
+
+public sealed partial class TunerStripView : UserControl
+{
+    /// <summary>Höher und mit großem Ton, aus Abstand gut zu lesen.</summary>
+    public static readonly StyledProperty<bool> IsLargeProperty =
+        AvaloniaProperty.Register<TunerStripView, bool>(nameof(IsLarge));
+
+    public TunerStripView() => InitializeComponent();
+
+    public bool IsLarge
+    {
+        get => GetValue(IsLargeProperty);
+        set => SetValue(IsLargeProperty, value);
+    }
+
+    /// <summary>Ohne Ton unsichtbar, aber mit Platz: Der Streifen soll beim Spielen nicht springen.</summary>
+    public static IValueConverter ShownOpacity { get; } = new FuncValueConverter<bool, double>(shown => shown ? 1 : 0);
+}

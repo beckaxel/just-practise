@@ -1,4 +1,5 @@
 using JustPractise.App.FileBrowser;
+using JustPractise.App.Instruments;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
@@ -12,6 +13,7 @@ using JustPractise.App.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.App.Updates;
 using JustPractise.Audio;
+using JustPractise.Audio.Alarm;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Metronome;
 using JustPractise.Audio.Midi;
@@ -74,10 +76,13 @@ public static class CompositionRoot
         services.AddSingleton<IMetronome, AudioMetronome>();
         services.AddSingleton<MetronomeViewModel>();
         services.AddSingleton<TimerViewModel>();
+        services.AddSingleton<IAlarm>(sp => new AudioAlarm(sp.GetRequiredService<AudioSession>()));
+        services.AddSingleton<TimerAlarmViewModel>();
         services.AddSingleton<KeyOfTheWeekViewModel>();
         services.AddSingleton<ScaleExerciseViewModel>();
         services.AddSingleton<ITonePlayer>(sp => new AudioTones(sp.GetRequiredService<AudioSession>()));
         services.AddSingleton(_ => MidiSystem.Create());
+        services.AddSingleton<ExerciseStore>();
         services.AddSingleton<ExerciseSound>();
         services.AddSingleton<ExerciseInput>();
         services.AddSingleton<IntervalExerciseViewModel>();
@@ -102,10 +107,21 @@ public static class CompositionRoot
         services.AddSingleton<HelpLinks>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton(sp => new InstrumentScope(sp.GetRequiredService<DataFileKeeper<AppSettings>>().Value.Instruments.Scope));
+        services.AddSingleton<InstrumentsViewModel>();
+        services.AddSingleton<ThemeChoice>();
+        services.AddSingleton<ToolStrips>();
+        services.AddSingleton<NewMainWindowViewModel>();
         services.AddSingleton<MainWindowPlacement>();
         services.AddSingleton(sp =>
         {
             var window = new MainWindow { DataContext = sp.GetRequiredService<MainWindowViewModel>() };
+            sp.GetRequiredService<MainWindowPlacement>().Attach(window);
+            return window;
+        });
+        services.AddSingleton(sp =>
+        {
+            var window = new NewMainWindow { DataContext = sp.GetRequiredService<NewMainWindowViewModel>() };
             sp.GetRequiredService<MainWindowPlacement>().Attach(window);
             return window;
         });

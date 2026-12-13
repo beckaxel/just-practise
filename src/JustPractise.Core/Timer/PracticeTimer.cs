@@ -20,7 +20,7 @@ public enum TimerPhase
 }
 
 /// <summary>
-/// Der Übetimer: ein Countdown in ganzen Minuten, nur von Hand bedient und ohne jedes Geräusch. Die Anzeige kennt
+/// Der Übetimer: ein Countdown in ganzen Minuten, nur von Hand bedient. Die Anzeige kennt
 /// keine Sekunden außer in den letzten 30 (in 10-Sekunden-Schritten). Die Minuten lassen sich jederzeit neu setzen,
 /// auch während er läuft; er läuft dann von dort aus weiter.
 /// </summary>

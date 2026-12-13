@@ -7,12 +7,14 @@ using JustPractise.Core.Pieces;
 
 namespace JustPractise.App.Metronome;
 
-/// <summary>Öffnet den Dateidialog des Systems über das Hauptfenster, mit den Audioformaten des Players.</summary>
+/// <summary>Öffnet den Dateidialog des Systems über dem aktiven Fenster, mit den Audioformaten des Players.</summary>
 public sealed class StorageClickFilePicker(Translator translator) : IClickFilePicker
 {
     public async Task<string?> PickAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: TopLevel window })
+        // Über dem Fenster, aus dem die Frage kommt, z. B. den Einstellungen.
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
+            || (desktop.Windows.FirstOrDefault(candidate => candidate.IsActive) ?? desktop.MainWindow) is not { } window)
         {
             return null;
         }

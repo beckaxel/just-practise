@@ -38,7 +38,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private int _bpm = 120;
     private Meter _meter = Meter.FourFour;
     private int _subdivisions = 1;
-    private bool _accentFirst = true;
+    private BeatAccents _accents = BeatAccents.First;
     private double _swing = BeatClock.StraightSwing;
     private ClickSet _clickSet = ClickSet.Click;
     private readonly double[] _metronomeVolumeDb =
@@ -47,6 +47,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private const int MaxTones = 64;
     private readonly Dictionary<(int SampleRate, string Frequencies), float[]> _tones = [];
     private double _toneVolumeDb;
+    private double _alarmVolumeDb;
     private double _playerTempo = 1.0;
     private double _playerPitch;
     private double _playerVolumeDb;
@@ -92,7 +93,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
 
     internal int Subdivisions => _subdivisions;
 
-    internal bool AccentFirst => _accentFirst;
+    internal BeatAccents Accents => _accents;
 
     internal double Swing => _swing;
 
@@ -295,6 +296,18 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    /// <summary>Spielt den Klang des Übetimers; <c>null</c> blendet ihn aus.</summary>
+    internal void PlayAlarm(float[]? samples) => Send(AudioCommand.AlarmPlay(samples));
+
+    internal void SetAlarmVolume(double volumeDb)
+    {
+        lock (_lock)
+        {
+            _alarmVolumeDb = volumeDb;
+            Send(AudioCommand.AlarmVolume(volumeDb));
+        }
+    }
+
     internal void SetMetronomeSwing(double swing)
     {
         lock (_lock)
@@ -304,12 +317,12 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
-    internal void SetMetronomeAccentFirst(bool accent)
+    internal void SetMetronomeAccents(BeatAccents accents)
     {
         lock (_lock)
         {
-            _accentFirst = accent;
-            Send(AudioCommand.MetronomeAccentFirst(accent));
+            _accents = accents;
+            Send(AudioCommand.MetronomeAccents(accents));
         }
     }
 
@@ -377,7 +390,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         player.SetVolume(_playerVolumeDb);
         var clock = new BeatClock(sampleRate, _bpm, _meter);
         clock.SetSubdivisions(_subdivisions);
-        clock.AccentFirst = _accentFirst;
+        clock.Accents = _accents;
         clock.Swing = _swing;
         var click = new ClickVoice(clock, ClickSound.Create(sampleRate, _clickSet));
         foreach (var level in Enum.GetValues<ClickLevel>())
@@ -389,7 +402,9 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         tone.SetVolume(_toneVolumeDb);
         var keys = new Tones.KeyVoice(sampleRate);
         keys.SetVolume(_toneVolumeDb);
-        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone, keys);
+        var alarm = new Alarm.AlarmVoice(sampleRate);
+        alarm.SetVolume(_alarmVolumeDb);
+        var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone, keys, alarm);
         if (_metronomeRunning)
         {
             _commands.TryEnqueue(AudioCommand.MetronomeStart());
@@ -439,7 +454,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
             commands,
             new CommandRing<RetiredTrack>(4),
             new AudioStatus(),
-            keys: new Tones.KeyVoice(sampleRate));
+            keys: new Tones.KeyVoice(sampleRate),
+            alarm: new Alarm.AlarmVoice(sampleRate));
 
         using var pool = new BlockPool(blockSamples: sampleRate * Channels);
         LoadedTrack? track = null;
@@ -459,6 +475,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
 
         commands.TryEnqueue(AudioCommand.MetronomeStart());
         commands.TryEnqueue(AudioCommand.KeyPress(60, 80, new float[sampleRate], 1));
+        commands.TryEnqueue(AudioCommand.AlarmPlay(new float[sampleRate / 4]));
         var buffer = new float[WarmUpBlockFrames * Channels];
         for (var i = 0; i < WarmUpBlocks; i++)
         {

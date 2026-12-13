@@ -1,92 +1,313 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="using:JustPractise.App.Shell"
+        xmlns:t="using:JustPractise.App.Timer"
+        xmlns:m="using:JustPractise.App.Metronome"
+        xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:tr="using:JustPractise.App.Exercises"
+        xmlns:k="using:JustPractise.App.Keys"
+        xmlns:c="using:JustPractise.App.Controls"
         xmlns:l="using:JustPractise.App.Localization"
         x:Class="JustPractise.App.Shell.SettingsWindow"
         x:DataType="shell:SettingsViewModel"
         Title="{l:Tr settings.title}"
-        Width="520" Height="740" MinWidth="400" MinHeight="600"
+        Icon="/Assets/icon.png"
+        Width="940" Height="720" MinWidth="880" MinHeight="480"
         WindowStartupLocation="CenterOwner">
+  <!--
+    Alle Einstellungen in einem Fenster: links die Gruppen zum schnellen Hinspringen, rechts alles untereinander zum
+    Durchscrollen, oben links die Suche. Jede Einstellung steht in einem SettingItem, damit die Suche sie findet.
+  -->
   <Window.Styles>
-    <Style Selector="TextBlock.heading">
+    <Style Selector="shell|SettingsSection">
+      <Setter Property="Spacing" Value="20" />
+    </Style>
+    <Style Selector="shell|SettingsSection > TextBlock.toolTitle">
+      <Setter Property="Margin" Value="0,0,0,-4" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RadioButton">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.link.current">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
   </Window.Styles>
 
-  <DockPanel Margin="20">
-    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" MinWidth="96" Margin="0,16,0,0"
-            Content="{l:Tr settings.close}" Command="{Binding CloseCommand}" IsDefault="True" IsCancel="True" />
-
-    <!-- Über just practise: Version, Quellcode, Mitmachen, Lizenzen -->
-    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0" Spacing="6">
-      <TextBlock Classes="heading" Text="{l:Tr about.title}" />
-      <Button Content="{l:Tr about.open}" Command="{Binding OpenAboutCommand}" HorizontalAlignment="Left" />
-    </StackPanel>
-
-    <!-- Updates: nur auf Knopfdruck, installiert wird beim nächsten Start -->
-    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0" Spacing="6">
-      <TextBlock Classes="heading" Text="{l:Tr updates.title}" />
-      <TextBlock Text="{Binding Updates.VersionText}" />
-      <WrapPanel Orientation="Horizontal">
-        <Button Margin="0,0,8,0" Content="{l:Tr updates.check}" Command="{Binding Updates.CheckCommand}"
-                IsVisible="{Binding Updates.ShowCheck}" />
-        <Button Margin="0,0,8,0" Content="{l:Tr updates.download}" Command="{Binding Updates.DownloadCommand}"
-                IsVisible="{Binding Updates.CanDownload}" />
-        <Button Margin="0,0,8,0" Content="{l:Tr updates.restart}" Command="{Binding Updates.RestartCommand}"
-                IsVisible="{Binding Updates.CanRestart}" />
-      </WrapPanel>
-      <TextBlock Text="{Binding Updates.Message}" TextWrapping="Wrap" />
-      <HyperlinkButton Padding="0" Content="{l:Tr updates.releases}" NavigateUri="{Binding Updates.ReleasesPage}"
-                       IsVisible="{Binding Updates.ShowReleasesLink}" />
-    </StackPanel>
-
-    <!-- Entwickler-Modus: Angaben für die Fehlersuche, standardmäßig aus -->
-    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0" Spacing="2">
-      <TextBlock Classes="heading" Text="{l:Tr settings.developer}" />
-      <CheckBox Content="{l:Tr settings.developer}" IsChecked="{Binding Developer.IsEnabled}" />
-      <TextBlock Classes="hint" Margin="0" Text="{l:Tr settings.developerHint}" />
-    </StackPanel>
-
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-      <TextBlock Classes="heading" Text="{l:Tr settings.language}" />
-      <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="shell:LanguageChoice">
-            <Panel>
-              <TextBlock Text="{l:Tr settings.systemLanguage}" IsVisible="{Binding IsSystem}" />
-              <TextBlock Text="{Binding Name}" IsVisible="{Binding !IsSystem}" />
-            </Panel>
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
-    </StackPanel>
-
-    <!-- Musikordner: entfernen nimmt nur den Eintrag weg, die Dateien bleiben -->
-    <DockPanel>
-      <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{l:Tr browser.musicFolders}" />
-      <Button DockPanel.Dock="Bottom" Margin="0,8,0,0"
-              Content="{l:Tr browser.addFolder}" Command="{Binding Browser.AddMusicFolderCommand}" />
-      <Border BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" CornerRadius="4">
-        <ScrollViewer>
-          <StackPanel>
-            <TextBlock Classes="hint" Margin="8" Text="{l:Tr settings.noMusicFolders}"
-                       IsVisible="{Binding !Browser.HasMusicFolders}" />
-            <ItemsControl ItemsSource="{Binding Browser.MusicFolders}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <Grid ColumnDefinitions="*,Auto" Margin="8,2">
-                    <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
-                    <Button Grid.Column="1" Classes="flat" Content="{l:Tr settings.remove}"
-                            Command="{Binding $parent[Window].((shell:SettingsViewModel)DataContext).Browser.RemoveMusicFolderCommand}"
-                            CommandParameter="{Binding}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
+  <Grid ColumnDefinitions="240,*">
+    <DockPanel Margin="16,16,0,16">
+      <TextBox x:Name="Search" DockPanel.Dock="Top" MinHeight="44" FontSize="16" VerticalContentAlignment="Center" Margin="0,0,0,12"
+               PlaceholderText="{l:Tr settings.search}" TextChanged="OnSearch">
+        <TextBox.InnerLeftContent>
+          <PathIcon Data="{StaticResource SearchIcon}" Width="16" Height="16" Margin="10,0,0,0" Opacity="0.6" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button x:Name="ClearSearch" Classes="flat" Width="40" Height="40" IsVisible="False" Click="OnClearSearch" ToolTip.Tip="{l:Tr settings.clearSearch}">
+            <PathIcon Classes="small" Data="{StaticResource RemoveIcon}" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+      <Button DockPanel.Dock="Bottom" MinHeight="48" HorizontalAlignment="Stretch" FontSize="16" Margin="0,12,0,0"
+              Content="{l:Tr settings.close}" Command="{Binding CloseCommand}" />
+      <ScrollViewer>
+        <ItemsControl x:Name="Links">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shell:SettingsLink">
+              <Button Classes="flat link" Classes.current="{Binding Section.IsCurrent}" IsVisible="{Binding Section.IsVisible}" Click="OnLink">
+                <Grid ColumnDefinitions="30,*">
+                  <PathIcon Data="{Binding Section.Icon}" Width="18" Height="18" HorizontalAlignment="Left" />
+                  <TextBlock Grid.Column="1" Text="{Binding Section.Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
     </DockPanel>
-  </DockPanel>
+
+    <ScrollViewer x:Name="Scroller" Grid.Column="1" ScrollChanged="OnScrolled">
+      <Panel Margin="28,20,28,28">
+        <TextBlock x:Name="NothingFound" Classes="hint" FontSize="16" Text="{l:Tr settings.nothingFound}" IsVisible="False" />
+        <StackPanel x:Name="Sections" Spacing="40" MaxWidth="620" HorizontalAlignment="Left">
+
+          <shell:SettingsSection Group="General" Title="{l:Tr settings.general}" Icon="{StaticResource SettingsIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr settings.general}" />
+            <shell:SettingItem Title="{l:Tr settings.language}" Keywords="{l:Tr settings.words.language}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr settings.language}" />
+                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="280" MinHeight="44" FontSize="16">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="shell:LanguageChoice">
+                      <Panel>
+                        <TextBlock Text="{l:Tr settings.systemLanguage}" IsVisible="{Binding IsSystem}" />
+                        <TextBlock Text="{Binding Name}" IsVisible="{Binding !IsSystem}" />
+                      </Panel>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr header.theme}" Keywords="{l:Tr settings.words.theme}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr header.theme}" />
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                  <RadioButton GroupName="SettingsTheme" Content="{l:Tr header.themeSystem}" IsChecked="{Binding Theme.IsSystem}" />
+                  <RadioButton GroupName="SettingsTheme" Content="{l:Tr header.themeLight}" IsChecked="{Binding Theme.IsLight}" />
+                  <RadioButton GroupName="SettingsTheme" Content="{l:Tr header.themeDark}" IsChecked="{Binding Theme.IsDark}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <!-- Nur in der neuen Oberfläche; Anlegen und Anpassen hat ein eigenes Fenster -->
+          <shell:SettingsSection Group="Instruments" Title="{l:Tr instruments.title}" Icon="{StaticResource NotesIcon}" IsAvailable="{Binding IsNewInterface}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr instruments.title}" />
+            <shell:SettingItem Title="{l:Tr instruments.mine}" Keywords="{l:Tr settings.words.instruments}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="hint" Text="{l:Tr settings.instrumentsHint}" />
+                <Button MinHeight="44" FontSize="16" Content="{l:Tr header.editInstruments}" Command="{Binding OpenInstrumentsCommand}" />
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <!-- Musikordner: entfernen nimmt nur den Eintrag weg, die Dateien bleiben -->
+          <shell:SettingsSection Group="Folders" Title="{l:Tr browser.musicFolders}" Icon="{StaticResource FolderIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr browser.musicFolders}" />
+            <shell:SettingItem Title="{l:Tr browser.musicFolders}" Keywords="{l:Tr settings.words.folders}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="hint" Text="{l:Tr settings.foldersHint}" IsVisible="{Binding IsNewInterface}" />
+                <Border BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" CornerRadius="4" Padding="12,4">
+                  <Panel>
+                    <TextBlock Classes="hint" Margin="0,8" Text="{l:Tr settings.noMusicFolders}" IsVisible="{Binding !Browser.HasMusicFolders}" />
+                    <ItemsControl ItemsSource="{Binding Browser.MusicFolders}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <Grid ColumnDefinitions="*,Auto" MinHeight="44">
+                            <TextBlock Text="{Binding}" FontSize="16" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                            <Button Grid.Column="1" Classes="flat" Width="44" Height="44" ToolTip.Tip="{l:Tr settings.remove}"
+                                    Command="{Binding $parent[Window].((shell:SettingsViewModel)DataContext).Browser.RemoveMusicFolderCommand}"
+                                    CommandParameter="{Binding}">
+                              <PathIcon Classes="small" Data="{StaticResource RemoveIcon}" />
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Panel>
+                </Border>
+                <Button MinHeight="44" FontSize="16" Content="{l:Tr browser.addFolder}" Command="{Binding Browser.AddMusicFolderCommand}" />
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="Timer" Title="{l:Tr timer.title}" Icon="{StaticResource TimerIcon}" DataContext="{Binding TimerAlarm}" x:DataType="t:TimerAlarmViewModel">
+            <TextBlock Classes="toolTitle" Text="{l:Tr timer.title}" />
+            <shell:SettingItem Title="{l:Tr timer.forAllInstruments}" Keywords="{l:Tr settings.words.timer}">
+              <StackPanel Spacing="2">
+                <CheckBox Content="{l:Tr timer.forAllInstruments}" IsChecked="{Binding IsShared}" />
+                <TextBlock Classes="hint" Text="{l:Tr timer.perInstrumentHint}" IsVisible="{Binding !IsShared}" />
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr timer.soundOn}" Keywords="{l:Tr settings.words.timer}">
+              <CheckBox Content="{l:Tr timer.soundOn}" IsChecked="{Binding IsEnabled}" />
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr timer.sound}" Keywords="{l:Tr settings.words.timer}">
+              <StackPanel Spacing="6" IsEnabled="{Binding IsEnabled}">
+                <TextBlock Classes="label" Text="{l:Tr timer.sound}" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <Button Classes="choice" Classes.accent="{Binding IsAlarmClock}" Content="{l:Tr timer.alarmClock}" Command="{Binding UseAlarmClockCommand}" />
+                  <Button Classes="choice" Classes.accent="{Binding IsGong}" Content="{l:Tr timer.gong}" Command="{Binding UseGongCommand}" />
+                  <Button Classes="choice" Classes.accent="{Binding IsBell}" Content="{l:Tr timer.bell}" Command="{Binding UseBellCommand}" />
+                  <Button Classes="choice" Classes.accent="{Binding IsCustom}" Content="{l:Tr timer.ownFile}" Command="{Binding UseCustomCommand}" />
+                </WrapPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding IsCustom}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding FileName}" FontSize="16" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding File}" />
+                    <Button Grid.Column="1" MinHeight="44" FontSize="16" Content="{l:Tr metronome.chooseSoundFile}" Command="{Binding ChooseFileCommand}" />
+                  </Grid>
+                  <TextBlock FontSize="14" Foreground="{DynamicResource TunerOffBrush}" TextWrapping="Wrap"
+                             Text="{l:Tr timer.unreadableFile}" IsVisible="{Binding IsUnreadable}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.timer}">
+              <StackPanel Spacing="6" IsEnabled="{Binding IsEnabled}">
+                <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <c:StepSlider Minimum="{x:Static t:TimerAlarmViewModel.MinVolumeDb}" Maximum="{x:Static t:TimerAlarmViewModel.MaxVolumeDb}"
+                                Step="0.5" LargeChange="3" ValueWidth="80"
+                                Value="{Binding VolumeDb}" ValueText="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}"
+                                ValueCommand="{Binding ResetVolumeCommand}" ValueTip="{l:Tr player.resetVolume}"
+                                DecreaseTip="{l:Tr player.quieter}" IncreaseTip="{l:Tr player.louder}" />
+                  <Button Grid.Column="1" MinWidth="124" Height="48" FontSize="16" Command="{Binding TryCommand}">
+                    <Panel>
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsPlaying}">
+                        <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
+                        <TextBlock Text="{l:Tr timer.listen}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPlaying}">
+                        <PathIcon Data="{StaticResource StopIcon}" Width="16" Height="16" />
+                        <TextBlock Text="{l:Tr timer.silence}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Panel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="Metronome" Title="{l:Tr metronome.title}" Icon="{StaticResource TempoIcon}" DataContext="{Binding Metronome}" x:DataType="m:MetronomeViewModel">
+            <TextBlock Classes="toolTitle" Text="{l:Tr metronome.title}" />
+            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                  <RadioButton GroupName="MetronomePosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Metronome.IsAbove}" />
+                  <RadioButton GroupName="MetronomePosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Metronome.IsBelow}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr metronome.sound}" Keywords="{l:Tr settings.words.metronomeSound}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr metronome.sound}" />
+                <m:MetronomeSoundView />
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.metronomeVolume}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />
+                <m:MetronomeVolumeView />
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr metronome.accentFirst}" Keywords="{l:Tr settings.words.metronomeVolume}">
+              <CheckBox Content="{l:Tr metronome.accentFirst}" IsChecked="{Binding AccentFirst}" />
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="Tuner" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr tuner.title}" />
+            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                  <RadioButton GroupName="TunerPosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Tuner.IsAbove}" />
+                  <RadioButton GroupName="TunerPosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Tuner.IsBelow}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr tuner.reference}" Keywords="{l:Tr settings.words.tuner}">
+              <tu:TunerSettingsView DataContext="{Binding Tuner}" />
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="Exercises" Title="{l:Tr settings.exercises}" Icon="{StaticResource ExerciseIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr settings.exercises}" />
+            <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.tones}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />
+                <tr:ToneVolumeView DataContext="{Binding Tones}" ShowsKeyboard="True" HorizontalAlignment="Left" />
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr exercises.intervals.range}" Keywords="{l:Tr settings.words.tones}">
+              <tr:ToneSettingsView DataContext="{Binding Tones}" TryCommand="{Binding $parent[Window].((shell:SettingsViewModel)DataContext).TryToneCommand}" />
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="KeyOfTheWeek" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr keyOfTheWeek.title}" />
+            <shell:SettingItem Title="{l:Tr keyOfTheWeek.keys}" Keywords="{l:Tr settings.words.keyOfTheWeek}">
+              <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" HorizontalAlignment="Left" />
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <!-- Updates: nur auf Knopfdruck, installiert wird beim nächsten Start -->
+          <shell:SettingsSection Group="Updates" Title="{l:Tr updates.title}" Icon="{StaticResource RefreshIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr updates.title}" />
+            <shell:SettingItem Title="{l:Tr updates.title}" Keywords="{l:Tr settings.words.updates}">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding Updates.VersionText}" FontSize="16" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <Button MinHeight="44" FontSize="16" Content="{l:Tr updates.check}" Command="{Binding Updates.CheckCommand}" IsVisible="{Binding Updates.ShowCheck}" />
+                  <Button MinHeight="44" FontSize="16" Content="{l:Tr updates.download}" Command="{Binding Updates.DownloadCommand}" IsVisible="{Binding Updates.CanDownload}" />
+                  <Button MinHeight="44" FontSize="16" Content="{l:Tr updates.restart}" Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.CanRestart}" />
+                  <Button MinHeight="44" FontSize="16" Content="{l:Tr about.open}" Command="{Binding OpenAboutCommand}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Updates.Message}" FontSize="16" TextWrapping="Wrap" />
+                <HyperlinkButton Padding="0" FontSize="16" Content="{l:Tr updates.releases}" NavigateUri="{Binding Updates.ReleasesPage}"
+                                 IsVisible="{Binding Updates.ShowReleasesLink}" />
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
+          <shell:SettingsSection Group="Developer" Title="{l:Tr settings.developer}" Icon="{StaticResource DeveloperIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr settings.developer}" />
+            <shell:SettingItem Title="{l:Tr settings.developer}" Keywords="{l:Tr settings.words.developer}">
+              <StackPanel Spacing="2">
+                <CheckBox Content="{l:Tr settings.developerOn}" IsChecked="{Binding Developer.IsEnabled}" />
+                <TextBlock Classes="hint" Text="{l:Tr settings.developerHint}" />
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+  </Grid>
 </Window>

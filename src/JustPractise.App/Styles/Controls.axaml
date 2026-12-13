@@ -39,6 +39,81 @@
     <Setter Property="Width" Value="20" />
     <Setter Property="Height" Value="20" />
   </Style>
+  <!-- Reiter: der gewählte ist unterstrichen -->
+  <Style Selector="Button.tab">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderThickness" Value="0,0,0,3" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+  <Style Selector="Button.tab:not(.tool)">
+    <Setter Property="Padding" Value="10,4" />
+  </Style>
+  <Style Selector="Button.tab.selected">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
+  <!-- Trennt Gruppen in aufgeklappten Menüs: eine feine Linie, die nicht auffällt -->
+  <Style Selector="Separator.subtle">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    <Setter Property="Opacity" Value="0.12" />
+  </Style>
+  <!-- Dropdowns sind so breit wie ihr Inhalt; lange Texte werden gekürzt, waagrecht gescrollt wird nie -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <!-- Einträge im Menü der Kopfzeile, hoch genug für den Finger -->
+  <Style Selector="MenuItem.header">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="FontSize" Value="16" />
+  </Style>
+  <Style Selector="MenuItem.header PathIcon, Button.entry PathIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
+  <!-- Zeile in einem Dropdown der Kopfzeile: vorn Platz für ein Symbol, damit alle Texte untereinander stehen -->
+  <Style Selector="Button.entry">
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.entry PathIcon">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <!-- Der Trenner zur Bibliothek: breit genug für den Finger und mit Griff, damit man sieht, dass er sich ziehen lässt -->
+  <Style Selector="GridSplitter.pane">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Border Width="4" Height="56" CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GridSplitter.pane:pointerover">
+    <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+  </Style>
+  <!-- Blendet in der Kopfzeile ein Werkzeug ein und aus -->
+  <Style Selector="ToggleButton.strip">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.strip PathIcon">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+  </Style>
   <!-- Überschrift von aufgeklappten Werkzeugen und Übungen: aus Abstand lesbar -->
   <Style Selector="TextBlock.toolTitle">
     <Setter Property="FontSize" Value="22" />

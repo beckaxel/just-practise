@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using JustPractise.App.FileBrowser;
 using JustPractise.App.Localization;
@@ -39,13 +40,26 @@ public sealed partial class App : Application
             translator.PropertyChanged += OnLanguageChanged;
             TrExtension.Current = translator; // vor dem ersten Fenster, damit XAML die Texte findet
 
-            desktop.MainWindow = _services.GetRequiredService<MainWindow>();
+            var theme = _services.GetRequiredService<ThemeChoice>();
+            UseTheme(theme.Theme); // vor dem ersten Fenster, sonst blitzt es kurz im anderen Design auf
+            theme.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ThemeChoice.Theme))
+                {
+                    UseTheme(theme.Theme);
+                }
+            };
+
+            desktop.MainWindow = desktop.Args?.Contains(NewMainWindow.Argument) == true
+                ? _services.GetRequiredService<NewMainWindow>()
+                : _services.GetRequiredService<MainWindow>();
             StartupProbe.Mark("window");
             StartupProbe.Attach(desktop.MainWindow, desktop);
             _services.GetRequiredService<KeepScreenAwake>().Attach(desktop.MainWindow);
-            if (Instance is { } instance && desktop.MainWindow is MainWindow window)
+            if (Instance is { } instance)
             {
-                instance.ActivationRequested += (_, _) => Dispatcher.UIThread.Post(window.BringToFront);
+                Action bringToFront = desktop.MainWindow is NewMainWindow window ? window.BringToFront : ((MainWindow)desktop.MainWindow).BringToFront;
+                instance.ActivationRequested += (_, _) => Dispatcher.UIThread.Post(bringToFront);
             }
             LinuxDesktopIntegration.Start();
             _services.GetRequiredService<UpdatesViewModel>().RestartRequested += (_, _) => desktop.Shutdown();
@@ -75,6 +89,13 @@ public sealed partial class App : Application
             UseCulture(translator.Culture);
         }
     }
+
+    private void UseTheme(Theme theme) => RequestedThemeVariant = theme switch
+    {
+        Theme.Light => ThemeVariant.Light,
+        Theme.Dark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default, // folgt dem System, auch wenn es zwischendurch wechselt
+    };
 
     /// <summary>Die Sprache der Oberfläche legt auch das Format von Zahlen und Datumsangaben fest.</summary>
     private static void UseCulture(CultureInfo culture)

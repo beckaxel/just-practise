@@ -5,8 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
-using JustPractise.Core.Settings;
-using JustPractise.Storage;
 
 namespace JustPractise.App.Exercises;
 
@@ -32,14 +30,14 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
     private int _played;
 
     public IntervalExerciseViewModel(
-        DataFileKeeper<AppSettings> settings,
+        ExerciseStore store,
         Translator translator,
         KeyOfTheWeekViewModel keyOfTheWeek,
         ExerciseSound sound,
         ExerciseInput input,
         Random? random = null)
     {
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         ArgumentNullException.ThrowIfNull(sound);
@@ -50,7 +48,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
         Input = input;
         _random = random ?? Random.Shared;
 
-        _store = new TaskStore<IntervalExerciseSettings, IntervalKind>(settings, all => all.Intervals, (all, value) => all with { Intervals = value });
+        _store = new TaskStore<IntervalExerciseSettings, IntervalKind>(store, all => all.Intervals, (all, value) => all with { Intervals = value });
         _task = Draw(null);
         Options = new TaskOptions(
             _store,
@@ -65,6 +63,11 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
             Next);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        store.Switched += (_, _) =>
+        {
+            Options.Show();
+            Next();
+        };
         ShowTask();
     }
 

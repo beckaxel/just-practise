@@ -8,38 +8,10 @@
     Der Übetimer im Werkzeugbereich: ein Balken, der sich wie eine Sanduhr leert, mit den Minuten darin, in der Farbe
     des Zustands. Ein Tipp auf den Balken öffnet die Einstellungen (OpenCommand), Start/Pause liegt daneben.
   -->
-  <UserControl.Styles>
-    <Style Selector="Border.fill">
-      <Setter Property="Background" Value="{DynamicResource TimerReadyBrush}" />
-    </Style>
-    <Style Selector="Border.fill.running">
-      <Setter Property="Background" Value="{DynamicResource TimerRunningBrush}" />
-    </Style>
-    <Style Selector="Border.fill.paused">
-      <Setter Property="Background" Value="{DynamicResource TimerPausedBrush}" />
-    </Style>
-    <Style Selector="Border.fill.last">
-      <Setter Property="Background" Value="{DynamicResource TimerLastBrush}" />
-    </Style>
-    <Style Selector="Border.fill.finished">
-      <Setter Property="Background" Value="{DynamicResource TimerFinishedBrush}" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
     <Button Classes="flat" Padding="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
             Command="{Binding $parent[t:TimerToolView].OpenCommand}" ToolTip.Tip="{l:Tr timer.open}">
-      <Border x:Name="Track" Height="64" CornerRadius="8" ClipToBounds="True" UseLayoutRounding="False"
-              Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-        <Panel>
-          <Border x:Name="Fill" Classes="fill" HorizontalAlignment="Left" UseLayoutRounding="False"
-                  Classes.running="{Binding IsRunningPhase}" Classes.paused="{Binding IsPaused}"
-                  Classes.last="{Binding IsLastSeconds}" Classes.finished="{Binding IsFinished}" />
-          <TextBlock Text="{Binding DisplayText}" FontSize="30" FontWeight="SemiBold"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"
-                     Foreground="{DynamicResource TimerTextBrush}" />
-        </Panel>
-      </Border>
+      <t:TimerBar Height="64" FontSize="30" />
     </Button>
     <Button x:Name="StartPauseButton" Grid.Column="1" Classes="accent play" VerticalAlignment="Center"
             Command="{Binding StartPauseCommand}">

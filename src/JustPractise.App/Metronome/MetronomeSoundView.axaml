@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.MetronomeSoundView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Das Klangset des Metronoms und die eigenen Dateien; am Metronom selbst und in den Einstellungen -->
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
+      <!-- 8 wie MetronomeViewModel.SoundCount (int, hier wird double gebraucht); 8 sind die eigenen Klänge -->
+      <c:StepSlider Minimum="1" Maximum="8" Step="1" LargeChange="1" ShowValue="False"
+                    Value="{Binding SoundValue}"
+                    DecreaseTip="{l:Tr metronome.previousSound}" IncreaseTip="{l:Tr metronome.nextSound}" />
+      <TextBlock Grid.Column="1" Text="{Binding SoundName}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </Grid>
+    <!-- Eigene Klänge: je eine Datei für Betonung, Schlag und Unterteilung; ohne Datei klingt dort der Klick -->
+    <ItemsControl ItemsSource="{Binding CustomRows}" IsVisible="{Binding IsCustomSound}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="6" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="m:CustomClickRow">
+          <Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+            <TextBlock Text="{Binding Label}" FontSize="16" VerticalAlignment="Center" />
+            <Button Grid.Column="1" MinHeight="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="16"
+                    Command="{Binding $parent[UserControl].((m:MetronomeViewModel)DataContext).ChooseCustomFileCommand}"
+                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
+              <Panel>
+                <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasFile}" />
+                <TextBlock Text="{l:Tr metronome.chooseSoundFile}" Opacity="0.7" IsVisible="{Binding !HasFile}" />
+              </Panel>
+            </Button>
+            <Button Grid.Column="2" Width="44" Height="44" Padding="0" Content="✕" FontSize="16"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsVisible="{Binding HasFile}"
+                    Command="{Binding $parent[UserControl].((m:MetronomeViewModel)DataContext).ClearCustomFileCommand}"
+                    CommandParameter="{Binding}" ToolTip.Tip="{l:Tr metronome.clearSoundFile}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" FontSize="14" Margin="0,2,0,0"
+                       Foreground="{DynamicResource TunerOffBrush}" TextWrapping="Wrap"
+                       Text="{l:Tr metronome.unreadableSoundFile}" IsVisible="{Binding IsUnreadable}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

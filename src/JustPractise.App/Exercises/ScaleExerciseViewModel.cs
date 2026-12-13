@@ -32,6 +32,7 @@ public sealed partial class LevelChoice(int level) : ObservableObject
 public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 {
     private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly ExerciseStore _store;
     private readonly Translator _translator;
     private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
     private readonly Random _random;
@@ -40,14 +41,17 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 
     public ScaleExerciseViewModel(
         DataFileKeeper<AppSettings> settings,
+        ExerciseStore store,
         Translator translator,
         KeyOfTheWeekViewModel keyOfTheWeek,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         _settings = settings;
+        _store = store;
         _translator = translator;
         _keyOfTheWeek = keyOfTheWeek;
         _random = random ?? Random.Shared;
@@ -62,6 +66,11 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         _exercise = Draw(null);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        store.Switched += (_, _) =>
+        {
+            ShowChoices();
+            Next();
+        };
         ShowChoices();
         ShowExercise();
     }
@@ -160,7 +169,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 
     void IExercise.StartNext() => Next();
 
-    private ScaleExerciseSettings Saved => _settings.Value.Exercises.Scales;
+    private ScaleExerciseSettings Saved => _store.Value.Scales;
 
     private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
 
@@ -236,12 +245,10 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
     private void Change(Func<ScaleExerciseSettings, ScaleExerciseSettings> change, bool rewriteOnly = false)
     {
         var before = Saved;
-        _settings.Update(settings =>
+        _store.Update(all =>
         {
-            var scales = change(settings.Exercises.Scales);
-            return scales == settings.Exercises.Scales
-                ? settings
-                : settings with { Exercises = settings.Exercises with { Scales = scales } };
+            var scales = change(all.Scales);
+            return scales == all.Scales ? all : all with { Scales = scales };
         });
         if (Saved == before)
         {
@@ -314,7 +321,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         }
         else
         {
-            var instrument = KeyName.Display(-_exercise.Transposition, _keyOfTheWeek.FlatSixth, Naming);
+            var instrument = Core.Instruments.TuningName.Display(_exercise.Transposition, Naming);
             var sounding = ScaleKinds.Root(_exercise.Root - _exercise.Transposition, _exercise.Kind, _keyOfTheWeek.FlatSixth).Name(Naming);
             TranspositionText = _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
             {

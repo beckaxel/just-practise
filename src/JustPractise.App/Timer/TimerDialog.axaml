@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="using:JustPractise.App.Timer"
+        xmlns:c="using:JustPractise.App.Controls"
+        xmlns:l="using:JustPractise.App.Localization"
+        x:Class="JustPractise.App.Timer.TimerDialog"
+        x:DataType="t:TimerDialogViewModel"
+        Title="{l:Tr timer.title}"
+        Icon="/Assets/icon.png"
+        Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="20" Spacing="16">
+    <TextBlock Classes="toolTitle" Text="{l:Tr timer.howLong}" />
+    <!-- 1 bis 60 wie TimerViewModel.MinMinutes/MaxMinutes -->
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <c:StepSlider Minimum="1" Maximum="60" Step="1" LargeChange="5" ShowValue="False" Value="{Binding Minutes}"
+                    DecreaseTip="{l:Tr timer.shorter}" IncreaseTip="{l:Tr timer.longer}" />
+      <TextBox x:Name="Input" Grid.Column="1" Width="64" MinHeight="44" FontSize="18" MaxLength="2" Text="{Binding Text}"
+               HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+      <TextBlock Grid.Column="2" Text="min" FontSize="17" VerticalAlignment="Center" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button MinWidth="110" Height="48" Content="{l:Tr timer.cancel}" Click="OnCancel" IsCancel="True" />
+      <Button Classes="accent" MinWidth="110" Height="48" Content="{l:Tr timer.start}" Click="OnStart" IsDefault="True"
+              IsEnabled="{Binding CanStart}" />
+    </StackPanel>
+  </StackPanel>
+</Window>

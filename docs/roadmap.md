@@ -15,15 +15,19 @@ Der Player zeigt zu jedem Stück Tonart und Tempo, erkannt aus der Aufnahme, wen
 
 ## Vor dem Release 0.1.0: Transponieren
 
-Der Player verschiebt ein Stück in Halbtönen, ohne das Tempo zu ändern, aufbauend auf der erkannten Tonart. Dazu kommt eine Feinstimmung, die eine Abweichung der Aufnahme vom Kammerton ausgleicht.
+**Umgesetzt, noch nicht veröffentlicht;** Website und Videos folgen vor dem nächsten Release. Der Player verschiebt ein Stück in Halbtönen, ohne das Tempo zu ändern, aufbauend auf der erkannten Tonart. Dazu kommt eine Feinstimmung, die eine Abweichung der Aufnahme vom Kammerton ausgleicht.
 
 ## Vor dem Release 0.1.0: Neue Oberfläche
 
 Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bevor aus einem Release Candidate das richtige Release 0.1.0 wird, entsteht die Oberfläche neu: Ein leeres Fenster wird Stück für Stück mit den vorhandenen Funktionen gefüllt, und bei jedem Schritt geht es genau um die Details, z. B. Aufteilung und Benennung der Einstellungen, Abstände, Größen und Bedienung per Touch. Ohne diese Runde gibt es kein Release 0.1.0.
 
-- **Vorher:** den Code aufräumen, wo es der neuen Oberfläche hilft (Modularität, Wiederverwendbarkeit).
+- **Vorher, erledigt:** den Code aufräumen, wo es der neuen Oberfläche hilft (Modularität, Wiederverwendbarkeit).
 - **Mit der Oberfläche kommen:** Suche, Gruppierung von Hand korrigieren und Markierung nicht erreichbarer Ordner in der Bibliothek, Namen für Übeabschnitte, die größere Ansicht und eigene Instrumente im Stimmgerät, benannte Einstellungen und die Betonung pro Schlag im Metronom.
 - **Noch zu besprechen:** ob es die Überwachung der Ordner (Prüfpunkt 8) wirklich braucht oder ob es einfacher geht.
+
+## Nach der neuen Oberfläche: Weitere Übungen
+
+Ist die neue Oberfläche fertig, kommen weitere Übungen dazu, unter anderem zu Rhythmus und Notenlesen. Welche es werden und wie sie ablaufen, wird dann gemeinsam überlegt; ob sie schon zu 0.1.0 gehören, ist noch offen. Ideen stehen im [Konzept](funktionen.md#später).
 
 ## Umfang der ersten Version
 
@@ -43,7 +47,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
   - Schlaganzeige
   - eigene Lautstärke, unabhängig vom Player
   - Die letzte Einstellung wird gemerkt.
-- **Übetimer:** Countdown von 1 bis 60 Minuten mit Voreinstellungen, ohne Geräusche, Zustände über Farben, im Werkzeugbereich
+- **Übetimer:** Countdown von 1 bis 60 Minuten mit Voreinstellungen, Zustände über Farben, auf Wunsch ein Klang am Ende, im Werkzeugbereich
 - **Stimmgerät:** chromatisch, Balken für die Abweichung im Werkzeugbereich, Stimmung C/B/Es/F/A, Kammerton, Eingabegerät, Vorzeichen; Mikrofon nur offen, wenn eingeschaltet
 - **Rahmen:**
   - Oberfläche auf Deutsch und Englisch
@@ -55,6 +59,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 ## Später
 
+- Das eigene Spiel aufzeichnen und anhören; wie genau (allein oder zur Wiedergabe, wo die Aufnahmen liegen), wird vorher besprochen
 - Player, zuschaltbar: Übemarker an Anschlägen einrasten
 - [Begleitung](funktionen.md#zukünftige-funktion-begleitung): Akkordfolge eingeben, Stil wählen, die App spielt Schlagzeug, Bass und Klavier dazu
 - [Melodie heraushören](funktionen.md#zukünftige-funktion-melodie-heraushören): die Melodie eines Themas aus der Aufnahme als Entwurf in Noten

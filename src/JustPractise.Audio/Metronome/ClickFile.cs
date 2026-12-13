@@ -17,7 +17,11 @@ public static class ClickFile
     public const double MaxSeconds = 2;
 
     /// <summary>Liest die Datei; <c>null</c>, wenn es sie nicht gibt oder sie sich nicht lesen lässt.</summary>
-    public static async Task<float[]?> LoadAsync(IAudioDecoder decoder, string path, int sampleRate, CancellationToken cancellationToken = default)
+    public static Task<float[]?> LoadAsync(IAudioDecoder decoder, string path, int sampleRate, CancellationToken cancellationToken = default) =>
+        LoadAsync(decoder, path, sampleRate, MaxSeconds, cancellationToken);
+
+    /// <summary>Wie oben, gekürzt auf <paramref name="maxSeconds"/>; auch für den Klang des Übetimers.</summary>
+    public static async Task<float[]?> LoadAsync(IAudioDecoder decoder, string path, int sampleRate, double maxSeconds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(decoder);
         if (!File.Exists(path))
@@ -37,7 +41,7 @@ public static class ClickFile
                     decoded =>
                     {
                         audio = decoded;
-                        _ = StopWhenLongEnoughAsync(decoded, enough);
+                        _ = StopWhenLongEnoughAsync(decoded, maxSeconds, enough);
                     },
                     enough.Token),
                 CancellationToken.None);
@@ -58,7 +62,7 @@ public static class ClickFile
 
         try
         {
-            return audio.Frames == 0 ? null : Convert(audio, sampleRate);
+            return audio.Frames == 0 ? null : Convert(audio, sampleRate, maxSeconds);
         }
         finally
         {
@@ -66,10 +70,10 @@ public static class ClickFile
         }
     }
 
-    /// <summary>Bricht das Decodieren ab, sobald <see cref="MaxSeconds"/> da sind.</summary>
-    private static async Task StopWhenLongEnoughAsync(DecodedAudio audio, CancellationTokenSource enough)
+    /// <summary>Bricht das Decodieren ab, sobald <paramref name="maxSeconds"/> da sind.</summary>
+    private static async Task StopWhenLongEnoughAsync(DecodedAudio audio, double maxSeconds, CancellationTokenSource enough)
     {
-        var frames = (long)(MaxSeconds * audio.SampleRate);
+        var frames = (long)(maxSeconds * audio.SampleRate);
         while (!audio.IsComplete && !enough.IsCancellationRequested)
         {
             if (audio.Frames >= frames)
@@ -83,9 +87,9 @@ public static class ClickFile
     }
 
     /// <summary>Mischt zu Mono, rechnet auf <paramref name="sampleRate"/> um und kürzt.</summary>
-    private static float[] Convert(DecodedAudio audio, int sampleRate)
+    private static float[] Convert(DecodedAudio audio, int sampleRate, double maxSeconds)
     {
-        var frames = (int)Math.Min(audio.Frames, (long)(MaxSeconds * audio.SampleRate));
+        var frames = (int)Math.Min(audio.Frames, (long)(maxSeconds * audio.SampleRate));
         var interleaved = new float[frames * audio.Channels];
         var read = audio.Read(0, interleaved);
         frames = read / audio.Channels;

@@ -59,7 +59,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     private const double LevelRelease = 0.15;
 
     /// <summary>Bis zu dieser Abweichung gilt der Ton als sauber.</summary>
-    private const double InTuneCents = 5;
+    public const double InTuneCents = 5;
 
     private readonly PitchTracker _tracker;
     private readonly DataFileKeeper<AppSettings> _settings;
@@ -113,6 +113,10 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     /// <summary>Die Abweichung als Text, z. B. „+3“.</summary>
     [ObservableProperty]
     public partial string CentsText { get; private set; } = "";
+
+    /// <summary>Die klingende Frequenz passend zur angezeigten Abweichung, z. B. „441,3 Hz“.</summary>
+    [ObservableProperty]
+    public partial string FrequencyText { get; private set; } = "";
 
     /// <summary>Der Pegel am Eingang von 0 (still, unter −60 dBFS) bis 1 (voll); steigt sofort und fällt langsam.</summary>
     [ObservableProperty]
@@ -258,6 +262,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         NoteName = written.Name(Naming, Accidentals);
         Deviation = Math.Clamp(_cents / 50, -1, 1);
         CentsText = written.CentsText;
+        FrequencyText = $"{ReferenceHz * Math.Pow(2, (_midi - 69 + (_cents / 100)) / 12):0.0} Hz";
         IsInTune = Math.Abs(_cents) <= InTuneCents;
     }
 
@@ -275,6 +280,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         NoteName = "–";
         Deviation = 0;
         CentsText = "";
+        FrequencyText = "";
         IsInTune = false;
     }
 
@@ -297,14 +303,13 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         foreach (var choice in Transpositions)
         {
             // Die Stimmung heißt nach dem klingenden Ton, wenn das Instrument ein notiertes C spielt.
-            choice.Label = new TunedNote(-choice.Semitones + 60, 0).Name(Naming, Accidentals.Flat);
+            choice.Label = Core.Instruments.TuningName.Display(choice.Semitones, Naming);
             choice.IsSelected = choice.Semitones == Transposition;
         }
 
-        var current = Transpositions.FirstOrDefault(choice => choice.Semitones == Transposition)?.Label;
-        Hint = Transposition == 0 || current is null
+        Hint = Transposition == 0
             ? ""
-            : _translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = current });
+            : _translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Instruments.TuningName.Display(Transposition, Naming) });
         if (HasNote)
         {
             NoteName = new TunedNote(_midi, _cents).Written(Transposition).Name(Naming, Accidentals);

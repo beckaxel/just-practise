@@ -1,3 +1,4 @@
+using JustPractise.Core.Tools;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -76,6 +77,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
         };
         ShowExercise();
+        Settings.TimerAlarm.Sounding += length => Settings.Tones.KeepQuiet(length); // Das Mikrofon der Übung soll ihn nicht hören.
         Tuner.PropertyChanged += (_, e) =>
         {
             // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts, der Player zeigt die Tonart auch darin.
@@ -179,7 +181,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
+    private void OpenSettings() => OpenSettingsAt(null);
+
+    /// <summary>Öffnet die Einstellungen gleich bei einer Gruppe, z. B. vom Übetimer aus; <c>null</c> heißt ganz oben.</summary>
+    public void OpenSettingsAt(SettingsGroup? group)
+    {
+        Settings.StartGroup = group;
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Welche Werkzeuge zu sehen sind, wenn nicht der Werkzeugbereich darüber entscheidet (neue Oberfläche).</summary>
+    public Func<ToolKind, bool>? IsToolShown { get; set; }
 
     /// <summary>Führt ein Tastenkürzel aus, egal welcher Bereich den Fokus hat.</summary>
     public void Execute(ShortcutAction action)
@@ -196,7 +208,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ToggleFullScreen();
                 break;
             default:
-                _shortcuts.Run(action);
+                _shortcuts.Run(action, IsToolShown ?? Tools.IsOn);
                 break;
         }
     }

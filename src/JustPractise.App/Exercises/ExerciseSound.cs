@@ -25,17 +25,19 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private static readonly TimeSpan Echo = TimeSpan.FromMilliseconds(300);
 
     private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly ExerciseStore _store;
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
     private readonly ITonePlayer _tones;
     private readonly MidiTones _midiTones;
     private readonly TimeProvider _time;
-    private readonly bool _ready;
+    private bool _ready;
     private readonly IMidi _midi;
     private long _quietUntil = long.MinValue;
 
     public ExerciseSound(
         DataFileKeeper<AppSettings> settings,
+        ExerciseStore store,
         DataFileKeeper<DeviceMemory> memory,
         Translator translator,
         ITonePlayer tones,
@@ -43,12 +45,14 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(tones);
         ArgumentNullException.ThrowIfNull(midi);
         ArgumentNullException.ThrowIfNull(time);
         _settings = settings;
+        _store = store;
         _memory = memory;
         _translator = translator;
         _tones = tones;
@@ -58,11 +62,19 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         HasMidi = midi.IsAvailable;
         MidiKeysSound = memory.Value.MidiKeysSound ?? false;
         IsSpeakerOutput = memory.Value.ToneOutput is null;
+        Load();
+        store.Switched += (_, _) => Load();
+        midi.Received += OnMidiReceived;
+    }
+
+    /// <summary>Stellt ein, was für das gewählte Instrument gespeichert ist, ohne es wieder zu schreiben.</summary>
+    private void Load()
+    {
+        _ready = false;
         VolumeDb = Saved.EffectiveVolumeDb;
         IsLow = Saved.IsLow;
         KeyboardSounds = Saved.KeyboardSounds;
         _ready = true;
-        midi.Received += OnMidiReceived;
     }
 
     /// <summary>Die Lautstärke aller Töne in dB.</summary>
@@ -94,7 +106,7 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>Ein Ton klingt oder hallt noch nach: Das Mikrofon würde ihn hören.</summary>
     public bool IsSounding => _time.GetTimestamp() < _quietUntil;
 
-    private ToneSettings Saved => _settings.Value.Exercises.EffectiveTones;
+    private ToneSettings Saved => _store.Value.EffectiveTones;
 
     private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
 
@@ -104,6 +116,10 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>Tasten eines MIDI-Keyboards klingen gerade: Das Mikrofon hört so lange weg und bis sie verklungen sind.</summary>
     public void KeepQuiet() =>
         _quietUntil = Math.Max(_quietUntil, _time.GetTimestamp() + (long)((KeyVoice.Release + Echo).TotalSeconds * _time.TimestampFrequency));
+
+    /// <summary>Etwas anderes klingt so lange, z. B. der Übetimer: Das Mikrofon hört weg, bis es verklungen ist.</summary>
+    public void KeepQuiet(TimeSpan length) =>
+        _quietUntil = Math.Max(_quietUntil, _time.GetTimestamp() + (long)((length + Echo).TotalSeconds * _time.TimestampFrequency));
 
     /// <summary>Lässt alle Tasten los, z. B. wenn man die Übung mit gehaltener Taste verlässt: Ihr Loslassen kommt nicht mehr an.</summary>
     public void ReleaseMidiKeys() => _tones.ReleaseKeys();
@@ -239,11 +255,11 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
 
     private void Change(Func<ToneSettings, ToneSettings> change)
     {
-        _settings.Update(settings =>
+        _store.Update(all =>
         {
-            var before = settings.Exercises.EffectiveTones;
+            var before = all.EffectiveTones;
             var tones = change(before);
-            return tones == before ? settings : settings with { Exercises = settings.Exercises.WithTones(tones) };
+            return tones == before ? all : all.WithTones(tones);
         });
         IsLow = Saved.IsLow;
         KeyboardSounds = Saved.KeyboardSounds;

@@ -46,6 +46,38 @@ public sealed class TimerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void StartsOverWithTheChosenMinutes()
+    {
+        var timer = new TimerViewModel(_time, Settings());
+        timer.StartWith(5);
+        Assert.True(timer.IsRunning);
+        Assert.Equal("5 min", timer.DisplayText);
+
+        timer.StartPause();
+        timer.StartWith(15);
+        Assert.True(timer.IsRunning);
+        Assert.Equal("15 min", timer.DisplayText);
+        Assert.Equal(1, timer.Fraction);
+    }
+
+    [Theory]
+    [InlineData("25", 25, true)]
+    [InlineData("", 10, false)]
+    [InlineData("0", 10, false)]
+    [InlineData("61", 10, false)]
+    [InlineData("x", 10, false)]
+    public void DialogTakesOneToSixtyMinutes(string text, int minutes, bool canStart)
+    {
+        var dialog = new TimerDialogViewModel(10) { Text = text };
+        Assert.Equal(canStart, dialog.CanStart);
+        Assert.Equal(minutes, dialog.Minutes);
+        Assert.Equal(text, dialog.Text);
+
+        dialog.Minutes = 30;
+        Assert.Equal("30", dialog.Text);
+    }
+
+    [Fact]
     public async Task RemembersTheDuration()
     {
         var settings = Settings();

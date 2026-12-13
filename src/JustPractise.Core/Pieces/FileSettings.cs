@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JustPractise.Core.Analysis;
 using JustPractise.Core.DataFiles;
+using JustPractise.Core.Instruments;
 
 namespace JustPractise.Core.Pieces;
 
@@ -45,6 +46,13 @@ public sealed record FileSettings : IDataSection
     /// <summary>Gleicht aus, wie weit die Aufnahme neben dem Kammerton liegt. <c>null</c> heißt aus.</summary>
     public bool? FineTune { get; init; }
 
+    /// <summary>
+    /// Abweichende Einstellungen weiterer Instrumente, über deren Kennung; die Felder darüber gelten für das
+    /// Hauptinstrument (siehe <see cref="JustPractise.Core.Instruments.InstrumentSettings.Main"/>). Tonart und BPM beschreiben die
+    /// Aufnahme und stehen deshalb nur oben.
+    /// </summary>
+    public IReadOnlyDictionary<string, FileSettings>? Instruments { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -58,7 +66,33 @@ public sealed record FileSettings : IDataSection
     public double EffectiveVolumeDb => VolumeDb ?? 0.0;
 
     [JsonIgnore]
-    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Key is null && Bpm is null && Transpose is null && FineTune is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tempo is null && VolumeDb is null && Sections is null && Selected is null && Loop is null && Key is null && Bpm is null && Transpose is null && FineTune is null && Instruments is not { Count: > 0 } && Unknown is not { Count: > 0 };
+
+    /// <summary>Was für ein Instrument gilt; <c>null</c> für das Hauptinstrument.</summary>
+    public FileSettings For(string? instrument)
+    {
+        if (instrument is null)
+        {
+            return this with { Instruments = null };
+        }
+
+        var own = Instruments?.GetValueOrDefault(instrument) ?? Default;
+        return own with { Key = Key, Bpm = Bpm };
+    }
+
+    /// <summary>Übernimmt die Einstellungen eines Instruments; die der anderen bleiben. Tonart und BPM gelten für alle.</summary>
+    public FileSettings With(string? instrument, FileSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (instrument is null)
+        {
+            return settings with { Instruments = Instruments };
+        }
+
+        var instruments = (Instruments ?? new Dictionary<string, FileSettings>())
+            .With(instrument, settings with { Key = null, Bpm = null, Instruments = null });
+        return this with { Key = settings.Key, Bpm = settings.Bpm, Instruments = instruments.Count > 0 ? instruments : null };
+    }
 
     /// <summary>Setzt das Tempo, auf ganze Prozent gerundet. 100 % wird nicht gespeichert.</summary>
     public FileSettings WithTempo(double tempo)

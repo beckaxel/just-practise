@@ -73,6 +73,7 @@ public sealed class TunerViewModelTests : IAsyncDisposable
         Assert.Equal("A", tuner.NoteName);
         Assert.Equal(0.4, tuner.Deviation, 1);
         Assert.Equal("+20", tuner.CentsText);
+        Assert.Matches(@"^\d+[.,]\d Hz$", tuner.FrequencyText);
         Assert.False(tuner.IsInTune);
 
         _input.Frequency = 440 * Math.Pow(2, -3 / 1200.0);

@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:JustPractise.App.Shell"
+        xmlns:l="using:JustPractise.App.Localization"
+        x:Class="JustPractise.App.Shell.NewMainWindow"
+        x:DataType="shell:NewMainWindowViewModel"
+        Title="{l:Tr app.title}"
+        Icon="/Assets/icon.png"
+        Width="1000" Height="700"
+        MinWidth="940" MinHeight="480">
+  <DockPanel>
+    <shell:HeaderBar DockPanel.Dock="Top" />
+    <!-- Statusleiste: das Ausgabegerät, im Entwickler-Modus dazu verspätete Callbacks -->
+    <Border DockPanel.Dock="Bottom" Padding="16,5" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" DataContext="{Binding Shell.Status}" x:DataType="shell:StatusBarViewModel">
+        <Panel>
+          <TextBlock Text="{Binding DeviceText}" FontSize="14" Opacity="0.7" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasDevice}" />
+          <TextBlock Text="{Binding DeviceText}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !HasDevice}"
+                     Foreground="{DynamicResource SystemErrorTextColor}" />
+        </Panel>
+        <TextBlock Grid.Column="1" Text="{Binding LateText}" FontSize="14" Opacity="0.7" IsVisible="{Binding HasLateCallbacks}" />
+      </Grid>
+    </Border>
+    <shell:Workspace />
+  </DockPanel>
+</Window>

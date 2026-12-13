@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
 using JustPractise.App.Controls;
+using JustPractise.App.Instruments;
 using JustPractise.App.Localization;
 using JustPractise.Audio;
 using JustPractise.Core.Metronome;
@@ -39,7 +40,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 {
     public int Index { get; } = index;
 
-    /// <summary>Die Eins ist betont, solange ihre Betonung an ist.</summary>
+    /// <summary>Der Schlag ist betont; antippen schaltet um.</summary>
     [ObservableProperty]
     public partial bool IsAccent { get; set; }
 
@@ -48,7 +49,7 @@ public sealed partial class BeatDot(int index) : ObservableObject
 }
 
 /// <summary>
-/// Das Metronom: Tempo (mit Voreinstellungen, Tap-Tempo und Tempotrainer), Unterteilung mit Swing, Schläge pro Takt (der erste betont), Lautstärke, Start/Stopp und
+/// Das Metronom: Tempo (mit Voreinstellungen, Tap-Tempo und Tempotrainer), Unterteilung mit Swing, Schläge pro Takt (jeder lässt sich betonen), Lautstärke, Start/Stopp und
 /// Schlaganzeige. Die letzte Einstellung
 /// steht in den App-Einstellungen und ist beim nächsten Start wieder da; ob es lief, wird nicht gemerkt.
 /// </summary>
@@ -60,7 +61,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     public const double MinVolumeDb = ClickLevels.MinDb;
     public const double MaxVolumeDb = ClickLevels.MaxDb;
 
-    /// <summary>Schläge pro Takt; jeder Schlag ist ein Klick, der erste ist betont.</summary>
+    /// <summary>Schläge pro Takt; jeder Schlag ist ein Klick.</summary>
     public const int MinBeats = 1;
     public const int MaxBeats = 16;
 
@@ -75,38 +76,61 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     private readonly TapTempo _tapTempo = new();
     private readonly TempoTrainer _trainer = new();
 
-    /// <summary>Erst nach dem Konstruktor stellen Änderungen das Metronom ein und werden gespeichert.</summary>
-    private readonly bool _ready;
+    private readonly InstrumentScope _scope;
 
-    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time, Translator translator, IClickFilePicker picker)
+    /// <summary>Erst nach dem Laden stellen Änderungen das Metronom ein und werden gespeichert.</summary>
+    private bool _ready;
+
+    public MetronomeViewModel(IMetronome metronome, DataFileKeeper<AppSettings> settings, TimeProvider time, Translator translator, IClickFilePicker picker, InstrumentScope scope)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(translator);
+        ArgumentNullException.ThrowIfNull(scope);
         _metronome = metronome;
         _settings = settings;
         _time = time;
         _translator = translator;
         _picker = picker;
+        _scope = scope;
         translator.PropertyChanged += OnTranslatorChanged; // lebt so lange wie die App
 
-        // Beim Laden soll nichts geschrieben werden, deshalb ist _ready hier noch false.
-        var saved = settings.Value.Metronome;
-        Bpm = saved.Current.EffectiveBpm;
-        Meter = Normalize(saved.Current.EffectiveMeter);
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
-        Subdivisions = saved.Current.EffectiveSubdivisions;
-        AccentFirst = saved.Current.EffectiveAccentFirst;
-        ShowAdvanced = saved.ShowAdvanced == true;
-        Sound = saved.EffectiveSound;
         CustomRows =
         [
             new CustomClickRow(ClickLevel.Accent, translator.Get("metronome.accentLevel")),
             new CustomClickRow(ClickLevel.Beat, translator.Get("metronome.beatLevel")),
             new CustomClickRow(ClickLevel.Subdivision, translator.Get("metronome.subdivisionLevel")),
         ];
+        Beats = [];
+        Load();
+        scope.PropertyChanged += (_, _) =>
+        {
+            // Ein anderes Instrument hat sein eigenes Metronom; mitten im Takt das Tempo zu wechseln, hilft niemandem.
+            if (_metronome.IsRunning)
+            {
+                StartStop();
+            }
+
+            Load();
+        };
+    }
+
+    /// <summary>Stellt ein, was für das gewählte Instrument gespeichert ist.</summary>
+    private void Load()
+    {
+        _ready = false; // Beim Laden soll nichts geschrieben werden.
+        var saved = _settings.Value.MetronomeFor(_scope.Instrument);
+        var previousSound = Sound;
+        Bpm = saved.Current.EffectiveBpm;
+        Meter = Normalize(saved.Current.EffectiveMeter);
+        Subdivisions = saved.Current.EffectiveSubdivisions;
+        Accents = saved.Current.EffectiveAccents;
+        ShowAdvanced = saved.ShowAdvanced == true;
+        Sound = saved.EffectiveSound;
         foreach (var row in CustomRows)
         {
             row.Path = saved.CustomFiles.For(row.Level);
+            row.IsUnreadable = false;
         }
 
         IsTrainerOn = saved.Current.EffectiveTrainer;
@@ -121,23 +145,23 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         SubdivisionVolumeDb = Math.Min(saved.EffectiveVolume(ClickLevel.Subdivision), VolumeDb);
         Beats = CreateBeats(Meter);
         MarkAccent();
-        metronome.SetTempo(Bpm);
-        metronome.SetMeter(Meter);
-        metronome.SetSubdivisions(Subdivisions);
-        metronome.SetAccentFirst(AccentFirst);
+        _metronome.SetTempo(Bpm);
+        _metronome.SetMeter(Meter);
+        _metronome.SetSubdivisions(Subdivisions);
+        _metronome.SetAccents(Accents);
         if (Sound == ClickSet.Custom)
         {
             SoundReady = ApplyCustomSoundAsync(preview: false);
         }
-        else if (Sound != ClickSet.Click)
+        else if (Sound != previousSound)
         {
-            metronome.SetSound(Sound);
+            _metronome.SetSound(Sound); // ab Werk klingt schon der Klick
         }
 
-        metronome.SetSwing(EffectiveSwing);
-        metronome.SetVolume(ClickLevel.Beat, VolumeDb);
-        metronome.SetVolume(ClickLevel.Accent, AccentVolumeDb);
-        metronome.SetVolume(ClickLevel.Subdivision, SubdivisionVolumeDb);
+        _metronome.SetSwing(EffectiveSwing);
+        _metronome.SetVolume(ClickLevel.Beat, VolumeDb);
+        _metronome.SetVolume(ClickLevel.Accent, AccentVolumeDb);
+        _metronome.SetVolume(ClickLevel.Subdivision, SubdivisionVolumeDb);
         _ready = true;
     }
 
@@ -180,6 +204,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     /// ein Schlag ist ein Klick.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccents))]
     public partial Meter Meter { get; private set; }
 
     public const int MaxSubdivisions = BeatClock.MaxSubdivisions;
@@ -244,9 +269,20 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     /// <summary>Was beim Metronom ankommt: der Anteil des Offbeats, 0,5 ohne Swing.</summary>
     private double EffectiveSwing => IsSwinging ? SwingPercent / 100 : BeatClock.StraightSwing;
 
-    /// <summary>Die Eins betonen; Standard an.</summary>
+    /// <summary>Die betonten Schläge; ab Werk nur die Eins. Was über den Takt hinausgeht, bleibt für längere Takte gemerkt.</summary>
     [ObservableProperty]
-    public partial bool AccentFirst { get; set; } = true;
+    [NotifyPropertyChangedFor(nameof(AccentFirst), nameof(HasAccents))]
+    public partial BeatAccents Accents { get; private set; } = BeatAccents.First;
+
+    /// <summary>Die Eins betonen, für den Schalter in den Einstellungen.</summary>
+    public bool AccentFirst
+    {
+        get => Accents.Contains(0);
+        set => Accents = Accents.With(0, value);
+    }
+
+    /// <summary>Im Takt ist ein Schlag betont; sonst ist der Lautstärkeknopf der Betonung blass.</summary>
+    public bool HasAccents => Accents.AnyWithin(Meter.Beats);
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
@@ -260,6 +296,12 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         set => Subdivisions = Math.Clamp((int)Math.Round(value), 1, MaxSubdivisions);
     }
 
+    [RelayCommand]
+    private void MoreSubdivisions() => SubdivisionValue++;
+
+    [RelayCommand]
+    private void FewerSubdivisions() => SubdivisionValue--;
+
     /// <summary>Der Name der Unterteilung neben dem Regler, z. B. „Triolen“.</summary>
     public string SubdivisionName => _translator.Get($"metronome.subdivision{Subdivisions}");
 
@@ -270,7 +312,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     [ObservableProperty]
     public partial double VolumeDb { get; set; }
 
-    /// <summary>Lautstärke der betonten Eins in dB, auf derselben Skala, nie leiser als die Schläge.</summary>
+    /// <summary>Lautstärke der betonten Schläge in dB, auf derselben Skala, nie leiser als die Schläge.</summary>
     [ObservableProperty]
     public partial double AccentVolumeDb { get; set; }
 
@@ -303,6 +345,12 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
 
     /// <summary>Ändert das Tempo um <paramref name="bpm"/>, innerhalb von 30 bis 250 BPM.</summary>
     public void ChangeTempo(int bpm) => Bpm = Math.Clamp(Bpm + bpm, MinBpm, MaxBpm);
+
+    [RelayCommand]
+    private void Slower() => ChangeTempo(-1);
+
+    [RelayCommand]
+    private void Faster() => ChangeTempo(1);
 
     [RelayCommand]
     public void StartStop()
@@ -527,7 +575,11 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         }
     }
 
-    partial void OnAccentFirstChanged(bool value)
+    /// <summary>Betont diesen Schlag oder nimmt die Betonung weg, auch während das Metronom läuft.</summary>
+    [RelayCommand]
+    private void ToggleAccent(BeatDot beat) => Accents = Accents.With(beat.Index, !beat.IsAccent);
+
+    partial void OnAccentsChanged(BeatAccents value)
     {
         MarkAccent();
         if (!_ready)
@@ -535,15 +587,15 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
             return;
         }
 
-        _metronome.SetAccentFirst(value);
-        Save(settings => settings with { Current = settings.Current.WithAccentFirst(value) });
+        _metronome.SetAccents(value);
+        Save(settings => settings with { Current = settings.Current.WithAccents(value) });
     }
 
     private void MarkAccent()
     {
         foreach (var beat in Beats ?? [])
         {
-            beat.IsAccent = beat.Index == 0 && AccentFirst;
+            beat.IsAccent = Accents.Contains(beat.Index);
         }
     }
 
@@ -586,7 +638,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     }
 
     private void Save(Func<MetronomeSettings, MetronomeSettings> change) =>
-        _settings.Update(settings => settings with { Metronome = change(settings.Metronome) });
+        _settings.Update(settings => settings.WithMetronome(_scope.Instrument, change(settings.MetronomeFor(_scope.Instrument))));
 
     private static BeatDot[] CreateBeats(Meter meter) => [.. Enumerable.Range(0, meter.Beats).Select(index => new BeatDot(index))];
 

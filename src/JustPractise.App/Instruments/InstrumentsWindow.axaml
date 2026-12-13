@@ -1,0 +1,148 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:i="using:JustPractise.App.Instruments"
+        xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:l="using:JustPractise.App.Localization"
+        x:Class="JustPractise.App.Instruments.InstrumentsWindow"
+        x:DataType="i:InstrumentsViewModel"
+        Title="{l:Tr instruments.title}"
+        Icon="/Assets/icon.png"
+        Width="920" Height="680" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- Zugeklappte Gruppen liegen flach auf dem Fenster, hell wie dunkel -->
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent" />
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Expander /template/ ToggleButton#ExpanderHeader">
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="12,2" />
+    </Style>
+  </Window.Styles>
+  <DockPanel Margin="20">
+    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" MinWidth="110" Height="48" Margin="0,16,0,0"
+            Content="{l:Tr instruments.done}" Click="OnClose" IsCancel="True" />
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+      <!-- Links: die eigenen, darunter das angetippte zum Anpassen -->
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="toolTitle" Text="{l:Tr instruments.mine}" Margin="0,0,0,10" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="14" Margin="0,16,0,0" IsVisible="{Binding $parent[Window].((i:InstrumentsViewModel)DataContext).HasEdited}" DataContext="{Binding Edited}" x:DataType="i:InstrumentItem">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="{l:Tr instruments.name}" />
+            <TextBox Text="{Binding Name}" PlaceholderText="{Binding DefaultName}" MinHeight="44" FontSize="17" VerticalContentAlignment="Center" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding IsPitched}">
+            <TextBlock Classes="label" Text="{l:Tr instruments.tuning}" />
+            <ItemsControl ItemsSource="{Binding Tunings}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="tu:TranspositionChoice">
+                  <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Label}" MinWidth="0" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[ItemsControl].((i:InstrumentItem)DataContext).UseTuningCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding IsPitched}">
+            <TextBlock Classes="label" Text="{l:Tr instruments.range}" />
+            <Grid ColumnDefinitions="Auto,64,Auto,Auto,Auto,64,Auto" HorizontalAlignment="Left">
+              <RepeatButton Width="44" Height="44" Content="−" FontSize="20" Command="{Binding LowestDownCommand}" ToolTip.Tip="{l:Tr instruments.lowestDown}" />
+              <TextBlock Grid.Column="1" Text="{Binding LowestText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <RepeatButton Grid.Column="2" Width="44" Height="44" Content="+" FontSize="20" Command="{Binding LowestUpCommand}" ToolTip.Tip="{l:Tr instruments.lowestUp}" />
+              <TextBlock Grid.Column="3" Text="{l:Tr instruments.to}" Margin="14,0" VerticalAlignment="Center" Opacity="0.7" />
+              <RepeatButton Grid.Column="4" Width="44" Height="44" Content="−" FontSize="20" Command="{Binding HighestDownCommand}" ToolTip.Tip="{l:Tr instruments.highestDown}" />
+              <TextBlock Grid.Column="5" Text="{Binding HighestText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <RepeatButton Grid.Column="6" Width="44" Height="44" Content="+" FontSize="20" Command="{Binding HighestUpCommand}" ToolTip.Tip="{l:Tr instruments.highestUp}" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+        <Panel>
+          <TextBlock Classes="hint" Margin="0" FontSize="16" Text="{l:Tr instruments.empty}" IsVisible="{Binding !HasItems}" />
+          <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Edited}" IsVisible="{Binding HasItems}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="i:InstrumentItem">
+                <Grid ColumnDefinitions="*,Auto" MinHeight="44">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Label}" FontSize="17" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding TuningText}" FontSize="14" Opacity="0.65" VerticalAlignment="Center" />
+                  </Grid>
+                  <Button Grid.Column="1" Classes="flat" Width="44" Height="44" ToolTip.Tip="{l:Tr instruments.remove}">
+                    <!-- Vorher nachfragen: Ordnerliste und Einstellungen des Instruments sind danach weg -->
+                    <Button.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedRight">
+                        <StackPanel Spacing="12" MaxWidth="300">
+                          <TextBlock Text="{l:Tr instruments.removeHint}" TextWrapping="Wrap" FontSize="15" />
+                          <Button Classes="choice" HorizontalAlignment="Stretch" FontSize="16" Content="{l:Tr instruments.remove}"
+                                  Click="OnRemove" />
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                    <PathIcon Classes="small" Data="{StaticResource RemoveIcon}" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+
+      <!-- Rechts: Vorlagen; ein Tipp fügt das Instrument links hinzu -->
+      <DockPanel Grid.Column="1">
+        <TextBlock DockPanel.Dock="Top" Classes="toolTitle" Text="{l:Tr instruments.add}" Margin="0,0,0,10" />
+        <ScrollViewer>
+          <StackPanel Spacing="14" Margin="0,0,14,0">
+            <Button Classes="choice" HorizontalAlignment="Stretch" FontSize="16" Content="{l:Tr instruments.addOwn}" Command="{Binding AddOwnCommand}" />
+            <!-- Eine Zeile je Gruppe; nur eine ist offen, darin stehen die Familien zusammen -->
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="i:TemplateGroup">
+                  <Expander IsExpanded="{Binding IsOpen, Mode=TwoWay}" HorizontalAlignment="Stretch" MinHeight="48" Margin="0,0,0,6">
+                    <Expander.Header>
+                      <TextBlock Text="{Binding Title}" FontSize="17" />
+                    </Expander.Header>
+                    <ItemsControl ItemsSource="{Binding Sections}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="i:TemplateSection">
+                          <StackPanel Margin="0,0,0,8">
+                            <TextBlock Classes="label" Text="{Binding Title}" IsVisible="{Binding HasTitle}" Margin="0,0,0,4" />
+                            <ItemsControl ItemsSource="{Binding Templates}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                  <WrapPanel />
+                                </ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="i:TemplateItem">
+                                  <Button Margin="0,0,8,8" Padding="12,4" MinHeight="44"
+                                          Command="{Binding $parent[Window].((i:InstrumentsViewModel)DataContext).AddCommand}"
+                                          CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                      <TextBlock Text="{Binding Label}" FontSize="16" VerticalAlignment="Center" />
+                                      <TextBlock Text="{Binding TuningText}" FontSize="13" Opacity="0.65" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                  </Button>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Expander>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

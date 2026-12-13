@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JustPractise.Core.DataFiles;
+using JustPractise.Core.Instruments;
 using JustPractise.Core.Placement;
 using JustPractise.Core.Tools;
 
@@ -44,17 +45,68 @@ public sealed record DeviceMemory
     /// <summary>Was in der Bibliothek aufgeklappt und gewählt war.</summary>
     public LibraryState Library { get; init; } = LibraryState.Default;
 
+    /// <summary>
+    /// Musikordner und Bibliothek der weiteren Instrumente, über deren Kennung; die des Hauptinstruments stehen in
+    /// <see cref="MusicFolders"/>, <see cref="LastFolder"/> und <see cref="Library"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, InstrumentLibrary> InstrumentLibraries { get; init; } = new Dictionary<string, InstrumentLibrary>();
+
     /// <summary>Aufteilung des Hauptfensters, z. B. die Breite der Bibliothek.</summary>
     public LayoutState Layout { get; init; } = LayoutState.Default;
 
     /// <summary>Welche Werkzeuge im Werkzeugbereich an sind und in welcher Reihenfolge.</summary>
     public ToolsState Tools { get; init; } = ToolsState.Default;
 
+    /// <summary>Welche Werkzeuge der neuen Oberfläche eingeblendet und aufgeklappt sind, über ihren Namen, z. B. <c>tuner</c>.</summary>
+    public IReadOnlyDictionary<string, ToolStripState> ToolStrips { get; init; } = new Dictionary<string, ToolStripState>();
+
     /// <summary>Lage des Hauptfensters beim letzten Beenden; <c>null</c> vor dem ersten Beenden.</summary>
     public WindowPlacement? Window { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Musikordner und Bibliothek eines Instruments; <c>null</c> für das Hauptinstrument.</summary>
+    public InstrumentLibrary LibraryFor(string? instrument) => instrument is null
+        ? new InstrumentLibrary { MusicFolders = MusicFolders, LastFolder = LastFolder, Library = Library }
+        : InstrumentLibraries.GetValueOrDefault(instrument) ?? InstrumentLibrary.Default;
+
+    public DeviceMemory WithToolStrip(string tool, ToolStripState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return this with { ToolStrips = ToolStrips.With(tool, state) };
+    }
+
+    public DeviceMemory WithLibrary(string? instrument, InstrumentLibrary library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        if (instrument is null)
+        {
+            return this with { MusicFolders = library.MusicFolders, LastFolder = library.LastFolder, Library = library.Library };
+        }
+
+        return this with { InstrumentLibraries = InstrumentLibraries.With(instrument, library) };
+    }
+}
+
+/// <summary>Musikordner und Zustand der Bibliothek für ein Instrument.</summary>
+public sealed record InstrumentLibrary : IDataSection
+{
+    public static InstrumentLibrary Default { get; } = new();
+
+    /// <inheritdoc cref="DeviceMemory.MusicFolders"/>
+    public IReadOnlyList<string> MusicFolders { get; init; } = [];
+
+    /// <inheritdoc cref="DeviceMemory.LastFolder"/>
+    public string? LastFolder { get; init; }
+
+    public LibraryState Library { get; init; } = LibraryState.Default;
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public bool IsDefault => MusicFolders.Count == 0 && LastFolder is null && Library.IsDefault && Unknown is not { Count: > 0 };
 }
 
 /// <summary>Der Entwickler-Modus, pro Rechner; standardmäßig aus.</summary>

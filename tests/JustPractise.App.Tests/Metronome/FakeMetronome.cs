@@ -34,9 +34,9 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetSubdivisions(int subdivisions) => Subdivisions = subdivisions;
 
-    public bool AccentFirst { get; private set; } = true;
+    public BeatAccents Accents { get; private set; } = BeatAccents.First;
 
-    public void SetAccentFirst(bool accent) => AccentFirst = accent;
+    public void SetAccents(BeatAccents accents) => Accents = accents;
 
     public double Swing { get; private set; } = 0.5;
 

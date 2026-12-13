@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using System.Globalization;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
@@ -11,6 +12,7 @@ namespace JustPractise.App.Tests.Metronome;
 
 public sealed class MetronomeViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private static readonly Translator German = new(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("de-DE"));
 
     private readonly TemporaryDirectory _directory = new();
@@ -54,7 +56,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task KeepsThreeVolumesAndResetsThemTogether()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.Equal((4.0, 0.0, -6.0), (viewModel.AccentVolumeDb, viewModel.VolumeDb, viewModel.SubdivisionVolumeDb));
         Assert.Equal((4.0, 0.0, -6.0), (_metronome.AccentVolumeDb, _metronome.VolumeDb, _metronome.SubdivisionVolumeDb));
         Assert.False(viewModel.HasSubdivisions);
@@ -81,7 +83,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
             Metronome = new MetronomeSettings { VolumeDb = 2, AccentVolumeDb = -5, SubdivisionVolumeDb = 6 },
         };
 
-        var viewModel = new MetronomeViewModel(_metronome, Settings(saved), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(saved), TimeProvider.System, German, _picker, _scope);
 
         Assert.Equal((2.0, 2.0, 2.0), (viewModel.AccentVolumeDb, viewModel.VolumeDb, viewModel.SubdivisionVolumeDb));
     }
@@ -90,7 +92,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SwingsGentlyWhenSwitchedOnAndRestoresIt()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.False(viewModel.CanSwing);
         viewModel.SubdivisionValue = 2;
         Assert.True(viewModel.CanSwing);
@@ -107,7 +109,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.True(settings.Value.Metronome.Current.Swing);
         Assert.Equal(67, settings.Value.Metronome.Current.SwingPercent);
 
-        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.True(restored.IsSwinging);
         Assert.Equal(67, restored.SwingPercent);
 
@@ -127,18 +129,18 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SwitchesTheAccentOfTheOneAndRestoresIt()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.True(viewModel.AccentFirst);
         Assert.True(viewModel.Beats[0].IsAccent);
 
         viewModel.AccentFirst = false;
         await settings.FlushAsync();
 
-        Assert.False(_metronome.AccentFirst);
+        Assert.False(_metronome.Accents.Contains(0));
         Assert.False(viewModel.Beats[0].IsAccent);
         Assert.False(settings.Value.Metronome.Current.AccentFirst);
 
-        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.False(restored.AccentFirst);
         Assert.All(restored.Beats, beat => Assert.False(beat.IsAccent));
 
@@ -150,10 +152,43 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AccentsAnyBeatByTappingItAndRestoresIt()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
+
+        viewModel.ToggleAccentCommand.Execute(viewModel.Beats[2]);
+        viewModel.ToggleAccentCommand.Execute(viewModel.Beats[0]);
+        await settings.FlushAsync();
+
+        Assert.Equal([false, false, true, false], viewModel.Beats.Select(beat => beat.IsAccent));
+        Assert.Equal(new BeatAccents(0b100), _metronome.Accents);
+        Assert.False(viewModel.AccentFirst);
+        Assert.True(viewModel.HasAccents);
+        Assert.Equal([3], settings.Value.Metronome.Current.Accents);
+
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope);
+        Assert.Equal([false, false, true, false], restored.Beats.Select(beat => beat.IsAccent));
+
+        // In einem kürzeren Takt fehlt der Schlag, danach ist er wieder betont.
+        viewModel.FewerBeatsCommand.Execute(null);
+        viewModel.FewerBeatsCommand.Execute(null);
+        Assert.False(viewModel.HasAccents);
+        viewModel.MoreBeatsCommand.Execute(null);
+        Assert.True(viewModel.Beats[2].IsAccent);
+
+        viewModel.ToggleAccentCommand.Execute(viewModel.Beats[2]);
+        viewModel.ToggleAccentCommand.Execute(viewModel.Beats[0]);
+        await settings.FlushAsync();
+        Assert.Null(settings.Value.Metronome.Current.Accents);
+        Assert.Null(settings.Value.Metronome.Current.AccentFirst);
+    }
+
+    [Fact]
     public async Task ChoosesTheSubdivisionAndRestoresIt()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.Equal(1, viewModel.Subdivisions);
         Assert.Equal("ohne", viewModel.SubdivisionName);
 
@@ -165,7 +200,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.Equal("Triolen", viewModel.SubdivisionName);
         Assert.Equal(3, settings.Value.Metronome.Current.Subdivisions);
 
-        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.Equal(3, restored.Subdivisions);
 
         viewModel.SubdivisionValue = 0.6; // auf den nächsten Schritt, höchstens bis 1
@@ -177,7 +212,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task RaisesTheTempoEveryFewBarsWhileRunning()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker) { IsTrainerOn = true };
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope) { IsTrainerOn = true };
         Assert.Equal((4, 4), (viewModel.TrainerBars, viewModel.TrainerStepBpm));
         viewModel.StartStopCommand.Execute(null);
 
@@ -202,7 +237,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.True(settings.Value.Metronome.Current.Trainer);
         Assert.Equal((3, 5), (settings.Value.Metronome.Current.TrainerBars, settings.Value.Metronome.Current.TrainerStepBpm));
 
-        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.True(restored.IsTrainerOn);
         Assert.Equal((3, 5), (restored.TrainerBars, restored.TrainerStepBpm));
     }
@@ -210,7 +245,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void LeavesTheTempoAloneWithoutTrainer()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
         viewModel.StartStopCommand.Execute(null);
 
         for (var beat = 0; beat < 40; beat++)
@@ -225,7 +260,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void AddsSwingToTheCaptionOnlyWhileItIsHeard()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker) { IsSwinging = true };
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope) { IsSwinging = true };
         Assert.Equal("Allegro", viewModel.TempoCaption); // ohne Achtel kein Swing
 
         viewModel.SubdivisionValue = 2;
@@ -239,7 +274,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task ChoosesASoundPreviewsItAndRestoresIt()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.Equal((ClickSet.Click, "Klick", 0), (viewModel.Sound, viewModel.SoundName, _metronome.Previews));
 
         viewModel.SoundValue = 2;
@@ -250,7 +285,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.Equal("woodblock", settings.Value.Metronome.Sound);
 
         var other = new FakeMetronome();
-        var restored = new MetronomeViewModel(other, Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(other, Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.Equal((ClickSet.Woodblock, ClickSet.Woodblock, 0), (restored.Sound, other.Sound, other.Previews));
 
         viewModel.SoundValue = 5;
@@ -268,7 +303,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task UsesOwnFilesAndMarksTheOnesThatCannotBeRead()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.False(viewModel.IsCustomSound);
 
         viewModel.SoundValue = 8;
@@ -304,7 +339,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.False(accent.IsUnreadable);
 
         var other = new FakeMetronome();
-        var restored = new MetronomeViewModel(other, Settings(), TimeProvider.System, German, _picker);
+        var restored = new MetronomeViewModel(other, Settings(), TimeProvider.System, German, _picker, _scope);
         await restored.SoundReady;
         Assert.Equal(new CustomClickFiles(null, "/musik/klaenge/rim.wav", null), other.CustomFiles);
         Assert.Equal(0, other.Previews);
@@ -314,14 +349,14 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task RemembersWhetherTheAdvancedSettingsAreOpen()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         Assert.False(viewModel.ShowAdvanced);
 
         viewModel.ToggleAdvancedCommand.Execute(null);
         await settings.FlushAsync();
 
         Assert.True(viewModel.ShowAdvanced);
-        Assert.True(new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker).ShowAdvanced);
+        Assert.True(new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope).ShowAdvanced);
 
         viewModel.ToggleAdvancedCommand.Execute(null);
         await settings.FlushAsync();
@@ -331,7 +366,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void NamesTheTempoInItalian()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
         Assert.Equal("Allegro", viewModel.TempoName);
 
         var changed = new List<string?>();
@@ -347,7 +382,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     {
         var time = new ManualTime();
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, time, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, time, German, _picker, _scope);
 
         viewModel.TapCommand.Execute(null);
         Assert.Equal(120, viewModel.Bpm); // ein Tipp allein ändert nichts
@@ -367,7 +402,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task StartsWithDefaultsWithoutWritingSettings()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
         await settings.FlushAsync();
 
         Assert.Equal(120, viewModel.Bpm);
@@ -383,7 +418,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void RestoresTheLastSetting()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(92, Meter.ThreeFour, -4)), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(92, Meter.ThreeFour, -4)), TimeProvider.System, German, _picker, _scope);
 
         Assert.Equal(92, viewModel.Bpm);
         Assert.Equal(Meter.ThreeFour, viewModel.Meter);
@@ -396,7 +431,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SavesTempoMeterAndVolume()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
 
         viewModel.Bpm = 100;
         viewModel.FewerBeatsCommand.Execute(null);
@@ -415,7 +450,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [InlineData(400, 250)]
     public void LimitsTheTempo(int input, int expected)
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.BpmInput = input;
 
@@ -426,7 +461,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ChangesTheTempoInStepsWithinTheLimits()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.ChangeTempo(10);
         Assert.Equal(130, _metronome.Bpm);
@@ -439,7 +474,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void KeepsTheTempoWhenTheInputIsCleared()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.BpmInput = null;
 
@@ -450,7 +485,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void StartsStopsAndLightsTheCurrentBeat()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.StartStopCommand.Execute(null);
         _metronome.LastBeat = new BeatInfo(48000, 2);
@@ -468,7 +503,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ShowsThreeBeatsWithTheFirstAccentedAfterSwitchingTheMeter()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.FewerBeatsCommand.Execute(null);
 
@@ -480,7 +515,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task SetsTheBeatsPerBarAndRemembersThem()
     {
         var settings = Settings();
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
 
         for (var i = 0; i < 3; i++)
         {
@@ -492,13 +527,13 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         Assert.Equal(7, viewModel.Beats.Count);
         Assert.Equal([true, false, false, false, false, false, false], viewModel.Beats.Select(beat => beat.IsAccent));
         await settings.FlushAsync();
-        Assert.Equal(7, new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker).Meter.Beats);
+        Assert.Equal(7, new MetronomeViewModel(new FakeMetronome(), Settings(), TimeProvider.System, German, _picker, _scope).Meter.Beats);
     }
 
     [Fact]
     public void TakesOnlyTheBeatsOfASavedMeter()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(6, 8), 0)), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(6, 8), 0)), TimeProvider.System, German, _picker, _scope);
 
         Assert.Equal(new Meter(6, 4), viewModel.Meter);
         Assert.Equal(6, viewModel.Beats.Count);
@@ -507,7 +542,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void KeepsTheBeatsPerBarWithinOneToSixteen()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(2, 4), 0)), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(Saved(120, new Meter(2, 4), 0)), TimeProvider.System, German, _picker, _scope);
 
         for (var i = 0; i < 5; i++)
         {
@@ -526,7 +561,7 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     [Fact]
     public void ChoosesATempoPreset()
     {
-        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
 
         viewModel.UseTempoPresetCommand.Execute(viewModel.TempoPresets.Single(choice => choice.Value == 60));
 
@@ -544,12 +579,32 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     public async Task ResetsTheVolume()
     {
         var settings = Settings(Saved(120, Meter.FourFour, -4));
-        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker);
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
 
         viewModel.ResetVolumeCommand.Execute(null);
         await settings.FlushAsync();
 
         Assert.Equal(0, _metronome.VolumeDb);
         Assert.True(Store().Load().Value.Metronome.IsDefault);
+    }
+
+    [Fact]
+    public async Task EveryInstrumentHasItsOwnMetronome()
+    {
+        var settings = Settings(Saved(92, Meter.ThreeFour, -4));
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
+
+        _scope.Instrument = "klavier";
+        Assert.Equal((120, 4, 0.0), (viewModel.Bpm, viewModel.Meter.Beats, viewModel.VolumeDb));
+        Assert.Equal(120, _metronome.Bpm);
+        Assert.Equal(4, viewModel.Beats.Count);
+
+        viewModel.Bpm = 66;
+        await settings.FlushAsync();
+        Assert.Equal(92, settings.Value.Metronome.Current.EffectiveBpm);
+        Assert.Equal(66, Settings().Value.MetronomeFor("klavier").Current.EffectiveBpm);
+
+        _scope.Instrument = null;
+        Assert.Equal((92, 3, -4.0), (viewModel.Bpm, viewModel.Meter.Beats, viewModel.VolumeDb));
     }
 }

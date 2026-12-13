@@ -228,6 +228,7 @@ Beispiel:
 - **Lautstärke:** Verstärkung in dB, 0 heißt unverändert
 - **Tonart und Tempo des Stücks:** nur nach einer Korrektur von Hand, als `key` (klingend, englisch, Moll mit `m`: `Eb`, `F#m`) und `bpm` (30 bis 400)
 - **Transponieren:** `transpose` in Halbtönen (−6 bis 6) und `fineTune` (`true`, wenn die Abweichung vom Kammerton ausgeglichen wird); ohne Verschiebung steht nichts da
+- **Instrumente:** Die Felder einer Datei gelten für das Hauptinstrument (`instruments.main` in `settings.json`). Weitere Instrumente stehen darunter in `instruments`, über ihre Kennung, mit denselben Feldern außer `key` und `bpm`, die für alle gelten. So bleiben ältere Sidecar-Dateien unverändert gültig. Nach demselben Muster stehen Metronom und Übungen weiterer Instrumente in `settings.json` (`instruments.metronomes`, `instruments.exercises`) und ihre Musikordner in `device.json` (`instrumentLibraries`).
 - **`members`:** nur vorhanden, wenn die Gruppierung von Hand korrigiert wurde. Die Liste hat Vorrang vor der automatischen Erkennung. Eine Datei, die hier steht, ordnet die Erkennung keinem anderen Stück mehr zu.
 - **Umbenennen in der App:** über `File.Move`. Die App passt dabei die Einträge in `files` und `members` an.
 - **Verwaiste Einträge:** Wird eine Datei außerhalb der App umbenannt oder gelöscht, bleibt ihr Eintrag erhalten. Taucht die Datei wieder auf, sind ihre Einstellungen noch da. Die App löscht verwaiste Einträge nicht.
@@ -245,7 +246,12 @@ Beispiel für `settings.json` (gekürzt):
 {
   "format": 1,
   "language": { "ui": "de", "noteNames": "german", "accidentals": "sharp" },
-  "timer": { "minutes": 25 },
+  "timer": {
+    "minutes": 25,
+    "sound": { "enabled": true, "sound": "bell", "volumeDb": -6 },
+    "soundPerInstrument": true,
+    "ownSounds": { "main": { "enabled": true, "sound": "alarmClock" } }
+  },
   "metronome": {
     "current": { "bpm": 92, "meter": "7/4", "subdivisions": 2, "swing": true, "swingPercent": 62, "trainer": true },
     "sound": "custom",
@@ -268,6 +274,9 @@ Beispiel für `settings.json` (gekürzt):
 ```
 
 - **Gliederung:** ein Abschnitt pro Bereich (Sprache, Komponenten, Tastenkürzel). Abschnitte, die ganz auf Standardwerten stehen, und leere Listen werden nicht geschrieben.
+- **Platz der Werkzeuge:** `toolPositions` in `settings.json` nennt nur Abweichungen von der Grundeinstellung, z. B. `{ "tuner": "below" }`. Welche Streifen eingeblendet und aufgeklappt sind, steht in `device.json` unter `toolStrips` (`shown`, `expanded`).
+- **Klang des Übetimers:** `timer.sound` gilt für alle Instrumente (`enabled`, `sound` mit `alarmClock`, `gong`, `bell` oder `custom`, `file`, `volumeDb` von −30 bis +6). Steht `soundPerInstrument` auf `true`, gelten stattdessen die Einträge in `ownSounds`, über die Kennung des Instruments (`main` für das Hauptinstrument); fehlt einer, gilt `sound`. Beides bleibt beim Umschalten stehen. Wecker, Gong und Glocke berechnet die App selbst (`AlarmSound`), sie haben alle dieselbe Spitze.
+- **Betonte Schläge:** Die Eins ist ohne Angabe betont, `accentFirst: false` schaltet das ab. `accents` nennt die weiteren betonten Schläge, z. B. `[3]`; fehlt es, gibt es keine.
 - **Lautstärke und Klang des Metronoms:** stehen neben `current`, nicht in einer Einstellung: `volumeDb` (Schläge), `accentVolumeDb` und `subdivisionVolumeDb`, dazu `sound` (Klangset, z. B. `woodblock`; `custom` für eigene Dateien mit `customAccentFile`, `customBeatFile`, `customSubdivisionFile` als absolute Pfade). Eine benannte Einstellung ändert Lautstärke und Klang also nicht. Liegt die Einstellungsdatei in einem Cloud-Ordner, kann ein Pfad auf einem anderen Rechner fehlen; dort klingt dann der Klick, und die App zeigt das an.
 - **Tonart der Woche:** `keys` sind die gewählten Töne (ohne Angabe alle zwölf), `flatSixth` wählt G♭ statt F♯, `current` ist die gezogene Karte und `deck` der restliche Stapel von oben nach unten. Die Töne stehen als klingende Tonklassen mit englischen Namen und `b`/`#` in der Datei, unabhängig von der Tonbezeichnung der Oberfläche.
 - **Tastenkürzel:** Gespeichert werden nur die vom Nutzer geänderten Kürzel. Neue Standardkürzel aus Updates kommen so automatisch an.

@@ -5,8 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
-using JustPractise.Core.Settings;
-using JustPractise.Storage;
 
 namespace JustPractise.App.Exercises;
 
@@ -41,7 +39,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
     private long _wrongSince;
 
     public ChordExerciseViewModel(
-        DataFileKeeper<AppSettings> settings,
+        ExerciseStore store,
         Translator translator,
         KeyOfTheWeekViewModel keyOfTheWeek,
         ExerciseSound sound,
@@ -49,7 +47,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
         TimeProvider time,
         Random? random = null)
     {
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(keyOfTheWeek);
         ArgumentNullException.ThrowIfNull(sound);
@@ -62,7 +60,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
         _time = time;
         _random = random ?? Random.Shared;
 
-        _store = new TaskStore<ChordExerciseSettings, ChordKind>(settings, all => all.Chords, (all, value) => all with { Chords = value });
+        _store = new TaskStore<ChordExerciseSettings, ChordKind>(store, all => all.Chords, (all, value) => all with { Chords = value });
         _task = Draw(null);
         Options = new TaskOptions(
             _store,
@@ -77,6 +75,11 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
             Next);
         translator.PropertyChanged += OnTranslatorChanged;
         keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        store.Switched += (_, _) =>
+        {
+            Options.Show();
+            Next();
+        };
         ShowTask();
     }
 

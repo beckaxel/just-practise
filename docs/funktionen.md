@@ -142,6 +142,43 @@ Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimm
 - **Hilfe:** Der Knopf mit dem Fragezeichen in der Statusleiste öffnet ein kleines Menü: Bedienungsanleitung (auch `F1`) und Tastenkürzel zum Drucken. Beides steht auf der Website und öffnet sich im Browser, in der Sprache der Oberfläche (deutsch oder sonst englisch). Die Tastenkürzel passen auf ein A4-Blatt.
 - **Über just practise:** über ⓘ in der Statusleiste oder aus den Einstellungen. Das Fenster zeigt Version, wofür die App da ist und dass sie frei und quelloffen unter der MIT-Lizenz steht, die Links zur Website, zur Bedienungsanleitung und zum Quellcode, eine Einladung zum Mitmachen (Issues, Beiträge, auch Übersetzungen; bewusst ohne Spenden-Link) und die verwendeten Open-Source-Bausteine mit Zweck, Lizenz und Link. „Lizenzen anzeigen“ zeigt die vollständigen Lizenztexte; dieselben Texte liegen als `THIRD-PARTY-NOTICES.txt` und `LICENSE.txt` neben der App.
 
+## Neue Oberfläche (im Aufbau)
+
+Sie ersetzt vor 0.1.0 den [bisherigen Aufbau](#aufbau-der-oberfläche) und entsteht Stück für Stück; bis dahin startet sie nur mit `--new-ui`.
+
+**Leitlinie:** einfach, intuitiv und nie überladen. Der Blick liegt auf dem Wesentlichen, nach dem Start kann man sofort loslegen, und das Gesamtkonzept ist schnell gelernt. Es gibt keine getrennte Ansicht für Experten: Elemente und Einstellungen blendet man einzeln ein und aus oder klappt sie unter „Erweitert“ auf.
+
+Die **Kopfzeile** ist immer zu sehen, keines ihrer Elemente lässt sich ausblenden. Über Modus, Instrument und Übetimer steht jeweils eine kleine Überschrift:
+
+- **Modus** (links): Reiter **Mitspielen** (Bibliothek und Player) und **Üben** (die Übungen). Die Namen bleiben vorerst so.
+- **Instrument** (Mitte): die Auswahl unter den eigenen Instrumenten. Man fügt beliebig viele aus Vorlagen hinzu oder legt eigene an. Name, Stimmung und Tonumfang lassen sich bei allen ändern; zur Wahl stehen alle zwölf Stimmungen, auch seltene wie C♭ bei Spielmannsflöten. Die Vorlagen stehen nach Instrumentengruppen (Holzblas-, Blechblas-, Streich-, Zupf-, Tasten-, Schlaginstrumente, Gesang), von denen immer nur eine aufgeklappt ist, darin nach Familien alphabetisch und in der Familie von hoch nach tief. Ein Schlagzeug hat weder Stimmung noch Tonumfang. Das gewählte Instrument gibt den Rahmen der ganzen App vor: Stimmung in Stimmgerät, Übungen und Player, Musikordner samt zuletzt gewähltem Stück, Einstellungen der Stücke, Metronom und Übungen (samt Klang und Lage ihrer Töne). Gemeinsam bleiben Kammerton, Tonart der Woche und die Dauer des Übetimers; sein Klang gilt wahlweise für alle oder pro Instrument.
+  - **Stücke:** Tempo, Lautstärke, Transponieren mit Feinstimmung, Übemarker und Loop gelten pro Instrument. Korrekturen an Tonart und BPM gelten für alle, weil sie die Aufnahme beschreiben.
+  - **Vorhandene Daten:** Was es vor den Instrumenten schon gab, gehört dem ersten Instrument bzw. dem, das gerade gewählt ist. Weitere Instrumente starten leer.
+  - **Wechsel:** Der Player schließt sein Stück, das Metronom hält an, und die Bibliothek zeigt die Ordner des neuen Instruments mit dem zuletzt gewählten Stück.
+  - **Entfernen:** nach Rückfrage; Ordnerliste und Einstellungen von Metronom, Übungen und Klang des Übetimers gehen verloren, Musik- und Sidecar-Dateien bleiben.
+  - **Geteilte Ordner:** Nutzt ein anderes Instrument einen Musikordner auch, bietet die App beim Entfernen des Ordners nicht an, die Sidecar-Dateien zu löschen.
+- **Stimmgerät** und **Metronom** (zwischen Instrument und Übetimer, in dieser Reihenfolge): je ein Knopf blendet das Werkzeug ein und aus. Ab Werk sind beide aus; was eingeblendet ist, merkt sich die App pro Rechner. Ausgeblendet läuft ein Werkzeug nicht weiter (Metronom gestoppt, Mikrofon zu), und seine Tastenkürzel wirken nicht.
+- **Übetimer** (rechts): der Balken wie eine Sanduhr mit der verbleibenden Zeit, daneben Start und Pause. Start öffnet eine Auswahl: 2, 5, 10, 15 Minuten oder „Eigene Dauer …“ mit Regler und Textfeld; nach einer Pause steht „Weiter“ obenan, ganz unten führt „Einstellungen“ direkt zur Gruppe Übetimer. Ist die Zeit um, steht „fertig“ im Balken.
+- **Menü** (⋮, ganz rechts): Einstellungen, Instrumente, Design (wie das System, hell oder dunkel; gilt sofort), Vollbild, Hilfe und „Über just practise“. In Menüs und Auswahlen stehen Symbole, wo es passende gibt.
+
+Der Modus **Mitspielen** zeigt links die **Bibliothek** wie [bisher](#dateibrowser): der Baum der Musikordner des gewählten Instruments, am Trenner in der Breite verstellbar und auf eine schmale Leiste einklappbar; beides bleibt pro Rechner gemerkt. Reiter braucht sie nicht mehr, weil die Kopfzeile zwischen Mitspielen und Üben wechselt. Rechts daneben steht der [Player](#schritt-1-audioplayer), vorerst wie bisher.
+
+**Stimmgerät und Metronom** erscheinen als breite, niedrige Streifen über oder unter dem Player, in beiden Modi. Wo, steht in den Einstellungen beim jeweiligen Werkzeug; ab Werk steht das Stimmgerät über und das Metronom unter dem Player. Stehen beide am selben Platz, kommt das Stimmgerät zuerst.
+
+- **Stimmgerät:** links der Ton (aufgeklappt groß über der Skala), rechts der Mikrofonknopf.
+  - **Balken:** von −50 bis +50 Cent. Über und unter ihm stehen fest ein kurzer Strich bei 0 Cent und je zwei Dreiecke, die den sauberen Bereich (±5 Cent) begrenzen. Im Balken wandert der gespielte Ton: ein Strich über die ganze Höhe, um ihn herum grün, was als sauber gilt, daneben rot. Man bringt Grün in die Mitte. Ohne Ton ist der Balken grau.
+  - **Aufgeklappt:** wie ein Tachometer eine Nadel über einem flachen Bogen mit einem Strich alle 10 Cent. Der saubere Bereich ist grün und von zwei Dreiecken begrenzt; steht die Nadel darin, wird auch sie grün. Darunter stehen die klingende Frequenz und die Abweichung in Cent, dazu der Kammerton, der zu den Einstellungen führt.
+  - **Farben:** gedämpft und so gewählt, dass sie sich auch bei Rot-Grün-Schwäche in Helligkeit und Ton unterscheiden. Ob der Ton sauber ist, zeigen außerdem immer Strich und Dreiecke oder die Nadel, nie nur die Farbe.
+- **Metronom:** ganz links die Schlaganzeige, rechts das Tempo, die Schläge pro Takt und die Unterteilung, jeweils mit − und +, dazu Start und Pause. Antippen eines Punkts betont diesen Schlag oder nimmt die Betonung weg. Ab neun Schlägen stehen die Punkte in zwei Reihen. Reicht die Breite nicht, rutschen Tempo, Schläge und Unterteilung unter die Punkte. Aufgeklappt stehen darunter die übrigen Einstellungen des Metronoms; in kleinen Fenstern scrollen sie, damit der Player sichtbar bleibt.
+
+Ganz unten steht eine schmale **Statusleiste** mit dem Ausgabegerät und im Entwickler-Modus den verspäteten Audio-Callbacks.
+
+Das Fenster **Einstellungen** enthält alle Einstellungen, gruppiert nach Zugehörigkeit: Allgemein (Sprache, Design), Instrumente (öffnet ihr eigenes Fenster), Musikordner, Übetimer, Metronom, Stimmgerät, Töne der Übungen, Tonart der Woche, Updates und Entwickler-Modus.
+
+- **Navigation:** Links stehen die Gruppen zum Hinspringen, die sichtbare ist markiert. Rechts steht alles untereinander und lässt sich von oben bis unten durchscrollen.
+- **Suche:** Sie blendet aus, was nicht passt, und findet Einstellungen auch über verwandte Wörter („Hertz“ findet den Kammerton). Groß- und Kleinschreibung und Akzente zählen nicht. `Strg+F` springt in die Suche, `Esc` leert sie und schließt beim nächsten Mal das Fenster.
+- **Sofort gültig:** Es gibt kein Übernehmen und kein Abbrechen.
+
 ## Fenster
 
 - **Erster Start:** Das Hauptfenster erscheint mittig auf dem Hauptmonitor und ist immer vollständig sichtbar. Ist der Bildschirm kleiner als die Standardgröße, wird das Fenster passend verkleinert. Danach startet es immer so, wie es beim letzten Beenden war (siehe „Merken“).
@@ -366,7 +403,7 @@ Ein einfacher Countdown-Timer. Er ist komplett unabhängig vom Audioplayer und w
 Der Timer soll beim Üben begleiten, nicht antreiben.
 
 - Es gibt keine Sekunden, weder beim Einstellen noch in der Anzeige. Ausnahme sind die letzten 30 Sekunden.
-- Der Timer macht **niemals Geräusche**. Er zeigt seinen Zustand nur über Farben.
+- Der Timer ist **ab Werk still** und zeigt seinen Zustand nur über Farben. Wer möchte, schaltet in den Einstellungen einen Klang für das Ende ein.
 
 ### Funktionsumfang
 
@@ -377,7 +414,9 @@ Der Timer soll beim Üben begleiten, nicht antreiben.
 - **Ablauf:** Der Balken leert sich stufenlos, ohne sichtbare Sprünge, wie der Sand einer Sanduhr.
 - **Bedienung:** ein Knopf mit Symbol: ▶ startet den Timer oder setzt ihn nach einer Pause fort, ⏸ hält ihn an. Ist er abgelaufen, zeigt der Knopf ↻ und startet ihn mit der zuletzt eingestellten Dauer neu.
 - **Anzeige:** die verbleibenden Minuten, immer aufgerundet. Direkt nach dem Start von 25 Minuten steht also weiter „25“. In den letzten 30 Sekunden wird in 10-Sekunden-Schritten angezeigt: 30, 20, 10.
-- **Ende:** Wie bei einer Sanduhr ist der Timer bei 0 abgelaufen und bleibt stehen, bis man ihn neu startet. Es gibt kein Weiterzählen.
+- **Ende:** Wie bei einer Sanduhr ist der Timer bei 0 abgelaufen und bleibt stehen, bis man ihn neu startet. Es gibt kein Weiterzählen. Im Balken steht dann „fertig“.
+- **Klang am Ende:** abschaltbar, ab Werk aus. Zur Wahl stehen Wecker, Gong (ein Türgong, „Bim, bam“ in fallender Quinte), Glocke oder eine eigene Audiodatei (höchstens 30 Sekunden davon), dazu eine eigene Lautstärke und ein Knopf zum Anhören. Er klingt einmal und verstummt, sobald man den Timer neu startet. Lässt sich die eigene Datei nicht lesen, klingt der Gong. Das Mikrofon der Übungen hört weg, solange er klingt.
+- **Klang pro Instrument:** Ein Häkchen ganz oben in der Gruppe legt fest, ob die Einstellungen des Klangs für alle Instrumente gelten (ab Werk) oder jedes seine eigenen hat. Beim Umschalten geht nichts verloren: Die gemeinsamen und die eigenen Einstellungen bleiben nebeneinander gespeichert. Ein Instrument ohne eigene übernimmt zunächst die gemeinsamen.
 - **Tastenkürzel:** siehe [Tastenkürzel](#tastenkürzel)
 
 ### Zustände
@@ -418,7 +457,7 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Auf seiner Karte (Symbo
 
 ### Speichern
 
-- **Letzte Einstellung:** Tempo, Schläge pro Takt, Betonung (vorerst: ob die Eins betont ist), Unterteilung, Klang und die drei Lautstärken werden in den [App-Einstellungen](#app-einstellungen) gespeichert. Beim nächsten Start sind sie wieder da. Ob das Metronom lief, wird nicht gemerkt; nach dem Start der App steht es.
+- **Letzte Einstellung:** Tempo, Schläge pro Takt, Betonung, Unterteilung, Klang und die drei Lautstärken werden in den [App-Einstellungen](#app-einstellungen) gespeichert. Beim nächsten Start sind sie wieder da. Ob das Metronom lief, wird nicht gemerkt; nach dem Start der App steht es.
 - **Benannte Einstellungen:** Zusätzlich kann man Einstellungen unter einem Namen speichern, z. B. „Etüde 7/8, 92 BPM“, und später wieder aufrufen. Auch sie liegen in den App-Einstellungen, weil sie nicht an ein Stück gebunden sind.
 
 ### Schlaganzeige
@@ -596,4 +635,5 @@ Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 - Tonleitern: Viertel- und Achteltriolen, Swing, Artikulation und Phrasierung, Abläufe wie Terzen, weitere Taktarten und Schlüssel
 - Akkorde mit Optionen (9, 11, 13 und Alterationen) und Voicings
 - Intervalle abwärts und Intervalle hören (die App spielt, man erkennt)
+- Übungen zu Rhythmus und Notenlesen; wie sie ablaufen, wird vorher besprochen
 - Weitere Übungen, z. B. Licks oder Patterns durch alle Tonarten

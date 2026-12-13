@@ -8,22 +8,6 @@
     Das Metronom in der Werkzeugleiste: nur das Nötigste, aus Abstand lesbar. Ein Tipp auf Tempo oder Schlaganzeige
     öffnet die Einstellungen (OpenCommand), Start/Stopp liegt direkt daneben.
   -->
-  <UserControl.Styles>
-    <Style Selector="Ellipse.beat">
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-    </Style>
-    <Style Selector="Ellipse.beat.accent">
-      <Setter Property="Width" Value="22" />
-      <Setter Property="Height" Value="22" />
-    </Style>
-    <Style Selector="Ellipse.beat.current">
-      <Setter Property="Fill" Value="{DynamicResource SystemAccentColor}" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
     <Button x:Name="OpenButton" Classes="flat" Padding="6,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
             Command="{Binding $parent[m:MetronomeToolView].OpenCommand}"
@@ -39,20 +23,7 @@
           </StackPanel>
         </StackPanel>
         <!-- Bei vielen Schlägen wird die Anzeige kleiner, statt abgeschnitten zu werden -->
-        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-          <ItemsControl ItemsSource="{Binding Beats}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="8" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="m:BeatDot">
-                <Ellipse Classes="beat" Classes.accent="{Binding IsAccent}" Classes.current="{Binding IsCurrent}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Viewbox>
+        <m:BeatsView HorizontalAlignment="Left" />
       </StackPanel>
     </Button>
     <Button x:Name="StartStopButton" Grid.Column="1" Classes="accent play" VerticalAlignment="Center"

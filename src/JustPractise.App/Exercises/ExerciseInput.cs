@@ -22,6 +22,7 @@ namespace JustPractise.App.Exercises;
 /// </remarks>
 public sealed partial class ExerciseInput(
     DataFileKeeper<AppSettings> settings,
+    ExerciseStore store,
     DataFileKeeper<DeviceMemory> memory,
     Translator translator,
     PitchTracker tracker,
@@ -64,7 +65,7 @@ public sealed partial class ExerciseInput(
     /// <summary>Bei transponierender Stimmung, z. B. „in E♭“: so hört das Mikrofon. Sonst leer.</summary>
     public string TranspositionText => Transposition == 0
         ? ""
-        : translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Keys.KeyName.Display(-Transposition, flatSixth: false, Naming) });
+        : translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Instruments.TuningName.Display(Transposition, Naming) });
 
     /// <summary>Der Name eines gespielten Tons ohne Oktave, mit ♯ oder ♭ wie beim Stimmgerät eingestellt.</summary>
     public string PitchName(int note) => new TunedNote(note, 0).Name(Naming, settings.Value.Language.EffectiveAccidentals);
@@ -148,7 +149,7 @@ public sealed partial class ExerciseInput(
         if (changed || _heldLow != sound.IsLow)
         {
             _heldLow = sound.IsLow;
-            HeldKeys = [.. _held.Select(note => note - settings.Value.Exercises.EffectiveTones.SoundingKey(0, 0))];
+            HeldKeys = [.. _held.Select(note => note - store.Value.EffectiveTones.SoundingKey(0, 0))];
         }
 
         if (!IsListening || tracker.Measured == _lastMeasured)

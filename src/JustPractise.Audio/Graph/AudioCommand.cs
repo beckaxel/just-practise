@@ -13,7 +13,7 @@ public enum AudioCommandKind
     MetronomeMeter,
     MetronomeVolume,
     MetronomeSubdivisions,
-    MetronomeAccentFirst,
+    MetronomeAccents,
     MetronomeSwing,
     MetronomeSound,
     MetronomePreview,
@@ -31,6 +31,8 @@ public enum AudioCommandKind
     KeyPress,
     KeyRelease,
     KeyReleaseAll,
+    AlarmPlay,
+    AlarmVolume,
 }
 
 /// <summary>
@@ -50,8 +52,8 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand MetronomeVolume(ClickLevel level, double volumeDb) => new(AudioCommandKind.MetronomeVolume, (long)level, Value: volumeDb);
 
     /// <summary>Klicks pro Schlag, 1 ohne Unterteilung bis 6 (Sextolen).</summary>
-    /// <summary>Die Eins betonen (1) oder nicht (0).</summary>
-    public static AudioCommand MetronomeAccentFirst(bool accent) => new(AudioCommandKind.MetronomeAccentFirst, accent ? 1 : 0);
+    /// <summary>Die betonten Schläge, ein Bit pro Schlag.</summary>
+    public static AudioCommand MetronomeAccents(BeatAccents accents) => new(AudioCommandKind.MetronomeAccents, accents.Mask);
 
     /// <summary>Swing als Anteil von 0,5 (gerade) bis 0,75 (punktiert).</summary>
     /// <summary>Setzt ein fertig berechnetes Klangset ein.</summary>
@@ -73,6 +75,11 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
 
     /// <summary>Die Lautstärke der Töne und der gespielten Tasten.</summary>
     public static AudioCommand ToneVolume(double volumeDb) => new(AudioCommandKind.ToneVolume, Value: volumeDb);
+
+    /// <summary>Spielt den Klang des Übetimers (Mono-Samples); <c>null</c> hält ihn an.</summary>
+    public static AudioCommand AlarmPlay(float[]? samples) => new(AudioCommandKind.AlarmPlay, Payload: samples);
+
+    public static AudioCommand AlarmVolume(double volumeDb) => new(AudioCommandKind.AlarmVolume, Value: volumeDb);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
 

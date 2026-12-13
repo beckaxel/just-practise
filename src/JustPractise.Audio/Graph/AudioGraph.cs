@@ -1,3 +1,4 @@
+using JustPractise.Audio.Alarm;
 using JustPractise.Audio.Metronome;
 using JustPractise.Audio.Player;
 using JustPractise.Audio.Tones;
@@ -6,7 +7,7 @@ using JustPractise.Core.Metronome;
 namespace JustPractise.Audio.Graph;
 
 /// <summary>
-/// Der Audio-Callback: wendet die Befehle an, mischt Player, Metronom und die Töne der Übungen und meldet den Status.
+/// Der Audio-Callback: wendet die Befehle an, mischt Player, Metronom, die Töne der Übungen und den Klang des Übetimers und meldet den Status.
 /// </summary>
 /// <remarks>
 /// Läuft auf dem Audio-Thread: keine Allokation, keine Sperre, kein I/O. Unabhängig von der Audio-Engine,
@@ -21,7 +22,8 @@ public sealed class AudioGraph(
     CommandRing<RetiredTrack> retired,
     AudioStatus status,
     ToneVoice? tone = null,
-    KeyVoice? keys = null)
+    KeyVoice? keys = null,
+    AlarmVoice? alarm = null)
 {
     private readonly ToneVoice _tone = tone ?? new ToneVoice();
 
@@ -42,6 +44,7 @@ public sealed class AudioGraph(
         status.PublishPlayer(player.TrackId, player.Position, player.IsPlaying);
         _tone.Render(buffer, Channels);
         keys?.Render(buffer, Channels);
+        alarm?.Render(buffer, Channels);
 
         if (click.Render(buffer, Channels, _frame) is { } beat)
         {
@@ -80,8 +83,8 @@ public sealed class AudioGraph(
             case AudioCommandKind.MetronomeSwing:
                 click.Clock.Swing = command.Value;
                 break;
-            case AudioCommandKind.MetronomeAccentFirst:
-                click.Clock.AccentFirst = command.Number != 0;
+            case AudioCommandKind.MetronomeAccents:
+                click.Clock.Accents = new BeatAccents((uint)command.Number);
                 break;
             case AudioCommandKind.MetronomeSubdivisions:
                 click.Clock.SetSubdivisions((int)command.Number);
@@ -148,6 +151,12 @@ public sealed class AudioGraph(
                 break;
             case AudioCommandKind.KeyReleaseAll:
                 keys?.ReleaseAll();
+                break;
+            case AudioCommandKind.AlarmPlay:
+                alarm?.Play(command.Payload as float[]);
+                break;
+            case AudioCommandKind.AlarmVolume:
+                alarm?.SetVolume(command.Value);
                 break;
             case AudioCommandKind.None:
             default:

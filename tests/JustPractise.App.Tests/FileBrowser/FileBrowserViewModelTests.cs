@@ -1,3 +1,4 @@
+using JustPractise.App.Instruments;
 using JustPractise.App.FileBrowser;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
@@ -7,6 +8,7 @@ namespace JustPractise.App.Tests.FileBrowser;
 
 public sealed class FileBrowserViewModelTests : IAsyncDisposable
 {
+    private readonly InstrumentScope _scope = new();
     private readonly TemporaryDirectory _directory = new();
     private readonly FakeFolderPicker _picker = new();
     private readonly FakeRemoveFolderDialog _removeDialog = new();
@@ -50,7 +52,7 @@ public sealed class FileBrowserViewModelTests : IAsyncDisposable
 
     private async Task<FileBrowserViewModel> StartAsync(DataFileKeeper<DeviceMemory> memory)
     {
-        var browser = new FileBrowserViewModel(memory, _picker, _removeDialog);
+        var browser = new FileBrowserViewModel(memory, _picker, _removeDialog, _scope);
         await browser.StartAsync();
         return browser;
     }
@@ -200,7 +202,7 @@ public sealed class FileBrowserViewModelTests : IAsyncDisposable
         await memory.FlushAsync();
 
         LibraryRow? scrolledTo = null;
-        var next = new FileBrowserViewModel(Memory(), _picker, _removeDialog);
+        var next = new FileBrowserViewModel(Memory(), _picker, _removeDialog, _scope);
         next.ScrollRequested += (_, row) => scrolledTo = row;
         await next.StartAsync();
 
@@ -449,5 +451,49 @@ public sealed class FileBrowserViewModelTests : IAsyncDisposable
         public string? Next { get; set; }
 
         public Task<string?> PickFolderAsync() => Task.FromResult(Next);
+    }
+
+    [Fact]
+    public async Task EveryInstrumentHasItsOwnLibrary()
+    {
+        _directory.Create(Path.Combine("Musik", "a.mp3"));
+        var memory = Memory(new DeviceMemory { MusicFolders = [MusicPath], Library = new LibraryState { ExpandedFolders = [MusicPath] } });
+        var browser = await StartAsync(memory);
+        await browser.ActivateCommand.ExecuteAsync(Row(browser, "a"));
+        var released = 0;
+        browser.ReleaseSelection = () =>
+        {
+            released++;
+            return Task.CompletedTask;
+        };
+
+        _scope.Instrument = "klavier";
+        await browser.Switched;
+        Assert.Equal(1, released);
+        Assert.Null(browser.SelectedFile);
+        Assert.Empty(browser.Rows);
+        Assert.True(browser.HasNoMusicFolders);
+        Assert.Equal([MusicPath], memory.Value.MusicFolders);
+
+        _scope.Instrument = null;
+        await browser.Switched;
+        Assert.Equal(["0 Folder Musik -", "1 File a"], Tree(browser));
+        Assert.Equal("a.mp3", browser.SelectedFile?.FileName);
+    }
+
+    [Fact]
+    public async Task KeepsSidecarsOfAFolderThatAnotherInstrumentUses()
+    {
+        _directory.Create(Path.Combine("Musik", "a.mp3"));
+        _directory.Create(Path.Combine("Musik", "a.jps"));
+        var memory = Memory(new DeviceMemory { MusicFolders = [MusicPath] }.WithLibrary("klavier", new InstrumentLibrary { MusicFolders = [MusicPath] }));
+        var browser = await StartAsync(memory);
+        _removeDialog.Answer = RemoveFolderChoice.RemoveWithSidecars;
+
+        await browser.RemoveMusicFolderCommand.ExecuteAsync(MusicPath);
+
+        Assert.Empty(browser.MusicFolders);
+        Assert.Equal([MusicPath], memory.Value.LibraryFor("klavier").MusicFolders);
+        Assert.True(File.Exists(Music("a.jps")));
     }
 }

@@ -13,7 +13,8 @@ namespace JustPractise.App.Timer;
 /// Der Übetimer im Werkzeugbereich: Fortschrittsbalken mit den verbleibenden Minuten und Start/Pause, abgelaufen
 /// Neustart. Aufgeklappt zeigt der Regler die aktuellen Minuten; eine Änderung gilt sofort, auch während er läuft, so
 /// lässt er sich beliebig verkürzen oder verlängern. Die zuletzt gesetzten Minuten stehen in den App-Einstellungen; ob
-/// er lief, wird nicht gemerkt. Er macht nie Geräusche.
+/// er lief, wird nicht gemerkt. Ob er beim Ablaufen klingt, regelt
+/// <see cref="TimerAlarmViewModel"/>.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread. Die Anzeige holt <see cref="Tick"/>, das die Oberfläche regelmäßig aufruft.</remarks>
 public sealed partial class TimerViewModel : ObservableObject, ITool
@@ -62,6 +63,9 @@ public sealed partial class TimerViewModel : ObservableObject, ITool
 
     /// <summary>Voreinstellungen 5, 10, 15, 20, 30 Minuten.</summary>
     public IReadOnlyList<NumberChoice> Presets { get; }
+
+    /// <summary>Die Zeitvorgaben beim Starten in der Kopfzeile: 2, 5, 10 und 15 Minuten.</summary>
+    public IReadOnlyList<int> StartChoices { get; } = [2, 5, 10, 15];
 
     /// <summary>Die Anzeige im Balken, z. B. „25 min“ oder in den letzten 30 Sekunden „30 s“.</summary>
     [ObservableProperty]
@@ -115,6 +119,18 @@ public sealed partial class TimerViewModel : ObservableObject, ITool
     public void StartPause()
     {
         _timer.StartOrPause();
+        Tick();
+    }
+
+    /// <summary>Startet von vorn mit <paramref name="minutes"/>, egal ob er gerade steht, läuft oder abgelaufen ist.</summary>
+    [RelayCommand]
+    public void StartWith(int minutes)
+    {
+        var clamped = Math.Clamp(minutes, MinMinutes, MaxMinutes);
+        _timer.Reset();
+        _timer.SetMinutes(clamped);
+        _timer.Start();
+        Save(clamped);
         Tick();
     }
 

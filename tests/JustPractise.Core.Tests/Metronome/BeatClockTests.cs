@@ -33,13 +33,24 @@ public sealed class BeatClockTests
     [Fact]
     public void LeavesTheOneUnaccentedWhenSwitchedOff()
     {
-        var clock = new BeatClock(SampleRate, 120, Meter.FourFour) { AccentFirst = false };
+        var clock = new BeatClock(SampleRate, 120, Meter.FourFour) { Accents = default };
         clock.Start(0);
 
         var beats = Beats(clock, (4 * 24000) + 1);
 
         Assert.All(beats, beat => Assert.False(beat.Accented));
         Assert.Equal([0, 1, 2, 3, 0], beats.Select(beat => beat.IndexInBar));
+    }
+
+    [Fact]
+    public void AccentsTheChosenBeats()
+    {
+        var clock = new BeatClock(SampleRate, 120, Meter.FourFour) { Accents = default(BeatAccents).With(1, true).With(3, true) };
+        clock.Start(0);
+
+        var beats = Beats(clock, (4 * 24000) + 1);
+
+        Assert.Equal([false, true, false, true, false], beats.Select(beat => beat.Accented));
     }
 
     [Fact]

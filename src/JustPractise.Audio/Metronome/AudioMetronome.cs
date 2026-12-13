@@ -14,7 +14,7 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
 
     public int Subdivisions => session.Subdivisions;
 
-    public bool AccentFirst => session.AccentFirst;
+    public BeatAccents Accents => session.Accents;
 
     public double Swing => session.Swing;
 
@@ -30,7 +30,7 @@ public sealed class AudioMetronome(AudioSession session) : IMetronome
 
     public void SetSubdivisions(int subdivisions) => session.SetMetronomeSubdivisions(subdivisions);
 
-    public void SetAccentFirst(bool accent) => session.SetMetronomeAccentFirst(accent);
+    public void SetAccents(BeatAccents accents) => session.SetMetronomeAccents(accents);
 
     public void SetSwing(double swing) => session.SetMetronomeSwing(swing);
 

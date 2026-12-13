@@ -1,20 +1,18 @@
 using JustPractise.Core.Exercises;
-using JustPractise.Core.Settings;
-using JustPractise.Storage;
 
 namespace JustPractise.App.Exercises;
 
-/// <summary>Liest und ändert den Abschnitt einer Übung in <c>settings.json</c>.</summary>
+/// <summary>Liest und ändert den Abschnitt einer Übung in den Einstellungen des gewählten Instruments.</summary>
 /// <param name="read">holt den Abschnitt der Übung</param>
 /// <param name="write">setzt ihn ein</param>
 public sealed class TaskStore<TSettings, TKind>(
-    DataFileKeeper<AppSettings> settings,
+    ExerciseStore store,
     Func<ExerciseSettings, TSettings> read,
     Func<ExerciseSettings, TSettings, ExerciseSettings> write) : ITaskStore
     where TSettings : class, ITaskSettings<TSettings, TKind>
     where TKind : struct, Enum
 {
-    public TSettings Value => read(settings.Value.Exercises);
+    public TSettings Value => read(store.Value);
 
     public RootSelection Roots => Value.Roots;
 
@@ -39,10 +37,10 @@ public sealed class TaskStore<TSettings, TKind>(
     private bool Change(Func<TSettings, TSettings> change)
     {
         var before = Value;
-        settings.Update(all =>
+        store.Update(all =>
         {
-            var value = change(read(all.Exercises));
-            return value.Equals(read(all.Exercises)) ? all : all with { Exercises = write(all.Exercises, value) };
+            var value = change(read(all));
+            return value.Equals(read(all)) ? all : write(all, value);
         });
         return !Value.Equals(before);
     }
