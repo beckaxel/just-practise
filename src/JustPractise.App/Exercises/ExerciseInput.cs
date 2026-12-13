@@ -1,0 +1,151 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using JustPractise.App.Localization;
+using JustPractise.Audio.Midi;
+using JustPractise.Audio.Tuner;
+using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Core.Tuner;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Exercises;
+
+/// <summary>
+/// Was man einer Übung vorspielt, gemeinsam für Intervall- und Akkordübung: über das Mikrofon oder ein MIDI-Gerät. Die
+/// Klaviertastatur auf dem Bildschirm geht direkt an die Übung.
+/// </summary>
+/// <remarks>
+/// Aufrufe kommen vom UI-Thread. Das Mikrofon teilt sich den <see cref="PitchTracker"/> mit dem Stimmgerät; es ist nur
+/// offen, solange es hier eingeschaltet ist, und schließt, wenn man die Übung verlässt (<see cref="StopListening"/>).
+/// Solange ein Ton der Übung klingt und kurz danach, wertet es nichts aus, damit die Übung nicht sich selbst hört.
+/// MIDI hört auf alle Geräte, solange eine der Übungen zu sehen ist (<see cref="SetShown"/>).
+/// </remarks>
+public sealed partial class ExerciseInput(
+    DataFileKeeper<AppSettings> settings,
+    DataFileKeeper<DeviceMemory> memory,
+    Translator translator,
+    PitchTracker tracker,
+    IMidi midi,
+    ExerciseSound sound) : ObservableObject, IDisposable
+{
+    private readonly StableNote _stable = new();
+    private long _lastMeasured = -1;
+
+    /// <summary>Das Mikrofon ist offen und hört mit.</summary>
+    [ObservableProperty]
+    public partial bool IsListening { get; private set; }
+
+    /// <summary>Das Eingabegerät ließ sich nicht öffnen.</summary>
+    [ObservableProperty]
+    public partial bool IsMicrophoneUnavailable { get; private set; }
+
+    /// <summary>Der Ton, den das Mikrofon gerade hört, so wie das Instrument ihn liest; sonst leer.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHeard))]
+    public partial string HeardText { get; private set; } = "";
+
+    public bool HasHeard => HeardText.Length > 0;
+
+    /// <summary>Wie die Tonnamen der Aufgaben heißen; sie folgen der Sprache.</summary>
+    public NoteNaming Naming => translator.Language == "de" ? NoteNaming.German : NoteNaming.English;
+
+    /// <summary>Um wie viele Halbtöne das Instrument höher liest, als es klingt, eingestellt am Stimmgerät.</summary>
+    public int Transposition => settings.Value.Tuner.EffectiveTransposeSemitones;
+
+    /// <summary>Bei transponierender Stimmung, z. B. „in E♭“: so hört das Mikrofon. Sonst leer.</summary>
+    public string TranspositionText => Transposition == 0
+        ? ""
+        : translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Keys.KeyName.Display(-Transposition, flatSixth: false, Naming) });
+
+    /// <summary>Der Name eines gespielten Tons ohne Oktave, mit ♯ oder ♭ wie beim Stimmgerät eingestellt.</summary>
+    public string PitchName(int note) => new TunedNote(note, 0).Name(Naming, settings.Value.Language.EffectiveAccidentals);
+
+    /// <summary>Schaltet das Mikrofon ein oder aus.</summary>
+    [RelayCommand]
+    private void ToggleListening()
+    {
+        if (IsListening)
+        {
+            StopListening();
+            return;
+        }
+
+        IsListening = tracker.Start(memory.Value.InputDevice);
+        IsMicrophoneUnavailable = !IsListening;
+        _lastMeasured = -1;
+        _stable.Restart();
+    }
+
+    /// <summary>Schließt das Mikrofon, z. B. wenn man die Übung verlässt.</summary>
+    public void StopListening()
+    {
+        if (!IsListening)
+        {
+            return;
+        }
+
+        tracker.Stop();
+        IsListening = false;
+        HeardText = "";
+    }
+
+    /// <summary>Ob eine Übung zu sehen ist, die zuhört: Nur dann hört sie auf MIDI-Geräte.</summary>
+    public void SetShown(bool shown)
+    {
+        if (shown && !midi.IsRunning && midi.IsAvailable)
+        {
+            _ = midi.StartListening();
+        }
+        else if (!shown && midi.IsRunning)
+        {
+            midi.StopListening();
+        }
+    }
+
+    /// <summary>Eine neue Aufgabe: Was das Mikrofon noch von der vorigen hört, zählt nicht.</summary>
+    public void Restart() => _stable.Restart();
+
+    /// <summary>
+    /// Holt, was seit dem letzten Mal gespielt wurde, und gibt jeden Ton als MIDI-Zahl an <paramref name="played"/>,
+    /// so wie das Instrument ihn liest; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.
+    /// </summary>
+    public void Read(Action<int> played)
+    {
+        ArgumentNullException.ThrowIfNull(played);
+
+        // MIDI klingend in C, wie die Klaviertastatur; ein Echo der eigenen Töne (MIDI Thru) zählt nicht.
+        while (midi.TryRead(out var key))
+        {
+            if (key.On && !sound.IsEcho(key.Note))
+            {
+                played(key.Note);
+            }
+        }
+
+        if (!IsListening || tracker.Measured == _lastMeasured)
+        {
+            return;
+        }
+
+        _lastMeasured = tracker.Measured;
+        if (sound.IsSounding)
+        {
+            // Ein Ton der Übung klingt: nichts auswerten, und danach zählt erst ein neu angesetzter Ton.
+            _stable.Feed(null);
+            HeardText = "";
+            return;
+        }
+
+        var reading = tracker.Latest;
+        int? written = reading.HasPitch
+            ? TunedNote.FromFrequency(reading.Frequency, settings.Value.Tuner.EffectiveReferenceHz).Midi + Transposition
+            : null;
+        HeardText = written is { } note ? PitchName(note) : "";
+        if (_stable.Feed(written) is { } steady)
+        {
+            played(steady);
+        }
+    }
+
+    public void Dispose() => SetShown(false);
+}

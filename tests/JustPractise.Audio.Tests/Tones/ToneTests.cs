@@ -108,6 +108,15 @@ public sealed class ToneTests
         Assert.All(block, value => Assert.Equal(0.05f, value, 4));
     }
 
+    [Fact]
+    public void AChordIsNotLouderThanASingleToneMayBe()
+    {
+        var samples = ToneSound.Create(SampleRate, [ToneSound.Frequency(60), ToneSound.Frequency(64), ToneSound.Frequency(67), ToneSound.Frequency(71)]);
+
+        Assert.True(samples.Max(Math.Abs) <= ToneSound.Amplitude + 1e-6);
+        Assert.True(samples.Max(Math.Abs) > ToneSound.Amplitude / 2);
+    }
+
     // Die Tonhöhe nach dem Anschlag, gemessen wie im Stimmgerät.
     private static double Pitch(float[] samples)
     {

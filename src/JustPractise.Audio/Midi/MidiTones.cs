@@ -1,7 +1,7 @@
 namespace JustPractise.Audio.Midi;
 
 /// <summary>
-/// Spielt einzelne Töne auf einem MIDI-Gerät, z. B. den Grundton der Intervallübung auf einem E-Piano: Note-on und nach
+/// Spielt einzelne Töne oder Akkorde auf einem MIDI-Gerät, z. B. den Grundton der Intervallübung auf einem E-Piano: Note-on und nach
 /// <paramref name="length"/> das Note-off. Ein neuer Ton beendet den vorigen. Merkt sich, was es gespielt hat, damit
 /// ein Gerät mit MIDI Thru die Übung nicht mit ihren eigenen Tönen antworten lässt (<see cref="IsEcho"/>).
 /// </summary>
@@ -17,8 +17,8 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
     private readonly Lock _lock = new();
     private ITimer? _timer;
     private string? _output;
-    private int _note = -1;
-    private int _lastNote = -1;
+    private IReadOnlyList<int> _notes = [];
+    private IReadOnlyList<int> _lastNotes = [];
     private long _echoUntil = long.MinValue;
 
     /// <summary>Die Geräte, die MIDI annehmen.</summary>
@@ -36,21 +36,39 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
     /// </summary>
     public static byte VelocityFor(double volumeDb) => (byte)Math.Clamp(Math.Round(Velocity * Math.Pow(10, volumeDb / 40)), 1, 127);
 
-    /// <summary>Spielt <paramref name="note"/> auf <paramref name="output"/>. Gibt zurück, ob es das Gerät gab.</summary>
-    public bool Play(string output, int note, double volumeDb = 0)
+    /// <summary>Spielt einen Ton auf <paramref name="output"/>. Gibt zurück, ob es das Gerät gab.</summary>
+    public bool Play(string output, int note, double volumeDb = 0) => Play(output, [note], volumeDb);
+
+    /// <summary>Spielt Töne zugleich auf <paramref name="output"/>. Gibt zurück, ob es das Gerät gab.</summary>
+    public bool Play(string output, IReadOnlyList<int> notes, double volumeDb = 0)
     {
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(notes);
         lock (_lock)
         {
             ReleaseLocked();
-            if (!midi.IsAvailable || !midi.Send(output, 0x90, (byte)Math.Clamp(note, 0, 127), VelocityFor(volumeDb)))
+            if (!midi.IsAvailable)
+            {
+                return false;
+            }
+
+            var sent = new List<int>(notes.Count);
+            foreach (var note in notes.Select(note => Math.Clamp(note, 0, 127)))
+            {
+                if (midi.Send(output, 0x90, (byte)note, VelocityFor(volumeDb)))
+                {
+                    sent.Add(note);
+                }
+            }
+
+            if (sent.Count == 0)
             {
                 return false;
             }
 
             _output = output;
-            _note = Math.Clamp(note, 0, 127);
-            _lastNote = _note;
+            _notes = sent;
+            _lastNotes = sent;
             _echoUntil = time.GetTimestamp() + (long)(EchoWindow.TotalSeconds * time.TimestampFrequency);
             _timer = time.CreateTimer(_ => Release(), null, length, Timeout.InfiniteTimeSpan);
             return true;
@@ -62,7 +80,7 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
     {
         lock (_lock)
         {
-            return note == _lastNote && time.GetTimestamp() < _echoUntil;
+            return _lastNotes.Contains(note) && time.GetTimestamp() < _echoUntil;
         }
     }
 
@@ -78,13 +96,16 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
     {
         _timer?.Dispose();
         _timer = null;
-        if (_output is { } output && _note >= 0)
+        if (_output is { } output)
         {
-            _ = midi.Send(output, 0x80, (byte)_note, 0);
+            foreach (var note in _notes)
+            {
+                _ = midi.Send(output, 0x80, (byte)note, 0);
+            }
         }
 
         _output = null;
-        _note = -1;
+        _notes = [];
     }
 
     public void Dispose() => Release();

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using JustPractise.Audio.Engine;
 using JustPractise.Audio.Graph;
 using JustPractise.Audio.Metronome;
@@ -44,7 +45,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         [ClickLevels.DefaultDb(ClickLevel.Beat), ClickLevels.DefaultDb(ClickLevel.Accent), ClickLevels.DefaultDb(ClickLevel.Subdivision)];
     private bool _metronomeRunning;
     private const int MaxTones = 64;
-    private readonly Dictionary<(int SampleRate, double Frequency), float[]> _tones = [];
+    private readonly Dictionary<(int SampleRate, string Frequencies), float[]> _tones = [];
     private double _toneVolumeDb;
     private double _playerTempo = 1.0;
     private double _playerVolumeDb;
@@ -218,14 +219,19 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     internal void PreviewMetronome() => Send(AudioCommand.MetronomePreview());
 
     /// <summary>
-    /// Spielt einen Ton der Übungen. Berechnet wird er auf dem aufrufenden Thread und dann behalten: Es gibt nur wenige
+    /// Spielt einen Ton oder einen Akkord der Übungen. Berechnet wird er auf dem aufrufenden Thread und dann behalten: Es gibt nur wenige
     /// verschiedene, und jeder ist groß genug für den Large Object Heap, der nicht bei jedem Anhören wachsen soll.
     /// </summary>
-    internal void PlayTone(double frequency)
+    internal void PlayTones(IReadOnlyList<double> frequencies)
     {
+        if (frequencies.Count == 0)
+        {
+            return;
+        }
+
         lock (_lock)
         {
-            var key = (SampleRate, Math.Round(frequency, 2));
+            var key = (SampleRate, string.Join(' ', frequencies.Select(frequency => frequency.ToString("F2", CultureInfo.InvariantCulture))));
             if (!_tones.TryGetValue(key, out var samples))
             {
                 if (_tones.Count >= MaxTones)
@@ -233,7 +239,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
                     _tones.Clear();
                 }
 
-                samples = Tones.ToneSound.Create(SampleRate, frequency);
+                samples = Tones.ToneSound.Create(SampleRate, frequencies);
                 _tones[key] = samples;
             }
 

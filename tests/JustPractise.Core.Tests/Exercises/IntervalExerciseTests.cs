@@ -76,12 +76,14 @@ public sealed class IntervalExerciseTests
         Assert.False(settings.ShowsKeyboard);
         Assert.True(settings.WithKeyboard(true).ShowsKeyboard);
         Assert.True(settings.WithKeyboard(true).WithKeyboard(false).IsDefault);
+        Assert.True(settings.WithPlayRoot(true).PlaysRoot);
+        Assert.True(settings.WithPlayRoot(true).WithPlayRoot(false).IsDefault);
     }
 
     [Fact]
     public void PlaysTheSoundingRootInTheChosenRange()
     {
-        var high = IntervalExerciseSettings.Default;
+        var high = ToneSettings.Default;
         var low = high.WithLow(true);
 
         Assert.Equal(60, high.SoundingRoot(0, 0));
@@ -90,14 +92,12 @@ public sealed class IntervalExerciseTests
         Assert.Equal(60, high.SoundingRoot(9, 9)); // „A“ fürs Altsax klingt als C
         Assert.Equal(58, low.SoundingRoot(0, 2)); // „C“ für die B-Klarinette klingt als B♭3
         Assert.True(low.WithLow(false).IsDefault);
-        Assert.True(high.WithPlayRoot(true).PlaysRoot);
-        Assert.True(high.WithPlayRoot(true).WithPlayRoot(false).IsDefault);
     }
 
     [Fact]
     public void TheKeyboardSoundsLikeTheRootAndRisesFromLeftToRight()
     {
-        var settings = IntervalExerciseSettings.Default;
+        var settings = ToneSettings.Default;
 
         Assert.Equal(69, settings.SoundingKey(9, 0));
         Assert.Equal(51, settings.SoundingKey(0, 9)); // „C“ fürs Altsax klingt als E♭
@@ -108,7 +108,7 @@ public sealed class IntervalExerciseTests
     [Fact]
     public void TwoOctavesOfKeysContainEveryRootAtItsPitch()
     {
-        foreach (var settings in new[] { IntervalExerciseSettings.Default, IntervalExerciseSettings.Default.WithLow(true) })
+        foreach (var settings in new[] { ToneSettings.Default, ToneSettings.Default.WithLow(true) })
         {
             for (var transposition = 0; transposition < 12; transposition++)
             {
@@ -121,14 +121,27 @@ public sealed class IntervalExerciseTests
     [Fact]
     public void StoresVolumeAndMutedKeyboardOnlyWhenChanged()
     {
-        var settings = IntervalExerciseSettings.Default;
+        var settings = ToneSettings.Default;
 
         Assert.True(settings.KeyboardSounds);
         Assert.False(settings.WithKeyboardSound(false).KeyboardSounds);
         Assert.True(settings.WithKeyboardSound(false).WithKeyboardSound(true).IsDefault);
         Assert.Equal(-7.5, settings.WithVolumeDb(-7.5).EffectiveVolumeDb);
-        Assert.Equal(IntervalExerciseSettings.MaxVolumeDb, settings.WithVolumeDb(40).EffectiveVolumeDb);
+        Assert.Equal(ToneSettings.MaxVolumeDb, settings.WithVolumeDb(40).EffectiveVolumeDb);
         Assert.True(settings.WithVolumeDb(-7.5).WithVolumeDb(0).IsDefault);
+    }
+
+    [Fact]
+    public void TakesOverTheTonesFromAnOlderSettingsFile()
+    {
+        var read = JsonSerializer.Deserialize<ExerciseSettings>(
+            """{"intervals":{"range":"low","volumeDb":-6,"keyboardSound":false,"keyboard":true}}""", Web)!;
+        Assert.Equal(new ToneSettings { Range = "low", VolumeDb = -6, KeyboardSound = false }, read.EffectiveTones);
+
+        var changed = read.WithTones(read.EffectiveTones.WithLow(false).WithVolumeDb(0).WithKeyboardSound(true));
+
+        Assert.True(changed.EffectiveTones.IsDefault); // der alte Ort gilt nicht wieder
+        Assert.True(changed.Intervals.ShowsKeyboard);
     }
 
     [Fact]
@@ -136,7 +149,7 @@ public sealed class IntervalExerciseTests
     {
         var settings = IntervalExerciseSettings.Default
             .WithIntervals([IntervalKind.FlatNinth, IntervalKind.Third])
-            .WithFixedRoot(3, flatSixth: false)
+            .WithRoots(roots => roots.WithFixedRoot(3, flatSixth: false))
             .WithKeyboard(true);
 
         var json = JsonSerializer.Serialize(new ExerciseSettings { Intervals = settings }, Web);
@@ -144,14 +157,14 @@ public sealed class IntervalExerciseTests
 
         Assert.Contains("\"flatNinth\"", json, StringComparison.Ordinal);
         Assert.Equal([IntervalKind.Third, IntervalKind.FlatNinth], read.EffectiveIntervals);
-        Assert.Equal(3, read.FixedRoot);
+        Assert.Equal(3, read.Roots.FixedRoot);
         Assert.True(read.ShowsKeyboard);
     }
 
     [Fact]
     public void NeverAsksTheSameTwiceInARow()
     {
-        var settings = IntervalExerciseSettings.Default.WithFixedRoot(0, false).WithLevel(1);
+        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithFixedRoot(0, false)).WithLevel(1);
         var random = new Random(3);
         var task = IntervalTask.Next(settings, null, false, null, random);
         for (var i = 0; i < 50; i++)
@@ -166,7 +179,7 @@ public sealed class IntervalExerciseTests
     [Fact]
     public void TakesTheRootFromTheKeyOfTheWeek()
     {
-        var settings = IntervalExerciseSettings.Default.WithKeyOfTheWeekRoot();
+        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithKeyOfTheWeekRoot());
 
         var task = IntervalTask.Next(settings, keyOfTheWeek: 8, flatSixth: false, previous: null, new Random(1));
 

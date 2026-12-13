@@ -83,8 +83,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             // Die Übungen schreiben und hören in der Stimmung des Stimmgeräts.
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
             {
-                Exercises.Scales.OnTranspositionChanged();
-                Exercises.Intervals.OnTranspositionChanged();
+                Exercises.OnTranspositionChanged();
             }
         };
         Tools.PropertyChanged += (_, e) =>
@@ -98,8 +97,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public FileBrowserViewModel Browser { get; }
 
-    /// <summary>Die Intervallübung hört nur auf MIDI, solange sie zu sehen ist.</summary>
-    private void ShowExercise() => Exercises.Intervals.SetShown(LibraryPane.IsExercises && Exercises.IsIntervals);
+    /// <summary>Die Übungen hören nur auf MIDI, solange sie zu sehen sind.</summary>
+    private void ShowExercise() => Exercises.SetShown(LibraryPane.IsExercises);
 
     public PlayerViewModel Player { get; }
 
@@ -304,7 +303,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Metronome.Tick();
         Timer.Tick();
         Tuner.Tick();
-        Exercises.Intervals.Tick();
+        Exercises.Tick();
         Status.Tick();
     }
 
@@ -422,16 +421,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
                 break;
             case ShortcutAction.ExercisePlayRoot:
-                if (LibraryPane.IsExercises && Exercises.IsIntervals)
+                if (LibraryPane.IsExercises)
                 {
-                    Exercises.Intervals.PlayRoot();
+                    Exercises.PlayRoot();
                 }
 
                 break;
             case ShortcutAction.ExercisePlayTarget:
-                if (LibraryPane.IsExercises && Exercises.IsIntervals)
+                if (LibraryPane.IsExercises)
                 {
-                    Exercises.Intervals.PlayTarget();
+                    Exercises.PlayTarget();
+                }
+
+                break;
+            case ShortcutAction.ExerciseShowSolution:
+                if (LibraryPane.IsExercises)
+                {
+                    Exercises.ShowSolution();
                 }
 
                 break;

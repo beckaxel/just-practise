@@ -259,6 +259,41 @@
       "minorPentatonic": "Minor pentatonic",
       "blues": "Blues"
     },
+    "chords": {
+      "title": "Chords",
+      "description": "a chord symbol: play all its notes, together or one by one",
+      "play": "Play all the notes, together or one by one.",
+      "solved": "Right",
+      "wrong": "{note} is not part of it",
+      "major": "major",
+      "playChord": "Chord",
+      "playChordTip": "Play the chord (Shift+R)",
+      "showSolution": "Show solution",
+      "showSolutionTip": "Show all notes (Shift+N)",
+      "ownChoice": "Your own choice of chords.",
+      "level": {
+        "1": "Major and minor triads.",
+        "2": "Plus maj7, 7 and m7.",
+        "3": "Plus the triads dim, aug and sus4.",
+        "4": "Plus m7♭5, dim7, 6 and m6.",
+        "5": "Plus m(maj7): all."
+      }
+    },
+    "chord": {
+      "major": "major triad",
+      "minor": "minor triad",
+      "diminished": "diminished triad",
+      "augmented": "augmented triad",
+      "sus4": "suspended fourth",
+      "majorSeventh": "major seventh chord",
+      "dominantSeventh": "dominant seventh chord",
+      "minorSeventh": "minor seventh chord",
+      "halfDiminished": "half-diminished seventh chord",
+      "diminishedSeventh": "diminished seventh chord",
+      "minorMajorSeventh": "minor major seventh chord",
+      "sixth": "major sixth chord",
+      "minorSixth": "minor sixth chord"
+    },
     "interval": {
       "flatSecond": "minor second",
       "second": "major second",

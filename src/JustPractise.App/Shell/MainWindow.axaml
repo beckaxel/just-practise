@@ -253,6 +253,7 @@
             <Panel>
               <tr:ScaleExerciseView DataContext="{Binding Exercises.Scales}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Exercises.IsScales}" />
               <tr:IntervalExerciseView DataContext="{Binding Exercises.Intervals}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Exercises.IsIntervals}" />
+              <tr:ChordExerciseView DataContext="{Binding Exercises.Chords}" IsVisible="{Binding $parent[Window].((shell:MainWindowViewModel)DataContext).Exercises.IsChords}" />
             </Panel>
           </Border>
         </Panel>

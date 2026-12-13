@@ -32,6 +32,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly MainWindowViewModel _shell;
+    private readonly Exercises.FakeTones _tones = new();
+    private readonly Exercises.FakeMidi _midi = new();
 
     public MainWindowViewModelTests()
     {
@@ -41,6 +43,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog());
         var developer = new DeveloperMode(_memory);
         var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
+        var sound = new ExerciseSound(_settings, _memory, translator, _tones, _midi, TimeProvider.System);
+        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
         _shell = new MainWindowViewModel(
             browser,
             new PlayerViewModel(_player),
@@ -57,7 +61,9 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
                 _memory,
                 translator,
                 new ScaleExerciseViewModel(_settings, translator, keyOfTheWeek, new Random(2)),
-                new IntervalExerciseViewModel(_settings, _memory, translator, keyOfTheWeek, new PitchTracker(new NoInput(), TimeProvider.System), new NoTones(), new Exercises.FakeMidi(), TimeProvider.System, new Random(3))));
+                new IntervalExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, new Random(3)),
+                new ChordExerciseViewModel(_settings, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
+                input));
     }
 
     public async ValueTask DisposeAsync()
@@ -392,6 +398,27 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         public Task<string?> PickFolderAsync() => Task.FromResult<string?>(null);
     }
 
+    [Fact]
+    public void PlaysAndSolvesTheChordOnlyWhileItIsShown()
+    {
+        _shell.Execute(ShortcutAction.ExercisePlayTarget);
+        Assert.Empty(_tones.Played);
+
+        _shell.LibraryPane.ShowExercises();
+        _shell.Exercises.SelectCommand.Execute(_shell.Exercises.Items.Single(item => item.Kind == ExerciseKind.Chords));
+        Assert.True(_midi.IsRunning);
+        Assert.Equal("Chords", _shell.Exercises.SelectedTitle);
+
+        _shell.Execute(ShortcutAction.ExercisePlayTarget);
+        Assert.Equal(_shell.Exercises.Chords.Task.Tones.Count, _tones.Played.Count);
+
+        _shell.Execute(ShortcutAction.ExerciseShowSolution);
+        Assert.True(_shell.Exercises.Chords.IsRevealed);
+
+        _shell.LibraryPane.ShowLibrary();
+        Assert.False(_midi.IsRunning);
+    }
+
     private sealed class NoDevice : IAudioDevice
     {
         public bool IsAvailable => false;
@@ -399,16 +426,5 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         public string? Name => null;
 
         public long LateCallbacks => 0;
-    }
-
-    private sealed class NoTones : ITonePlayer
-    {
-        public void Play(double frequency)
-        {
-        }
-
-        public void SetVolume(double volumeDb)
-        {
-        }
     }
 }

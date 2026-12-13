@@ -45,11 +45,21 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         {
             Exercises = settings.Exercises with
             {
-                Intervals = IntervalExerciseSettings.Default.WithFixedRoot(root, false).WithIntervals([only]),
+                Intervals = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithFixedRoot(root, false)).WithIntervals([only]),
             },
         });
+        return Open();
+    }
+
+    private IntervalExerciseViewModel Open()
+    {
+        var sound = new ExerciseSound(_settings, _memory, _translator, _tones, _midi, _time);
+        var input = new ExerciseInput(_settings, _memory, _translator, _tracker, _midi, sound);
         return new IntervalExerciseViewModel(
-            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _midi, _time, new Random(2));
+            _settings, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, new Random(2))
+        {
+            IsShown = true,
+        };
     }
 
     /// <summary>Misst einmal den Ton am Eingang und gibt das Ergebnis an die Übung.</summary>
@@ -130,16 +140,16 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void HearsTheAnswerThroughTheMicrophone()
     {
         var exercise = Create();
-        exercise.ToggleListeningCommand.Execute(null);
-        Assert.True(exercise.IsListening);
+        exercise.Input.ToggleListeningCommand.Execute(null);
+        Assert.True(exercise.Input.IsListening);
         Assert.True(_input.IsOpen);
 
         Hear(exercise, 466.1638); // B♭4
 
         Assert.True(exercise.IsCorrect);
-        Assert.Equal("A♯", exercise.HeardText); // was das Mikrofon hört, mit Kreuz wie beim Stimmgerät
+        Assert.Equal("A♯", exercise.Input.HeardText); // was das Mikrofon hört, mit Kreuz wie beim Stimmgerät
 
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
         Assert.False(_input.IsOpen);
     }
 
@@ -147,7 +157,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void CountsANoteOnlyWhenItIsSteady()
     {
         var exercise = Create();
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
 
         Hear(exercise, 440, times: StableNote.DefaultRequired - 1);
 
@@ -158,7 +168,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void DoesNotCountANoteThatStillSoundsFromTheLastTask()
     {
         var exercise = Create(IntervalKind.Third);
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
         Hear(exercise, 329.6276); // E: richtig
         Assert.True(exercise.IsCorrect);
 
@@ -173,7 +183,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     {
         _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
         var exercise = Create(IntervalKind.Sixth); // 6 von C ist A
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
 
         Hear(exercise, 261.6256); // klingendes C ist für das Altsax ein A
 
@@ -187,9 +197,9 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         var tuner = new TunerViewModel(_tracker, _settings, _memory, _translator, _time);
         var exercise = Create();
         tuner.ToggleCommand.Execute(null);
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
 
-        exercise.StopListening();
+        exercise.Input.StopListening();
         Assert.True(_input.IsOpen); // das Stimmgerät misst weiter
 
         tuner.ToggleCommand.Execute(null);
@@ -202,10 +212,10 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         _input.Fails = true;
         var exercise = Create();
 
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
 
-        Assert.False(exercise.IsListening);
-        Assert.True(exercise.IsMicrophoneUnavailable);
+        Assert.False(exercise.Input.IsListening);
+        Assert.True(exercise.Input.IsMicrophoneUnavailable);
     }
 
     [Fact]
@@ -244,19 +254,19 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         var exercise = Create(IntervalKind.FlatSeventh, root: 9);
 
         exercise.PlayRootCommand.Execute(null);
-        exercise.UseLowCommand.Execute(null);
+        exercise.Sound.UseLowCommand.Execute(null);
         exercise.PlayRootCommand.Execute(null);
 
         Assert.Equal([440.0, 220.0], _tones.Played.Select(frequency => Math.Round(frequency)));
-        Assert.True(exercise.IsLow);
-        Assert.True(_settings.Value.Exercises.Intervals.IsLow);
+        Assert.True(exercise.Sound.IsLow);
+        Assert.True(_settings.Value.Exercises.EffectiveTones.IsLow);
     }
 
     [Fact]
     public void PlaysTheTargetAboveTheRootBeforeAndAfterTheAnswer()
     {
         var exercise = Create(IntervalKind.Ninth); // 9 von C: D über der Oktave
-        exercise.ToggleKeyboardSoundCommand.Execute(null);
+        exercise.Sound.ToggleKeyboardSoundCommand.Execute(null);
 
         exercise.PlayTargetCommand.Execute(null);
         Assert.True(exercise.IsWaiting);
@@ -275,11 +285,11 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.PlayKeyCommand.Execute(0); // auch nach der Antwort
         Assert.Equal([440.0, 261.63], _tones.Played.Select(frequency => Math.Round(frequency, 2)));
 
-        exercise.ToggleKeyboardSoundCommand.Execute(null);
+        exercise.Sound.ToggleKeyboardSoundCommand.Execute(null);
         exercise.PlayKeyCommand.Execute(9);
         Assert.Equal(2, _tones.Played.Count);
-        Assert.False(exercise.KeyboardSounds);
-        Assert.False(_settings.Value.Exercises.Intervals.KeyboardSounds);
+        Assert.False(exercise.Sound.KeyboardSounds);
+        Assert.False(_settings.Value.Exercises.EffectiveTones.KeyboardSounds);
 
         exercise.PlayRootCommand.Execute(null); // der Grundton klingt trotzdem
         Assert.Equal(3, _tones.Played.Count);
@@ -305,19 +315,18 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         var exercise = Create();
         exercise.PlayKeyCommand.Execute(10);
 
-        exercise.VolumeDb = -12;
+        exercise.Sound.VolumeDb = -12;
 
         Assert.Equal(-12, _tones.VolumeDb);
-        Assert.Equal(-12, _settings.Value.Exercises.Intervals.EffectiveVolumeDb);
+        Assert.Equal(-12, _settings.Value.Exercises.EffectiveTones.EffectiveVolumeDb);
         Assert.True(exercise.IsCorrect);
 
-        _ = new IntervalExerciseViewModel(
-            _settings, _memory, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), _tracker, _tones, _midi, _time);
+        _ = Open();
         Assert.Equal(-12, _tones.VolumeDb);
 
-        exercise.ResetVolumeCommand.Execute(null);
+        exercise.Sound.ResetVolumeCommand.Execute(null);
         Assert.Equal(0, _tones.VolumeDb);
-        Assert.Null(_settings.Value.Exercises.Intervals.VolumeDb);
+        Assert.Null(_settings.Value.Exercises.EffectiveTones.VolumeDb);
     }
 
     [Fact]
@@ -346,10 +355,22 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void PlaysNothingByItselfWhileItIsHidden()
+    {
+        var exercise = Create();
+        exercise.UsePlayRootCommand.Execute(null);
+        exercise.IsShown = false;
+
+        exercise.NextCommand.Execute(null);
+
+        Assert.Empty(_tones.Played);
+    }
+
+    [Fact]
     public void DoesNotListenToItsOwnTone()
     {
         var exercise = Create(IntervalKind.Third); // 3 von C ist E
-        exercise.ToggleListeningCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
 
         exercise.PlayRootCommand.Execute(null);
         Hear(exercise, 329.6276, times: 5); // E, während der Ton noch klingt
@@ -364,7 +385,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     public void AnswersFromAMidiKeyboardAtConcertPitch()
     {
         var exercise = Create(IntervalKind.Third); // 3 von C ist E
-        exercise.SetShown(true);
+        exercise.Input.SetShown(true);
         Assert.True(_midi.IsRunning);
 
         _midi.Press(60); // der Grundton zählt nicht
@@ -375,7 +396,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.Tick();
         Assert.True(exercise.IsCorrect);
 
-        exercise.SetShown(false);
+        exercise.Input.SetShown(false);
         Assert.False(_midi.IsRunning);
     }
 
@@ -397,15 +418,15 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         _midi.Devices.Add("E-Piano");
         var exercise = Create(IntervalKind.Fifth);
         exercise.ToggleSettingsCommand.Execute(null);
-        Assert.True(exercise.IsSpeakerOutput);
-        var piano = Assert.Single(exercise.Outputs);
+        Assert.True(exercise.Sound.IsSpeakerOutput);
+        var piano = Assert.Single(exercise.Sound.Outputs);
 
-        exercise.UseOutputCommand.Execute(piano);
+        exercise.Sound.UseOutputCommand.Execute(piano);
         exercise.PlayRootCommand.Execute(null);
 
         Assert.Equal("E-Piano", _memory.Value.ToneOutput);
-        Assert.False(exercise.IsSpeakerOutput);
-        Assert.True(Assert.Single(exercise.Outputs).IsSelected);
+        Assert.False(exercise.Sound.IsSpeakerOutput);
+        Assert.True(Assert.Single(exercise.Sound.Outputs).IsSelected);
         Assert.Equal(["E-Piano 90 60"], _midi.Sent);
         Assert.Empty(_tones.Played);
     }
@@ -420,7 +441,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.ToggleSettingsCommand.Execute(null);
 
         Assert.Single(_tones.Played);
-        Assert.Equal("E-Piano (nicht angeschlossen)", Assert.Single(exercise.Outputs).Label);
+        Assert.Equal("E-Piano (nicht angeschlossen)", Assert.Single(exercise.Sound.Outputs).Label);
     }
 
     [Fact]
@@ -437,17 +458,5 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.Tick();
 
         Assert.True(exercise.IsWaiting);
-    }
-
-    /// <summary>Merkt sich die Frequenzen, statt sie zu spielen.</summary>
-    private sealed class FakeTones : Audio.ITonePlayer
-    {
-        public List<double> Played { get; } = [];
-
-        public double VolumeDb { get; private set; }
-
-        public void Play(double frequency) => Played.Add(frequency);
-
-        public void SetVolume(double volumeDb) => VolumeDb = volumeDb;
     }
 }
