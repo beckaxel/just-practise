@@ -303,6 +303,34 @@ internal static class Scenes
             },
             session => session.Shell.Player.PositionSeconds = DemoMusic.Bar(12)),
 
+        new("key-tempo", "Key and tempo of a piece",
+            session => session.Bounds<PlayerView>(),
+            session =>
+            {
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.keyTip")));
+                session.Wait(1.2);
+                session.Tap(session.Center(session.ByText(session.Shell.Player.KeyTempo.Suggestions[0].Label, session.Visible<KeyTempoChoiceView>())));
+                session.Wait(1.2);
+                session.Tap(session.Center(session.ByTip("player.keyTip")));
+                session.Wait(0.8);
+                session.Tap(session.Center(session.ByText(session.Text("player.useDetected"), session.Visible<KeyTempoChoiceView>())));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.bpmTip")));
+                session.Wait(1);
+                session.Tap(session.Center(session.ByTip("player.halve")));
+                session.Wait(1);
+                var tap = session.Center(session.ByTip("player.tapBpmTip"));
+                foreach (var interval in new[] { 0.567, 0.6, 0.567, 0.567, 0.567 }) // along with the piece at 104 BPM
+                {
+                    session.Tap(tap, seconds: interval);
+                }
+
+                session.Wait(0.6);
+                session.Key(Key.Escape, "Esc", "Esc");
+                session.Wait(1.2);
+            }),
+
         new("metronome", "Metronome: tempo, tap, subdivision and volumes",
             Metronome,
             session =>
@@ -705,7 +733,7 @@ internal sealed class GuideSession : IDisposable
     {
         if (!scene.Fresh)
         {
-            Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null, TimeSpan.FromSeconds(20), "the demo piece to load");
+            Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null && _shell.Player.KeyTempo.Key is not null, TimeSpan.FromSeconds(20), "the demo piece to load");
         }
 
         Wait(0.3);
@@ -863,7 +891,7 @@ internal sealed class GuideSession : IDisposable
     }
 
     public void WaitUntilReady() =>
-        Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null, TimeSpan.FromSeconds(20), "the piece to load");
+        Until(() => _shell.Player.IsReady && _shell.Player.Waveform is not null && _shell.Player.KeyTempo.Key is not null, TimeSpan.FromSeconds(20), "the piece to load");
 
     /// <summary>
     /// Two quick taps. Sent as a double click: each simulated touch is a new device in the headless platform, so it

@@ -4,18 +4,26 @@ Ziel ist, schnell eine erste Version zu veröffentlichen und sie danach schrittw
 
 ## Stand (Dezember 2026)
 
-- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.10 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
+- **Erste Version umgesetzt:** Alle Meilensteine sind erledigt, die Release Candidates 0.1.0-rc.1 bis rc.11 sind veröffentlicht. rc.6 brachte M4A/AAC, rc.7 im Player Wellenform, Übeabschnitte und Loop sowie ein ausgebautes Metronom. Seitdem steht auf der Website eine Bedienungsanleitung mit kurzen Videos.
 - **rc.8: Werkzeugkarten und Tonart der Woche** (veröffentlicht). Die Werkzeuge stehen als gleich große Karten über dem Player, lassen sich ein- und ausschalten und umsortieren (siehe [Aufbau der Oberfläche](funktionen.md#aufbau-der-oberfläche)). Dazu kommt als neues Werkzeug für Anfänger die [Tonart der Woche](funktionen.md#schritt-5-tonart-der-woche), und das Stimmgerät grenzt den grünen Bereich mit zwei Strichen ein. Website, Anleitung und Videos zeigen das.
 - **Prüfpunkte 1 bis 10 abgeschlossen:** Die [Prüfpunkte 1 bis 10](technologie.md#prüfpunkte-für-den-prototyp) sind unter Debian und Windows geprüft. Mangels Gerät ungeprüft und der Community überlassen bleiben: macOS, ein Stift unter Linux und der Start auf einem ARM-Gerät.
-- **Als Nächstes: Übungen.** Ein neuer Reiter „Übungen“ neben der Bibliothek mit drei Übungen, die den Player im Übungsbereich ersetzen: Tonleitern in wechselnden Rhythmen, ausgeschrieben in Noten, Intervalle und Akkorde mit Kontrolle über MIDI oder das Mikrofon (siehe [Schritt 6: Übungen](funktionen.md#schritt-6-übungen)). Zuerst kamen der Reiter und die Tonleitern, die ohne Kontrolle auskommen. Die Intervalle mit Mikrofon, Klaviertastatur und MIDI sind in rc.10 enthalten. Die Akkorde folgen.
+- **Übungen umgesetzt.** Ein neuer Reiter „Übungen“ neben der Bibliothek mit drei Übungen, die den Player im Übungsbereich ersetzen: Tonleitern in wechselnden Rhythmen, ausgeschrieben in Noten, Intervalle und Akkorde mit Kontrolle über MIDI oder das Mikrofon (siehe [Schritt 6: Übungen](funktionen.md#schritt-6-übungen)). Zuerst kamen der Reiter und die Tonleitern, die ohne Kontrolle auskommen. Die Intervalle mit Mikrofon, Klaviertastatur und MIDI sind in rc.10 enthalten, die Akkorde in rc.11.
 
 ## Vor dem Release 0.1.0: Tonart und Tempo
 
 Der Player zeigt zu jedem Stück Tonart und Tempo, erkannt aus der Aufnahme, wenn sie nicht im Dateinamen stehen (siehe [Tonart und Tempo](funktionen.md#tonart-und-tempo)). Das ist eingebaut. Vorher hat [Prüfpunkt 12](technologie.md#prüfpunkte-für-den-prototyp) mit echten Stücken geklärt, wie oft die Erkennung richtig liegt.
 
-## Vor dem Release 0.1.0: Details
+## Vor dem Release 0.1.0: Transponieren
 
-Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bevor aus einem Release Candidate das richtige Release 0.1.0 wird, gibt es eine eigene Runde „Details“: Alle Werkzeuge (Metronom, Übetimer, Stimmgerät, Tonart der Woche) und die Übungen werden mit ihren Einstellungen in UI und UX durchgegangen und verbessert, z. B. Aufteilung und Benennung der Einstellungen, Abstände, Größen und Bedienung per Touch. Ohne diese Runde gibt es kein Release 0.1.0.
+Der Player verschiebt ein Stück in Halbtönen, ohne das Tempo zu ändern, aufbauend auf der erkannten Tonart. Dazu kommt eine Feinstimmung, die eine Abweichung der Aufnahme vom Kammerton ausgleicht.
+
+## Vor dem Release 0.1.0: Neue Oberfläche
+
+Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bevor aus einem Release Candidate das richtige Release 0.1.0 wird, entsteht die Oberfläche neu: Ein leeres Fenster wird Stück für Stück mit den vorhandenen Funktionen gefüllt, und bei jedem Schritt geht es genau um die Details, z. B. Aufteilung und Benennung der Einstellungen, Abstände, Größen und Bedienung per Touch. Ohne diese Runde gibt es kein Release 0.1.0.
+
+- **Vorher:** den Code aufräumen, wo es der neuen Oberfläche hilft (Modularität, Wiederverwendbarkeit).
+- **Mit der Oberfläche kommen:** Suche, Gruppierung von Hand korrigieren und Markierung nicht erreichbarer Ordner in der Bibliothek, Namen für Übeabschnitte, die größere Ansicht und eigene Instrumente im Stimmgerät, benannte Einstellungen und die Betonung pro Schlag im Metronom.
+- **Noch zu besprechen:** ob es die Überwachung der Ordner (Prüfpunkt 8) wirklich braucht oder ob es einfacher geht.
 
 ## Umfang der ersten Version
 
@@ -47,15 +55,13 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 ## Später
 
-- Player: Namen für Übeabschnitte und zuschaltbar: Übemarker an Anschlägen einrasten; Stücke transponieren (Tonhöhe in Halbtönen verschieben, ohne das Tempo zu ändern), aufbauend auf der erkannten Tonart
+- Player, zuschaltbar: Übemarker an Anschlägen einrasten
 - [Begleitung](funktionen.md#zukünftige-funktion-begleitung): Akkordfolge eingeben, Stil wählen, die App spielt Schlagzeug, Bass und Klavier dazu
 - [Melodie heraushören](funktionen.md#zukünftige-funktion-melodie-heraushören): die Melodie eines Themas aus der Aufnahme als Entwurf in Noten
-- Dateibrowser: Dateiüberwachung (geklärt in Prüfpunkt 8, Umsetzung siehe [Datenhaltung](technologie.md#dateizugriff)), Gruppierung von Hand korrigieren, Suche, Markierung nicht erreichbarer Ordner
-- Metronom: Betonung pro Schlag, benannte Einstellungen (Tap-Tempo, Unterteilungen, Swing, Lautstärken, Tempobezeichnung, Tempotrainer und Klänge sind mit rc.7 erschienen)
 - Bedienungsanleitung: Die Videos (`site/videos/`) nach jeder Änderung der Oberfläche mit `tools/guide.cs` neu aufnehmen; Schnellstart, How-tos und Tastenkürzel stehen auf der Website (`site/guide.html`, deutsch `site/de/guide.html`).
 - Tonart der Woche: Expertenmodus für Profis
 - Tastenkürzel änderbar, eigener Speicherort sowie Export und Import der Einstellungen
-- Stimmgerät: Nadel und Cent in einer größeren Ansicht, eigene Instrumente, freie Halbtonverschiebung, Verlauf der Lautstärke (der Balken für den aktuellen Pegel ist schon da); Tonbezeichnung unabhängig von der Sprache, auch Solmisation
+- Stimmgerät: freie Halbtonverschiebung, Verlauf der Lautstärke (der Balken für den aktuellen Pegel ist schon da); Tonbezeichnung unabhängig von der Sprache, auch Solmisation
 - Pakete für arm64 und macOS: Die CI baut und testet die nativen Bibliotheken dort schon (Prüfpunkt 10); ob die App startet und spielt, prüft mangels Gerät die Community.
 - Schnellerer Start unter Windows: das Audiogerät im Hintergrund öffnen. WASAPI braucht dafür rund 400 ms auf dem UI-Thread, unter Linux sind es 80 ms (Prüfpunkt 9).
 - Audio-Thread unter Windows bei MMCSS anmelden, erst nach einer Messung (siehe [Offene Punkte](technologie.md#offene-punkte))
