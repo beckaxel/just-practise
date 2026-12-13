@@ -367,12 +367,18 @@
     "input": "Input device",
     "accidentals": "Accidentals"
   },
+  "help": {
+    "tip": "Help: user guide and keyboard shortcuts (F1 opens the guide)",
+    "guide": "User guide",
+    "shortcuts": "Keyboard shortcuts to print"
+  },
   "about": {
     "title": "About just practise",
     "version": "Version {version}",
     "devVersion": "Development version",
     "description": "A desktop app for practising with your own recordings: play backing tracks slower or faster without changing the pitch, with a metronome, a tuner and a practice timer.",
     "freeAndOpen": "Free and open source, MIT license. No cost, no ads, no account.",
+    "websiteTitle": "Website",
     "sourceTitle": "Source code",
     "contributeTitle": "Get involved",
     "contribute": "Found a bug or have an idea? Open an issue. Contributions are welcome, translations too.",

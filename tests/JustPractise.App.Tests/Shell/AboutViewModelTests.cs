@@ -9,7 +9,29 @@ public sealed partial class AboutViewModelTests
 {
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..");
 
-    private readonly AboutViewModel _about = new(new Translator(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("de-DE")));
+    private readonly AboutViewModel _about = About("de");
+
+    private static AboutViewModel About(string language)
+    {
+        var translator = new Translator(TranslationCatalog.Load(null), language, CultureInfo.GetCultureInfo("en-US"));
+        return new AboutViewModel(translator, new HelpLinks(translator));
+    }
+
+    /// <summary>Die Seiten, auf die die App verweist, gibt es auch auf der Website.</summary>
+    [Theory]
+    [InlineData("de", "https://beckaxel.github.io/just-practise/de/")]
+    [InlineData("en", "https://beckaxel.github.io/just-practise/")]
+    public void LinksToTheWebsiteInTheLanguageOfTheApp(string language, string root)
+    {
+        var help = About(language).Help;
+
+        Assert.Equal(root, help.Website.AbsoluteUri);
+        Assert.Equal(root + "guide.html", help.Guide.AbsoluteUri);
+        Assert.Equal(root + "shortcuts.html", help.Shortcuts.AbsoluteUri);
+        Assert.All(
+            [help.Guide, help.Shortcuts],
+            page => Assert.True(File.Exists(Path.Combine(Root, "site", page.AbsolutePath["/just-practise/".Length..])), page.AbsoluteUri));
+    }
 
     [Fact]
     public void ShipsTheOwnLicenseAndTheThirdPartyNotices()
@@ -24,7 +46,7 @@ public sealed partial class AboutViewModelTests
     [Fact]
     public void NamesThePurposeOfEveryComponentInBothLanguages()
     {
-        var english = new AboutViewModel(new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US")));
+        var english = About("en");
 
         Assert.All(_about.Rows, row => Assert.DoesNotContain("about.purpose", row.Purpose, StringComparison.Ordinal));
         Assert.All(english.Rows, row => Assert.DoesNotContain("about.purpose", row.Purpose, StringComparison.Ordinal));

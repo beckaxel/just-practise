@@ -56,4 +56,11 @@ public sealed class ShortcutTests
         Assert.False(Shortcut.WorksInTextInput(KeyModifiers.None));
         Assert.False(Shortcut.WorksInTextInput(KeyModifiers.Shift));
     }
+
+    [Fact]
+    public void F1OpensTheGuide()
+    {
+        Assert.Equal(ShortcutAction.OpenGuide, Shortcut.Match(Key.F1, KeyModifiers.None, null));
+        Assert.Null(Shortcut.Match(Key.F1, KeyModifiers.Alt, null));
+    }
 }

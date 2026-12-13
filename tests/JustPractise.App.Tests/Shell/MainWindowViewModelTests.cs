@@ -56,7 +56,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer),
             new LibraryPane(_memory),
             new ToolArea(_memory),
-            new AboutViewModel(translator),
+            new AboutViewModel(translator, new HelpLinks(translator)),
             new ExercisesViewModel(
                 _memory,
                 translator,

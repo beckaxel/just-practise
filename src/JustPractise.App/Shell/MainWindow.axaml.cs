@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
             if (DataContext is MainWindowViewModel viewModel)
             {
                 viewModel.SettingsRequested += (_, _) => ShowSettings(viewModel);
+                viewModel.GuideRequested += (_, _) => _ = Launcher.LaunchUriAsync(viewModel.About.Help.Guide);
                 viewModel.AboutRequested += (_, _) => ShowAbout(this);
                 viewModel.Settings.AboutRequested += (_, _) => ShowAbout(_settings ?? (Window)this);
                 viewModel.FullScreenToggleRequested += (_, _) => ToggleFullScreen();

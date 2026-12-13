@@ -367,12 +367,18 @@
     "input": "Eingabegerät",
     "accidentals": "Vorzeichen"
   },
+  "help": {
+    "tip": "Hilfe: Bedienungsanleitung und Tastenkürzel (F1 öffnet die Anleitung)",
+    "guide": "Bedienungsanleitung",
+    "shortcuts": "Tastenkürzel zum Drucken"
+  },
   "about": {
     "title": "Über just practise",
     "version": "Version {version}",
     "devVersion": "Entwicklungsversion",
     "description": "Eine Desktop-App, mit der du mit deinen eigenen Aufnahmen übst: Playalongs langsamer oder schneller abspielen, ohne dass sich die Tonhöhe ändert, dazu Metronom, Stimmgerät und Übetimer.",
     "freeAndOpen": "Frei und quelloffen, MIT-Lizenz. Kostenlos, ohne Werbung, ohne Konto.",
+    "websiteTitle": "Website",
     "sourceTitle": "Quellcode",
     "contributeTitle": "Mitmachen",
     "contribute": "Fehler gefunden oder eine Idee? Schreib ein Issue. Beiträge sind willkommen, auch Übersetzungen.",

@@ -12,11 +12,14 @@ public sealed record Component(string Name, string PurposeKey, string License, U
 public sealed record ComponentRow(string Name, string Purpose, string License, Uri Project);
 
 /// <summary>
-/// „Über just practise“: Version, Quellcode, Einladung zum Mitmachen, die verwendeten Open-Source-Bausteine und auf
+/// „Über just practise“: Version, Website, Quellcode, Einladung zum Mitmachen, die verwendeten Open-Source-Bausteine und auf
 /// Wunsch die vollständigen Lizenztexte (dieselben wie in <c>THIRD-PARTY-NOTICES.txt</c> im Paket).
 /// </summary>
-public sealed partial class AboutViewModel(Translator translator)
+public sealed partial class AboutViewModel(Translator translator, HelpLinks help)
 {
+    /// <summary>Website, Anleitung und Tastenkürzel in der Sprache der Oberfläche.</summary>
+    public HelpLinks Help { get; } = help;
+
     public static Uri SourceCode { get; } = new("https://github.com/beckaxel/just-practise");
 
     public static Uri Issues { get; } = new("https://github.com/beckaxel/just-practise/issues");
