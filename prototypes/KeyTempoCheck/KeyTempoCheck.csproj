@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Prüfpunkt 12: Tonart und Tempo aus der Aufnahme erkennen. Steht bewusst nicht in der Solution. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>JustPractise.Prototypes.KeyTempoCheck</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../src/JustPractise.Audio/Tuner/Fft.cs" Link="Fft.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/JustPractise.Core/JustPractise.Core.csproj" />
+    <ProjectReference Include="../../src/JustPractise.Audio/JustPractise.Audio.csproj" />
+  </ItemGroup>
+
+</Project>

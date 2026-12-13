@@ -547,6 +547,13 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
     - **Kriterien:** Trefferquote für Tonart (genau, Paralleltonart, Quinte) und Tempo (genau, halb oder doppelt); Rechenzeit pro Stück neben dem Decodieren; Speicher (die Analyse läuft auf den decodierten Blöcken, ohne große neue Arrays).
     - **Stimmung:** Abweichung der Aufnahme vom Kammerton in Cent, als Nebenprodukt des Chromagramms.
 
+    **Ergebnis (Debian, Dezember 2026):** gemessen an 175 Dateien mit Tonart oder Tempo im Namen und 14 Jazzstücken, deren Tonart der Nutzer in den Noten nachgesehen hat.
+    - **Tonart (59 Stücke: 45 meist kurze klassische Klavierstücke, 14 Jazzstandards):** Die Mischung aus den Profilen von Temperley und von Albrecht und Shanahan, je zur Hälfte, trifft 85 % genau, im Jazz 12 von 14. Einzeln liegen sie bei 78 % und 81 %, Krumhansl-Kessler bei 63 %. Die Fehler sind meist Quinten (10 %), selten die Paralleltonart oder Dur statt Moll. Unter den ersten beiden Vorschlägen ist die richtige in 93 %. Ausgewählt wurde die Mischung an denselben Stücken; bei anderen kann die Quote etwas niedriger liegen.
+    - **Allein reicht kein Profil:** Albrecht nennt im Jazz oft die parallele Molltonart (9 von 14 richtig), Temperley liegt in der Klassik öfter eine Quinte daneben. Zusätzliches Gewicht für den Bass schadet, für den Schluss des Stücks bringt es höchstens zwei Treffer mehr; beides bleibt weg.
+    - **Sicherheit der Tonart:** Der Abstand zum zweiten Vorschlag trennt richtig und falsch kaum. „G-Dur (oder e-Moll)“ lässt sich damit nur grob steuern.
+    - **Tempo (130 Dateien, aber nur rund zehn verschiedene Stücke in mehreren Tempi und Fassungen):** 82 % genau, 14 % halb oder doppelt, 3 % falsch. Falsch ist ein einziges, ruhiges Stück in vier Fassungen. Dort wiederholen sich die Anschläge auffallend schwach (Klarheit unter 0,1, bei allen richtigen mindestens 0,15); in solchen Fällen zeigt die App besser kein Tempo.
+    - **Rechenzeit:** für gut 2 min Musik im Mittel 0,1 s für die Tonart und 0,4 s für das Tempo, neben 0,15 s Decodieren.
+
 ## Offene Punkte
 
 Vorschläge für später, noch nicht entschieden:
