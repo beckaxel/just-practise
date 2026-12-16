@@ -1,17 +1,18 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
 namespace JustPractise.App.Tuner;
 
 /// <summary>
-/// Die Anzeige des Stimmgeräts als Balken von −50 bis +50 Cent. Fest stehen über und unter ihm ein kurzer Strich bei
-/// 0 Cent und je zwei Dreiecke, die den sauberen Bereich begrenzen. Im Balken wandert der gespielte Ton: ein Strich
-/// über die ganze Höhe, um ihn herum grün, was als sauber gilt, daneben rot.
+/// Die Anzeige des Stimmgeräts als Balken von −50 bis +50 Cent, darüber alle 10 Cent ein beschrifteter Strich. Der
+/// gespielte Ton ist ein Strich im Balken; die Fläche von 0 bis zu ihm ist grün, wenn er sauber ist, sonst rot.
 /// </summary>
 /// <remarks>
-/// Links ist zu tief, rechts zu hoch. Sauber ist der Ton, wenn sein Strich zwischen den Dreiecken steht; das ist auch
-/// ohne Farben zu sehen.
+/// Links ist zu tief, rechts zu hoch. Zwei Dreiecke über dem Balken, zwischen den Strichen, begrenzen den sauberen Bereich; so ist auch ohne
+/// Farben zu sehen, ob der Ton sauber ist.
 /// </remarks>
 public sealed class TunerScale : Control
 {
@@ -33,9 +34,24 @@ public sealed class TunerScale : Control
     private const double CornerRadius = 6;
     private const double LineWidth = 4;
     private const double TickWidth = 2;
+    private const double LabelSize = 13;
+
+    /// <summary>Über dem Balken: die Zahlen und darunter die Striche.</summary>
+    private const double TickHeight = 6;
+    private const double ScaleHeight = 17 + TickHeight;
+
+    /// <summary>Die Dreiecke zwischen den Strichen.</summary>
+    private const double LimitHeight = 7;
+
+    /// <summary>Stehen die Striche enger, sind außer den Dreiecken nur noch −50, 0 und +50 beschriftet.</summary>
+    private const double MinLabelDistance = 48;
+
+    /// <summary>Stehen die Dreiecke enger an der 0, fällt auch deren Zahl weg.</summary>
+    private const double MinZeroDistance = 16;
 
     static TunerScale() => AffectsRender<TunerScale>(
-        DeviationProperty, HasNoteProperty, InTuneBrushProperty, OffBrushProperty, EmptyBrushProperty, MarkBrushProperty);
+        DeviationProperty, HasNoteProperty, InTuneBrushProperty, OffBrushProperty, EmptyBrushProperty, MarkBrushProperty,
+        TextElement.FontFamilyProperty);
 
     /// <summary>Die Abweichung von −1 (50 Cent zu tief) bis +1 (50 Cent zu hoch).</summary>
     public double Deviation
@@ -63,14 +79,14 @@ public sealed class TunerScale : Control
         set => SetValue(OffBrushProperty, value);
     }
 
-    /// <summary>Der Balken ohne Ton.</summary>
+    /// <summary>Der Hintergrund des Balkens.</summary>
     public IBrush? EmptyBrush
     {
         get => GetValue(EmptyBrushProperty);
         set => SetValue(EmptyBrushProperty, value);
     }
 
-    /// <summary>Striche und Dreiecke.</summary>
+    /// <summary>Striche, Zahlen und Dreiecke.</summary>
     public IBrush? MarkBrush
     {
         get => GetValue(MarkBrushProperty);
@@ -80,34 +96,73 @@ public sealed class TunerScale : Control
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var mark = Math.Clamp(Bounds.Height * 0.18, 8, 24);
-        var bar = new Rect(0, mark, Bounds.Width, Math.Max(0, Bounds.Height - (2 * mark)));
+        var bar = new Rect(0, ScaleHeight, Bounds.Width, Math.Max(0, Bounds.Height - ScaleHeight));
         var center = bar.Width / 2;
-        var position = center + (Math.Clamp(Deviation, -1, 1) * center);
-
         var perCent = center / HalfRangeCents;
 
         using (context.PushClip(new RoundedRect(bar, CornerRadius)))
         {
-            context.FillRectangle((HasNote ? OffBrush : EmptyBrush) ?? Brushes.Transparent, bar);
-            if (HasNote && InTuneBrush is { } good && MarkBrush is { } line)
+            context.FillRectangle(EmptyBrush ?? Brushes.Transparent, bar);
+            if (HasNote)
             {
-                var half = TunerViewModel.InTuneCents * perCent;
-                context.FillRectangle(good, new Rect(position - half, bar.Top, 2 * half, bar.Height));
-                context.FillRectangle(line, new Rect(position - (LineWidth / 2), bar.Top, LineWidth, bar.Height));
+                var cents = Math.Clamp(Deviation, -1, 1) * HalfRangeCents;
+                var position = center + (cents * perCent);
+                if ((Math.Abs(cents) <= TunerViewModel.InTuneCents ? InTuneBrush : OffBrush) is { } fill)
+                {
+                    context.FillRectangle(fill, new Rect(Math.Min(center, position), bar.Top, Math.Abs(position - center), bar.Height));
+                }
+
+                if (MarkBrush is { } line)
+                {
+                    // Am Rand bleibt der Strich ganz im Balken.
+                    var left = Math.Clamp(position - (LineWidth / 2), 0, Math.Max(0, bar.Width - LineWidth));
+                    context.FillRectangle(line, new Rect(left, bar.Top, LineWidth, bar.Height));
+                }
             }
         }
 
-        if (MarkBrush is { } tick)
+        DrawScale(context, center, perCent);
+        DrawTriangle(context, new Point(center - (TunerViewModel.InTuneCents * perCent), bar.Top - 1), -LimitHeight);
+        DrawTriangle(context, new Point(center + (TunerViewModel.InTuneCents * perCent), bar.Top - 1), -LimitHeight);
+    }
+
+    /// <summary>Alle 10 Cent ein Strich mit seiner Zahl; die äußeren rücken nach innen, damit nichts abgeschnitten wird.</summary>
+    private void DrawScale(DrawingContext context, double center, double perCent)
+    {
+        if (MarkBrush is not { } mark)
         {
-            context.FillRectangle(tick, new Rect(center - (TickWidth / 2), 0, TickWidth, mark - 1));
-            context.FillRectangle(tick, new Rect(center - (TickWidth / 2), bar.Bottom + 1, TickWidth, mark - 1));
+            return;
         }
 
-        foreach (var x in new[] { center - (TunerViewModel.InTuneCents * perCent), center + (TunerViewModel.InTuneCents * perCent) })
+        var showsAll = 10 * perCent >= MinLabelDistance;
+        for (var cents = -(int)HalfRangeCents; cents <= HalfRangeCents; cents += 10)
         {
-            DrawTriangle(context, new Point(x, bar.Top), -mark);
-            DrawTriangle(context, new Point(x, bar.Bottom), mark);
+            var x = center + (cents * perCent);
+            var left = Math.Clamp(x - (TickWidth / 2), 0, Math.Max(0, Bounds.Width - TickWidth));
+            context.FillRectangle(mark, new Rect(left, ScaleHeight - TickHeight - 1, TickWidth, TickHeight));
+            var isShown = showsAll ||
+                (cents == 0 ? TunerViewModel.InTuneCents * perCent >= MinZeroDistance : Math.Abs(cents) == (int)HalfRangeCents);
+            if (isShown)
+            {
+                DrawLabel(context, mark, cents, x);
+            }
+        }
+
+        // Was als sauber gilt, steht immer über den Dreiecken.
+        foreach (var limit in new[] { -TunerViewModel.InTuneCents, TunerViewModel.InTuneCents })
+        {
+            DrawLabel(context, mark, limit, center + (limit * perCent));
+        }
+    }
+
+    private void DrawLabel(DrawingContext context, IBrush brush, double cents, double x)
+    {
+        var label = new FormattedText(
+            cents.ToString("+0;−0;0", CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(TextElement.GetFontFamily(this)), LabelSize, brush);
+        using (context.PushOpacity(0.75))
+        {
+            context.DrawText(label, new Point(Math.Clamp(x - (label.Width / 2), 0, Math.Max(0, Bounds.Width - label.Width)), 0));
         }
     }
 
