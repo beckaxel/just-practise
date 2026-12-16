@@ -38,8 +38,11 @@ public sealed partial class KeyTempoViewModel : ObservableObject
         _translator = translator;
         _settings = settings;
         _time = time;
-        MajorKeys = [.. KeyDeck.Circle.Select(root => new PieceKeyChoice(new PieceKey(root, false)))];
-        MinorKeys = [.. KeyDeck.Circle.Select(root => new PieceKeyChoice(new PieceKey((root + 9) % 12, true)))];
+        Circle =
+        [
+            .. KeyDeck.Circle.Select(root => new CircleKey(new PieceKey(root, false))),
+            .. KeyDeck.Circle.Select(root => new CircleKey(new PieceKey((root + 9) % 12, true))),
+        ];
         translator.PropertyChanged += OnTranslatorChanged;
         Transpose.PropertyChanged += OnTransposeChanged;
         Update();
@@ -47,10 +50,6 @@ public sealed partial class KeyTempoViewModel : ObservableObject
 
     /// <summary>Transponieren und Feinstimmung.</summary>
     public TransposeViewModel Transpose { get; } = new();
-
-    /// <summary>Die zwölf Tonarten, in denen das Stück klingen kann, im Tongeschlecht des Stücks.</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<PieceKeyChoice> TargetKeys { get; private set; } = [];
 
     /// <summary>Die Auswahl korrigiert die Tonart des Stücks; sonst wählt sie, worin es klingen soll.</summary>
     [ObservableProperty]
@@ -61,11 +60,19 @@ public sealed partial class KeyTempoViewModel : ObservableObject
 
     public bool HasKey => Key is not null;
 
-    /// <summary>Die Dur-Tonarten im Quintenzirkel.</summary>
-    public IReadOnlyList<PieceKeyChoice> MajorKeys { get; }
+    /// <summary>
+    /// Alle 24 Tonarten für den Quintenzirkel, erst Dur, dann Moll. Beim Transponieren sind es die, die man liest; beim
+    /// Korrigieren die der Aufnahme, also die klingenden.
+    /// </summary>
+    public IReadOnlyList<CircleKey> Circle { get; }
 
-    /// <summary>Die Moll-Tonarten; unter jeder Dur-Tonart steht ihre Paralleltonart.</summary>
-    public IReadOnlyList<PieceKeyChoice> MinorKeys { get; }
+    /// <summary>In der Mitte des Quintenzirkels groß: die gewählte Tonart, „–“ ohne.</summary>
+    [ObservableProperty]
+    public partial string CenterText { get; private set; } = "";
+
+    /// <summary>Darunter klein, nur bei einem transponierenden Instrument: wie es klingt, oder dass die klingende gemeint ist.</summary>
+    [ObservableProperty]
+    public partial string CenterHint { get; private set; } = "";
 
     /// <summary>Was nach der angezeigten Tonart am ehesten stimmt; steht in der Auswahl ganz oben.</summary>
     [ObservableProperty]
@@ -75,8 +82,8 @@ public sealed partial class KeyTempoViewModel : ObservableObject
     public bool HasSuggestions => Suggestions.Count > 0;
 
     /// <summary>
-    /// Die Tonart, z. B. „G-Dur“, transponiert „G-Dur → B-Dur“, oder für ein transponierendes Instrument
-    /// „klingt F-Dur · für dich D-Dur“.
+    /// Die Tonart, in der das Stück gerade spielt, z. B. „G-Dur“; für ein transponierendes Instrument zuerst die, die es
+    /// liest: „A-Dur · klingend C-Dur“.
     /// </summary>
     [ObservableProperty]
     public partial string KeyText { get; private set; } = "";
@@ -211,15 +218,27 @@ public sealed partial class KeyTempoViewModel : ObservableObject
     [RelayCommand]
     private void ChooseTarget() => IsCorrectingKey = !HasKey;
 
-    /// <summary>Transponiert das Stück in diese Tonart und schließt die Auswahl.</summary>
+    /// <summary>Ein Feld im Quintenzirkel: korrigiert die Tonart oder transponiert das Stück dorthin. Schließt die Auswahl.</summary>
     [RelayCommand]
-    private void UseTarget(PieceKeyChoice choice)
+    private void ChooseKey(CircleKey choice)
     {
-        if (Key is { } key)
+        if (IsCorrectingKey)
         {
-            Transpose.TransposeTo(key.Root, choice.Key.Root);
+            CorrectTo(choice.Key);
+        }
+        else if (Key is { } key)
+        {
+            Transpose.TransposeTo(key.Root, choice.Key.Transposed(-Transposition).Root);
             Close();
         }
+    }
+
+    /// <summary>Nimmt das Transponieren zurück und schließt die Auswahl.</summary>
+    [RelayCommand]
+    private void UseOriginal()
+    {
+        Transpose.ToOriginal();
+        Close();
     }
 
     [RelayCommand]
@@ -235,10 +254,12 @@ public sealed partial class KeyTempoViewModel : ObservableObject
 
     /// <summary>Setzt die Tonart von Hand und schließt die Auswahl.</summary>
     [RelayCommand]
-    private void UseKey(PieceKeyChoice choice)
+    private void UseKey(PieceKeyChoice choice) => CorrectTo(choice.Key);
+
+    private void CorrectTo(PieceKey key)
     {
-        _keyByHand = choice.Key;
-        _save?.Invoke(settings => settings.WithKey(choice.Key));
+        _keyByHand = key;
+        _save?.Invoke(settings => settings.WithKey(key));
         Close();
         Update();
     }
@@ -313,14 +334,11 @@ public sealed partial class KeyTempoViewModel : ObservableObject
     private void Update()
     {
         Transpose.ShowTuning(_detected?.Cents, _settings.Value.Tuner.EffectiveReferenceHz);
-        var transposition = _settings.Value.Tuner.EffectiveTransposeSemitones;
         KeyText = Key switch
         {
             null => _translator.Get("player.noKey"),
-            { } key when transposition % 12 == 0 => Sounding(key),
-            { } key => _translator.Format(
-                "player.transposedKey",
-                new Dictionary<string, object?> { ["sounding"] = Sounding(key), ["written"] = Name(key.Transposed(Transpose.Semitones + transposition)) }),
+            { } key when Transposition % 12 == 0 => Name(key.Transposed(Transpose.Semitones)),
+            { } key => $"{Name(key.Transposed(Transpose.Semitones + Transposition))} · {Sounding(key.Transposed(Transpose.Semitones))}",
         };
         BpmText = Bpm is { } bpm ? bpm.ToString(CultureInfo.InvariantCulture) + " BPM" : _translator.Get("player.noBpm");
         IsKeyPale = _keyByHand is null && _hints.Key is null;
@@ -336,20 +354,8 @@ public sealed partial class KeyTempoViewModel : ObservableObject
         DoubleBpm = Bpm * 2 is { } twice and <= FileSettings.MaxBpm ? twice : null;
         OnPropertyChanged(nameof(BpmInput));
 
-        foreach (var choice in MajorKeys.Concat(MinorKeys))
-        {
-            choice.Label = Name(choice.Key);
-            choice.IsSelected = choice.Key == Key;
-        }
-
         OnPropertyChanged(nameof(HasKey));
-        TargetKeys = Key is { } piece
-            ? [.. (piece.IsMinor ? MinorKeys : MajorKeys).Select(choice => new PieceKeyChoice(choice.Key)
-            {
-                Label = choice.Label,
-                IsSelected = choice.Key == piece.Transposed(Transpose.Semitones),
-            })]
-            : [];
+        UpdateCircle();
 
         Suggestions =
         [
@@ -357,13 +363,38 @@ public sealed partial class KeyTempoViewModel : ObservableObject
                 .OfType<PieceKey>()
                 .Distinct()
                 .Where(key => key != Key)
-                .Select(key => new PieceKeyChoice(key) { Label = Name(key) }),
+                .Select(key => new PieceKeyChoice(key, Name(key))),
         ];
     }
 
-    /// <summary>Die Tonart des Stücks und, wenn es transponiert ist, die, in der es klingt.</summary>
+    /// <summary>Um so viele Halbtöne höher als klingend liest das Instrument.</summary>
+    private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
+
+    partial void OnIsCorrectingKeyChanged(bool value) => UpdateCircle();
+
+    private void UpdateCircle()
+    {
+        var isTransposing = Transposition % 12 != 0;
+        var playing = Key?.Transposed(Transpose.Semitones);
+        var selected = IsCorrectingKey ? Key : playing?.Transposed(Transposition);
+        foreach (var field in Circle)
+        {
+            field.Name = Name(field.Key);
+            field.Label = field.Key.RootName(_translator.NoteNaming) + (field.IsMinor && _translator.NoteNaming != NoteNaming.German ? "m" : "");
+            field.IsSelected = field.Key == selected;
+            field.IsOriginal = !IsCorrectingKey && Transpose.IsTransposed && field.Key == Key?.Transposed(Transposition);
+            field.IsAvailable = IsCorrectingKey || field.IsMinor == Key?.IsMinor;
+        }
+
+        CenterText = selected is { } shown ? Name(shown) : "–";
+        CenterHint = !isTransposing ? ""
+            : IsCorrectingKey ? _translator.Get("player.soundingHint")
+            : playing is { } key ? Sounding(key) : "";
+    }
+
+    /// <summary>„klingend C-Dur“.</summary>
     private string Sounding(PieceKey key) =>
-        Transpose.IsTransposed ? $"{Name(key)} → {Name(key.Transposed(Transpose.Semitones))}" : Name(key);
+        _translator.Format("player.soundingKey", new Dictionary<string, object?> { ["key"] = Name(key) });
 
     private string Name(PieceKey key) => _translator.Format(
         key.IsMinor ? "player.minorKey" : "player.majorKey",

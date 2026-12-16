@@ -34,6 +34,8 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
     private void Show(string fileName = "Blues.mp3", PieceAnalysis? detected = null) =>
         _viewModel.Show(NameHints.Read(fileName), _saved, detected, change => _saved = change(_saved));
 
+    private CircleKey Field(PieceKey key) => _viewModel.Circle.Single(field => field.Key == key);
+
     [Fact]
     public void ShowsWhatIsDetectedPaler()
     {
@@ -98,9 +100,12 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
     {
         Show(detected: Detected);
 
-        Assert.Equal(24, _viewModel.MajorKeys.Concat(_viewModel.MinorKeys).Select(choice => choice.Key).Distinct().Count());
-        Assert.Equal("G-Dur", Assert.Single(_viewModel.MajorKeys.Concat(_viewModel.MinorKeys), choice => choice.IsSelected).Label);
-        Assert.Equal("e-Moll", _viewModel.MinorKeys[1].Label); // unter G-Dur
+        Assert.Equal(24, _viewModel.Circle.Select(field => field.Key).Distinct().Count());
+        Assert.Equal("G-Dur", Assert.Single(_viewModel.Circle, field => field.IsSelected).Name);
+        Assert.Equal(["G-Dur", "e-Moll"], _viewModel.Circle.Where(field => field.Position == 1).Select(field => field.Name)); // nebeneinander
+        Assert.Equal(
+            ["", "1♯", "2♯", "3♯", "4♯", "5♯", "6♯", "5♭", "4♭", "3♭", "2♭", "1♭"],
+            _viewModel.Circle.Where(field => !field.IsMinor).Select(field => field.Signature));
     }
 
     [Fact]
@@ -143,10 +148,10 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
 
         _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(9) });
         _viewModel.OnTunerChanged();
-        Assert.Equal("klingt F-Dur · für dich D-Dur", _viewModel.KeyText);
+        Assert.Equal("D-Dur · klingend F-Dur", _viewModel.KeyText);
 
         _translator.SetLanguage("en");
-        Assert.Equal("sounds in F major · for you D major", _viewModel.KeyText);
+        Assert.Equal("D major · sounding F major", _viewModel.KeyText);
     }
 
     [Fact]
@@ -163,21 +168,19 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void TransposesInSemitonesAndShowsTheNewKey()
+    public void TransposesAndShowsTheNewKey()
     {
         Show(detected: Detected);
-        for (var i = 0; i < 3; i++)
-        {
-            _viewModel.Transpose.UpCommand.Execute(null);
-        }
+        _viewModel.ToggleKeyCommand.Execute(null);
+        _viewModel.ChooseKeyCommand.Execute(Field(new PieceKey(10, false)));
 
-        Assert.Equal("G-Dur → B-Dur", _viewModel.KeyText);
-        Assert.Equal("+3", _viewModel.Transpose.Text);
+        Assert.Equal("B-Dur", _viewModel.KeyText);
+        Assert.Equal("G-Dur", Assert.Single(_viewModel.Circle, field => field.IsOriginal).Name);
         Assert.Equal(3, _viewModel.Transpose.Pitch);
         Assert.Equal(3, _saved.Transpose);
         Assert.Null(_saved.Key);
 
-        _viewModel.Transpose.OriginalCommand.Execute(null);
+        _viewModel.UseOriginalCommand.Execute(null);
 
         Assert.Equal("G-Dur", _viewModel.KeyText);
         Assert.True(_saved.IsDefault);
@@ -194,10 +197,11 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
         _viewModel.ToggleKeyCommand.Execute(null);
         Assert.True(_viewModel.IsChoosingTarget);
 
-        _viewModel.UseTargetCommand.Execute(_viewModel.TargetKeys.Single(choice => choice.Key.Root == root));
+        Assert.All(_viewModel.Circle, field => Assert.Equal(!field.IsMinor, field.IsAvailable)); // ein Stück in Dur bleibt in Dur
+        _viewModel.ChooseKeyCommand.Execute(Field(new PieceKey(root, false)));
 
         Assert.Equal(semitones, _viewModel.Transpose.Semitones);
-        Assert.Equal(root, _viewModel.TargetKeys.Single(choice => choice.IsSelected).Key.Root);
+        Assert.Equal(root, _viewModel.Circle.Single(field => field.IsSelected).Key.Root);
         Assert.False(_viewModel.IsOpen);
     }
 
@@ -208,14 +212,18 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
         _viewModel.ToggleKeyCommand.Execute(null);
 
         Assert.True(_viewModel.IsCorrectingKey);
-        Assert.Empty(_viewModel.TargetKeys);
+        Assert.All(_viewModel.Circle, field => Assert.True(field.IsAvailable));
+        Assert.Equal("–", _viewModel.CenterText);
+
+        _viewModel.ChooseKeyCommand.Execute(Field(new PieceKey(9, true)));
+        Assert.Equal(("a-Moll", "Am"), (_viewModel.KeyText, _saved.Key));
     }
 
     [Fact]
     public void FineTuningEvensOutTheDeviation()
     {
         Show(detected: Detected);
-        _viewModel.Transpose.UpCommand.Execute(null);
+        _viewModel.Transpose.TransposeTo(7, 8);
         _viewModel.Transpose.ToggleFineTuneCommand.Execute(null);
 
         Assert.Equal(0.8, _viewModel.Transpose.Pitch, 6);
@@ -248,19 +256,15 @@ public sealed class KeyTempoViewModelTests : IAsyncDisposable
         Show(detected: Detected);
         _settings.Update(settings => settings with { Tuner = settings.Tuner with { TransposeSemitones = 9 } });
         _viewModel.OnTunerChanged();
-        _viewModel.Transpose.DownCommand.Execute(null);
-        _viewModel.Transpose.DownCommand.Execute(null);
+        _viewModel.ToggleKeyCommand.Execute(null);
+        Assert.Equal(("E-Dur", "klingend G-Dur"), (_viewModel.CenterText, _viewModel.CenterHint));
 
-        Assert.Equal("klingt G-Dur → F-Dur · für dich D-Dur", _viewModel.KeyText);
-    }
+        _viewModel.ChooseKeyCommand.Execute(Field(new PieceKey(2, false))); // gewählt wird, was man liest
 
-    [Fact]
-    public void StopsAtSixSemitones()
-    {
-        _saved = _saved.WithTranspose(6);
-        Show();
+        Assert.Equal("D-Dur · klingend F-Dur", _viewModel.KeyText);
+        Assert.Equal(-2, _saved.Transpose);
 
-        Assert.False(_viewModel.Transpose.UpCommand.CanExecute(null));
-        Assert.True(_viewModel.Transpose.DownCommand.CanExecute(null));
+        _viewModel.CorrectKeyCommand.Execute(null);
+        Assert.Equal(("G-Dur", "klingend"), (_viewModel.CenterText, _viewModel.CenterHint)); // korrigiert wird die Aufnahme
     }
 }

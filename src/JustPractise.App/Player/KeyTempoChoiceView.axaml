@@ -5,13 +5,6 @@
              x:Class="JustPractise.App.Player.KeyTempoChoiceView"
              x:DataType="p:KeyTempoViewModel">
   <!-- Die Auswahl zum Korrigieren von Tonart oder Tempo -->
-  <UserControl.Resources>
-    <DataTemplate x:Key="KeyTemplate" x:DataType="p:PieceKeyChoice">
-      <Button Classes="choice" MinWidth="0" Padding="4,0" HorizontalAlignment="Stretch" Classes.accent="{Binding IsSelected}"
-              Content="{Binding Label}"
-              Command="{Binding $parent[UserControl].((p:KeyTempoViewModel)DataContext).UseKeyCommand}" CommandParameter="{Binding}" />
-    </DataTemplate>
-  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="Button.choice, RepeatButton.step">
       <Setter Property="MinWidth" Value="60" />
@@ -19,6 +12,29 @@
       <Setter Property="FontSize" Value="17" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Die Felder des Quintenzirkels; sie zeichnen sich selbst -->
+    <Style Selector="p|CircleKeyButton">
+      <Setter Property="Template" Value="{x:Null}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="MarkBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="p|CircleKeyButton.minor">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="p|CircleKeyButton:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseMediumLowBrush}" />
+    </Style>
+    <Style Selector="p|CircleKeyButton.selected">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="p|CircleKeyButton:disabled">
+      <Setter Property="Opacity" Value="0.3" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="14" />
@@ -31,72 +47,73 @@
           Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
     <Panel>
-      <!-- Tonart: transponieren oder korrigieren. Beim Korrigieren steht oben, was sonst am ehesten stimmt, darunter alle
-           24 im Quintenzirkel, Moll unter seinem Dur -->
-      <StackPanel Spacing="12" Width="620" IsVisible="{Binding IsKeyOpen}">
-        <Grid ColumnDefinitions="*,Auto">
+      <!-- Tonart: transponieren oder korrigieren, beides im Quintenzirkel; daneben (in schmalen Fenstern darunter) die
+           Umschaltung und beim Korrigieren, was sonst am ehesten stimmt -->
+      <DockPanel IsVisible="{Binding IsKeyOpen}">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
           <TextBlock Classes="toolTitle" Text="{l:Tr player.keyTitle}" />
           <Button Grid.Column="1" Classes="flat tool" Command="{Binding CloseChoiceCommand}" ToolTip.Tip="{l:Tr player.closeChoice}">
             <PathIcon Data="{StaticResource ChevronUpIcon}" />
           </Button>
         </Grid>
-        <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding HasKey}">
-          <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsChoosingTarget}"
-                  Content="{l:Tr player.transposeTo}" Command="{Binding ChooseTargetCommand}" />
-          <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsCorrectingKey}"
-                  Content="{l:Tr player.correctKey}" Command="{Binding CorrectKeyCommand}" />
-        </UniformGrid>
-
-        <!-- Worin das Stück klingen soll: die zwölf Tonarten seines Tongeschlechts -->
-        <ItemsControl ItemsSource="{Binding TargetKeys}" IsVisible="{Binding IsChoosingTarget}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <UniformGrid Columns="6" ColumnSpacing="6" RowSpacing="6" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="p:PieceKeyChoice">
-              <Button Classes="choice" MinWidth="0" Padding="4,0" HorizontalAlignment="Stretch" Classes.accent="{Binding IsSelected}"
-                      Content="{Binding Label}"
-                      Command="{Binding $parent[UserControl].((p:KeyTempoViewModel)DataContext).UseTargetCommand}" CommandParameter="{Binding}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <StackPanel Spacing="12" IsVisible="{Binding IsCorrectingKey}">
-          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasSuggestions}">
-            <TextBlock Classes="label" Text="{l:Tr player.maybe}" VerticalAlignment="Center" />
-            <ItemsControl ItemsSource="{Binding Suggestions}">
+        <WrapPanel ItemSpacing="24" LineSpacing="12">
+          <Panel Width="400" Height="400">
+            <ItemsControl x:Name="Circle" ItemsSource="{Binding Circle}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="8" />
+                  <p:CircleOfFifthsPanel />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="p:PieceKeyChoice">
-                  <Button Classes="choice" MinWidth="130" FontWeight="SemiBold" Content="{Binding Label}"
-                          Command="{Binding $parent[UserControl].((p:KeyTempoViewModel)DataContext).UseKeyCommand}" CommandParameter="{Binding}" />
+                <DataTemplate x:DataType="p:CircleKey">
+                  <p:CircleKeyButton Classes.minor="{Binding IsMinor}" Classes.selected="{Binding IsSelected}"
+                                     Position="{Binding Position}" IsInner="{Binding IsMinor}" IsMarked="{Binding IsOriginal}"
+                                     Text="{Binding Label}" Signature="{Binding Signature}" IsEnabled="{Binding IsAvailable}"
+                                     AutomationProperties.Name="{Binding Name}"
+                                     Command="{Binding $parent[UserControl].((p:KeyTempoViewModel)DataContext).ChooseKeyCommand}" CommandParameter="{Binding}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- In der Mitte die gewählte Tonart, beim transponierenden Instrument mit der klingenden -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="150" IsHitTestVisible="False">
+              <TextBlock Text="{Binding CenterText}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding CenterHint}" FontSize="14" Opacity="0.75" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                         IsVisible="{Binding CenterHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Panel>
+          <StackPanel Width="220" Spacing="8">
+            <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsChoosingTarget}" IsVisible="{Binding HasKey}"
+                    Content="{l:Tr player.transposeTo}" Command="{Binding ChooseTargetCommand}" />
+            <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsCorrectingKey}" IsVisible="{Binding HasKey}"
+                    Content="{l:Tr player.correctKey}" Command="{Binding CorrectKeyCommand}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:Tr player.transposeHint}" IsVisible="{Binding IsChoosingTarget}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:Tr player.correctHint}" IsVisible="{Binding IsCorrectingKey}" />
+            <Panel IsVisible="{Binding IsChoosingTarget}">
+              <Button x:Name="ToOriginal" Classes="choice" HorizontalAlignment="Stretch" Content="{l:Tr player.useOriginal}" IsVisible="{Binding Transpose.IsTransposed}"
+                      Command="{Binding UseOriginalCommand}" ToolTip.Tip="{l:Tr player.transposeReset}" />
+            </Panel>
+            <StackPanel Spacing="8" IsVisible="{Binding IsCorrectingKey}">
+              <StackPanel Spacing="8" IsVisible="{Binding HasSuggestions}">
+                <TextBlock Classes="label" Text="{l:Tr player.maybe}" />
+                <ItemsControl ItemsSource="{Binding Suggestions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:PieceKeyChoice">
+                      <Button Classes="choice" HorizontalAlignment="Stretch" FontWeight="SemiBold" Content="{Binding Label}"
+                              Command="{Binding $parent[UserControl].((p:KeyTempoViewModel)DataContext).UseKeyCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <Button Classes="choice" HorizontalAlignment="Stretch" Content="{l:Tr player.useDetected}" IsVisible="{Binding IsKeyByHand}" Command="{Binding ResetKeyCommand}" />
+            </StackPanel>
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding MajorKeys}" ItemTemplate="{StaticResource KeyTemplate}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="6" ColumnSpacing="6" RowSpacing="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-          </ItemsControl>
-          <ItemsControl ItemsSource="{Binding MinorKeys}" ItemTemplate="{StaticResource KeyTemplate}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="6" ColumnSpacing="6" RowSpacing="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-          </ItemsControl>
-          <Button Classes="choice" Content="{l:Tr player.useDetected}" IsVisible="{Binding IsKeyByHand}" Command="{Binding ResetKeyCommand}" />
-        </StackPanel>
-      </StackPanel>
+        </WrapPanel>
+      </DockPanel>
 
       <!-- Tempo: halb und doppelt, − Eingabe +, Tap -->
       <StackPanel Spacing="12" Width="400" IsVisible="{Binding IsBpmOpen}">

@@ -26,14 +26,6 @@
       <Setter Property="Width" Value="32" />
       <Setter Property="Height" Value="32" />
     </Style>
-    <Style Selector="Button.pitch, RepeatButton.pitch">
-      <Setter Property="MinWidth" Value="52" />
-      <Setter Property="Height" Value="48" />
-      <Setter Property="FontSize" Value="18" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
     <Style Selector="p|WaveformControl">
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="WaveBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
@@ -118,15 +110,6 @@
                 <PathIcon Data="{StaticResource DeleteMarkerIcon}" />
               </Button>
             </Panel>
-          </StackPanel>
-          <!-- Transponieren in Halbtönen; ein Tipp auf den Wert setzt zurück -->
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      DataContext="{Binding Transpose}">
-            <TextBlock Classes="label" Text="{l:Tr player.transpose}" Margin="0,0,12,0" />
-            <RepeatButton Classes="pitch" Content="−" Command="{Binding DownCommand}" ToolTip.Tip="{l:Tr player.transposeDown}" />
-            <Button Classes="flat pitch" Classes.accent="{Binding IsTransposed}" Content="{Binding Text}"
-                    Command="{Binding OriginalCommand}" ToolTip.Tip="{l:Tr player.transposeReset}" />
-            <RepeatButton Classes="pitch" Content="+" Command="{Binding UpCommand}" ToolTip.Tip="{l:Tr player.transposeUp}" />
           </StackPanel>
         </Grid>
 

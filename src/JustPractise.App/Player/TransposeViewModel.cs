@@ -18,8 +18,7 @@ public sealed partial class TransposeViewModel : ObservableObject
 
     /// <summary>Um so viele Halbtöne klingt das Stück höher (oder tiefer) als aufgenommen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Text), nameof(IsTransposed), nameof(Pitch))]
-    [NotifyCanExecuteChangedFor(nameof(UpCommand), nameof(DownCommand))]
+    [NotifyPropertyChangedFor(nameof(IsTransposed), nameof(Pitch))]
     public partial int Semitones { get; private set; }
 
     /// <summary>Die Abweichung vom Kammerton wird ausgeglichen.</summary>
@@ -35,14 +34,6 @@ public sealed partial class TransposeViewModel : ObservableObject
     public bool HasDeviation => Math.Abs(DeviationCents) >= MinCents;
 
     public bool IsTransposed => Semitones != 0;
-
-    /// <summary>Die Halbtöne mit Vorzeichen, z. B. „+3“.</summary>
-    public string Text => Semitones switch
-    {
-        > 0 => $"+{Semitones}",
-        < 0 => $"−{-Semitones}",
-        _ => "0",
-    };
 
     /// <summary>Was der Player einstellt, in Halbtönen mit der Feinstimmung.</summary>
     public double Pitch => Semitones - (IsFineTuned && HasDeviation ? DeviationCents / 100 : 0);
@@ -87,14 +78,8 @@ public sealed partial class TransposeViewModel : ObservableObject
         Set(up >= 6 ? up - 12 : up);
     }
 
-    [RelayCommand(CanExecute = nameof(CanGoUp))]
-    private void Up() => Set(Semitones + 1);
-
-    [RelayCommand(CanExecute = nameof(CanGoDown))]
-    private void Down() => Set(Semitones - 1);
-
-    [RelayCommand]
-    private void Original() => Set(0);
+    /// <summary>Zurück zur Tonhöhe der Aufnahme.</summary>
+    public void ToOriginal() => Set(0);
 
     [RelayCommand]
     private void ToggleFineTune()
@@ -105,10 +90,6 @@ public sealed partial class TransposeViewModel : ObservableObject
             _save(settings => settings.WithFineTune(IsFineTuned));
         }
     }
-
-    private bool CanGoUp => Semitones < FileSettings.MaxTranspose;
-
-    private bool CanGoDown => Semitones > -FileSettings.MaxTranspose;
 
     private void Set(int semitones)
     {

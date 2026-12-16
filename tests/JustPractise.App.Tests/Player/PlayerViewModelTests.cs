@@ -514,8 +514,7 @@ public sealed class PlayerViewModelTests : IAsyncDisposable
     public async Task TransposesPerFileAndKeepsItInTheSidecar()
     {
         await _viewModel.OpenAsync(File());
-        _viewModel.Transpose.DownCommand.Execute(null);
-        _viewModel.Transpose.DownCommand.Execute(null);
+        _viewModel.Transpose.TransposeTo(7, 5);
         Assert.Equal(-2, _player.Pitch);
 
         await _viewModel.OpenAsync(File("Blues - Demo.mp3"));
