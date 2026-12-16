@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.TempoNameStepperView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Das Tempo über seine italienische Bezeichnung: − und + gehen zur nächsten, Antippen zeigt alle mit ihrem mittleren Tempo -->
+  <StackPanel Classes="stepper" Orientation="Horizontal">
+    <RepeatButton x:Name="SlowerName" Content="−" Command="{Binding SlowerNameCommand}" ToolTip.Tip="{l:Tr metronome.slowerName}" />
+    <Button x:Name="TempoNameButton" Classes="flat value" Width="108" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseTempoName}">
+      <FlyoutBase.AttachedFlyout>
+        <Flyout Placement="Top">
+          <ItemsControl ItemsSource="{Binding TempoNameChoices}" MinWidth="210">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:TempoNameChoice">
+                <Button Classes="flat" MinHeight="42" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Center" Click="OnTempoNameChosen">
+                  <Grid ColumnDefinitions="28,*,Auto">
+                    <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="17" FontStyle="Italic" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Bpm, StringFormat='{}{0} BPM'}" FontSize="14" Opacity="0.65" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Flyout>
+      </FlyoutBase.AttachedFlyout>
+      <TextBlock Text="{Binding TempoName}" FontSize="18" FontStyle="Italic" FontWeight="SemiBold" />
+    </Button>
+    <RepeatButton x:Name="FasterName" Content="+" Command="{Binding FasterNameCommand}" ToolTip.Tip="{l:Tr metronome.fasterName}" />
+  </StackPanel>
+</UserControl>

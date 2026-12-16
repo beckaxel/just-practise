@@ -22,17 +22,19 @@ public static class TempoName
         (200, "Prestissimo"),
     ];
 
-    public static string For(int bpm)
-    {
-        var name = Names[0].Name;
-        foreach (var (fromBpm, candidate) in Names)
-        {
-            if (bpm >= fromBpm)
-            {
-                name = candidate;
-            }
-        }
+    /// <summary>Alle Bezeichnungen von langsam nach schnell.</summary>
+    public static IReadOnlyList<string> All { get; } = [.. Names.Select(entry => entry.Name)];
 
-        return name;
+    public static string For(int bpm) => Names[IndexOf(bpm)].Name;
+
+    /// <summary>Die Stelle der Bezeichnung zu diesem Tempo in <see cref="All"/>.</summary>
+    public static int IndexOf(int bpm) => Math.Max(0, Array.FindLastIndex(Names, entry => bpm >= entry.FromBpm));
+
+    /// <summary>Das mittlere Tempo einer Bezeichnung, innerhalb dessen, was das Metronom kann.</summary>
+    public static int MiddleBpm(int index)
+    {
+        var from = Math.Max(Names[index].FromBpm, BeatClock.MinBpm);
+        var to = index + 1 < Names.Length ? Names[index + 1].FromBpm - 1 : BeatClock.MaxBpm;
+        return (from + to + 1) / 2;
     }
 }

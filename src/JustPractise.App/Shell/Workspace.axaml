@@ -22,6 +22,17 @@
     <Style Selector="StackPanel#Below > Border.strip">
       <Setter Property="Margin" Value="16,0,16,8" />
     </Style>
+    <!-- Aufgeklappt steht der Pfeil in der Ecke am freien Rand zum Player: dem, der sich beim Zuklappen bewegt -->
+    <Style Selector="Border.strip.expanded Button.resize">
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Border.strip.expanded.below Button.resize">
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.strip.expanded PathIcon.kind">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
     <Style Selector="Border.strip PathIcon.kind">
       <Setter Property="Width" Value="22" />
       <Setter Property="Height" Value="22" />
@@ -57,48 +68,52 @@
     <DockPanel x:Name="Main" Grid.Column="2">
       <!-- Die Streifen stellt Workspace.axaml.cs je nach Einstellung nach oben oder unten, in dieser Reihenfolge -->
       <StackPanel x:Name="Above" DockPanel.Dock="Top">
-        <Border x:Name="TunerStrip" Classes="strip" IsVisible="{Binding Strips.Tuner.IsShown}">
-          <StackPanel Spacing="4">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-              <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
-              <tu:TunerStripView Grid.Column="1" DataContext="{Binding Shell.Tuner}"
+        <Border x:Name="TunerStrip" Classes="strip" IsVisible="{Binding Strips.Tuner.IsShown}"
+                Classes.expanded="{Binding Strips.Tuner.IsExpanded}" Classes.below="{Binding Strips.Tuner.IsBelow}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
+            <StackPanel Grid.Column="1" Spacing="4">
+              <tu:TunerStripView DataContext="{Binding Shell.Tuner}"
                                  IsLarge="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsExpanded}" />
-              <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Tuner.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
-                <Panel>
-                  <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Tuner.IsExpanded}" />
-                  <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Tuner.IsExpanded}" />
-                </Panel>
+              <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
+                         FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
+              <Button Classes="flat" Margin="-6,0,0,0" MinHeight="40" Padding="8,4" IsVisible="{Binding Strips.Tuner.IsExpanded}"
+                      Click="OnTunerSettings" ToolTip.Tip="{l:Tr settings.open}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource SettingsIcon}" Width="16" Height="16" />
+                  <TextBlock Text="{l:Tr tuner.reference}" Opacity="0.7" FontSize="15" />
+                  <TextBlock Text="{Binding Shell.Tuner.ReferenceText}" FontSize="15" />
+                </StackPanel>
               </Button>
-            </Grid>
-            <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap" Margin="34,0,0,0"
-                       FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
-            <Button Classes="flat" Margin="28,0,0,0" MinHeight="40" Padding="8,4" IsVisible="{Binding Strips.Tuner.IsExpanded}"
-                    Click="OnTunerSettings" ToolTip.Tip="{l:Tr settings.open}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{StaticResource SettingsIcon}" Width="16" Height="16" />
-                <TextBlock Text="{l:Tr tuner.reference}" Opacity="0.7" FontSize="15" />
-                <TextBlock Text="{Binding Shell.Tuner.ReferenceText}" FontSize="15" />
-              </StackPanel>
+            </StackPanel>
+            <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Tuner.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+              <Panel>
+                <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Tuner.PointsUp}" />
+                <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Tuner.PointsUp}" />
+              </Panel>
             </Button>
-          </StackPanel>
+          </Grid>
         </Border>
-        <Border x:Name="MetronomeStrip" Classes="strip" IsVisible="{Binding Strips.Metronome.IsShown}">
-          <StackPanel>
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-              <PathIcon Classes="kind" Data="{StaticResource TempoIcon}" ToolTip.Tip="{l:Tr metronome.title}" />
-              <m:MetronomeStripView Grid.Column="1" DataContext="{Binding Shell.Metronome}" />
-              <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Metronome.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
-                <Panel>
-                  <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Metronome.IsExpanded}" />
-                  <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Metronome.IsExpanded}" />
-                </Panel>
-              </Button>
-            </Grid>
-            <!-- Nimmt in kleinen Fenstern nicht den ganzen Platz weg, sondern scrollt; die Höhe setzt Workspace.axaml.cs -->
-            <ScrollViewer x:Name="MetronomeMore" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Strips.Metronome.IsExpanded}">
-              <m:MetronomeView ShowsRhythm="False" DataContext="{Binding Shell.Metronome}" Margin="4,12,20,8" MaxWidth="1200" />
-            </ScrollViewer>
-          </StackPanel>
+        <Border x:Name="MetronomeStrip" Classes="strip" IsVisible="{Binding Strips.Metronome.IsShown}"
+                Classes.expanded="{Binding Strips.Metronome.IsExpanded}" Classes.below="{Binding Strips.Metronome.IsBelow}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <PathIcon Classes="kind" Data="{StaticResource TempoIcon}" ToolTip.Tip="{l:Tr metronome.title}" />
+            <StackPanel Grid.Column="1">
+              <m:MetronomeStripView x:Name="MetronomeControls" DataContext="{Binding Shell.Metronome}"
+                                    IsExpanded="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Metronome.IsExpanded}" />
+              <!-- Nimmt in kleinen Fenstern nicht den ganzen Platz weg, sondern scrollt; die Höhe setzt Workspace.axaml.cs.
+                   Der Scrollbalken steht im Abstand zur Spalte des Pfeils, nicht über dem Inhalt. -->
+              <ScrollViewer x:Name="MetronomeMore" Margin="0,8,-12,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Strips.Metronome.IsExpanded}">
+                <m:MetronomeMoreView DataContext="{Binding Shell.Metronome}" Margin="0,0,12,0" />
+              </ScrollViewer>
+            </StackPanel>
+            <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Metronome.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+              <Panel>
+                <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Metronome.PointsUp}" />
+                <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Metronome.PointsUp}" />
+              </Panel>
+            </Button>
+          </Grid>
         </Border>
       </StackPanel>
       <StackPanel x:Name="Below" DockPanel.Dock="Bottom" />

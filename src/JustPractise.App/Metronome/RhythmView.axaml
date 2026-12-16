@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.RhythmView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Schläge pro Takt, Unterteilung und Swing; Antippen eines Werts öffnet seine Schnellauswahl -->
+  <UserControl.Styles>
+    <Style Selector="Grid#Groups > StackPanel.swing">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <!-- In schmalen Fenstern steht Swing in einer eigenen Reihe -->
+    <Style Selector="Grid#Groups.narrow > StackPanel.swing">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Grid#Groups.narrow > Border.second">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid x:Name="Groups" ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="28">
+    <Border Classes="groupDivider" Grid.Column="1" />
+    <Border Classes="groupDivider second" Grid.Column="2" />
+    <StackPanel Spacing="4">
+      <TextBlock Classes="label" Text="{l:Tr metronome.beatsSection}" />
+      <StackPanel Classes="stepper" Orientation="Horizontal">
+        <RepeatButton x:Name="FewerBeats" Content="−" Command="{Binding FewerBeatsCommand}" ToolTip.Tip="{l:Tr metronome.fewerBeats}" />
+        <Button x:Name="BeatsButton" Classes="flat value" Width="58" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseBeats}">
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="Top">
+              <ItemsControl ItemsSource="{Binding BeatChoices}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="c:NumberChoice">
+                    <Button Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                            Classes.accent="{Binding IsSelected}" Content="{Binding Label}" Click="OnBeatsChosen" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Flyout>
+          </FlyoutBase.AttachedFlyout>
+          <TextBlock Classes="number" Text="{Binding Meter.Beats}" />
+        </Button>
+        <RepeatButton x:Name="MoreBeats" Content="+" Command="{Binding MoreBeatsCommand}" ToolTip.Tip="{l:Tr metronome.moreBeats}" />
+      </StackPanel>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Spacing="4">
+      <TextBlock Classes="label" Text="{l:Tr metronome.subdivisions}" />
+      <StackPanel Classes="stepper" Orientation="Horizontal">
+        <RepeatButton x:Name="FewerSubdivisions" Content="−" Command="{Binding FewerSubdivisionsCommand}" ToolTip.Tip="{l:Tr metronome.fewerSubdivisions}" />
+        <Button x:Name="SubdivisionButton" Classes="flat value" Width="84" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseSubdivision}">
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="Top">
+              <ItemsControl ItemsSource="{Binding SubdivisionChoices}" MinWidth="180">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:SubdivisionChoice">
+                    <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Center" Click="OnSubdivisionChosen">
+                      <Grid ColumnDefinitions="28,28,*">
+                        <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="17" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Flyout>
+          </FlyoutBase.AttachedFlyout>
+          <StackPanel>
+            <TextBlock Classes="number" Text="{Binding Subdivisions}" />
+            <TextBlock Classes="unit" Text="{Binding SubdivisionName}" />
+          </StackPanel>
+        </Button>
+        <RepeatButton x:Name="MoreSubdivisions" Content="+" Command="{Binding MoreSubdivisionsCommand}" ToolTip.Tip="{l:Tr metronome.moreSubdivisions}" />
+      </StackPanel>
+    </StackPanel>
+    <!-- Swing gibt es nur bei Achteln und Sechzehnteln; sonst ist er blass. Der Hinweis hängt an der äußeren Fläche, denn
+         was abgeschaltet ist, bekommt die Maus nicht. -->
+    <StackPanel x:Name="SwingPart" Classes="swing" Spacing="4" HorizontalAlignment="Left" Background="Transparent" ToolTip.Tip="{l:Tr metronome.swingTip}" ToolTip.ServiceEnabled="{Binding !CanSwing}">
+      <TextBlock Classes="label" Text="{l:Tr metronome.swing}" />
+      <StackPanel Orientation="Horizontal" IsEnabled="{Binding CanSwing}" ToolTip.ServiceEnabled="True">
+        <CheckBox x:Name="SwingCheck" Classes="bare" IsChecked="{Binding IsSwinging}" AutomationProperties.Name="{l:Tr metronome.swing}" />
+        <StackPanel Classes="stepper" Orientation="Horizontal" IsEnabled="{Binding IsSwinging}">
+          <RepeatButton x:Name="LessSwing" Content="−" Command="{Binding LessSwingCommand}" ToolTip.Tip="{l:Tr metronome.straighter}" />
+          <Button x:Name="SwingButton" Classes="flat value" Width="72" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseSwing}">
+            <FlyoutBase.AttachedFlyout>
+              <Flyout Placement="Top">
+                <ItemsControl ItemsSource="{Binding SwingChoices}" MinWidth="140">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:SwingChoice">
+                      <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Center" Click="OnSwingChosen">
+                        <Grid ColumnDefinitions="28,*">
+                          <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="17" VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Flyout>
+            </FlyoutBase.AttachedFlyout>
+            <TextBlock Classes="number" Text="{Binding SwingText}" />
+          </Button>
+          <RepeatButton x:Name="MoreSwing" Content="+" Command="{Binding MoreSwingCommand}" ToolTip.Tip="{l:Tr metronome.swingier}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

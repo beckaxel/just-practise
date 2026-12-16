@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.TempoStepperView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Das Tempo mit − und +; Antippen öffnet die Voreinstellungen. Im zugeklappten Streifen steht der Name darunter. -->
+  <UserControl.Styles>
+    <Style Selector="Button#TempoButton">
+      <Setter Property="Width" Value="88" />
+    </Style>
+    <!-- Der längste Name, „Prestissimo“, braucht mehr Platz als die Zahl -->
+    <Style Selector="Button#TempoButton.named">
+      <Setter Property="Width" Value="100" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Classes="stepper" Orientation="Horizontal">
+    <RepeatButton x:Name="Slower" Content="−" Command="{Binding SlowerCommand}" ToolTip.Tip="{l:Tr metronome.slower}" />
+    <Button x:Name="TempoButton" Classes="flat value" Classes.named="{Binding $parent[m:TempoStepperView].ShowsName}" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseTempo}">
+      <FlyoutBase.AttachedFlyout>
+        <Flyout Placement="Top">
+          <ItemsControl ItemsSource="{Binding TempoPresets}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:NumberChoice">
+                <Button Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        Classes.accent="{Binding IsSelected}" Content="{Binding Label}" Click="OnTempoChosen" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Flyout>
+      </FlyoutBase.AttachedFlyout>
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+          <TextBlock Classes="number" Text="{Binding Bpm}" />
+          <TextBlock Classes="unit" Text="BPM" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+        </StackPanel>
+        <TextBlock Classes="tempoName" Text="{Binding TempoName}" IsVisible="{Binding $parent[m:TempoStepperView].ShowsName}" />
+      </StackPanel>
+    </Button>
+    <RepeatButton x:Name="Faster" Content="+" Command="{Binding FasterCommand}" ToolTip.Tip="{l:Tr metronome.faster}" />
+  </StackPanel>
+</UserControl>

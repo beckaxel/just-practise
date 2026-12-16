@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Metronome.TempoTrainerView"
+             x:DataType="m:MetronomeViewModel">
+  <!-- Automatisch steigern: alle n Takte um m BPM schneller, solange das Metronom läuft; das Häkchen schaltet es ein -->
+  <Grid ColumnDefinitions="Auto,*">
+    <CheckBox x:Name="TrainerCheck" Classes="bare" IsChecked="{Binding IsTrainerOn}" AutomationProperties.Name="{l:Tr metronome.speedUp}"
+              ToolTip.Tip="{l:Tr metronome.trainerTip}" />
+    <WrapPanel Grid.Column="1" ItemSpacing="6" LineSpacing="8" IsEnabled="{Binding IsTrainerOn}">
+      <WrapPanel.Styles>
+        <Style Selector="RepeatButton">
+          <Setter Property="Width" Value="44" />
+          <Setter Property="Height" Value="48" />
+          <Setter Property="FontSize" Value="22" />
+          <Setter Property="HorizontalContentAlignment" Value="Center" />
+          <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock">
+          <Setter Property="FontSize" Value="16" />
+          <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.number">
+          <Setter Property="FontSize" Value="20" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+          <Setter Property="MinWidth" Value="28" />
+          <Setter Property="TextAlignment" Value="Center" />
+        </Style>
+      </WrapPanel.Styles>
+      <TextBlock Text="{l:Tr metronome.trainerEvery}" />
+      <RepeatButton Content="−" Command="{Binding FewerTrainerBarsCommand}" ToolTip.Tip="{l:Tr metronome.fewerTrainerBars}" />
+      <TextBlock Classes="number" Text="{Binding TrainerBars}" />
+      <RepeatButton Content="+" Command="{Binding MoreTrainerBarsCommand}" ToolTip.Tip="{l:Tr metronome.moreTrainerBars}" />
+      <TextBlock Text="{l:Tr metronome.trainerBars}" />
+      <RepeatButton Content="−" Command="{Binding SmallerTrainerStepCommand}" ToolTip.Tip="{l:Tr metronome.smallerTrainerStep}" />
+      <TextBlock Classes="number" Text="{Binding TrainerStepBpm}" />
+      <RepeatButton Content="+" Command="{Binding LargerTrainerStepCommand}" ToolTip.Tip="{l:Tr metronome.largerTrainerStep}" />
+      <TextBlock Text="{l:Tr metronome.trainerFaster}" />
+    </WrapPanel>
+  </Grid>
+</UserControl>

@@ -68,6 +68,12 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     /// <summary>Tempo-Voreinstellungen: von 40 in Zwanzigern bis 200.</summary>
     private static readonly int[] PresetBpms = [40, 60, 80, 100, 120, 140, 160, 180, 200];
 
+    /// <summary>Swing zur schnellen Auswahl: leicht, sanft (Standard), triolisch, punktiert.</summary>
+    private static readonly int[] PresetSwings = [55, 60, 67, 75];
+
+    /// <summary>Schläge pro Takt zur schnellen Auswahl; alle anderen über − und +.</summary>
+    private static readonly int[] PresetBeats = [2, 3, 4, 6, 8, 16];
+
     private readonly IMetronome _metronome;
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly TimeProvider _time;
@@ -95,6 +101,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         translator.PropertyChanged += OnTranslatorChanged; // lebt so lange wie die App
 
         TempoPresets = [.. PresetBpms.Select(bpm => new NumberChoice(bpm))];
+        BeatChoices = [.. PresetBeats.Select(beats => new NumberChoice(beats))];
         CustomRows =
         [
             new CustomClickRow(ClickLevel.Accent, translator.Get("metronome.accentLevel")),
@@ -170,11 +177,15 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
 
     /// <summary>Tempo in Schlägen pro Minute, 30 bis 250.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BpmInput), nameof(TempoName), nameof(TempoCaption))]
+    [NotifyPropertyChangedFor(nameof(BpmInput), nameof(TempoName), nameof(TempoNameChoices), nameof(TempoCaption))]
     public partial int Bpm { get; set; }
 
     /// <summary>Die italienische Tempobezeichnung zum Tempo, z. B. „Allegro“.</summary>
     public string TempoName => Core.Metronome.TempoName.For(Bpm);
+
+    /// <summary>Alle Bezeichnungen zur schnellen Auswahl; sie stellen ihr mittleres Tempo ein.</summary>
+    public IReadOnlyList<TempoNameChoice> TempoNameChoices =>
+        [.. Core.Metronome.TempoName.All.Select((name, index) => new TempoNameChoice(name, Core.Metronome.TempoName.MiddleBpm(index), name == TempoName))];
 
     /// <summary>Die Bezeichnung für die Werkzeugleiste: wie in Noten mit dem Zusatz „Swing“, solange er wirkt.</summary>
     public string TempoCaption => IsSwingActive ? $"{TempoName} · {_translator.Get("metronome.swing")}" : TempoName;
@@ -261,10 +272,20 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
 
     /// <summary>Wie stark der Swing ist, 50 % (gerade) bis 75 % (punktiert); ab Werk 60 %.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SwingText), nameof(SwingChoices))]
     public partial double SwingPercent { get; set; } = MetronomeSetup.DefaultSwingPercent;
 
     /// <summary>Swing gibt es nur bei Achteln und Sechzehnteln; sonst ist seine Einstellung ausgeblendet.</summary>
     public bool CanSwing => Subdivisions is 2 or 4;
+
+    /// <summary>Der eingestellte Swing, auch wenn er gerade aus ist, z. B. „60 %“.</summary>
+    public string SwingText => PercentText((int)SwingPercent);
+
+    /// <summary>Swing zur schnellen Auswahl.</summary>
+    public IReadOnlyList<SwingChoice> SwingChoices =>
+        [.. PresetSwings.Select(percent => new SwingChoice(percent, PercentText(percent), percent == (int)SwingPercent))];
+
+    private static string PercentText(int percent) => $"{percent} %";
 
     /// <summary>Was beim Metronom ankommt: der Anteil des Offbeats, 0,5 ohne Swing.</summary>
     private double EffectiveSwing => IsSwinging ? SwingPercent / 100 : BeatClock.StraightSwing;
@@ -286,7 +307,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
 
     /// <summary>Klicks pro Schlag: 1 ohne Unterteilung, 2 Achtel, 3 Triolen, 4 Sechzehntel, 5 Quintolen, 6 Sextolen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(CanSwing), nameof(HasSubdivisions), nameof(IsSwingActive), nameof(TempoCaption))]
+    [NotifyPropertyChangedFor(nameof(SubdivisionValue), nameof(SubdivisionName), nameof(SubdivisionChoices), nameof(CanSwing), nameof(HasSubdivisions), nameof(IsSwingActive), nameof(TempoCaption))]
     public partial int Subdivisions { get; private set; }
 
     /// <summary>Die Unterteilung für den Regler, der mit <see cref="double"/> arbeitet.</summary>
@@ -303,10 +324,19 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     private void FewerSubdivisions() => SubdivisionValue--;
 
     /// <summary>Der Name der Unterteilung neben dem Regler, z. B. „Triolen“.</summary>
-    public string SubdivisionName => _translator.Get($"metronome.subdivision{Subdivisions}");
+    public string SubdivisionName => NameOf(Subdivisions);
+
+    /// <summary>Alle Unterteilungen zur schnellen Auswahl.</summary>
+    public IReadOnlyList<SubdivisionChoice> SubdivisionChoices =>
+        [.. Enumerable.Range(1, MaxSubdivisions).Select(value => new SubdivisionChoice(value, NameOf(value), value == Subdivisions))];
+
+    private string NameOf(int subdivisions) => _translator.Get($"metronome.subdivision{subdivisions}");
 
     /// <summary>Tempo-Voreinstellungen (40 bis 200 BPM in Zwanzigern).</summary>
     public IReadOnlyList<NumberChoice> TempoPresets { get; }
+
+    /// <summary>Schläge pro Takt zur schnellen Auswahl (2, 3, 4, 6, 8, 16).</summary>
+    public IReadOnlyList<NumberChoice> BeatChoices { get; }
 
     /// <summary>Lautstärke der Schläge und damit des Metronoms in dB, unabhängig vom Player.</summary>
     [ObservableProperty]
@@ -380,6 +410,30 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     [RelayCommand]
     private void UseTempoPreset(NumberChoice choice) => Bpm = choice.Value;
 
+    [RelayCommand]
+    private void UseTempoName(TempoNameChoice choice) => Bpm = choice.Bpm;
+
+    [RelayCommand]
+    private void FasterName() => StepName(1);
+
+    [RelayCommand]
+    private void SlowerName() => StepName(-1);
+
+    /// <summary>Zur nächsten Bezeichnung; an den Enden bleibt das Tempo, wie es ist.</summary>
+    private void StepName(int step)
+    {
+        var index = Core.Metronome.TempoName.IndexOf(Bpm) + step;
+        if (index >= 0 && index < Core.Metronome.TempoName.All.Count)
+        {
+            Bpm = Core.Metronome.TempoName.MiddleBpm(index);
+        }
+    }
+
+    [RelayCommand]
+    private void UseBeats(NumberChoice choice) => SetMeter(Meter with { Beats = choice.Value });
+
+    [RelayCommand]
+    private void UseSubdivision(SubdivisionChoice choice) => Subdivisions = choice.Value;
 
     /// <summary>Nur die Schläge zählen; eine gespeicherte Taktart wie 7/8 wird zu 7 Schlägen (7/4), höchstens 16.</summary>
     private static Meter Normalize(Meter meter) => new(Math.Clamp(meter.Beats, MinBeats, MaxBeats), 4);
@@ -391,6 +445,10 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
             choice.IsSelected = choice.Value == Bpm;
         }
 
+        foreach (var choice in BeatChoices)
+        {
+            choice.IsSelected = choice.Value == Meter.Beats;
+        }
     }
 
     [RelayCommand]
@@ -548,6 +606,15 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     }
 
     [RelayCommand]
+    private void MoreSwing() => SwingPercent++;
+
+    [RelayCommand]
+    private void LessSwing() => SwingPercent--;
+
+    [RelayCommand]
+    private void UseSwing(SwingChoice choice) => SwingPercent = choice.Percent;
+
+    [RelayCommand]
     private void ResetSwing() => SwingPercent = MetronomeSetup.DefaultSwingPercent;
 
     partial void OnIsSwingingChanged(bool value)
@@ -632,6 +699,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         if (e.PropertyName == nameof(Translator.Language))
         {
             OnPropertyChanged(nameof(SubdivisionName));
+            OnPropertyChanged(nameof(SubdivisionChoices));
             OnPropertyChanged(nameof(SoundName));
             OnPropertyChanged(nameof(TempoCaption));
         }

@@ -9,10 +9,17 @@ public sealed partial class Workspace : UserControl
     /// <summary>Höchstens dieser Anteil der Höhe gehört den aufgeklappten Einstellungen eines Werkzeugs.</summary>
     private const double MoreShare = 0.45;
 
+    /// <summary>Mindestens so hoch bleiben sie; darunter lässt sich nicht mehr sinnvoll scrollen.</summary>
+    private const double MinMoreHeight = 100;
+
+    /// <summary>Ränder des Streifens und etwas Platz zum Player.</summary>
+    private const double StripMargin = 48;
+
     public Workspace()
     {
         InitializeComponent();
-        Main.SizeChanged += (_, e) => MetronomeMore.MaxHeight = Math.Max(120, e.NewSize.Height * MoreShare);
+        Main.SizeChanged += (_, _) => LimitMetronome();
+        MetronomeControls.SizeChanged += (_, _) => LimitMetronome();
         DataContextChanged += (_, _) =>
         {
             if (DataContext is NewMainWindowViewModel { Strips: var strips } viewModel)
@@ -32,6 +39,13 @@ public sealed partial class Workspace : UserControl
                 Place(strips);
             }
         };
+    }
+
+    /// <summary>Die Einstellungen unter dem Metronomstreifen scrollen, statt über den Fensterrand zu ragen.</summary>
+    private void LimitMetronome()
+    {
+        var free = Main.Bounds.Height - MetronomeControls.Bounds.Height - StripMargin;
+        MetronomeMore.MaxHeight = Math.Max(MinMoreHeight, Math.Min(Main.Bounds.Height * MoreShare, free));
     }
 
     /// <summary>Stellt jeden Streifen über oder unter den Player; die Reihenfolge ist dort immer dieselbe.</summary>

@@ -49,11 +49,12 @@ public sealed partial class ToolStrip : ObservableObject
     public partial bool IsShown { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PointsUp))]
     public partial bool IsExpanded { get; private set; }
 
     /// <summary>Er steht unter dem Player, sonst darüber.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAbove))]
+    [NotifyPropertyChangedFor(nameof(IsAbove), nameof(PointsUp))]
     public partial bool IsBelow { get; set; }
 
     public bool IsAbove
@@ -61,6 +62,9 @@ public sealed partial class ToolStrip : ObservableObject
         get => !IsBelow;
         set => IsBelow = !value;
     }
+
+    /// <summary>Der Pfeil zeigt, wohin der Streifen wächst oder schrumpft: unten angedockt wächst er nach oben.</summary>
+    public bool PointsUp => IsExpanded != IsBelow;
 
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;

@@ -5,15 +5,16 @@
              x:Class="JustPractise.App.Metronome.MetronomeStripView"
              x:DataType="m:MetronomeViewModel">
   <!--
-    Das Metronom als niedriger Streifen: ganz links die Schlaganzeige, rechts Tempo, Schläge pro Takt, Unterteilung und Start/Stopp.
-    Antippen eines Punkts betont den Schlag. Alles Weitere steht aufgeklappt darunter.
+    Das Metronom als niedriger Streifen mit dem Nötigsten: links das Tempo, in der Mitte die Schlaganzeige, rechts
+    Start/Stopp. Aufgeklappt ist die Schlaganzeige etwas größer, und das Tempo steht bei den übrigen Werten darunter
+    (MetronomeMoreView). Antippen eines Punkts betont den Schlag.
   -->
   <UserControl.Styles>
     <!-- Der Punkt ist klein, die Fläche zum Antippen füllt ihr ganzes Feld -->
     <Style Selector="Button.beat">
-      <Setter Property="Width" Value="36" />
-      <Setter Property="Height" Value="40" />
       <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -29,82 +30,32 @@
     <Style Selector="Ellipse.beat.current">
       <Setter Property="Fill" Value="{DynamicResource SystemAccentColor}" />
     </Style>
-    <Style Selector="RepeatButton">
-      <Setter Property="Width" Value="44" />
-      <Setter Property="Height" Value="48" />
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.number">
-      <Setter Property="FontSize" Value="24" />
-      <Setter Property="LineHeight" Value="28" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="HorizontalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.unit">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Opacity" Value="0.7" />
-      <Setter Property="HorizontalAlignment" Value="Center" />
-    </Style>
-    <!-- In schmalen Fenstern stehen Punkte und Start/Stopp über den Knöpfen -->
-    <Style Selector="WrapPanel.controls">
-      <Setter Property="Grid.Column" Value="1" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Grid.narrow WrapPanel.controls">
-      <Setter Property="Grid.Column" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="3" />
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
   </UserControl.Styles>
 
-  <Grid x:Name="Root" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-    <!-- Höchstens acht Punkte in einer Reihe -->
-    <ItemsControl x:Name="BeatDots" ItemsSource="{Binding Beats}" MaxWidth="288" HorizontalAlignment="Left" VerticalAlignment="Center">
+  <m:MetronomeStripPanel>
+    <m:TempoStepperView IsVisible="{Binding !$parent[m:MetronomeStripView].IsExpanded}" />
+    <ItemsControl x:Name="BeatDots" ItemsSource="{Binding Beats}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
-          <WrapPanel />
+          <m:BeatsPanel IsLarge="{Binding $parent[m:MetronomeStripView].IsExpanded}" />
         </ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="m:BeatDot">
           <Button Classes="flat beat" Command="{Binding $parent[m:MetronomeStripView].((m:MetronomeViewModel)DataContext).ToggleAccentCommand}"
                   CommandParameter="{Binding}" ToolTip.Tip="{l:Tr metronome.toggleAccent}">
-            <Ellipse Classes="beat" Classes.accent="{Binding IsAccent}" Classes.current="{Binding IsCurrent}" />
+            <!-- Aufgeklappt größer; rücken die Punkte zusammen, werden alle im selben Verhältnis kleiner -->
+            <Viewbox>
+              <Panel Width="36" Height="40">
+                <Ellipse Classes="beat" Classes.accent="{Binding IsAccent}" Classes.current="{Binding IsCurrent}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Panel>
+            </Viewbox>
           </Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <!-- Tempo, Schläge und Unterteilung; im schmalsten Fenster rutscht die Unterteilung in eine eigene Reihe -->
-    <WrapPanel Classes="controls" HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
-      <StackPanel Orientation="Horizontal">
-        <RepeatButton x:Name="Slower" Content="−" Command="{Binding SlowerCommand}" ToolTip.Tip="{l:Tr metronome.slower}" />
-        <StackPanel Width="54" VerticalAlignment="Center">
-          <TextBlock Classes="number" Text="{Binding Bpm}" />
-          <TextBlock Classes="unit" Text="BPM" />
-        </StackPanel>
-        <RepeatButton x:Name="Faster" Content="+" Command="{Binding FasterCommand}" ToolTip.Tip="{l:Tr metronome.faster}" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal">
-        <RepeatButton x:Name="FewerBeats" Content="−" Command="{Binding FewerBeatsCommand}" ToolTip.Tip="{l:Tr metronome.fewerBeats}" />
-        <StackPanel Width="54" VerticalAlignment="Center">
-          <TextBlock Classes="number" Text="{Binding Meter.Beats}" />
-          <TextBlock Classes="unit" Text="{l:Tr metronome.beatsUnit}" />
-        </StackPanel>
-        <RepeatButton x:Name="MoreBeats" Content="+" Command="{Binding MoreBeatsCommand}" ToolTip.Tip="{l:Tr metronome.moreBeats}" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal">
-        <RepeatButton x:Name="FewerSubdivisions" Content="−" Command="{Binding FewerSubdivisionsCommand}" ToolTip.Tip="{l:Tr metronome.fewerSubdivisions}" />
-        <StackPanel Width="84" Background="Transparent" ToolTip.Tip="{l:Tr metronome.subdivisionsTip}" VerticalAlignment="Center">
-          <TextBlock Classes="number" Text="{Binding Subdivisions}" />
-          <TextBlock Classes="unit" Text="{Binding SubdivisionName}" />
-        </StackPanel>
-        <RepeatButton x:Name="MoreSubdivisions" Content="+" Command="{Binding MoreSubdivisionsCommand}" ToolTip.Tip="{l:Tr metronome.moreSubdivisions}" />
-      </StackPanel>
-    </WrapPanel>
-    <Button x:Name="StartStop" Grid.Column="2" Classes="accent play" VerticalAlignment="Center"
+    <Button x:Name="StartStop" Classes="accent play"
             Command="{Binding StartStopCommand}" ToolTip.Tip="{l:Tr metronome.startStop}">
       <!-- Mit Tempotrainer tragen Start und Pause einen Pfeil nach oben -->
       <Panel>
@@ -118,5 +69,5 @@
         </Panel>
       </Panel>
     </Button>
-  </Grid>
+  </m:MetronomeStripPanel>
 </UserControl>

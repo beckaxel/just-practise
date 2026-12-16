@@ -62,6 +62,14 @@
     <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     <Setter Property="Opacity" Value="0.12" />
   </Style>
+  <!-- Senkrecht zwischen zwei Gruppen; steht in der Spalte der rechten und rückt in die Mitte der Lücke von 28 -->
+  <Style Selector="Border.groupDivider">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Margin" Value="-14,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    <Setter Property="Opacity" Value="0.12" />
+  </Style>
   <!-- Dropdowns sind so breit wie ihr Inhalt; lange Texte werden gekürzt, waagrecht gescrollt wird nie -->
   <Style Selector="FlyoutPresenter">
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
@@ -125,6 +133,47 @@
     <Setter Property="FontSize" Value="14" />
     <Setter Property="Opacity" Value="0.7" />
     <Setter Property="Margin" Value="0,0,0,2" />
+  </Style>
+  <!-- Ein Häkchen ohne Text vor dem, was es einschaltet; mittig zur ersten Reihe der 48 hohen Knöpfe daneben -->
+  <Style Selector="CheckBox.bare">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,8,10,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <!-- Ein Wert zwischen − und +; Antippen öffnet seine Schnellauswahl -->
+  <Style Selector="StackPanel.stepper RepeatButton">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepper TextBlock.number">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="LineHeight" Value="28" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepper TextBlock.unit">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Opacity" Value="0.7" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepper TextBlock.tempoName">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="Opacity" Value="0.8" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepper Button.value">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepper Button.value:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
   </Style>
   <!-- Eine Möglichkeit zur Wahl; die gewählte bekommt die Klasse accent -->
   <Style Selector="Button.choice">

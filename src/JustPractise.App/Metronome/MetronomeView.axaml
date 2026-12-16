@@ -34,7 +34,7 @@
     <!-- Grundeinstellungen: links Rhythmus und Lautstärke, rechts Tempo und Tap -->
     <c:TwoColumnPanel>
       <StackPanel Spacing="14">
-        <StackPanel Spacing="6" IsVisible="{Binding $parent[m:MetronomeView].ShowsRhythm}">
+        <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr metronome.beats}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <RepeatButton Classes="step" Content="−" Command="{Binding FewerBeatsCommand}" ToolTip.Tip="{l:Tr metronome.fewerBeats}" />
@@ -48,7 +48,7 @@
         </StackPanel>
         <!-- Unterteilung: ein Regler von 1 (ohne) bis 6 Klicks pro Schlag, daneben ihr Name; aufgebaut wie Tempo und
              Lautstärke, damit die Regler genau untereinander stehen -->
-        <StackPanel Spacing="6" IsVisible="{Binding $parent[m:MetronomeView].ShowsRhythm}">
+        <StackPanel Spacing="6">
           <TextBlock Classes="label" Text="{l:Tr metronome.subdivisions}" />
           <Grid ColumnDefinitions="*,150" ColumnSpacing="8">
             <!-- 6 wie MetronomeViewModel.MaxSubdivisions (int, hier wird double gebraucht), das außerdem begrenzt -->

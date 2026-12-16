@@ -50,6 +50,17 @@ public sealed class ToolStripTests : IAsyncDisposable
         Assert.Empty(_settings.Value.ToolPositions); // wieder die Grundeinstellung
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void ArrowPointsWhereTheStripMoves(bool below, bool upWhenCollapsed)
+    {
+        var strip = new ToolStrip(_tool, below, _memory, _settings);
+        Assert.Equal(upWhenCollapsed, strip.PointsUp);
+        strip.ToggleExpandedCommand.Execute(null);
+        Assert.Equal(!upWhenCollapsed, strip.PointsUp);
+    }
+
     [Fact]
     public void AHiddenToolDoesNotKeepRunning()
     {

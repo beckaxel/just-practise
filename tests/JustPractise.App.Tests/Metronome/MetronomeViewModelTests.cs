@@ -53,6 +53,52 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
     };
 
     [Fact]
+    public void QuickChoiceSetsSwing()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
+        viewModel.SubdivisionValue = 2;
+        viewModel.IsSwinging = true;
+
+        viewModel.UseSwingCommand.Execute(viewModel.SwingChoices.Single(choice => choice.Percent == 67));
+
+        Assert.Equal(("67 %", 0.67), (viewModel.SwingText, Math.Round(_metronome.Swing, 6)));
+        Assert.Equal(67, Assert.Single(viewModel.SwingChoices, choice => choice.IsSelected).Percent);
+    }
+
+    [Fact]
+    public void TempoNamesSetTheirMiddleTempo()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope) { Bpm = 100 };
+        viewModel.FasterNameCommand.Execute(null);
+        Assert.Equal(("Moderato", 114), (viewModel.TempoName, viewModel.Bpm));
+        viewModel.SlowerNameCommand.Execute(null);
+        Assert.Equal(("Andante", 92), (viewModel.TempoName, viewModel.Bpm));
+
+        viewModel.UseTempoNameCommand.Execute(viewModel.TempoNameChoices[^1]);
+        Assert.Equal("Prestissimo", Assert.Single(viewModel.TempoNameChoices, choice => choice.IsSelected).Name);
+        viewModel.Bpm = 240;
+        viewModel.FasterNameCommand.Execute(null);
+        Assert.Equal(240, viewModel.Bpm); // schneller geht es nicht
+    }
+
+    [Fact]
+    public void QuickChoicesSetBeatsTempoAndSubdivision()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
+        Assert.Equal([2, 3, 4, 6, 8, 16], viewModel.BeatChoices.Select(choice => choice.Value));
+        Assert.Equal([1, 2, 3, 4, 5, 6], viewModel.SubdivisionChoices.Select(choice => choice.Value));
+
+        viewModel.UseBeatsCommand.Execute(viewModel.BeatChoices[3]);
+        viewModel.UseTempoPresetCommand.Execute(viewModel.TempoPresets[2]);
+        viewModel.UseSubdivisionCommand.Execute(viewModel.SubdivisionChoices[2]);
+
+        Assert.Equal((6, 80, 3), (viewModel.Meter.Beats, viewModel.Bpm, viewModel.Subdivisions));
+        Assert.Equal(6, viewModel.Beats.Count);
+        Assert.Equal(6, Assert.Single(viewModel.BeatChoices, choice => choice.IsSelected).Value);
+        Assert.Equal("Triolen", Assert.Single(viewModel.SubdivisionChoices, choice => choice.IsSelected).Name);
+    }
+
+    [Fact]
     public async Task KeepsThreeVolumesAndResetsThemTogether()
     {
         var settings = Settings();

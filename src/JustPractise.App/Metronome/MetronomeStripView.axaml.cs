@@ -1,15 +1,19 @@
+using Avalonia;
 using Avalonia.Controls;
 
 namespace JustPractise.App.Metronome;
 
 public sealed partial class MetronomeStripView : UserControl
 {
-    /// <summary>Darunter passen acht Punkte und die Knöpfe nicht mehr nebeneinander.</summary>
-    private const double NarrowWidth = 856;
+    /// <summary>Aufgeklappt: größere Schlaganzeige ohne das Tempo, das dann darunter steht.</summary>
+    public static readonly StyledProperty<bool> IsExpandedProperty =
+        AvaloniaProperty.Register<MetronomeStripView, bool>(nameof(IsExpanded));
 
-    public MetronomeStripView()
+    public MetronomeStripView() => InitializeComponent();
+
+    public bool IsExpanded
     {
-        InitializeComponent();
-        SizeChanged += (_, e) => Root.Classes.Set("narrow", e.NewSize.Width < NarrowWidth);
+        get => GetValue(IsExpandedProperty);
+        set => SetValue(IsExpandedProperty, value);
     }
 }

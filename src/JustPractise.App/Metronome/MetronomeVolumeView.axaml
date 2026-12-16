@@ -6,8 +6,8 @@
              x:Class="JustPractise.App.Metronome.MetronomeVolumeView"
              x:DataType="m:MetronomeViewModel">
   <!-- Die drei Lautstärken des Metronoms; am Metronom selbst und in den Einstellungen -->
-  <Grid ColumnDefinitions="*,150" RowDefinitions="44,Auto" ColumnSpacing="8" RowSpacing="2">
-    <c:LevelSlider Margin="48,0" Minimum="{x:Static m:MetronomeViewModel.MinVolumeDb}"
+  <Grid RowDefinitions="44,Auto">
+    <c:LevelSlider Minimum="{x:Static m:MetronomeViewModel.MinVolumeDb}"
                    Maximum="{x:Static m:MetronomeViewModel.MaxVolumeDb}" Step="0.5"
                    Low="{Binding SubdivisionVolumeDb}" Middle="{Binding VolumeDb}" High="{Binding AccentVolumeDb}"
                    IsLowActive="{Binding HasSubdivisions}" IsHighActive="{Binding HasAccents}"
@@ -16,11 +16,8 @@
                    KnobBrush="{DynamicResource SystemControlForegroundBaseHighBrush}"
                    HighBrush="{DynamicResource SystemControlHighlightAccentBrush}"
                    ToolTip.Tip="{l:Tr metronome.levelsTip}" />
-    <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Left" MinWidth="104" MinHeight="44"
-            FontSize="17" FontWeight="SemiBold" Content="{l:Tr metronome.defaultLevels}"
-            Command="{Binding ResetVolumeCommand}" ToolTip.Tip="{l:Tr metronome.resetVolume}" />
-    <!-- Über beide Spalten; reicht auch das nicht, bricht die Zeile um -->
-    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="48,0,0,0" ItemSpacing="18" LineSpacing="2">
+    <!-- Reicht die Breite nicht, bricht die Legende um -->
+    <WrapPanel Grid.Row="1" ItemSpacing="18" LineSpacing="2">
       <WrapPanel.Styles>
         <Style Selector="TextBlock">
           <Setter Property="FontSize" Value="14" />
@@ -48,6 +45,9 @@
           <Run Text="{Binding AccentVolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}" />
         </TextBlock>
       </StackPanel>
+      <Button x:Name="ResetVolume" Classes="flat" MinHeight="44" Padding="12,4" VerticalAlignment="Center"
+              FontSize="15" FontWeight="SemiBold" Content="{l:Tr metronome.resetLevels}"
+              Command="{Binding ResetVolumeCommand}" ToolTip.Tip="{l:Tr metronome.resetVolume}" />
     </WrapPanel>
   </Grid>
 </UserControl>
