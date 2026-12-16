@@ -129,20 +129,26 @@
           <Button Classes="choice" HorizontalAlignment="Stretch" Content="{Binding DoubleText}" IsEnabled="{Binding HasDouble}"
                   Command="{Binding DoubleCommand}" ToolTip.Tip="{l:Tr player.double}" />
         </UniformGrid>
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-          <RepeatButton Classes="step" Content="−" Command="{Binding SlowerCommand}" ToolTip.Tip="{l:Tr player.bpmDown}" />
+        <!-- − und + ganz außen, die Eingabe füllt den Platz dazwischen -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <RepeatButton Grid.Column="0" Classes="step" Content="−" Command="{Binding SlowerCommand}" ToolTip.Tip="{l:Tr player.bpmDown}" />
           <!-- 30 bis 400 wie FileSettings.MinBpm/MaxBpm -->
-          <NumericUpDown Width="110" Height="48" FontSize="20" ShowButtonSpinner="False"
-                         HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
+          <NumericUpDown Grid.Column="1" MinWidth="0" Height="48" FontSize="20" ShowButtonSpinner="False"
+                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                          Minimum="30" Maximum="400" Increment="1" FormatString="0" ClipValueToMinMax="True"
                          Value="{Binding BpmInput}" ToolTip.Tip="{l:Tr player.enterBpm}" />
-          <TextBlock Text="BPM" FontSize="16" Opacity="0.7" VerticalAlignment="Center" />
-          <RepeatButton Classes="step" Content="+" Command="{Binding FasterCommand}" ToolTip.Tip="{l:Tr player.bpmUp}" />
+          <TextBlock Grid.Column="2" Text="BPM" FontSize="16" Opacity="0.7" VerticalAlignment="Center" />
+          <RepeatButton Grid.Column="3" Classes="step" Content="+" Command="{Binding FasterCommand}" ToolTip.Tip="{l:Tr player.bpmUp}" />
+        </Grid>
+        <!-- Wie beim Metronom: Überschrift und Symbol -->
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{l:Tr metronome.tapTempo}" />
+          <Button x:Name="TapBpm" Classes="choice" HorizontalAlignment="Stretch" Command="{Binding TapCommand}"
+                  AutomationProperties.Name="{l:Tr metronome.tapTempo}" ToolTip.Tip="{l:Tr player.tapBpmTip}">
+            <PathIcon Data="{StaticResource TapIcon}" Width="26" Height="26" />
+          </Button>
         </StackPanel>
-        <Button Height="72" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                FontSize="22" FontWeight="SemiBold" Content="{l:Tr metronome.tap}"
-                Command="{Binding TapCommand}" ToolTip.Tip="{l:Tr player.tapBpmTip}" />
-        <Button Classes="choice" Content="{l:Tr player.useDetected}" IsVisible="{Binding IsBpmByHand}" Command="{Binding ResetBpmCommand}" />
+        <Button Classes="choice" HorizontalAlignment="Stretch" Content="{l:Tr player.useDetected}" IsVisible="{Binding IsBpmByHand}" Command="{Binding ResetBpmCommand}" />
       </StackPanel>
     </Panel>
   </Border>
