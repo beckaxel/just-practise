@@ -37,9 +37,6 @@ public sealed class SectionBar : Control
     public static readonly StyledProperty<IBrush?> HandleBrushProperty =
         AvaloniaProperty.Register<SectionBar, IBrush?>(nameof(HandleBrush), Brushes.White);
 
-    public static readonly StyledProperty<IBrush?> SelectedHandleBrushProperty =
-        AvaloniaProperty.Register<SectionBar, IBrush?>(nameof(SelectedHandleBrush), Brushes.Orange);
-
     /// <summary>So weit neben einem Griff trifft ein Tipp ihn noch, auch mit dem Finger.</summary>
     private const double HandleReach = 18;
 
@@ -69,8 +66,7 @@ public sealed class SectionBar : Control
     static SectionBar()
     {
         AffectsRender<SectionBar>(
-            SectionsProperty, DurationProperty, SelectedMarkerProperty, BackgroundProperty, HandleBrushProperty,
-            SelectedHandleBrushProperty);
+            SectionsProperty, DurationProperty, SelectedMarkerProperty, BackgroundProperty, HandleBrushProperty);
         ClipToBoundsProperty.OverrideDefaultValue<SectionBar>(true);
     }
 
@@ -119,12 +115,6 @@ public sealed class SectionBar : Control
         set => SetValue(HandleBrushProperty, value);
     }
 
-    public IBrush? SelectedHandleBrush
-    {
-        get => GetValue(SelectedHandleBrushProperty);
-        set => SetValue(SelectedHandleBrushProperty, value);
-    }
-
     public override void Render(DrawingContext context)
     {
         var size = Bounds.Size;
@@ -148,17 +138,18 @@ public sealed class SectionBar : Control
         for (var i = 0; i < sections.Markers.Count; i++)
         {
             var x = X(sections.Markers[i] / 1000.0);
-            var isSelected = i == SelectedMarker;
-            if ((isSelected ? SelectedHandleBrush : HandleBrush) is not { } brush)
+            if (HandleBrush is not { } brush)
             {
                 continue;
             }
 
-            // Ein dünner Strich über die ganze Höhe und ein Griff in der unteren Hälfte; der gewählte ist breiter.
-            var grip = isSelected ? 16 : 10;
-            var top = size.Height * HandleArea;
+            // Ein dünner Strich über die ganze Höhe und ein Griff in der unteren Hälfte. Der gewählte ist größer, nicht
+            // anders gefärbt, denn jede Farbe könnte auch die eines Abschnitts sein.
+            var isSelected = i == SelectedMarker;
+            var grip = isSelected ? 18 : 10;
+            var top = isSelected ? 6 : (size.Height * HandleArea) + 2;
             context.FillRectangle(brush, new Rect(x - 1, 0, 2, size.Height));
-            context.DrawRectangle(brush, null, new RoundedRect(new Rect(x - (grip / 2), top + 2, grip, size.Height - top - 6), 4));
+            context.DrawRectangle(brush, null, new RoundedRect(new Rect(x - (grip / 2), top, grip, size.Height - top - (isSelected ? 6 : 4)), isSelected ? 6 : 4));
         }
     }
 

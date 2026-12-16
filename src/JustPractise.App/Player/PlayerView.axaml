@@ -44,7 +44,6 @@
     <Style Selector="p|SectionBar">
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="HandleBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      <Setter Property="SelectedHandleBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="17" />

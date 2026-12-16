@@ -11,14 +11,14 @@ namespace JustPractise.App.Player;
 
 /// <summary>
 /// Zeichnet die Wellenform des ganzen Stücks mit der Abspielposition, eingefärbt nach Übeabschnitten: Der gewählte
-/// Abschnitt ist voll zu sehen, die anderen gedimmt, der schon gespielte Teil kräftiger. Tippen oder Ziehen mit Maus
+/// Abschnitt ist voll zu sehen, die anderen gedimmt. Wo man ist, zeigt nur der Strich der Position. Tippen oder Ziehen mit Maus
 /// oder Finger springt an die Stelle, wie beim Fortschrittsbalken; ein Doppelklick oder Doppeltipp meldet die Stelle
 /// zusätzlich über <see cref="MarkerRequested"/>, um dort einen Übemarker zu setzen.
 /// </summary>
 /// <remarks>
 /// Solange ein Übemarker gezogen wird (<see cref="MagnifierStart"/>), zeigt sie als Lupe nur einen festen Ausschnitt
 /// von <see cref="MagnifierSeconds"/> um ihn, und der gezogene Marker (<see cref="SelectedMarker"/>) wandert darin. Die Form der Wellenform wird nur neu berechnet, wenn sich der gezeigte Ausschnitt, die Größe
-/// oder die Spitzen ändern; die Abspielposition ändert nur, wo die Farbe wechselt.
+/// oder die Spitzen ändern, nicht mit der Abspielposition.
 /// </remarks>
 public sealed class WaveformControl : Control
 {
@@ -61,8 +61,6 @@ public sealed class WaveformControl : Control
     /// <summary>Die ganze Breite der Lupe in Sekunden.</summary>
     public const double MagnifierSeconds = 3;
 
-    private const double PlayedOpacity = 1;
-    private const double UnplayedOpacity = 0.5;
     private const double DimmedOpacity = 0.25;
 
     private (WaveformPeaks? Peaks, double Start, double Span, Size Size) _shapeKey;
@@ -138,7 +136,7 @@ public sealed class WaveformControl : Control
         set => SetValue(MarkerBrushProperty, value);
     }
 
-    /// <summary>Rahmen der Lupe und der gezogene Übemarker darin.</summary>
+    /// <summary>Der Rahmen der Lupe.</summary>
     public IBrush? MagnifierBrush
     {
         get => GetValue(MagnifierBrushProperty);
@@ -185,17 +183,8 @@ public sealed class WaveformControl : Control
                 }
 
                 // Die Lupe zeigt alles voll, damit man beim Verschieben auch neben dem gewählten Abschnitt genau sieht.
-                var brush = SectionColors.For(i);
-                if (IsMagnified)
-                {
-                    DrawPart(context, shape, brush, left, right, size.Height, 1);
-                    continue;
-                }
-
-                var dim = sections.Selected is { } selected && selected != i ? DimmedOpacity : 1;
-                var played = Math.Clamp(positionX, left, right);
-                DrawPart(context, shape, brush, left, played, size.Height, dim * PlayedOpacity);
-                DrawPart(context, shape, brush, played, right, size.Height, dim * UnplayedOpacity);
+                var isDimmed = !IsMagnified && sections.Selected is { } selected && selected != i;
+                DrawPart(context, shape, SectionColors.For(i), left, right, size.Height, isDimmed ? DimmedOpacity : 1);
             }
         }
         else if (WaveBrush is { } waveBrush)
@@ -224,13 +213,13 @@ public sealed class WaveformControl : Control
         {
             // Ein Rahmen als Zeichen der Lupe, dazu der gezogene Marker mit seiner Stelle auf die Millisekunde.
             context.DrawRectangle(null, new Pen(magnifierBrush, 2), new Rect(1, 1, size.Width - 2, size.Height - 2));
-            if (Sections is { } dragged && SelectedMarker >= 0 && SelectedMarker < dragged.Markers.Count)
+            if (Sections is { } dragged && SelectedMarker >= 0 && SelectedMarker < dragged.Markers.Count && PositionBrush is { } edge)
             {
                 var seconds = dragged.Markers[SelectedMarker] / 1000.0;
                 var x = X(seconds);
-                context.FillRectangle(magnifierBrush, new Rect(x - 1.5, 0, 3, size.Height));
+                context.FillRectangle(edge, new Rect(x - 2, 0, 4, size.Height));
                 var text = new FormattedText(
-                    FormatMarker(seconds), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, magnifierBrush);
+                    FormatMarker(seconds), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, edge);
                 var textX = x + 8 + text.Width <= size.Width ? x + 8 : x - 8 - text.Width; // am rechten Rand links daneben
                 context.DrawText(text, new Point(textX, 6));
             }
