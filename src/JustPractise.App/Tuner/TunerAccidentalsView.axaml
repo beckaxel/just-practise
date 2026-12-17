@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Tuner.TunerAccidentalsView"
+             x:DataType="tu:TunerViewModel">
+  <!-- Kreuz, b oder beide Namen; im aufgeklappten Streifen und in den Einstellungen -->
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Classes="choice" Classes.accent="{Binding UsesSharps}" Content="♯" Command="{Binding UseSharpsCommand}" />
+    <Button Classes="choice" Classes.accent="{Binding UsesFlats}" Content="♭" Command="{Binding UseFlatsCommand}" />
+    <Button Classes="choice" Classes.accent="{Binding UsesBoth}" Content="♯/♭" Command="{Binding UseBothCommand}" ToolTip.Tip="{l:Tr tuner.bothAccidentals}" />
+  </StackPanel>
+</UserControl>

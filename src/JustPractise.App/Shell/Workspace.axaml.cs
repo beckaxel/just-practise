@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 
 namespace JustPractise.App.Shell;
 
@@ -18,7 +17,11 @@ public sealed partial class Workspace : UserControl
     public Workspace()
     {
         InitializeComponent();
-        Main.SizeChanged += (_, _) => LimitMetronome();
+        Main.SizeChanged += (_, _) =>
+        {
+            LimitMetronome();
+            TunerScroll.MaxHeight = Math.Max(MinMoreHeight, Main.Bounds.Height - StripMargin);
+        };
         MetronomeControls.SizeChanged += (_, _) => LimitMetronome();
         DataContextChanged += (_, _) =>
         {
@@ -56,7 +59,4 @@ public sealed partial class Workspace : UserControl
         (strips.Tuner.IsBelow ? Below : Above).Children.Add(TunerStrip);
         (strips.Metronome.IsBelow ? Below : Above).Children.Add(MetronomeStrip);
     }
-
-    private void OnTunerSettings(object? sender, RoutedEventArgs e) =>
-        (DataContext as NewMainWindowViewModel)?.Shell.OpenSettingsAt(SettingsGroup.Tuner);
 }

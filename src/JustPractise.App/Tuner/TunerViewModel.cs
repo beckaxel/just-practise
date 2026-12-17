@@ -31,6 +31,8 @@ public sealed partial class TranspositionChoice(int semitones) : ObservableObjec
 /// <remarks>
 /// Aufrufe kommen vom UI-Thread; gemessen wird im <see cref="PitchTracker"/>, <see cref="Tick"/> holt das Ergebnis ab.
 /// Die Abweichung wird leicht geglättet, damit die Anzeige ruhig steht; bei einem neuen Ton springt sie sofort.
+/// Endet der Ton, bleibt er stehen, bis der nächste erkannt wird oder das Mikrofon ausgeht. Der Verlauf bleibt auch
+/// dann, bis man ihn leert.
 /// </remarks>
 public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposable
 {
@@ -40,8 +42,8 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     /// <summary>Gängige Stimmungen: C (klingend), B, Es, F, A.</summary>
     private static readonly int[] CommonTranspositions = [0, 2, 9, 7, 3];
 
-    /// <summary>So lange bleibt der letzte Ton stehen, wenn kurz keiner erkannt wird (Atem, Zungenstoß).</summary>
-    private static readonly TimeSpan Hold = TimeSpan.FromMilliseconds(400);
+    /// <summary>Nach einer Pause dieser Länge gilt der nächste Ton als neu und wird nicht mehr mit dem letzten geglättet.</summary>
+    private static readonly TimeSpan NewNoteGap = TimeSpan.FromMilliseconds(400);
 
     /// <summary>Anteil einer neuen Messung an der angezeigten Abweichung; kleiner ist ruhiger, größer schneller.</summary>
     private const double Smoothing = 0.25;
@@ -66,15 +68,18 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
     private readonly TimeProvider _time;
+    private readonly PitchHistory _history = new();
     private long _lastMeasured = -1;
     private long _lastPitchAt;
-    private int _midi = int.MinValue;
+    private int _midi;
     private int _pending = int.MinValue;
     private double _cents;
+    private bool _startsAnew = true;
 
     public TunerViewModel(PitchTracker tracker, DataFileKeeper<AppSettings> settings, DataFileKeeper<DeviceMemory> memory, Translator translator, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(translator);
         _tracker = tracker;
         _settings = settings;
@@ -84,6 +89,8 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         var saved = settings.Value;
         ReferenceHz = saved.Tuner.EffectiveReferenceHz;
         Accidentals = saved.Language.EffectiveAccidentals;
+        ShowsSounding = saved.Tuner.ShowsSounding == true;
+        ShowsHistory = memory.Value.TunerHistory != false;
         Transpositions = [.. CommonTranspositions.Select(semitones => new TranspositionChoice(semitones))];
         Transposition = saved.Tuner.EffectiveTransposeSemitones;
         Relabel();
@@ -98,11 +105,11 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     [ObservableProperty]
     public partial bool IsUnavailable { get; private set; }
 
-    /// <summary>Es gibt gerade einen erkannten Ton.</summary>
+    /// <summary>Seit dem Einschalten wurde ein Ton erkannt; der letzte bleibt stehen.</summary>
     [ObservableProperty]
     public partial bool HasNote { get; private set; }
 
-    /// <summary>Der Ton, wie er in den Noten steht, z. B. „Fis“; ohne Ton „–“.</summary>
+    /// <summary>Der Ton, wie er in den Noten steht oder klingt (<see cref="ShowsSounding"/>), z. B. „F♯“; vor dem ersten Ton „–“.</summary>
     [ObservableProperty]
     public partial string NoteName { get; private set; } = "–";
 
@@ -126,7 +133,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     [ObservableProperty]
     public partial bool IsInTune { get; private set; }
 
-    /// <summary>Bei einer transponierenden Stimmung ein Hinweis wie „in Es“, sonst leer.</summary>
+    /// <summary>Bei einer transponierenden Stimmung ein Hinweis wie „in E♭“ oder „klingend“, sonst leer.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHint))]
     public partial string Hint { get; private set; } = "";
@@ -137,7 +144,32 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
 
     /// <summary>Halbtöne zwischen notiertem und klingendem Ton; 0 ist C (klingend).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTransposing))]
     public partial int Transposition { get; set; }
+
+    /// <summary>Notierter und klingender Ton unterscheiden sich; nur dann gibt es zwischen ihnen etwas zu wählen.</summary>
+    public bool IsTransposing => Transposition != 0;
+
+    /// <summary>
+    /// Angezeigt wird der klingende Ton statt des notierten. Gilt nur für das Stimmgerät; Übungen und Player richten
+    /// sich weiter nach <see cref="Transposition"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShowsSounding { get; set; }
+
+    /// <summary>Die Stimmung des Instruments, z. B. „in E♭“.</summary>
+    [ObservableProperty]
+    public partial string TuningText { get; private set; } = "";
+
+    /// <summary>Aufgeklappt ist neben dem Tachometer der Verlauf der Tonhöhe zu sehen.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearHistoryCommand))]
+    public partial bool ShowsHistory { get; private set; }
+
+    /// <summary>Der Verlauf der letzten Sekunden.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearHistoryCommand))]
+    public partial PitchTrace Trace { get; private set; } = PitchTrace.Empty;
 
     /// <summary>Kammerton in Hz, 415 bis 466.</summary>
     [ObservableProperty]
@@ -148,12 +180,15 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
 
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsesSharps), nameof(UsesFlats))]
+    [NotifyPropertyChangedFor(nameof(UsesSharps), nameof(UsesFlats), nameof(UsesBoth))]
     public partial Accidentals Accidentals { get; private set; }
 
     public bool UsesSharps => Accidentals == Accidentals.Sharp;
 
     public bool UsesFlats => Accidentals == Accidentals.Flat;
+
+    /// <summary>Halbtöne tragen beide Namen, z. B. „G♯/A♭“.</summary>
+    public bool UsesBoth => Accidentals == Accidentals.Both;
 
     /// <summary>Die Eingabegeräte; der erste Eintrag ist das Standardgerät des Systems.</summary>
     [ObservableProperty]
@@ -187,7 +222,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         IsOn = _tracker.Start(_memory.Value.InputDevice);
         IsUnavailable = !IsOn;
         _lastMeasured = -1;
-        ShowNoNote();
+        _startsAnew = true;
     }
 
     /// <summary>Holt die jüngste Messung; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
@@ -204,17 +239,23 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             return;
         }
 
+        // Der Verlauf zählt Messungen statt der Zeit: Die Abfrage läuft nicht im selben Takt, das würde ihn verzerren.
+        // Nach dem Einschalten trennt eine kleine Lücke das Neue vom Alten.
+        _history.Advance(_lastMeasured < 0 ? NewNoteGap : (measured - _lastMeasured) * PitchTracker.Interval);
         _lastMeasured = measured;
         var reading = _tracker.Latest;
         ShowLevel(reading.LevelDb);
         if (reading.HasPitch)
         {
             Show(TunedNote.ExactMidi(reading.Frequency, ReferenceHz));
+            _history.Add(_midi, _cents);
         }
-        else if (HasNote && _time.GetElapsedTime(_lastPitchAt) > Hold)
+        else if (_time.GetElapsedTime(_lastPitchAt) > NewNoteGap)
         {
-            ShowNoNote();
+            _startsAnew = true;
         }
+
+        ShowHistory();
     }
 
     [RelayCommand]
@@ -225,6 +266,40 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
 
     [RelayCommand]
     private void UseFlats() => SetAccidentals(Accidentals.Flat);
+
+    [RelayCommand]
+    private void UseBoth() => SetAccidentals(Accidentals.Both);
+
+    [RelayCommand]
+    private void ShowWritten() => ShowsSounding = false;
+
+    [RelayCommand]
+    private void ShowSounding() => ShowsSounding = true;
+
+    [RelayCommand]
+    private void ToggleHistory()
+    {
+        ShowsHistory = !ShowsHistory;
+        _memory.Update(memory => memory with { TunerHistory = ShowsHistory ? null : false });
+    }
+
+    /// <summary>Leert den Verlauf; gemessen wird weiter.</summary>
+    [RelayCommand(CanExecute = nameof(CanClearHistory))]
+    private void ClearHistory()
+    {
+        _history.Clear();
+        ShowHistory();
+    }
+
+    private void ShowHistory() => Trace = new PitchTrace(_history.Points, _history.Now, NameOf);
+
+    private bool CanClearHistory() => ShowsHistory && Trace.Points.Count > 0;
+
+    [RelayCommand]
+    private void LowerReference() => ReferenceHz--;
+
+    [RelayCommand]
+    private void RaiseReference() => ReferenceHz++;
 
     [RelayCommand]
     private void ResetReference() => ReferenceHz = TunerSettings.DefaultReferenceHz;
@@ -245,8 +320,9 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         _lastPitchAt = _time.GetTimestamp();
         var nearest = (int)Math.Round(exact, MidpointRounding.AwayFromZero);
         var offset = (exact - _midi) * 100;
-        if (_midi == int.MinValue || Math.Abs(offset) > SwitchCents || (nearest != _midi && nearest == _pending))
+        if (_startsAnew || Math.Abs(offset) > SwitchCents || (nearest != _midi && nearest == _pending))
         {
+            _startsAnew = false;
             _midi = nearest;
             _cents = (exact - nearest) * 100;
             _pending = int.MinValue;
@@ -257,14 +333,17 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             _cents += Smoothing * (offset - _cents);
         }
 
-        var written = new TunedNote(_midi, _cents).Written(Transposition);
         HasNote = true;
-        NoteName = written.Name(Naming, Accidentals);
+        NoteName = NameOf(_midi);
         Deviation = Math.Clamp(_cents / 50, -1, 1);
-        CentsText = written.CentsText;
+        CentsText = new TunedNote(_midi, _cents).CentsText;
         FrequencyText = $"{ReferenceHz * Math.Pow(2, (_midi - 69 + (_cents / 100)) / 12):0.0} Hz";
         IsInTune = Math.Abs(_cents) <= InTuneCents;
     }
+
+    /// <summary>Der angezeigte Name eines klingenden Halbtons: notiert oder klingend, je nach Einstellung.</summary>
+    private string NameOf(int midi) =>
+        new TunedNote(midi, 0).Written(ShowsSounding ? 0 : Transposition).Name(Naming, Accidentals);
 
     private void ShowLevel(double levelDb)
     {
@@ -272,10 +351,9 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         Level = level >= Level ? level : Level + (LevelRelease * (level - Level));
     }
 
+    /// <summary>Zurück in die Neutralstellung.</summary>
     private void ShowNoNote()
     {
-        _midi = int.MinValue;
-        _pending = int.MinValue;
         HasNote = false;
         NoteName = "–";
         Deviation = 0;
@@ -307,13 +385,14 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             choice.IsSelected = choice.Semitones == Transposition;
         }
 
-        Hint = Transposition == 0
-            ? ""
-            : _translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Instruments.TuningName.Display(Transposition, Naming) });
+        TuningText = _translator.Format("tuner.inKey", new Dictionary<string, object?> { ["key"] = Core.Instruments.TuningName.Display(Transposition, Naming) });
+        Hint = !IsTransposing ? "" : ShowsSounding ? _translator.Get("tuner.sounding") : TuningText;
         if (HasNote)
         {
-            NoteName = new TunedNote(_midi, _cents).Written(Transposition).Name(Naming, Accidentals);
+            NoteName = NameOf(_midi);
         }
+
+        ShowHistory();
     }
 
     partial void OnTranspositionChanged(int value)
@@ -326,6 +405,21 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         _settings.Update(settings =>
         {
             var tuner = settings.Tuner.WithTransposeSemitones(value);
+            return tuner == settings.Tuner ? settings : settings with { Tuner = tuner };
+        });
+        Relabel();
+    }
+
+    partial void OnShowsSoundingChanged(bool value)
+    {
+        if (Transpositions is null)
+        {
+            return; // Im Konstruktor, bevor die Auswahl steht.
+        }
+
+        _settings.Update(settings =>
+        {
+            var tuner = settings.Tuner.WithShowsSounding(value);
             return tuner == settings.Tuner ? settings : settings with { Tuner = tuner };
         });
         Relabel();

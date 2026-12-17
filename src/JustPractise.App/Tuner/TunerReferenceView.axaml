@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Tuner.TunerReferenceView"
+             x:DataType="tu:TunerViewModel">
+  <!-- Der Kammerton mit − und + wie die Werte des Metronoms; Antippen setzt auf 440 Hz zurück -->
+  <StackPanel Classes="stepper" Orientation="Horizontal">
+    <RepeatButton Content="−" Command="{Binding LowerReferenceCommand}" ToolTip.Tip="{l:Tr tuner.lower}" />
+    <Button Classes="flat value" Width="88" Command="{Binding ResetReferenceCommand}" ToolTip.Tip="{l:Tr tuner.resetReference}">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Classes="number" Text="{Binding ReferenceHz, StringFormat='{}{0:0}'}" />
+        <TextBlock Classes="unit" Text="Hz" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+      </StackPanel>
+    </Button>
+    <RepeatButton Content="+" Command="{Binding RaiseReferenceCommand}" ToolTip.Tip="{l:Tr tuner.higher}" />
+  </StackPanel>
+</UserControl>

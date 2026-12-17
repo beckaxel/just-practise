@@ -80,7 +80,7 @@ public sealed record LanguageSettings : IDataSection
     public string? Ui { get; init; }
 
     /// <summary>
-    /// Vorzeichen der Tonnamen: <c>flat</c> für b (Es, B♭); sonst Kreuz (Dis, A♯), wie in der MIDI-Spezifikation.
+    /// Vorzeichen der Tonnamen: <c>flat</c> für b (Es, B♭), <c>both</c> für beide (D♯/E♭); sonst Kreuz (Dis, A♯), wie in der MIDI-Spezifikation.
     /// </summary>
     public string? Accidentals { get; init; }
 
@@ -88,13 +88,26 @@ public sealed record LanguageSettings : IDataSection
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public Tuner.Accidentals EffectiveAccidentals => Accidentals == "flat" ? Tuner.Accidentals.Flat : Tuner.Accidentals.Sharp;
+    public Tuner.Accidentals EffectiveAccidentals => Accidentals switch
+    {
+        "flat" => Tuner.Accidentals.Flat,
+        "both" => Tuner.Accidentals.Both,
+        _ => Tuner.Accidentals.Sharp,
+    };
 
     [JsonIgnore]
     public bool IsDefault => Ui is null && Accidentals is null && Unknown is not { Count: > 0 };
 
     public LanguageSettings WithAccidentals(Tuner.Accidentals accidentals) =>
-        this with { Accidentals = accidentals == Tuner.Accidentals.Flat ? "flat" : null };
+        this with
+        {
+            Accidentals = accidentals switch
+            {
+                Tuner.Accidentals.Flat => "flat",
+                Tuner.Accidentals.Both => "both",
+                _ => null,
+            },
+        };
 }
 
 /// <summary>Helles oder dunkles Design, oder wie es das System vorgibt.</summary>
@@ -461,6 +474,9 @@ public sealed record TunerSettings : IDataSection
     /// </summary>
     public int? TransposeSemitones { get; init; }
 
+    /// <summary>Das Stimmgerät zeigt den klingenden Ton statt des notierten; gehört wie die Stimmung zum gewählten Instrument.</summary>
+    public bool? ShowsSounding { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -471,7 +487,7 @@ public sealed record TunerSettings : IDataSection
     public int EffectiveTransposeSemitones => Math.Clamp(TransposeSemitones ?? 0, -24, 24);
 
     [JsonIgnore]
-    public bool IsDefault => ReferenceHz is null && TransposeSemitones is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => ReferenceHz is null && TransposeSemitones is null && ShowsSounding is null && Unknown is not { Count: > 0 };
 
     public TunerSettings WithReferenceHz(double hz)
     {
@@ -481,4 +497,6 @@ public sealed record TunerSettings : IDataSection
 
     public TunerSettings WithTransposeSemitones(int semitones) =>
         this with { TransposeSemitones = semitones == 0 ? null : semitones };
+
+    public TunerSettings WithShowsSounding(bool value) => this with { ShowsSounding = value ? true : null };
 }

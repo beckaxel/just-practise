@@ -30,10 +30,12 @@
 
     <StackPanel Spacing="6">
       <TextBlock Classes="label" Text="{l:Tr tuner.accidentals}" />
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="choice" Classes.accent="{Binding UsesSharps}" Content="♯" Command="{Binding UseSharpsCommand}" />
-        <Button Classes="choice" Classes.accent="{Binding UsesFlats}" Content="♭" Command="{Binding UseFlatsCommand}" />
-      </StackPanel>
+      <tu:TunerAccidentalsView />
+    </StackPanel>
+
+    <StackPanel Spacing="6" IsVisible="{Binding IsTransposing}">
+      <TextBlock Classes="label" Text="{l:Tr tuner.shownNote}" />
+      <tu:TunerPitchView />
     </StackPanel>
   </StackPanel>
 </UserControl>

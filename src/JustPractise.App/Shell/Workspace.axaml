@@ -72,20 +72,16 @@
                 Classes.expanded="{Binding Strips.Tuner.IsExpanded}" Classes.below="{Binding Strips.Tuner.IsBelow}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
-            <StackPanel Grid.Column="1" Spacing="4">
-              <tu:TunerStripView DataContext="{Binding Shell.Tuner}"
-                                 IsLarge="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsExpanded}" />
-              <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
-                         FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
-              <Button Classes="flat" Margin="-6,0,0,0" MinHeight="40" Padding="8,4" IsVisible="{Binding Strips.Tuner.IsExpanded}"
-                      Click="OnTunerSettings" ToolTip.Tip="{l:Tr settings.open}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <PathIcon Data="{StaticResource SettingsIcon}" Width="16" Height="16" />
-                  <TextBlock Text="{l:Tr tuner.reference}" Opacity="0.7" FontSize="15" />
-                  <TextBlock Text="{Binding Shell.Tuner.ReferenceText}" FontSize="15" />
-                </StackPanel>
-              </Button>
-            </StackPanel>
+            <!-- In kleinen Fenstern scrollt das aufgeklappte Stimmgerät, damit der Pfeil zum Zuklappen erreichbar bleibt -->
+            <ScrollViewer x:Name="TunerScroll" Grid.Column="1" Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="4" Margin="0,0,12,0">
+                <tu:TunerStripView DataContext="{Binding Shell.Tuner}"
+                                   IsLarge="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsExpanded}"
+                                   IsBelow="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsBelow}" />
+                <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
+                           FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
+              </StackPanel>
+            </ScrollViewer>
             <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Tuner.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
               <Panel>
                 <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Tuner.PointsUp}" />

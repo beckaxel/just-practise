@@ -173,7 +173,7 @@
       "timer": "timer alarm clock gong bell sound tone signal volume file audible instrument",
       "metronomeSound": "click sound set woodblock claves cowbell hi-hat beep mechanical own file",
       "metronomeVolume": "volumes loud quiet subdivision beat accent one",
-      "tuner": "tuning hertz Hz 440 442 microphone input device accidentals sharp flat note names",
+      "tuner": "tuning hertz Hz 440 442 microphone input device accidentals sharp flat note names sounding written transposing",
       "tones": "intervals chords piano range high low MIDI keyboard speaker output volume",
       "keyOfTheWeek": "deck cards roots circle of fifths F sharp G flat",
       "updates": "version new about info licences licenses",
@@ -570,7 +570,15 @@
     "lower": "Lower",
     "higher": "Higher",
     "input": "Input device",
-    "accidentals": "Accidentals"
+    "accidentals": "Accidentals",
+    "bothAccidentals": "Both names, e.g. G♯/A♭",
+    "shownNote": "Shown note",
+    "sounding": "sounding",
+    "writtenTip": "The note as written in the music for your instrument",
+    "soundingTip": "The note that actually sounds, as on a piano",
+    "history": "History",
+    "historyTip": "Show or hide the pitch history",
+    "clearHistory": "Clear the history"
   },
   "help": {
     "tip": "Help: user guide and keyboard shortcuts (F1 opens the guide)",

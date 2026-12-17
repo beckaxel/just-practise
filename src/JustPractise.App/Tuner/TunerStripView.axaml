@@ -1,13 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Tuner.TunerStripView"
              x:DataType="tu:TunerViewModel">
   <!--
     Das Stimmgerät als niedriger Streifen: links der Ton, daneben die Skala (TunerScale), darunter der Pegel am
     Eingang, rechts das Mikrofon. Mit der Klasse large ersetzt ein Tachometer (TunerGauge)
-    den Balken; der Ton steht dann darüber, Frequenz und Abweichung darunter.
+    den Balken; der Ton steht dann darüber, Frequenz und Abweichung darunter, der Pegel steht
+    hochkant daneben. Dazwischen lässt sich der Verlauf (PitchHistoryChart) einblenden. Unter einer Linie folgen
+    Kammerton, Vorzeichen, notierter oder klingender Ton und der Knopf für den Verlauf.
   -->
   <UserControl.Styles>
     <Style Selector="tu|TunerScale">
@@ -21,6 +24,10 @@
       <Setter Property="Width" Value="64" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Mehr Platz für beide Namen, z. B. „G♯/A♭“ -->
+    <Style Selector="StackPanel.note.both">
+      <Setter Property="Width" Value="116" />
+    </Style>
     <!-- Aufgeklappt steht der Ton groß über dem Tachometer -->
     <Style Selector="Grid.large StackPanel.note">
       <Setter Property="IsVisible" Value="False" />
@@ -30,7 +37,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
-    <Style Selector="StackPanel.gauge TextBlock.name">
+    <Style Selector="tu|TunerDisplayPanel.displays TextBlock.name">
       <Setter Property="FontSize" Value="56" />
       <Setter Property="LineHeight" Value="60" />
     </Style>
@@ -40,51 +47,121 @@
     <Style Selector="TextBlock.off">
       <Setter Property="Opacity" Value="0.45" />
     </Style>
-    <Style Selector="StackPanel.gauge">
+    <Style Selector="tu|TunerDisplayPanel.displays">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="Grid.large StackPanel.gauge">
+    <Style Selector="Grid.large tu|TunerDisplayPanel.displays">
       <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- Schmaler als sonst, damit im kleinsten Fenster die Vorzeichen neben den Kammerton passen -->
+    <Style Selector="c|SpreadPanel Button.choice">
+      <Setter Property="MinWidth" Value="50" />
+    </Style>
+    <Style Selector="Grid.large tu|LevelMeter.level">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- Aufgeklappt steht das Mikrofon in der Ecke zum Player hin: über dem Player unten, unter dem Player oben -->
+    <Style Selector="Button#ToggleButton">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="16,0,12,0" />
+    </Style>
+    <Style Selector="Grid.large Button#ToggleButton">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Grid.large.below Button#ToggleButton">
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="c|SpreadPanel > Border">
+      <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="Opacity" Value="0.12" />
     </Style>
   </UserControl.Styles>
 
-  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Classes.large="{Binding $parent[tu:TunerStripView].IsLarge}">
-    <StackPanel Classes="note">
-      <TextBlock Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
-      <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.7" HorizontalAlignment="Center" IsVisible="{Binding HasHint}" />
-    </StackPanel>
-    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-      <tu:TunerScale Deviation="{Binding Deviation}" HasNote="{Binding HasNote}"
-                     InTuneBrush="{DynamicResource TunerGoodBrush}" OffBrush="{DynamicResource TunerAwayBrush}"
-                     EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                     MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      <StackPanel Classes="gauge" Spacing="2">
-        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
-          <TextBlock Grid.Column="1" Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
-          <TextBlock Grid.Column="2" Text="{Binding Hint}" FontSize="14" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,12" IsVisible="{Binding HasHint}" />
-        </Grid>
-        <tu:TunerGauge Height="170" IsInTune="{Binding IsInTune}" InTuneNeedleBrush="{DynamicResource TunerNeedleBrush}" Deviation="{Binding Deviation}" HasNote="{Binding HasNote}"
-                       InTuneBrush="{DynamicResource TunerGoodBrush}" OffBrush="{DynamicResource TunerAwayBrush}"
-                       MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        <StackPanel Opacity="{Binding HasNote, Converter={x:Static tu:TunerStripView.ShownOpacity}}">
-          <TextBlock Classes="value" Text="{Binding FrequencyText}" HorizontalAlignment="Center" />
-          <TextBlock Classes="value" Text="{Binding CentsText, StringFormat='{}{0} Cent'}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-        </StackPanel>
+  <StackPanel Spacing="10">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Classes.large="{Binding $parent[tu:TunerStripView].IsLarge}"
+          Classes.below="{Binding $parent[tu:TunerStripView].IsBelow}">
+      <StackPanel Classes="note" Classes.both="{Binding UsesBoth}">
+        <TextBlock Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
+        <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.7" HorizontalAlignment="Center" IsVisible="{Binding HasHint}" />
       </StackPanel>
-      <!-- Der Pegel am Eingang: schmal, steigt sofort, fällt langsam -->
-      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Level}" Height="6" MinHeight="6" MinWidth="0" CornerRadius="3"
-                   Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+      <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+        <tu:TunerScale Deviation="{Binding Deviation}" HasNote="{Binding HasNote}"
+                       InTuneBrush="{DynamicResource TunerGoodBrush}" OffBrush="{DynamicResource TunerAwayBrush}"
+                       EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                       MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <!-- Aufgeklappt: der Ton mit Tachometer, der Verlauf, ganz rechts der Pegel -->
+        <tu:TunerDisplayPanel Classes="displays">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+              <TextBlock Grid.Column="1" Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
+              <TextBlock Grid.Column="2" Text="{Binding Hint}" FontSize="14" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,12" IsVisible="{Binding HasHint}" />
+            </Grid>
+            <tu:TunerGauge Deviation="{Binding Deviation}" HorizontalAlignment="Center"
+                           InTuneBrush="{DynamicResource TunerGaugeGoodBrush}" OffBrush="{DynamicResource TunerGaugeAwayBrush}"
+                           CoverBrush="{DynamicResource TunerGaugeCoverBrush}"
+                           MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="24" Margin="0,4,0,0"
+                  Opacity="{Binding HasNote, Converter={x:Static tu:TunerStripView.ShownOpacity}}">
+              <TextBlock Classes="value" Text="{Binding FrequencyText}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding CentsText, StringFormat='{}{0} Cent'}" FontWeight="SemiBold" />
+            </Grid>
+          </StackPanel>
+          <tu:PitchHistoryChart Trace="{Binding Trace}" Margin="0,8" IsVisible="{Binding ShowsHistory}"
+                                InTuneBrush="{DynamicResource TunerGoodBrush}"
+                                EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                                MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+          <tu:LevelMeter Orientation="Vertical" Width="24" Margin="0,8" Level="{Binding Level}"
+                         EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+        </tu:TunerDisplayPanel>
+        <!-- Der Pegel am Eingang: steigt sofort, fällt langsam -->
+        <tu:LevelMeter Classes="level" Level="{Binding Level}" Height="6"
+                       EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      </StackPanel>
+      <Button x:Name="ToggleButton" Grid.Column="2" Classes="play" Classes.accent="{Binding IsOn}"
+              Command="{Binding ToggleCommand}">
+        <ToolTip.Tip>
+          <Panel>
+            <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
+            <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
+          </Panel>
+        </ToolTip.Tip>
+        <PathIcon Data="{StaticResource MicrophoneIcon}" />
+      </Button>
+    </Grid>
+    <!-- Aufgeklappt darunter: was man beim Spielen umstellt; alles Weitere steht in den Einstellungen -->
+    <StackPanel x:Name="More" Spacing="10" IsVisible="{Binding $parent[tu:TunerStripView].IsLarge}">
+      <Separator Classes="subtle" Margin="0" />
+      <c:SpreadPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{l:Tr tuner.reference}" />
+          <tu:TunerReferenceView />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{l:Tr tuner.accidentals}" />
+          <tu:TunerAccidentalsView />
+        </StackPanel>
+        <StackPanel Spacing="4" IsVisible="{Binding IsTransposing}">
+          <TextBlock Classes="label" Text="{l:Tr tuner.shownNote}" />
+          <tu:TunerPitchView />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{l:Tr tuner.history}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="HistoryButton" Classes="choice" Classes.accent="{Binding ShowsHistory}" Command="{Binding ToggleHistoryCommand}"
+                    AutomationProperties.Name="{l:Tr tuner.historyTip}" ToolTip.Tip="{l:Tr tuner.historyTip}">
+              <PathIcon Data="{StaticResource HistoryIcon}" />
+            </Button>
+            <Button x:Name="ClearHistoryButton" Classes="choice" Command="{Binding ClearHistoryCommand}"
+                    AutomationProperties.Name="{l:Tr tuner.clearHistory}" ToolTip.Tip="{l:Tr tuner.clearHistory}">
+              <PathIcon Data="{StaticResource TrashIcon}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <Border />
+        <Border />
+        <Border />
+      </c:SpreadPanel>
     </StackPanel>
-    <Button x:Name="ToggleButton" Grid.Column="2" Classes="play" Classes.accent="{Binding IsOn}" VerticalAlignment="Center"
-            Command="{Binding ToggleCommand}">
-      <ToolTip.Tip>
-        <Panel>
-          <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
-          <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
-        </Panel>
-      </ToolTip.Tip>
-      <PathIcon Data="{StaticResource MicrophoneIcon}" />
-    </Button>
-  </Grid>
+  </StackPanel>
 </UserControl>

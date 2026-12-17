@@ -104,6 +104,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(translator);
+        ArgumentNullException.ThrowIfNull(tuner);
         _settings = settings;
         _translator = translator;
         _tuner = tuner;
@@ -119,6 +120,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
         Selected = Items.FirstOrDefault(item => item.Value.Id == saved.Selected);
         Edited = Selected ?? Items.FirstOrDefault();
         translator.PropertyChanged += OnTranslatorChanged;
+        tuner.PropertyChanged += OnTunerChanged;
     }
 
     /// <summary>Die eigenen Instrumente in der Reihenfolge, in der sie hinzukamen.</summary>
@@ -244,6 +246,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
         if (Selected is { } selected)
         {
             _tuner.Transposition = selected.Value.EffectiveTransposeSemitones;
+            _tuner.ShowsSounding = selected.Value.TunerShowsSounding == true;
         }
     }
 
@@ -251,6 +254,15 @@ public sealed partial class InstrumentsViewModel : ObservableObject
     {
         Instruments = settings.Instruments with { Own = [.. Items.Select(item => item.Value)], Selected = Selected?.Value.Id, Main = _main },
     });
+
+    /// <summary>Notierter oder klingender Ton wird am Stimmgerät umgestellt, gehört aber zum Instrument.</summary>
+    private void OnTunerChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TunerViewModel.ShowsSounding))
+        {
+            Selected?.RememberTunerShowsSounding(_tuner.ShowsSounding);
+        }
+    }
 
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
     {

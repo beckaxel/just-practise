@@ -24,6 +24,9 @@ public sealed record Instrument
     /// <summary>Halbtöne, die der notierte Ton über dem klingenden liegt, z. B. 2 für B; <c>null</c> für C.</summary>
     public int? TransposeSemitones { get; init; }
 
+    /// <summary>Das Stimmgerät zeigt bei diesem Instrument den klingenden Ton; ohne Angabe den notierten.</summary>
+    public bool? TunerShowsSounding { get; init; }
+
     /// <summary>Der tiefste Ton als MIDI-Nummer, wie er in den Noten des Instruments steht.</summary>
     public int? Lowest { get; init; }
 
@@ -57,6 +60,8 @@ public sealed record Instrument
     public Instrument WithName(string? name) => this with { Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim() };
 
     public Instrument WithTransposeSemitones(int semitones) => this with { TransposeSemitones = semitones == 0 ? null : semitones };
+
+    public Instrument WithTunerShowsSounding(bool value) => this with { TunerShowsSounding = value ? true : null };
 
     /// <summary>Setzt den tiefsten Ton, höchstens bis zum höchsten.</summary>
     public Instrument WithLowest(int note) => this with { Lowest = Math.Clamp(note, MinNote, EffectiveHighest) };

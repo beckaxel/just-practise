@@ -71,6 +71,22 @@ public sealed class InstrumentsViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void RemembersPerInstrumentWhetherTheTunerShowsTheSoundingNote()
+    {
+        var instruments = Create();
+        Add(instruments, "altoSax");
+        Add(instruments, "clarinet");
+        _tuner.ShowSoundingCommand.Execute(null);
+
+        instruments.SelectCommand.Execute(instruments.Items[1]);
+        Assert.False(_tuner.ShowsSounding);
+
+        instruments.SelectCommand.Execute(instruments.Items[0]);
+        Assert.True(_tuner.ShowsSounding);
+        Assert.Equal([true, null], _settings.Value.Instruments.Own.Select(instrument => instrument.TunerShowsSounding));
+    }
+
+    [Fact]
     public void ChangingTheSelectedInstrumentAppliesAtOnce()
     {
         var instruments = Create();

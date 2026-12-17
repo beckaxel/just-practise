@@ -96,6 +96,9 @@ public sealed partial class InstrumentItem : ObservableObject
     [RelayCommand]
     private void HighestUp() => Change(Value.WithHighest(Value.EffectiveHighest + 1));
 
+    /// <summary>Merkt sich, ob das Stimmgerät bei diesem Instrument den klingenden Ton zeigt.</summary>
+    public void RememberTunerShowsSounding(bool value) => Change(Value.WithTunerShowsSounding(value));
+
     private string NoteText(int midi)
     {
         var note = new TunedNote(midi, 0);

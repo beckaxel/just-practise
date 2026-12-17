@@ -10,12 +10,22 @@ public sealed partial class TunerStripView : UserControl
     public static readonly StyledProperty<bool> IsLargeProperty =
         AvaloniaProperty.Register<TunerStripView, bool>(nameof(IsLarge));
 
+    /// <summary>Der Streifen steht unter dem Player.</summary>
+    public static readonly StyledProperty<bool> IsBelowProperty =
+        AvaloniaProperty.Register<TunerStripView, bool>(nameof(IsBelow));
+
     public TunerStripView() => InitializeComponent();
 
     public bool IsLarge
     {
         get => GetValue(IsLargeProperty);
         set => SetValue(IsLargeProperty, value);
+    }
+
+    public bool IsBelow
+    {
+        get => GetValue(IsBelowProperty);
+        set => SetValue(IsBelowProperty, value);
     }
 
     /// <summary>Ohne Ton unsichtbar, aber mit Platz: Der Streifen soll beim Spielen nicht springen.</summary>

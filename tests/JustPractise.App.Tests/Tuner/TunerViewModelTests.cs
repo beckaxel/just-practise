@@ -118,6 +118,92 @@ public sealed class TunerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void ShowsTheSoundingNoteOnRequestWithoutChangingTheTuning()
+    {
+        var tuner = Create();
+        Assert.False(tuner.IsTransposing);
+        tuner.Transposition = 9; // E♭
+        _input.Frequency = 261.6256;
+        tuner.ToggleCommand.Execute(null);
+        Measure(tuner);
+        Assert.Equal(("A", "in E♭"), (tuner.NoteName, tuner.Hint));
+
+        tuner.ShowSoundingCommand.Execute(null);
+
+        Assert.Equal(("C", "klingend"), (tuner.NoteName, tuner.Hint));
+        Assert.Equal("C", tuner.Trace.NameOf(60));
+        Assert.Equal(9, _settings.Value.Tuner.EffectiveTransposeSemitones);
+        Assert.True(Create().ShowsSounding);
+    }
+
+    [Fact]
+    public void ShowsTheHistoryUnlessSwitchedOff()
+    {
+        var tuner = Create();
+        Assert.True(tuner.ShowsHistory);
+
+        tuner.ToggleHistoryCommand.Execute(null);
+
+        Assert.False(tuner.ShowsHistory);
+        Assert.False(Create().ShowsHistory);
+    }
+
+    [Fact]
+    public void ReportsEveryNewPointOfTheHistory()
+    {
+        var tuner = Create();
+        tuner.ToggleCommand.Execute(null);
+        var reported = 0;
+        tuner.PropertyChanged += (_, e) => reported += e.PropertyName == nameof(TunerViewModel.Trace) ? 1 : 0;
+
+        for (var i = 0; i < 3; i++)
+        {
+            Measure(tuner);
+        }
+
+        Assert.Equal(3, reported);
+        Assert.Equal(PitchTracker.Interval, tuner.Trace.Points[2].At - tuner.Trace.Points[1].At); // im Takt der Messung
+    }
+
+    [Fact]
+    public void KeepsTheHistoryUntilCleared()
+    {
+        var tuner = Create();
+        tuner.ToggleCommand.Execute(null);
+        Measure(tuner);
+        _time.Advance(TimeSpan.FromMilliseconds(40));
+        Measure(tuner);
+        _input.Frequency = 0;
+        _time.Advance(TimeSpan.FromSeconds(5));
+        Measure(tuner);
+        Assert.Equal(2, tuner.Trace.Points.Count);
+        Assert.Equal(PitchTracker.Interval, tuner.Trace.Now - tuner.Trace.Points[1].At); // läuft ohne Ton weiter
+
+        tuner.ToggleCommand.Execute(null);
+        Assert.Equal(2, tuner.Trace.Points.Count); // auch ohne Mikrofon
+
+        tuner.ClearHistoryCommand.Execute(null);
+        Assert.Empty(tuner.Trace.Points);
+        Assert.False(tuner.ClearHistoryCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void ShowsBothNamesOfASemitoneOnRequest()
+    {
+        var tuner = Create();
+        _input.Frequency = 415.3047;
+        tuner.ToggleCommand.Execute(null);
+        Measure(tuner);
+
+        tuner.UseBothCommand.Execute(null);
+
+        Assert.True(tuner.UsesBoth);
+        Assert.Equal("G♯/A♭", tuner.NoteName);
+        Assert.Equal(Core.Tuner.Accidentals.Both, _settings.Value.Language.EffectiveAccidentals);
+        Assert.Equal(Core.Tuner.Accidentals.Both, Create().Accidentals);
+    }
+
+    [Fact]
     public void NamesNotesInEnglishWhenTheAppIsInEnglish()
     {
         var tuner = Create();
@@ -143,6 +229,12 @@ public sealed class TunerViewModelTests : IAsyncDisposable
         Assert.True(tuner.IsInTune);
         Assert.Equal("442 Hz", tuner.ReferenceText);
         Assert.Equal(442, _settings.Value.Tuner.EffectiveReferenceHz);
+
+        tuner.RaiseReferenceCommand.Execute(null);
+        Assert.Equal(443, tuner.ReferenceHz);
+        tuner.LowerReferenceCommand.Execute(null);
+        tuner.LowerReferenceCommand.Execute(null);
+        Assert.Equal(441, tuner.ReferenceHz);
 
         tuner.ResetReferenceCommand.Execute(null);
         Assert.Equal(440, tuner.ReferenceHz);
@@ -203,22 +295,34 @@ public sealed class TunerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void HoldsTheLastNoteBrieflyWhenTheToneStops()
+    public void KeepsTheLastNoteUntilTheNextOneOrSwitchedOff()
     {
         var tuner = Create();
-        _input.Frequency = 440;
+        _input.Frequency = 440 * Math.Pow(2, 20 / 1200.0);
         tuner.ToggleCommand.Execute(null);
+        Assert.False(tuner.HasNote);
         Measure(tuner);
+        var (deviation, frequency) = (tuner.Deviation, tuner.FrequencyText);
 
         _input.Frequency = 0; // Stille
-        _time.Advance(TimeSpan.FromMilliseconds(200));
+        _time.Advance(TimeSpan.FromSeconds(10));
         Measure(tuner);
-        Assert.True(tuner.HasNote);
+        Assert.Equal("A", tuner.NoteName);
+        Assert.Equal(deviation, tuner.Deviation);
+        Assert.Equal(frequency, tuner.FrequencyText);
 
-        _time.Advance(TimeSpan.FromMilliseconds(300));
+        _input.Frequency = 440; // nach der Pause ohne Glättung
         Measure(tuner);
+        Assert.Equal(0, tuner.Deviation, 1);
+        Assert.True(tuner.IsInTune);
+
+        _input.Frequency = 450;
+        Measure(tuner);
+        ((JustPractise.App.Shell.ITool)tuner).SwitchOff(); // wie beim Ausblenden
         Assert.False(tuner.HasNote);
         Assert.Equal("–", tuner.NoteName);
+        Assert.Equal(0, tuner.Deviation);
+        Assert.Equal("", tuner.FrequencyText);
     }
 
     [Fact]

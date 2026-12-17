@@ -173,7 +173,7 @@
       "timer": "Timer Wecker Gong Glocke Klang Ton Alarm Signal Lautstärke Datei akustisch Instrument",
       "metronomeSound": "Klick Klangset Holzblock Claves Cowbell Hi-Hat Piep mechanisch eigene Datei Ton",
       "metronomeVolume": "Lautstärken laut leise Unterteilung Schlag Betonung Eins",
-      "tuner": "Stimmen Hertz Hz 440 442 Mikrofon Eingabegerät Vorzeichen Kreuz B Tonnamen",
+      "tuner": "Stimmen Hertz Hz 440 442 Mikrofon Eingabegerät Vorzeichen Kreuz B Tonnamen klingend notiert transponierend",
       "tones": "Intervalle Akkorde Klavier Lage hoch tief MIDI Keyboard Lautsprecher Ausgabe Lautstärke Klaviertastatur",
       "keyOfTheWeek": "Stapel Karten Grundtöne Quintenzirkel Fis Ges",
       "updates": "Version Aktualisierung neu Info Über Lizenzen",
@@ -570,7 +570,15 @@
     "lower": "Tiefer",
     "higher": "Höher",
     "input": "Eingabegerät",
-    "accidentals": "Vorzeichen"
+    "accidentals": "Vorzeichen",
+    "bothAccidentals": "Beide Namen, z. B. G♯/A♭",
+    "shownNote": "Angezeigter Ton",
+    "sounding": "klingend",
+    "writtenTip": "Der Ton, wie er in den Noten deines Instruments steht",
+    "soundingTip": "Der Ton, der wirklich klingt, wie am Klavier",
+    "history": "Verlauf",
+    "historyTip": "Verlauf der Tonhöhe ein- oder ausblenden",
+    "clearHistory": "Verlauf leeren"
   },
   "help": {
     "tip": "Hilfe: Bedienungsanleitung und Tastenkürzel (F1 öffnet die Anleitung)",

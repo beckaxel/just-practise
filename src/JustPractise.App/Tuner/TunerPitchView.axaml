@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Tuner.TunerPitchView"
+             x:DataType="tu:TunerViewModel">
+  <!-- Welcher Ton angezeigt wird: wie er in den Noten des Instruments steht oder der klingende -->
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Classes="choice" Classes.accent="{Binding !ShowsSounding}" Content="{Binding TuningText}" Command="{Binding ShowWrittenCommand}" ToolTip.Tip="{l:Tr tuner.writtenTip}" />
+    <Button Classes="choice" Classes.accent="{Binding ShowsSounding}" Content="{l:Tr tuner.sounding}" Command="{Binding ShowSoundingCommand}" ToolTip.Tip="{l:Tr tuner.soundingTip}" />
+  </StackPanel>
+</UserControl>

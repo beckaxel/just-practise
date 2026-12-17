@@ -46,7 +46,10 @@ public sealed class TunerScale : Control
     /// <summary>Stehen die Striche enger, sind außer den Dreiecken nur noch −50, 0 und +50 beschriftet.</summary>
     private const double MinLabelDistance = 48;
 
-    /// <summary>Stehen die Dreiecke enger an der 0, fällt auch deren Zahl weg.</summary>
+    /// <summary>Stehen die Dreiecke enger an der 0, überlappen sich ihre Zahlen; dann steht dort nur die 0.</summary>
+    private const double MinLimitDistance = 10;
+
+    /// <summary>Stehen die Dreiecke enger an der 0, fällt deren Zahl weg.</summary>
     private const double MinZeroDistance = 16;
 
     static TunerScale() => AffectsRender<TunerScale>(
@@ -134,6 +137,7 @@ public sealed class TunerScale : Control
             return;
         }
 
+        var showsLimits = TunerViewModel.InTuneCents * perCent >= MinLimitDistance;
         var showsAll = 10 * perCent >= MinLabelDistance;
         for (var cents = -(int)HalfRangeCents; cents <= HalfRangeCents; cents += 10)
         {
@@ -141,14 +145,19 @@ public sealed class TunerScale : Control
             var left = Math.Clamp(x - (TickWidth / 2), 0, Math.Max(0, Bounds.Width - TickWidth));
             context.FillRectangle(mark, new Rect(left, ScaleHeight - TickHeight - 1, TickWidth, TickHeight));
             var isShown = showsAll ||
-                (cents == 0 ? TunerViewModel.InTuneCents * perCent >= MinZeroDistance : Math.Abs(cents) == (int)HalfRangeCents);
+                (cents == 0 ? !showsLimits || TunerViewModel.InTuneCents * perCent >= MinZeroDistance : Math.Abs(cents) == (int)HalfRangeCents);
             if (isShown)
             {
                 DrawLabel(context, mark, cents, x);
             }
         }
 
-        // Was als sauber gilt, steht immer über den Dreiecken.
+        if (!showsLimits)
+        {
+            return;
+        }
+
+        // Was als sauber gilt, steht über den Dreiecken.
         foreach (var limit in new[] { -TunerViewModel.InTuneCents, TunerViewModel.InTuneCents })
         {
             DrawLabel(context, mark, limit, center + (limit * perCent));

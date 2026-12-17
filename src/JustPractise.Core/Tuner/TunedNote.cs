@@ -12,11 +12,14 @@ public enum NoteNaming
     English,
 }
 
-/// <summary>Kreuz oder b für die Töne zwischen den Stammtönen.</summary>
+/// <summary>Kreuz, b oder beides für die Töne zwischen den Stammtönen.</summary>
 public enum Accidentals
 {
     Sharp,
     Flat,
+
+    /// <summary>Beide Namen nebeneinander, z. B. G♯/A♭.</summary>
+    Both,
 }
 
 /// <summary>
@@ -61,9 +64,16 @@ public readonly record struct TunedNote(int Midi, double Cents)
         return 69 + (12 * Math.Log2(frequency / referenceHz));
     }
 
-    /// <summary>Der Tonname ohne Oktave, z. B. „F♯“, im Englischen „B♭“ statt des deutschen „B“.</summary>
+    /// <summary>Der Tonname ohne Oktave, z. B. „F♯“, im Englischen „B♭“ statt des deutschen „B“; mit beiden Vorzeichen „F♯/G♭“.</summary>
     public string Name(NoteNaming naming, Accidentals accidentals)
     {
+        if (accidentals == Accidentals.Both)
+        {
+            var sharp = Name(naming, Accidentals.Sharp);
+            var flat = Name(naming, Accidentals.Flat);
+            return sharp == flat ? sharp : $"{sharp}/{flat}";
+        }
+
         var index = ((Midi % 12) + 12) % 12;
         var names = (naming, accidentals) switch
         {

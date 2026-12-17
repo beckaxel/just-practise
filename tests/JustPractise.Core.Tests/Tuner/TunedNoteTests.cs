@@ -52,6 +52,9 @@ public sealed class TunedNoteTests
         Assert.Equal("A♯", bFlat.Name(NoteNaming.English, Accidentals.Sharp));
         Assert.Equal("B♭", bFlat.Name(NoteNaming.English, Accidentals.Flat));
         Assert.Equal("B", b.Name(NoteNaming.English, Accidentals.Sharp));
+        Assert.Equal("A♯/B", bFlat.Name(NoteNaming.German, Accidentals.Both));
+        Assert.Equal("A♯/B♭", bFlat.Name(NoteNaming.English, Accidentals.Both));
+        Assert.Equal("H", b.Name(NoteNaming.German, Accidentals.Both));
         Assert.Equal("E♭", new TunedNote(63, 0).Name(NoteNaming.German, Accidentals.Flat));
         Assert.Equal("C♯", new TunedNote(61, 0).Name(NoteNaming.German, Accidentals.Sharp));
     }
