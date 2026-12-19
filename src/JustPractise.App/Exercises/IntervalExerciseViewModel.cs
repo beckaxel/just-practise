@@ -56,7 +56,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
             rootGenerator,
             sound,
             "exercises.intervals",
-            Core.Exercises.Intervals.All.Select(kind => (Enum)kind),
+            Core.Exercises.Intervals.ForLevel(Core.Exercises.Intervals.MaxLevel).Select(kind => (Enum)kind),
             Enumerable.Range(Core.Exercises.Intervals.MinLevel, Core.Exercises.Intervals.MaxLevel),
             kind => Core.Exercises.Intervals.Symbol((IntervalKind)kind),
             () => _task.Root.Pitch,

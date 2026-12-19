@@ -3,26 +3,39 @@ namespace JustPractise.Core.Exercises;
 /// <summary>Die Intervalle der Intervallübung, aufwärts vom Grundton bis zur Tredezime, benannt nach der Stufe.</summary>
 public enum IntervalKind
 {
+    DoubleFlatSecond,
     FlatSecond,
     Second,
+    SharpSecond,
+    DoubleFlatThird,
     FlatThird,
     Third,
+    SharpThird,
+    FlatFourth,
     Fourth,
     SharpFourth,
     FlatFifth,
     Fifth,
     SharpFifth,
+    DoubleFlatSixth,
     FlatSixth,
     Sixth,
+    SharpSixth,
+    DoubleFlatSeventh,
     FlatSeventh,
     Seventh,
+    SharpSeventh,
+    DoubleFlatNinth,
     FlatNinth,
     Ninth,
     SharpNinth,
+    FlatEleventh,
     Eleventh,
     SharpEleventh,
+    DoubleFlatThirteenth,
     FlatThirteenth,
     Thirteenth,
+    SharpThirteenth,
 }
 
 /// <summary>Was zu jedem Intervall gehört: wie viele Stammtöne und Halbtöne es umfasst, seine Stufe und die Stufen der Übung.</summary>
@@ -41,56 +54,85 @@ public static class Intervals
     /// </summary>
     public static (int Letters, int Semitones) Step(IntervalKind kind) => kind switch
     {
+        IntervalKind.DoubleFlatSecond => (1, 0),
         IntervalKind.FlatSecond => (1, 1),
         IntervalKind.Second => (1, 2),
+        IntervalKind.SharpSecond => (1, 3),
+        IntervalKind.DoubleFlatThird => (2, 2),
         IntervalKind.FlatThird => (2, 3),
         IntervalKind.Third => (2, 4),
+        IntervalKind.SharpThird => (2, 5),
+        IntervalKind.FlatFourth => (3, 4),
         IntervalKind.Fourth => (3, 5),
         IntervalKind.SharpFourth => (3, 6),
         IntervalKind.FlatFifth => (4, 6),
         IntervalKind.Fifth => (4, 7),
         IntervalKind.SharpFifth => (4, 8),
+        IntervalKind.DoubleFlatSixth => (5, 7),
         IntervalKind.FlatSixth => (5, 8),
         IntervalKind.Sixth => (5, 9),
+        IntervalKind.SharpSixth => (5, 10),
+        IntervalKind.DoubleFlatSeventh => (6, 9),
         IntervalKind.FlatSeventh => (6, 10),
         IntervalKind.Seventh => (6, 11),
+        IntervalKind.SharpSeventh => (6, 12),
+        IntervalKind.DoubleFlatNinth => (8, 12),
         IntervalKind.FlatNinth => (8, 13),
         IntervalKind.Ninth => (8, 14),
         IntervalKind.SharpNinth => (8, 15),
+        IntervalKind.FlatEleventh => (10, 16),
         IntervalKind.Eleventh => (10, 17),
         IntervalKind.SharpEleventh => (10, 18),
+        IntervalKind.DoubleFlatThirteenth => (12, 19),
         IntervalKind.FlatThirteenth => (12, 20),
-        _ => (12, 21),
+        IntervalKind.Thirteenth => (12, 21),
+        IntervalKind.SharpThirteenth => (12, 22),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
     /// <summary>Die Stufe als Akkordton, z. B. „♭7“ oder „♯11“.</summary>
     public static string Symbol(IntervalKind kind) => kind switch
     {
+        IntervalKind.DoubleFlatSecond => "♭♭2",
         IntervalKind.FlatSecond => "♭2",
         IntervalKind.Second => "2",
+        IntervalKind.SharpSecond => "♯2",
+        IntervalKind.DoubleFlatThird => "♭♭3",
         IntervalKind.FlatThird => "♭3",
         IntervalKind.Third => "3",
+        IntervalKind.SharpThird => "♯3",
+        IntervalKind.FlatFourth => "♭4",
         IntervalKind.Fourth => "4",
         IntervalKind.SharpFourth => "♯4",
         IntervalKind.FlatFifth => "♭5",
         IntervalKind.Fifth => "5",
         IntervalKind.SharpFifth => "♯5",
+        IntervalKind.DoubleFlatSixth => "♭♭6",
         IntervalKind.FlatSixth => "♭6",
         IntervalKind.Sixth => "6",
+        IntervalKind.SharpSixth => "♯6",
+        IntervalKind.DoubleFlatSeventh => "♭♭7",
         IntervalKind.FlatSeventh => "♭7",
         IntervalKind.Seventh => "7",
+        IntervalKind.SharpSeventh => "♯7",
+        IntervalKind.DoubleFlatNinth => "♭♭9",
         IntervalKind.FlatNinth => "♭9",
         IntervalKind.Ninth => "9",
         IntervalKind.SharpNinth => "♯9",
+        IntervalKind.FlatEleventh => "♭11",
         IntervalKind.Eleventh => "11",
         IntervalKind.SharpEleventh => "♯11",
+        IntervalKind.DoubleFlatThirteenth => "♭♭13",
         IntervalKind.FlatThirteenth => "♭13",
-        _ => "13",
+        IntervalKind.Thirteenth => "13",
+        IntervalKind.SharpThirteenth => "♯13",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
     /// <summary>
     /// Die Intervalle einer Stufe, jede schließt die vorigen ein: 1 Dreiklangstöne, 2 dazu die Töne der Vierklänge,
-    /// 3 alle bis zur Oktave, 4 dazu 9, 11 und 13, 5 dazu die alterierten Optionen.
+    /// 3 die übrigen gebräuchlichen bis zur Oktave, 4 dazu 9, 11 und 13, 5 dazu die alterierten Optionen. Seltene wie
+    /// ♭♭3 oder ♯6 gehören zu keiner Stufe.
     /// </summary>
     public static IReadOnlyList<IntervalKind> ForLevel(int level)
     {

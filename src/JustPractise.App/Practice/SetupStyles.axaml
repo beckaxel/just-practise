@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:pr="using:JustPractise.App.Practice">
+        xmlns:pr="using:JustPractise.App.Practice"
+        xmlns:tr="using:JustPractise.App.Exercises">
   <!-- Gemeinsam für die Einstellungsseiten aller Übungen, damit sie gleich aussehen -->
   <Style Selector="TextBlock.section">
     <Setter Property="FontSize" Value="18" />
@@ -30,6 +31,33 @@
       </DataTemplate>
     </Setter>
   </Style>
+  <!-- Gruppen zum An- und Abwählen, jede mit einer solchen Überschrift -->
+  <Style Selector="ItemsControl.groups">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Spacing="6" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="pr:ChoiceGroup">
+        <StackPanel Spacing="6">
+          <ContentControl Classes="foldout" Content="{Binding Header}" />
+          <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding Header.IsOpen}" Margin="0,0,0,6">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="tr:Choice">
+                <ToggleButton Classes="option" MinHeight="44" Content="{Binding Label}" IsChecked="{Binding IsSelected}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
+  </Style>
   <!-- Eine von mehreren Möglichkeiten: untereinander mit Erklärung … -->
   <Style Selector="ItemsControl.options">
     <Setter Property="ItemsPanel">
@@ -48,7 +76,7 @@
       </DataTemplate>
     </Setter>
   </Style>
-  <Style Selector="Button.described">
+  <Style Selector=":is(Button).described">
     <Setter Property="MinHeight" Value="48" />
     <Setter Property="Padding" Value="12,7" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />

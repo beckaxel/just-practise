@@ -30,8 +30,19 @@ public sealed class NewMainWindowViewModel
         Connections = connections;
         Master = master;
         Practice = practice;
-        shell.HidesExercises = true;
-        shell.Ticked += (_, _) => connections.Tick();
+        shell.Ticked += (_, _) =>
+        {
+            connections.Tick();
+            practice.Tick();
+        };
+        shell.LibraryPane.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LibraryPane.IsExercises))
+            {
+                practice.SetShown(shell.LibraryPane.IsExercises);
+            }
+        };
+        practice.SetShown(shell.LibraryPane.IsExercises);
         shell.Tuner.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
@@ -62,13 +73,20 @@ public sealed class NewMainWindowViewModel
     /// <summary>Führt ein Tastenkürzel aus; was zu den Übungen gehört, geht an die der neuen Oberfläche.</summary>
     public void Execute(ShortcutAction action)
     {
-        if (action == ShortcutAction.ExerciseNext)
+        switch (action)
         {
-            Practice.Next();
-        }
-        else
-        {
-            Shell.Execute(action);
+            case ShortcutAction.ExerciseNext:
+                Practice.Next();
+                break;
+            case ShortcutAction.ExercisePlayRoot:
+                Practice.PlayRoot();
+                break;
+            case ShortcutAction.ExercisePlayTarget:
+                Practice.PlayTarget();
+                break;
+            default:
+                Shell.Execute(action);
+                break;
         }
     }
 }

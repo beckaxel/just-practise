@@ -2,12 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Exercises;
 using JustPractise.App.Localization;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
 
 namespace JustPractise.App.Practice;
 
 /// <summary>
 /// Der Modus „Üben“: links die Liste der Übungen, rechts die gewählte. Jede beginnt mit ihren Einstellungen; „Los“
-/// startet einen Durchlauf, in dem jede Aufgabe einmal drankommt. Ist er zu Ende, sagt das ein Hinweis, und es geht zu
+/// startet einen Durchlauf, in dem jede Aufgabe einmal drankommt, und nicht Gelöstes noch einmal. Ist er zu Ende, sagt das ein Hinweis, und es geht zu
 /// den Einstellungen zurück. Unterbrochene Durchläufe lassen sich fortsetzen. Diesen Ablauf haben alle Übungen gemeinsam.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
@@ -17,20 +19,35 @@ public sealed partial class PracticeViewModel : ObservableObject
     private const int MaxShownCount = 100;
 
     private readonly Translator _translator;
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private readonly ExerciseInput _input;
     private readonly IReadOnlyList<IPracticeExercise> _exercises;
+    private bool _isShown;
 
-    public PracticeViewModel(Translator translator, ExerciseStore store, IReadOnlyList<IPracticeExercise> exercises)
+    /// <param name="memory">merkt sich die gewählte Übung</param>
+    /// <param name="input">Mikrofon und MIDI; offen nur, solange eine Übung läuft, die zuhört</param>
+    public PracticeViewModel(
+        Translator translator,
+        ExerciseStore store,
+        DataFileKeeper<DeviceMemory> memory,
+        ExerciseInput input,
+        IReadOnlyList<IPracticeExercise> exercises)
     {
+        ArgumentNullException.ThrowIfNull(memory);
+        ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(exercises);
         _translator = translator;
+        _memory = memory;
+        _input = input;
         _exercises = exercises;
         Items = [.. exercises.Select(exercise => new ExerciseItem(exercise.Kind))];
-        Current = exercises[0];
+        Current = exercises.FirstOrDefault(exercise => Name(exercise.Kind) == memory.Value.Layout.Exercise) ?? exercises[0];
         foreach (var exercise in exercises)
         {
             exercise.Setup.Changed += (_, _) => ShowState();
+            exercise.Answered += (_, _) => ShowState();
         }
 
         translator.PropertyChanged += (_, e) =>
@@ -98,16 +115,23 @@ public sealed partial class PracticeViewModel : ObservableObject
     private void Select(ExerciseItem item)
     {
         Current = _exercises.Single(exercise => exercise.Kind == item.Kind);
+        _memory.Update(memory =>
+        {
+            var layout = memory.Layout with { Exercise = Current == _exercises[0] ? null : Name(Current.Kind) };
+            return layout == memory.Layout ? memory : memory with { Layout = layout };
+        });
         Stop();
         ShowTexts();
     }
 
-    /// <summary>Ein neuer Durchlauf; ein unterbrochener ist damit verworfen.</summary>
+    /// <summary>Ein neuer Durchlauf, auch gleich nach dem Ende des letzten; ein unterbrochener ist damit verworfen.</summary>
     [RelayCommand(CanExecute = nameof(CanStart))]
     private void Start()
     {
         Current.Begin();
         IsRunning = true;
+        IsFinished = false;
+        Listen();
         ShowState();
     }
 
@@ -118,6 +142,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         {
             Current.GoOn();
             IsRunning = true;
+            Listen();
             ShowState();
         }
     }
@@ -137,10 +162,11 @@ public sealed partial class PracticeViewModel : ObservableObject
             return;
         }
 
-        var count = Current.Run.Tasks.Count;
+        var run = Current.Run;
         if (!Current.MoveNext())
         {
-            FinishedText = _translator.Format("practice.finished", new Dictionary<string, object?> { ["tasks"] = Tasks(count) });
+            var text = !Current.IsChecked ? "practice.finished" : run.OnceCount == run.TaskCount ? "practice.allSolved" : "practice.solved";
+            FinishedText = _translator.Format(text, new Dictionary<string, object?> { ["tasks"] = Tasks(run.TaskCount), ["once"] = run.OnceCount });
             IsFinished = true;
         }
 
@@ -157,7 +183,58 @@ public sealed partial class PracticeViewModel : ObservableObject
     {
         IsRunning = false;
         IsFinished = false;
+        Listen();
         ShowState();
+    }
+
+    /// <summary>Ob der Modus „Üben“ zu sehen ist; nur dann hört eine Übung zu.</summary>
+    public void SetShown(bool shown)
+    {
+        _isShown = shown;
+        Listen();
+    }
+
+    /// <summary>Wertet aus, was gespielt wurde; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
+    public void Tick()
+    {
+        if (IsListening)
+        {
+            Current.Tick();
+        }
+    }
+
+    /// <summary>Spielt den Grundton der Aufgabe (Taste R).</summary>
+    public void PlayRoot()
+    {
+        if (CanGoOn())
+        {
+            Current.PlayRoot();
+        }
+    }
+
+    /// <summary>Spielt, was gesucht ist (Umschalt+R).</summary>
+    public void PlayTarget()
+    {
+        if (CanGoOn())
+        {
+            Current.PlayTarget();
+        }
+    }
+
+    private bool IsListening => _isShown && IsRunning && Current.IsChecked;
+
+    /// <summary>
+    /// MIDI hört zu, solange eine solche Übung läuft; danach schließt auch das Mikrofon. Am Ende eines Durchlaufs bleibt
+    /// es offen, falls man gleich noch einmal von vorne beginnt.
+    /// </summary>
+    private void Listen()
+    {
+        if (!IsListening)
+        {
+            _input.StopListening();
+        }
+
+        _input.SetShown(IsListening);
     }
 
     /// <summary>Die Stimmung hat sich geändert: Die Übungen schreiben darin.</summary>
@@ -184,19 +261,23 @@ public sealed partial class PracticeViewModel : ObservableObject
         if (run.IsOpen)
         {
             // Am Ende bleibt stehen, was zuletzt da war; der Hinweis liegt darüber.
-            ProgressText = _translator.Format("practice.progress", new Dictionary<string, object?> { ["position"] = run.Position + 1, ["count"] = run.Tasks.Count });
-            NextText = _translator.Get(run.IsLast ? "practice.finish" : "practice.next");
+            ProgressText = _translator.Format(
+                run.IsRepeat ? "practice.repeat" : "practice.progress",
+                new Dictionary<string, object?> { ["position"] = run.RoundPosition + 1, ["count"] = run.RoundCount });
+            NextText = _translator.Get(run.IsLast && run.Missed.Count == 0 && Current.IsSolved ? "practice.finish" : "practice.next");
         }
 
         StartCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
     }
 
+    private static string Name(ExerciseKind kind) => kind.ToString().ToLowerInvariant();
+
     private void ShowTexts()
     {
         foreach (var item in Items)
         {
-            var name = item.Kind.ToString().ToLowerInvariant();
+            var name = Name(item.Kind);
             item.Title = _translator.Get($"practice.{name}.title");
             item.Description = _translator.Get($"practice.{name}.description");
             item.IsSelected = item.Kind == Current.Kind;

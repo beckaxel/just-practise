@@ -1,0 +1,97 @@
+using JustPractise.Core.Exercises;
+
+namespace JustPractise.Core.Tests.Exercises;
+
+public sealed class PracticeRunTests
+{
+    private static readonly string[] Twelve = [.. Enumerable.Range(1, 12).Select(number => $"task{number}")];
+
+    [Fact]
+    public void AsksAgainWhatWasNotSolvedUntilEverythingIs()
+    {
+        var random = new Random(1);
+        var run = PracticeRun.Shuffle(Twelve, random);
+        var missed = new HashSet<string> { run.Tasks[2], run.Tasks[7], run.Tasks[11] };
+        for (var i = 0; i < 12; i++)
+        {
+            Assert.Equal((false, i, 12), (run.IsRepeat, run.RoundPosition, run.RoundCount));
+            run = run.Next(!missed.Contains(run.Current), random);
+        }
+
+        // Zweite Runde: genau die drei, und wieder geht eine daneben.
+        Assert.Equal((true, 0, 3), (run.IsRepeat, run.RoundPosition, run.RoundCount));
+        Assert.Equal(missed.Order(), run.Tasks.Skip(12).Order());
+        Assert.NotEqual(run.Tasks[11], run.Current); // nicht dieselbe gleich noch einmal
+        var twice = run.Current;
+        run = run.Next(solved: false, random).Next(solved: true, random).Next(solved: true, random);
+
+        Assert.Equal((true, 1, twice), (run.IsRepeat, run.RoundCount, run.Current));
+        Assert.Equal((12, 9), (run.TaskCount, run.OnceCount));
+        run = run.Next(solved: false, random);
+        Assert.Equal((1, twice), (run.RoundCount, run.Current));
+        Assert.Equal(PracticeRun.None, run.Next(solved: true, random));
+    }
+
+    [Fact]
+    public void CanBeResumedInALaterRound()
+    {
+        var random = new Random(1);
+        var run = PracticeRun.Shuffle(["a", "b"], random);
+        Assert.False(run.CanResume(["a", "b"]));
+        run = run.Next(solved: false, random).Next(solved: true, random);
+
+        Assert.True(run.IsRepeat);
+        Assert.True(run.CanResume(["b", "a"]));
+        Assert.False(run.CanResume(["a"]));
+        Assert.False(run.CanResume(["a", "b", "c"]));
+        Assert.False((run with { RoundStart = 9 }).IsOpen); // von Hand kaputt geändert
+    }
+
+    [Fact]
+    public void IntervalTasksCombineEveryRootWithEveryInterval()
+    {
+        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithKeys([0, 6])).WithIntervals([IntervalKind.Third, IntervalKind.FlatSeventh]);
+
+        Assert.Equal(["C third", "C flatSeventh", "F# third", "F# flatSeventh"], IntervalTask.All(settings).OrderBy(name => name[0]));
+        Assert.Equal("G♭", IntervalTask.FromFile("F# third", flatSixth: true)!.Root.Name(Core.Tuner.NoteNaming.English));
+        Assert.Equal("F# third", IntervalTask.FromFile("F# third", flatSixth: true)!.ToFile());
+        Assert.Null(IntervalTask.FromFile("F# tritone", flatSixth: true));
+        Assert.Null(IntervalTask.FromFile("third", flatSixth: true));
+    }
+
+    [Theory]
+    [InlineData(0, IntervalKind.DoubleFlatSeventh, "B♭♭ (= A)")]
+    [InlineData(0, IntervalKind.SharpThird, "E♯")]
+    [InlineData(0, IntervalKind.FlatFourth, "F♭")]
+    [InlineData(0, IntervalKind.DoubleFlatThirteenth, "A♭♭ (= G)")]
+    [InlineData(11, IntervalKind.SharpSixth, "G♯♯ (= A)")]
+    [InlineData(1, IntervalKind.DoubleFlatSixth, "B♭♭♭ (= A♭)")]
+    public void SpellsRareIntervalsAndSaysWhichNoteItIs(int root, IntervalKind interval, string expected) =>
+        Assert.Equal(expected, IntervalTask.Create(root, interval, false).TargetName(Core.Tuner.NoteNaming.English, false));
+
+    [Fact]
+    public void EveryIntervalOfEveryRootCanBeSolved()
+    {
+        foreach (var kind in Intervals.All)
+        {
+            for (var root = 0; root < 12; root++)
+            {
+                var task = IntervalTask.Create(root, kind, flatSixth: root % 2 == 0);
+                var semitones = Intervals.Step(kind).Semitones;
+                Assert.Equal((root + semitones) % 12, task.Target.Pitch);
+                Assert.Equal(IntervalAnswer.Correct, task.Check(root + semitones)); // auch wenn er wie der Grundton klingt
+                Assert.Equal(task, IntervalTask.FromFile(task.ToFile(), flatSixth: root % 2 == 0));
+            }
+        }
+    }
+
+    [Fact]
+    public void AFixedRootBecomesTheOnlyOneToChooseFrom()
+    {
+        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithFixedRoot(3, false)).ForPractice();
+        Assert.Null(settings.Root);
+        Assert.Equal([3], settings.Roots.EffectiveKeys);
+        Assert.Equal(12, IntervalExerciseSettings.Default.WithRoots(roots => roots.WithRootGeneratorRoot()).ForPractice().Roots.EffectiveKeys.Count);
+        Assert.True(IntervalExerciseSettings.Default.ForPractice().IsDefault);
+    }
+}

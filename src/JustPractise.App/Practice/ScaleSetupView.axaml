@@ -26,32 +26,7 @@
             <Button x:Name="NoScales" Classes="flat choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoScalesCommand}" />
           </StackPanel>
         </Grid>
-        <ItemsControl x:Name="ScaleGroups" ItemsSource="{Binding ScaleGroups}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="6" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="pr:ScaleGroup">
-              <StackPanel Spacing="6">
-                <ContentControl Classes="foldout" Content="{Binding Header}" />
-                <ItemsControl ItemsSource="{Binding Scales}" IsVisible="{Binding Header.IsOpen}" Margin="0,0,0,6">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="tr:Choice">
-                      <ToggleButton Classes="option" MinHeight="44" Content="{Binding Label}" IsChecked="{Binding IsSelected}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl x:Name="ScaleGroups" Classes="groups" ItemsSource="{Binding ScaleGroups}" />
         <StackPanel Spacing="6" IsVisible="{Binding ShowsMelodicMinorDown}">
           <TextBlock Classes="label" Text="{l:Tr exercises.melodicMinorDown}" />
           <ItemsControl Classes="row" ItemsSource="{Binding MelodicMinorDowns}" />

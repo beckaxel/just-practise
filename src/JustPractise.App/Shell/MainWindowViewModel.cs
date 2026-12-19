@@ -190,7 +190,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         Player.Tick();
         Tools.Tick();
-        Exercises.Current.Tick();
+        if (!HidesExercises)
+        {
+            Exercises.Current.Tick(); // sonst nähme sie den neuen Übungen weg, was gespielt wurde
+        }
+
         Status.Tick();
         Ticked?.Invoke(this, EventArgs.Empty);
     }

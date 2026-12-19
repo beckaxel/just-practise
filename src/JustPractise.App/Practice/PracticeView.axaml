@@ -20,6 +20,8 @@
   <UserControl.DataTemplates>
     <DataTemplate x:DataType="pr:ScaleSetup"><pr:ScaleSetupView /></DataTemplate>
     <DataTemplate x:DataType="pr:ScalePractice"><pr:ScalePracticeView /></DataTemplate>
+    <DataTemplate x:DataType="pr:IntervalSetup"><pr:IntervalSetupView /></DataTemplate>
+    <DataTemplate x:DataType="pr:IntervalPractice"><pr:IntervalPracticeView /></DataTemplate>
   </UserControl.DataTemplates>
 
   <Panel>
@@ -46,10 +48,11 @@
             <ColumnDefinition Width="*" MinWidth="160" />
           </Grid.ColumnDefinitions>
           <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier -->
-          <Border x:Name="Example" Grid.Column="1" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0"
-                  IsVisible="{Binding Current.Setup.Example, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Border x:Name="Example" Grid.Column="1" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0">
             <Panel>
               <TextBlock Text="{l:Tr practice.example}" FontSize="12" Foreground="#1A1A1A" Opacity="0.7" Margin="2,5,0,0" />
+              <TextBlock x:Name="ExampleText" Text="{Binding Current.Setup.ExampleText}" FontSize="24" FontWeight="SemiBold" Foreground="#1A1A1A"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0" />
               <Viewbox Classes="wide" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8,0,0">
                 <tr:ScoreControl x:Name="ExampleScore" Width="440" Score="{Binding Current.Setup.Example}" FitHeight="0" Foreground="#1A1A1A" />
               </Viewbox>
@@ -96,15 +99,17 @@
     </Panel>
   </DockPanel>
 
-  <!-- Der Durchlauf ist zu Ende: ein Hinweis über der Übung, danach geht es zu den Einstellungen -->
+  <!-- Der Durchlauf ist zu Ende: ein Hinweis über der Übung, danach noch einmal von vorne oder zu den Einstellungen -->
   <Border x:Name="Finished" IsVisible="{Binding IsFinished}" Background="#66000000">
-    <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" MinWidth="320" MaxWidth="480" Padding="32,28" CornerRadius="10"
+    <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" MinWidth="320" MaxWidth="500" Padding="28" CornerRadius="10"
             Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BoxShadow="0 4 24 0 #60000000">
       <StackPanel Spacing="12">
         <TextBlock Text="{l:Tr practice.finishedTitle}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
         <TextBlock Text="{Binding FinishedText}" FontSize="17" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
-        <Button x:Name="ConfirmFinished" Classes="choice accent" Padding="28,0" Margin="0,8,0,0" HorizontalAlignment="Center" IsDefault="True"
-                Content="{l:Tr practice.toSetup}" Command="{Binding ConfirmCommand}" />
+        <WrapPanel ItemSpacing="12" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0">
+          <Button x:Name="ConfirmFinished" Classes="choice" Padding="16,0" Content="{l:Tr practice.toSetup}" Command="{Binding ConfirmCommand}" />
+          <Button x:Name="Again" Classes="choice accent" Padding="16,0" IsDefault="True" Content="{l:Tr practice.again}" Command="{Binding StartCommand}" />
+        </WrapPanel>
       </StackPanel>
     </Border>
   </Border>

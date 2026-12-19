@@ -14,10 +14,6 @@ using JustPractise.Storage;
 
 namespace JustPractise.App.Practice;
 
-/// <summary>Eine Gruppe von Tonleitern mit Überschrift, z. B. die Kirchentonleitern.</summary>
-/// <param name="Name">der Schlüssel der Überschrift</param>
-public sealed record ScaleGroup(string Name, Foldout Header, IReadOnlyList<Choice> Scales);
-
 /// <summary>Eine Gruppe von Bewegungen mit Überschrift, z. B. die schrittweisen.</summary>
 /// <param name="Name">der Schlüssel der Überschrift</param>
 public sealed record MotionGroup(string Name, Foldout Header, IReadOnlyList<OptionChoice> Motions);
@@ -128,7 +124,7 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
 
     public KeySelection Keys { get; }
 
-    public IReadOnlyList<ScaleGroup> ScaleGroups { get; }
+    public IReadOnlyList<ChoiceGroup> ScaleGroups { get; }
 
     /// <summary>Alle Tonleitern, jede einmal; Ionisch und Äolisch sind nur andere Namen für Dur und Moll.</summary>
     public IReadOnlyList<Choice> Scales { get; }
@@ -147,6 +143,9 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
     /// <summary>Der Anfang von C-Dur mit der gewählten Bewegung und dem gewählten Rhythmus.</summary>
     [ObservableProperty]
     public partial ScaleScore? Example { get; private set; }
+
+    /// <summary>Das Beispiel steht in Noten.</summary>
+    public string ExampleText => "";
 
     /// <summary>Moll melodisch ist dabei; dann steht zur Wahl, wie es abwärts geht.</summary>
     [ObservableProperty]
@@ -246,7 +245,7 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
         Mark(MelodicMinorDowns, (int)settings.EffectiveMelodicMinorDown);
         foreach (var group in ScaleGroups)
         {
-            group.Header.Selection = string.Join(", ", group.Scales.Where(choice => choice.IsSelected).Select(choice => choice.Label));
+            group.ShowSelection();
         }
 
         foreach (var group in MotionGroups)
@@ -353,7 +352,7 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
             group.Header.Title = _translator.Get($"practice.scales.motionGroup.{group.Name}");
         }
 
-        foreach (var choice in ScaleGroups.SelectMany(group => group.Scales).Except(Scales))
+        foreach (var choice in ScaleGroups.SelectMany(group => group.Choices).Except(Scales))
         {
             choice.Label = _translator.Get($"practice.scales.mode.{ModeNames[(ScaleKind)choice.Value]}");
         }
@@ -392,7 +391,7 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
         [.. motions.Select(motion => new OptionChoice((int)motion, _ => Change(scales => scales.WithMotion(motion))))]);
 
     /// <summary>Ab Werk sind nur Dur und Moll offen.</summary>
-    private ScaleGroup Group(string name, IReadOnlyList<ScaleKind> kinds) =>
+    private ChoiceGroup Group(string name, IReadOnlyList<ScaleKind> kinds) =>
         new(name, new Foldout(_memory, $"scales.{name}", isOpenByDefault: name == "majorAndMinor"), [.. kinds.Select(kind => name == ModesGroup && ModeNames.ContainsKey(kind) ? Twin(kind) : Scales.Single(choice => choice.Value.Equals(kind)))]);
 
     /// <summary>

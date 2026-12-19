@@ -1,3 +1,7 @@
+using System.Text.Json;
+using JustPractise.Core.Keys;
+using JustPractise.Core.Tuner;
+
 namespace JustPractise.Core.Exercises;
 
 /// <summary>Wie ein gespielter Ton zur Aufgabe passt.</summary>
@@ -23,6 +27,32 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
         var (letters, semitones) = Intervals.Step(interval);
         return new IntervalTask(spelledRoot, interval, SpelledNote.On(spelledRoot.Letter + letters, spelledRoot.Pitch + semitones));
     }
+
+    /// <summary>
+    /// Der Name des Zieltons; bei zwei oder mehr Vorzeichen steht dabei, welcher Ton das ist, z. B. „B♭♭ (= A)“.
+    /// </summary>
+    public string TargetName(NoteNaming naming, bool flatSixth) => Math.Abs(Target.Alter) < 2
+        ? Target.Name(naming)
+        : $"{Target.Name(naming)} (= {KeyName.Display(Target.Pitch, flatSixth, naming)})";
+
+    /// <summary>Jeder gewählte Grundton mit jedem gewählten Intervall, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
+    public static IReadOnlyList<string> All(IntervalExerciseSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return [.. settings.Roots.EffectiveKeys.SelectMany(root => settings.EffectiveIntervals.Select(interval => Create(root, interval, flatSixth: false).ToFile()))];
+    }
+
+    /// <summary>Der Name in <c>settings.json</c>, z. B. <c>Eb flatSeventh</c>; immer gleich, auch wenn F♯ gerade G♭ heißt.</summary>
+    public string ToFile() => $"{KeyName.ToFile(Root.Pitch, flatSixth: false)} {JsonNamingPolicy.CamelCase.ConvertName(Interval.ToString())}";
+
+    /// <summary>Liest einen Namen wie <c>Eb flatSeventh</c>; unbekannte ergeben <c>null</c>.</summary>
+    public static IntervalTask? FromFile(string? name, bool flatSixth) =>
+        name?.Split(' ') is [var root, var interval]
+        && KeyName.FromFile(root) is { } key
+        && Enum.TryParse<IntervalKind>(interval, ignoreCase: true, out var kind)
+        && Enum.IsDefined(kind)
+            ? Create(key, kind, flatSixth)
+            : null;
 
     /// <summary>
     /// Zieht Grundton und Intervall; nie genau dieselbe Aufgabe wie vorher, solange es eine andere gibt.
@@ -51,7 +81,10 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
         return Create(roots[index / intervals.Count], intervals[index % intervals.Count], flatSixth);
     }
 
-    /// <summary>Prüft einen gespielten Ton als Tonklasse (0 = C), so wie das Instrument ihn liest.</summary>
+    /// <summary>
+    /// Prüft einen gespielten Ton als Tonklasse (0 = C), so wie das Instrument ihn liest. Klingt der Zielton wie der
+    /// Grundton (♭♭2, ♯7, ♭♭9), ist der die richtige Antwort.
+    /// </summary>
     public IntervalAnswer Check(int pitch)
     {
         var played = ((pitch % 12) + 12) % 12;

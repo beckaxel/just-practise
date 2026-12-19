@@ -11,6 +11,10 @@ public sealed partial class Choice(Enum value, Action changed) : ObservableObjec
     [ObservableProperty]
     public partial string Label { get; set; } = "";
 
+    /// <summary>Ein zweiter Name darunter, z. B. „kleine Terz“ zu „♭3“; leer, wenn es keinen gibt.</summary>
+    [ObservableProperty]
+    public partial string Description { get; set; } = "";
+
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 

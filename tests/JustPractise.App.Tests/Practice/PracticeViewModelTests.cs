@@ -4,6 +4,9 @@ using JustPractise.App.Instruments;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.App.Practice;
+using JustPractise.App.Tests.Exercises;
+using JustPractise.App.Tests.Tuner;
+using JustPractise.Audio.Tuner;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Exercises;
 using JustPractise.Core.Instruments;
@@ -16,6 +19,8 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory _directory = new();
     private readonly InstrumentScope _scope = new();
+    private readonly FakeMidi _midi = new();
+    private readonly SteppedTime _time = new();
     private DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
 
@@ -42,7 +47,9 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         var cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var setup = new ScaleSetup(store, translator, cards, _memory, _scope);
         var scales = new ScalePractice(_settings, store, setup, translator, cards, _scope, new Random(2));
-        return (new PracticeViewModel(translator, store, [scales]), setup, scales, cards);
+        var sound = new ExerciseSound(_settings, store, _memory, translator, new FakeTones(), _midi, _time);
+        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(new ToneInput(), _time), _midi, sound);
+        return (new PracticeViewModel(translator, store, _memory, input, [scales]), setup, scales, cards);
     }
 
     private static void Only(ScaleSetup setup, int key, ScaleKind kind)
@@ -188,8 +195,8 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
     {
         var (practice, setup, _, _) = Create();
         Only(setup, 0, ScaleKind.Dorian);
-        var ionian = setup.ScaleGroups[2].Scales[0];
-        var major = setup.ScaleGroups[0].Scales[0];
+        var ionian = setup.ScaleGroups[2].Choices[0];
+        var major = setup.ScaleGroups[0].Choices[0];
         Assert.Equal(("Ionisch (= Dur)", "Dur"), (ionian.Label, major.Label));
 
         ionian.IsSelected = true;
@@ -200,8 +207,8 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Assert.Equal("1 Aufgabe", practice.CountText);
 
         setup.Scales.Single(choice => choice.Value.Equals(ScaleKind.NaturalMinor)).IsSelected = true;
-        Assert.True(setup.ScaleGroups[2].Scales.Single(choice => choice.Label == "Äolisch (= Moll)").IsSelected);
-        Assert.True(Create().Setup.ScaleGroups[2].Scales.Single(choice => choice.Label == "Äolisch (= Moll)").IsSelected);
+        Assert.True(setup.ScaleGroups[2].Choices.Single(choice => choice.Label == "Äolisch (= Moll)").IsSelected);
+        Assert.True(Create().Setup.ScaleGroups[2].Choices.Single(choice => choice.Label == "Äolisch (= Moll)").IsSelected);
     }
 
     [Fact]
@@ -279,7 +286,7 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         setup.SelectAllScalesCommand.Execute(null);
         Assert.Equal("> 100 Aufgaben", practice.CountText);
         Assert.Equal(ScaleKinds.All, setup.Scales.Select(choice => (ScaleKind)choice.Value).Order());
-        Assert.Equal([4, 3, 7, 8], setup.ScaleGroups.Select(group => group.Scales.Count));
+        Assert.Equal([4, 3, 7, 8], setup.ScaleGroups.Select(group => group.Choices.Count));
     }
 
     [Fact]

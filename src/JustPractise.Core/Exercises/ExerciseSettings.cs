@@ -76,6 +76,9 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
+    /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
+    public PracticeRun Run { get; init; } = PracticeRun.None;
+
     /// <summary>Bis 0.1.0-rc.10 hier, jetzt in <see cref="ToneSettings"/>; nur noch gelesen.</summary>
     public string? Range { get; init; }
 
@@ -125,7 +128,15 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     public bool IsDefault =>
         Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && PlayRoot is null && Range is null
         && VolumeDb is null && KeyboardSound is null
-        && Unknown is not { Count: > 0 };
+        && Run.IsDefault && Unknown is not { Count: > 0 };
+
+    /// <summary>
+    /// Wie die neue Oberfläche sie liest: Grundtöne sind immer eine Auswahl aus einem oder mehreren. Ein fester ist der
+    /// einzige darin, den Ton aus dem Grundton-Generator gibt es nicht mehr.
+    /// </summary>
+    public IntervalExerciseSettings ForPractice() => Roots.FixedRoot is { } root
+        ? WithRoots(roots => roots.WithKeys([root]).WithRandomRoot())
+        : this with { Root = null };
 
     internal IntervalExerciseSettings WithoutOldTones() => this with { Range = null, VolumeDb = null, KeyboardSound = null };
 

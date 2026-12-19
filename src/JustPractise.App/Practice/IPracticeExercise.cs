@@ -22,6 +22,9 @@ public interface IPracticeSetup : INotifyPropertyChanged
     /// <summary>Ein kurzes Notenbeispiel zu dieser Wahl; es steht neben „Los“. <c>null</c>, wenn die Übung keines hat.</summary>
     ScaleScore? Example { get; }
 
+    /// <summary>Statt Noten eine Beispielaufgabe mit ihrer Lösung, z. B. „♭7 von C ist B“; sonst leer.</summary>
+    string ExampleText { get; }
+
     /// <summary>Etwas an den Einstellungen ist anders; alles oben ist schon aktuell.</summary>
     event EventHandler? Changed;
 
@@ -50,6 +53,37 @@ public interface IPracticeExercise
 
     /// <summary>Zeigt die Aufgabe, bei der der Durchlauf unterbrochen wurde.</summary>
     void GoOn();
+
+    /// <summary>
+    /// Die Übung hört zu und prüft, was man spielt. Was nicht gelöst ist, kommt dann wie bei Karteikarten so lange
+    /// wieder, bis alles gelöst ist.
+    /// </summary>
+    bool IsChecked => false;
+
+    /// <summary>Die jetzige Aufgabe ist erledigt; ohne Kontrolle immer.</summary>
+    bool IsSolved => true;
+
+    /// <summary>Der Übende hat geantwortet, richtig oder falsch.</summary>
+    event EventHandler? Answered
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>Wertet aus, was gespielt wurde, etwa 30-mal pro Sekunde.</summary>
+    void Tick()
+    {
+    }
+
+    /// <summary>Spielt den Grundton der Aufgabe (Taste R).</summary>
+    void PlayRoot()
+    {
+    }
+
+    /// <summary>Spielt, was gesucht ist (Umschalt+R).</summary>
+    void PlayTarget()
+    {
+    }
 
     /// <summary>Die nächste Aufgabe; <c>false</c> nach der letzten, dann ist der Durchlauf zu Ende.</summary>
     bool MoveNext();

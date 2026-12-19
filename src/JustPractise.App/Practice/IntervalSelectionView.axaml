@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.IntervalSelectionView"
+             x:DataType="pr:IntervalSelection">
+  <UserControl.Styles>
+    <Style Selector="Button.choice">
+      <Setter Property="Height" Value="38" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ContentControl.interval">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="tr:Choice">
+          <ToggleButton Classes="option" Height="40" MinWidth="0" MinHeight="0" Padding="0" FontSize="15" Content="{Binding Label}" IsChecked="{Binding IsSelected}"
+                        ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Description}" />
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <!-- Eine Spalte je Stufe: oben übermäßig, unten vermindert, dazwischen groß und klein oder in der Mitte rein -->
+    <Style Selector="ItemsControl.columns">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <UniformGrid Rows="1" ColumnSpacing="4" />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="pr:IntervalColumn">
+          <Grid RowDefinitions="40,40,40,40" RowSpacing="4">
+            <ContentControl Classes="interval" Content="{Binding Augmented}" />
+            <ContentControl Grid.Row="1" Classes="interval" Content="{Binding Major}" />
+            <ContentControl Grid.Row="2" Classes="interval" Content="{Binding Minor}" />
+            <ContentControl Grid.Row="1" Grid.RowSpan="2" Height="40" VerticalAlignment="Center" Classes="interval" Content="{Binding Perfect}" />
+            <ContentControl Grid.Row="3" Classes="interval" Content="{Binding Diminished}" />
+          </Grid>
+        </DataTemplate>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+  <!-- Oben die Schnellwahlen, darunter die Zeile der Intervalle; die Optionen über der Oktave stehen etwas abgesetzt -->
+  <StackPanel Spacing="12">
+    <UniformGrid Columns="3" ColumnSpacing="4" RowSpacing="4">
+      <Button x:Name="Triads" Classes="choice" Classes.accent="{Binding IsTriads}" Content="{l:Tr practice.intervals.triads}" Command="{Binding SelectTriadsCommand}" />
+      <Button x:Name="Sevenths" Classes="choice" Classes.accent="{Binding IsSevenths}" Content="{l:Tr practice.intervals.sevenths}" Command="{Binding SelectSeventhsCommand}" />
+      <Button x:Name="Octave" Classes="choice" Classes.accent="{Binding IsOctave}" Content="{l:Tr practice.intervals.octave}" Command="{Binding SelectOctaveCommand}" />
+      <Button x:Name="Extended" Classes="choice" Classes.accent="{Binding IsExtended}" Content="{l:Tr practice.intervals.extended}" Command="{Binding SelectExtendedCommand}" />
+      <Button x:Name="AllIntervals" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+      <Button x:Name="NoIntervals" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+    </UniformGrid>
+    <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+      <ItemsControl x:Name="Simple" Classes="columns" ItemsSource="{Binding Simple}" />
+      <ItemsControl x:Name="Extensions" Grid.Column="1" Classes="columns" ItemsSource="{Binding Extensions}" />
+    </Grid>
+  </StackPanel>
+</UserControl>

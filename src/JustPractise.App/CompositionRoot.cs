@@ -118,11 +118,21 @@ public static class CompositionRoot
         services.AddSingleton<MasterVolumeViewModel>();
         services.AddSingleton<ScaleSetup>();
         services.AddSingleton<ScalePractice>();
+        services.AddSingleton<IntervalSetup>();
+        services.AddSingleton<IntervalPractice>();
         services.AddSingleton(sp => new PracticeViewModel(
             sp.GetRequiredService<Translator>(),
             sp.GetRequiredService<ExerciseStore>(),
-            [sp.GetRequiredService<ScalePractice>()]));
-        services.AddSingleton<NewMainWindowViewModel>();
+            sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
+            sp.GetRequiredService<ExerciseInput>(),
+            [sp.GetRequiredService<ScalePractice>(), sp.GetRequiredService<IntervalPractice>()]));
+        services.AddSingleton(sp =>
+        {
+            // Vor allem anderen: Sobald InstrumentsViewModel entsteht, wechselt das Instrument, und die bisherigen
+            // Übungen stellen eine neue Aufgabe. Wären sie da noch zu sehen, spielten sie deren Grundton.
+            sp.GetRequiredService<MainWindowViewModel>().HidesExercises = true;
+            return ActivatorUtilities.CreateInstance<NewMainWindowViewModel>(sp);
+        });
         services.AddSingleton<MainWindowPlacement>();
         services.AddSingleton(sp =>
         {

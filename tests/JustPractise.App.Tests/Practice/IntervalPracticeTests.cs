@@ -1,0 +1,299 @@
+using System.Globalization;
+using JustPractise.App.Exercises;
+using JustPractise.App.Instruments;
+using JustPractise.App.Keys;
+using JustPractise.App.Localization;
+using JustPractise.App.Practice;
+using JustPractise.App.Tests.Exercises;
+using JustPractise.App.Tests.Tuner;
+using JustPractise.Audio.Tuner;
+using JustPractise.Core.DataFiles;
+using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Tests.Practice;
+
+public sealed class IntervalPracticeTests : IAsyncDisposable
+{
+    private readonly TemporaryDirectory _directory = new();
+    private readonly InstrumentScope _scope = new();
+    private readonly ToneInput _microphone = new();
+    private readonly SteppedTime _time = new();
+    private readonly FakeTones _tones = new();
+    private readonly FakeMidi _midi = new();
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private DataFileKeeper<AppSettings> _settings;
+
+    public IntervalPracticeTests()
+    {
+        _settings = Open();
+        _memory = new(new DataFileStore<DeviceMemory>(_directory.File("device.json"), AppDataFiles.Device));
+    }
+
+    private DataFileKeeper<AppSettings> Open() =>
+        new(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
+
+    public async ValueTask DisposeAsync()
+    {
+        await _settings.FlushAsync();
+        await _memory.FlushAsync();
+        _directory.Dispose();
+    }
+
+    private (PracticeViewModel Practice, IntervalSetup Setup, IntervalPractice Intervals) Create()
+    {
+        var translator = new Translator(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("en-US"));
+        var store = new ExerciseStore(_settings, _scope);
+        var cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
+        var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
+        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
+        var scaleSetup = new ScaleSetup(store, translator, cards, _memory, _scope);
+        var setup = new IntervalSetup(store, translator, cards);
+        var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new Random(2));
+        var practice = new PracticeViewModel(
+            translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals]);
+        practice.SetShown(true);
+        practice.SelectCommand.Execute(practice.Items[1]);
+        return (practice, setup, intervals);
+    }
+
+    /// <summary>Grundtöne C und G, dazu nur diese Intervalle.</summary>
+    private static void Choose(IntervalSetup setup, params IntervalKind[] intervals)
+    {
+        setup.Roots.SelectNoneCommand.Execute(null);
+        foreach (var root in setup.Roots.Keys.Where(root => root.Key is 0 or 7))
+        {
+            root.ToggleCommand.Execute(null);
+        }
+
+        setup.Intervals.SelectNoneCommand.Execute(null);
+        foreach (var choice in setup.Intervals.Simple.Concat(setup.Intervals.Extensions).SelectMany(column => column.Choices))
+        {
+            choice.IsSelected = intervals.Contains((IntervalKind)choice.Value);
+        }
+    }
+
+    private static IntervalTask Current(IntervalPractice intervals) => IntervalTask.FromFile(intervals.Run.Current, false)!;
+
+    private void Play(PracticeViewModel practice, int note)
+    {
+        _midi.Press(note);
+        practice.Tick();
+    }
+
+    [Fact]
+    public async Task SetsUpRootsAndIntervalsInGroups()
+    {
+        var (practice, setup, _) = Create();
+        Assert.Equal("72 Aufgaben", practice.CountText);
+        Assert.Equal("alle Grundtöne · 6 Intervalle", setup.Summary);
+        Assert.Equal(
+            ["♯2,2,♭2,♭♭2", "♯3,3,♭3,♭♭3", "♯4,4,♭4", "♯5,5,♭5", "♯6,6,♭6,♭♭6", "♯7,7,♭7,♭♭7", "♯9,9,♭9,♭♭9", "♯11,11,♭11", "♯13,13,♭13,♭♭13"],
+            setup.Intervals.Simple.Concat(setup.Intervals.Extensions).Select(column => string.Join(",", column.Choices.Select(choice => choice.Label))));
+        Assert.Equal("kleine Terz", setup.Intervals.Simple[1].Minor!.Description);
+        Assert.True(setup.Intervals.IsSevenths);
+        await _settings.FlushAsync();
+        Assert.False(File.Exists(_directory.File("settings.json")));
+
+        Choose(setup, IntervalKind.FlatSeventh);
+        Assert.Equal(("C, G · ♭7", "♭7 von C ist B", "2 Aufgaben"), (setup.Summary, setup.ExampleText, practice.CountText));
+        setup.Intervals.SelectNoneCommand.Execute(null);
+        Assert.Equal((false, "Wähle mindestens ein Intervall."), (practice.StartCommand.CanExecute(null), practice.CountText));
+
+        // Die letzte gültige Wahl und die gewählte Übung bleiben gemerkt.
+        Assert.Equal("intervals", _memory.Value.Layout.Exercise);
+        Assert.Equal("C, G · ♭7", Create().Setup.Summary);
+    }
+
+    [Fact]
+    public void TheSetupPageIsSilentEvenWhenTheRootIsToBePlayed()
+    {
+        var (practice, setup, intervals) = Create();
+        setup.PlaysRoot = true;
+        Choose(setup, IntervalKind.Fifth);
+        practice.PlayRoot();
+        practice.PlayTarget();
+        Assert.Empty(_tones.Played);
+
+        // Erst „Los“ spielt ihn, einmal; der Zielton klingt danach allein, ohne Grundton.
+        practice.StartCommand.Execute(null);
+        Assert.Single(_tones.Played);
+        practice.PlayTarget();
+        Assert.Equal(2, _tones.Played.Count);
+
+        practice.ChangeSetupCommand.Execute(null);
+        setup.Intervals.SelectAllCommand.Execute(null);
+        setup.Roots.SelectAllCommand.Execute(null);
+        practice.PlayRoot();
+        intervals.OnTranspositionChanged();
+        Assert.Equal(2, _tones.Played.Count);
+    }
+
+    [Fact]
+    public void QuickChoicesSelectSensibleGroups()
+    {
+        var setup = Create().Setup.Intervals;
+        setup.SelectTriadsCommand.Execute(null);
+        Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fifth], setup.Selected);
+        Assert.Equal((true, false), (setup.IsTriads, setup.IsSevenths));
+        setup.Simple[0].Major!.IsSelected = true;
+        Assert.False(setup.IsTriads); // eigene Auswahl
+        setup.SelectOctaveCommand.Execute(null);
+        Assert.Equal((13, true), (setup.Selected.Count, setup.IsOctave));
+        setup.SelectExtendedCommand.Execute(null);
+        Assert.Equal((20, true), (setup.Selected.Count, setup.IsExtended));
+        setup.SelectAllCommand.Execute(null);
+        Assert.Equal((33, true, false), (setup.Selected.Count, setup.IsAll, setup.IsExtended));
+        Assert.Equal(33, Create().Setup.Intervals.Selected.Count);
+    }
+
+    [Fact]
+    public void WhatWasWrongOrSkippedComesUpAgainUntilItIsSolved()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        Assert.Equal(("Aufgabe 1 von 4", true), (practice.ProgressText, intervals.IsWaiting));
+
+        // 1: erst der Grundton, der nicht zählt, dann falsch; danach zählt nichts mehr.
+        var wrong = Current(intervals);
+        Play(practice, 60 + wrong.Root.Pitch);
+        Assert.True(intervals.IsWaiting);
+        Play(practice, 60 + wrong.Target.Pitch + 1);
+        Assert.True(intervals.IsWrong);
+        Play(practice, 60 + wrong.Target.Pitch);
+        Assert.True(intervals.IsWrong);
+        practice.Next();
+
+        // 2: übersprungen, 3 und 4: richtig.
+        var skipped = Current(intervals);
+        Assert.True(intervals.IsWaiting);
+        practice.Next();
+        for (var i = 3; i <= 4; i++)
+        {
+            Play(practice, 48 + Current(intervals).Target.Pitch);
+            Assert.True(intervals.IsCorrect);
+            Assert.Equal("Weiter", practice.NextText);
+            practice.Next();
+        }
+
+        Assert.Equal((false, "Wiederholung: Aufgabe 1 von 2"), (practice.IsFinished, practice.ProgressText));
+        var again = new List<IntervalTask> { Current(intervals) };
+        Play(practice, 60 + again[0].Target.Pitch);
+        practice.Next();
+        again.Add(Current(intervals));
+        Assert.Equal("Weiter", practice.NextText); // noch nicht gelöst, käme also wieder
+        Play(practice, 60 + again[1].Target.Pitch);
+        Assert.Equal("Fertig", practice.NextText);
+        practice.Next();
+
+        Assert.Equal(new HashSet<IntervalTask> { wrong, skipped }, again.ToHashSet());
+        Assert.Equal((true, "Alles gelöst: 4 Aufgaben, davon 2 gleich beim ersten Mal."), (practice.IsFinished, practice.FinishedText));
+        practice.ConfirmCommand.Execute(null);
+        Assert.Equal((false, false, false), (practice.IsRunning, practice.CanResume, _midi.IsRunning));
+    }
+
+    [Fact]
+    public void AfterTheEndItCanStartAgainWithTheMicrophoneStillOpen()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        intervals.Input.ToggleListeningCommand.Execute(null);
+        var first = intervals.Run.Tasks;
+        while (!practice.IsFinished)
+        {
+            intervals.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+            practice.Next();
+        }
+
+        practice.StartCommand.Execute(null);
+
+        Assert.Equal((true, false, true), (practice.IsRunning, practice.IsFinished, intervals.IsWaiting));
+        Assert.Equal("Aufgabe 1 von 4", practice.ProgressText);
+        Assert.Equal(first.Order(), intervals.Run.Tasks.Order());
+        Assert.NotEqual(first, intervals.Run.Tasks); // neu gemischt
+        Assert.True(_microphone.IsOpen);
+
+        // „Auto“ lässt sich mitten in der Übung umschalten und gilt ab der nächsten Aufgabe.
+        _tones.Played.Clear();
+        setup.PlaysRoot = true;
+        Assert.Empty(_tones.Played);
+        practice.Next();
+        Assert.Single(_tones.Played);
+        setup.PlaysRoot = false;
+        practice.Next();
+        Assert.Single(_tones.Played);
+        Assert.Equal("Aufgabe 3 von 4", practice.ProgressText);
+    }
+
+    [Fact]
+    public async Task AnInterruptedRepetitionGoesOnAfterARestart()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
+        practice.StartCommand.Execute(null);
+        practice.Next();
+        practice.Next();
+        Assert.Equal("Wiederholung: Aufgabe 1 von 2", practice.ProgressText);
+        var task = Current(intervals);
+        await _settings.FlushAsync();
+
+        _settings = Open();
+        (practice, _, intervals) = Create();
+        Assert.Equal((true, "Wiederholung: Aufgabe 1 von 2"), (practice.CanResume, practice.ProgressText));
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal((task, true), (Current(intervals), intervals.IsWaiting));
+    }
+
+    [Fact]
+    public void ListensOnlyWhileTheExerciseRunsAndIsShown()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
+        Assert.False(_midi.IsRunning);
+        practice.StartCommand.Execute(null);
+        Assert.Equal((true, false), (_midi.IsRunning, _microphone.IsOpen)); // das Mikrofon öffnet nur auf Knopfdruck
+        intervals.Input.ToggleListeningCommand.Execute(null);
+        Assert.True(_microphone.IsOpen);
+        practice.Next();
+        Assert.True(_microphone.IsOpen);
+
+        practice.SetShown(false);
+        Assert.Equal((false, false), (_midi.IsRunning, _microphone.IsOpen));
+        practice.SetShown(true);
+        Assert.Equal((true, false), (_midi.IsRunning, _microphone.IsOpen));
+        intervals.Input.ToggleListeningCommand.Execute(null);
+        practice.ChangeSetupCommand.Execute(null);
+        Assert.Equal((false, false), (_midi.IsRunning, _microphone.IsOpen));
+
+        practice.SelectCommand.Execute(practice.Items[0]);
+        practice.StartCommand.Execute(null);
+        Assert.False(_midi.IsRunning); // Tonleitern hören nicht zu
+    }
+
+    [Fact]
+    public void PlaysTheRootOnRequestAndAnswersOnTheKeyboard()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth);
+        practice.PlayRoot();
+        practice.StartCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+        practice.PlayRoot();
+        practice.PlayTarget();
+        Assert.Equal(2, _tones.Played.Count);
+        Assert.Equal(1.498, _tones.Played[1] / _tones.Played[0], 3);
+
+        practice.ChangeSetupCommand.Execute(null);
+        setup.PlaysRoot = true;
+        setup.ShowsKeyboard = true;
+        practice.StartCommand.Execute(null);
+        Assert.Equal(3, _tones.Played.Count);
+        var target = Current(intervals).Target.Pitch;
+        intervals.PlayKeyCommand.Execute(target);
+        Assert.Equal((true, target, -1), (intervals.IsCorrect, intervals.CorrectKey, intervals.WrongKey));
+        Assert.Equal((true, true), (Create().Setup.PlaysRoot, Create().Setup.ShowsKeyboard));
+    }
+}

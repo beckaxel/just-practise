@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.IntervalSetupView"
+             x:DataType="pr:IntervalSetup">
+  <UserControl.Styles>
+    <StyleInclude Source="/Practice/SetupStyles.axaml" />
+  </UserControl.Styles>
+  <StackPanel Spacing="16">
+    <TextBlock Classes="explain" Text="{l:Tr practice.intervals.hint}" />
+    <c:ColumnsPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{l:Tr exercises.root}" />
+        <pr:KeySelectionView DataContext="{Binding Roots}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel Spacing="24">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="section" Text="{l:Tr exercises.intervals.intervals}" />
+          <pr:IntervalSelectionView DataContext="{Binding Intervals}" />
+        </StackPanel>
+        <ToggleButton x:Name="PlaysRoot" Classes="described" IsChecked="{Binding PlaysRoot}">
+          <StackPanel Spacing="1">
+            <TextBlock Text="{l:Tr practice.intervals.playRoot}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="{l:Tr practice.intervals.playRootText}" FontSize="14" Opacity="0.85" TextWrapping="Wrap" />
+          </StackPanel>
+        </ToggleButton>
+      </StackPanel>
+    </c:ColumnsPanel>
+  </StackPanel>
+</UserControl>
