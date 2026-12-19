@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.ScalePracticeView"
+             x:DataType="pr:ScalePractice">
+  <Grid RowDefinitions="Auto,Auto,*">
+    <TextBlock x:Name="ScaleTitle" Text="{Binding TitleText}" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+    <TextBlock Grid.Row="1" Text="{Binding TranspositionText}" IsVisible="{Binding HasTranspositionText}" FontSize="17" Opacity="0.65"
+               HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+    <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier, auch im dunklen Modus -->
+    <Border Grid.Row="2" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,12,0,0">
+      <!-- Passt eine lange Tonleiter in einem kleinen Fenster nicht, scrollt sie -->
+      <ScrollViewer x:Name="Paper" HorizontalScrollBarVisibility="Disabled">
+        <tr:ScoreControl Score="{Binding Score}" FitHeight="{Binding #Paper.Viewport.Height}" Foreground="#1A1A1A" />
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

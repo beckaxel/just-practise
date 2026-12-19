@@ -1,4 +1,7 @@
 using JustPractise.App.Instruments;
+using JustPractise.App.Practice;
+using JustPractise.App.Shortcuts;
+using JustPractise.App.Tuner;
 
 namespace JustPractise.App.Shell;
 
@@ -14,17 +17,28 @@ public sealed class NewMainWindowViewModel
         ThemeChoice theme,
         ToolStrips strips,
         ConnectionsViewModel connections,
-        MasterVolumeViewModel master)
+        MasterVolumeViewModel master,
+        PracticeViewModel practice)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(connections);
+        ArgumentNullException.ThrowIfNull(practice);
         Shell = shell;
         Instruments = instruments;
         Theme = theme;
         Strips = strips;
         Connections = connections;
         Master = master;
+        Practice = practice;
+        shell.HidesExercises = true;
         shell.Ticked += (_, _) => connections.Tick();
+        shell.Tuner.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TunerViewModel.Transposition))
+            {
+                practice.OnTranspositionChanged();
+            }
+        };
     }
 
     public MainWindowViewModel Shell { get; }
@@ -41,4 +55,20 @@ public sealed class NewMainWindowViewModel
 
     /// <summary>Die Gesamtlautstärke in der Statusleiste.</summary>
     public MasterVolumeViewModel Master { get; }
+
+    /// <summary>Der Modus „Üben“.</summary>
+    public PracticeViewModel Practice { get; }
+
+    /// <summary>Führt ein Tastenkürzel aus; was zu den Übungen gehört, geht an die der neuen Oberfläche.</summary>
+    public void Execute(ShortcutAction action)
+    {
+        if (action == ShortcutAction.ExerciseNext)
+        {
+            Practice.Next();
+        }
+        else
+        {
+            Shell.Execute(action);
+        }
+    }
 }

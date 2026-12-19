@@ -1,5 +1,6 @@
 using System.Text.Json;
 using JustPractise.Core.Exercises;
+using JustPractise.Core.Instruments;
 using JustPractise.Core.Tuner;
 
 namespace JustPractise.Core.Tests.Exercises;
@@ -53,6 +54,151 @@ public sealed class ScaleExerciseTests
 
         var blues = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Blues, false), ScaleKind.Blues, 1);
         Assert.Equal("C4 E♭4 F4 F♯4 G4 B♭4 C5 C5 B♭4 G4 G♭4 F4 E♭4 C4", Names(blues));
+    }
+
+    [Fact]
+    public void RepeatsEveryNoteOrGoesInThirds()
+    {
+        var c = ScaleKinds.Root(0, ScaleKind.Major, false);
+        Assert.Equal(
+            "C4 C4 D4 D4 E4 E4 F4 F4 G4 G4 A4 A4 B4 B4 C5 C5 C5 C5 B4 B4 A4 A4 G4 G4 F4 F4 E4 E4 D4 D4 C4 C4",
+            Names(ScaleNotes.UpAndDown(c, ScaleKind.Major, 1, motion: ScaleMotion.Repeated)));
+        Assert.Equal(
+            "C4 E4 D4 F4 E4 G4 F4 A4 G4 B4 A4 C5 B4 D5 C5 C5 A4 B4 G4 A4 F4 G4 E4 F4 D4 E4 C4 D4 B3 C4",
+            Names(ScaleNotes.UpAndDown(c, ScaleKind.Major, 1, motion: ScaleMotion.Thirds)));
+        Assert.Equal(
+            "A4 C5 B4 D5 C5 E5 D5 F♯5 E5 G♯5 F♯5 A5 G♯5 B5 A5 A5 F5 G5 E5 F5 D5 E5 C5 D5 B4 C5 A4 B4 G4 A4",
+            Names(ScaleNotes.UpAndDown(ScaleKinds.Root(9, ScaleKind.MelodicMinor, false), ScaleKind.MelodicMinor, 1, motion: ScaleMotion.Thirds)));
+    }
+
+    [Theory]
+    [InlineData(ScaleMotion.Fourths, "C4 F4 D4 G4 E4 A4 F4 B4 G4 C5 A4 D5 B4 E5 C5 C5 G4 B4 F4 A4 E4 G4 D4 F4 C4 E4 B3 D4 A3 C4")]
+    [InlineData(ScaleMotion.GroupsOfFour, "C4 D4 E4 F4 D4 E4 F4 G4 E4 F4 G4 A4 F4 G4 A4 B4 G4 A4 B4 C5 C5 B4 A4 G4 B4 A4 G4 F4 A4 G4 F4 E4 G4 F4 E4 D4 F4 E4 D4 C4")]
+    [InlineData(ScaleMotion.Triads, "C4 E4 G4 D4 F4 A4 E4 G4 B4 F4 A4 C5 G4 B4 D5 A4 C5 E5 B4 D5 F5 C5 C5 F5 D5 B4 E5 C5 A4 D5 B4 G4 C5 A4 F4 B4 G4 E4 A4 F4 D4 G4 E4 C4")]
+    public void GoesThroughTheScaleInFigures(ScaleMotion motion, string expected) =>
+        Assert.Equal(expected, Names(ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Major, false), ScaleKind.Major, 1, motion: motion)));
+
+    [Fact]
+    public void SeventhChordsStartOnEveryNoteAndEndOnTheRoot()
+    {
+        var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(0, ScaleKind.Major, false), ScaleKind.Major, 1, motion: ScaleMotion.SeventhChords);
+
+        Assert.StartsWith("C4 E4 G4 B4 D4 F4 A4 C5 ", Names(notes), StringComparison.Ordinal);
+        Assert.Equal("B4 D5 F5 A5 C5 C5 A5 F5 D5 B4", Names(notes.Skip(24).Take(10)));
+        Assert.EndsWith(" B4 G4 E4 C4", Names(notes), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, ScaleKind.Altered, "C4 D♭4 E♭4 F♭4 G♭4 A♭4 B♭4 C5", "C5 B♭4 A♭4 G♭4 F♭4 E♭4 D♭4 C4")]
+    [InlineData(5, ScaleKind.Altered, "F4 G♭4 A♭4 A4 C♭5 D♭5 E♭5 F5", "F5 E♭5 D♭5 C♭5 A4 A♭4 G♭4 F4")]
+    [InlineData(7, ScaleKind.LydianDominant, "G4 A4 B4 C♯5 D5 E5 F5 G5", "G5 F5 E5 D5 C♯5 B4 A4 G4")]
+    [InlineData(0, ScaleKind.BebopDominant, "C4 D4 E4 F4 G4 A4 B♭4 B4 C5", "C5 B4 B♭4 A4 G4 F4 E4 D4 C4")]
+    [InlineData(4, ScaleKind.PhrygianDominant, "E4 F4 G♯4 A4 B4 C5 D5 E5", "E5 D5 C5 B4 A4 G♯4 F4 E4")]
+    [InlineData(0, ScaleKind.WholeTone, "C4 D4 E4 F♯4 G♯4 B♭4 C5", "C5 B♭4 A♭4 G♭4 E4 D4 C4")]
+    [InlineData(6, ScaleKind.WholeTone, "F♯4 G♯4 A♯4 B♯4 D5 E5 F♯5", "F♯5 E5 D5 C5 A♯4 G♯4 F♯4")]
+    [InlineData(0, ScaleKind.HalfWhole, "C4 D♭4 E♭4 E4 F♯4 G4 A4 B♭4 C5", "C5 B♭4 A4 G4 F♯4 E4 E♭4 D♭4 C4")]
+    [InlineData(0, ScaleKind.WholeHalf, "C4 D4 E♭4 F4 G♭4 A♭4 A4 B4 C5", "C5 B4 A4 A♭4 G♭4 F4 E♭4 D4 C4")]
+    [InlineData(0, ScaleKind.Chromatic, "C4 C♯4 D4 D♯4 E4 F4 F♯4 G4 G♯4 A4 A♯4 B4 C5", "C5 B4 B♭4 A4 A♭4 G4 G♭4 F4 E4 E♭4 D4 D♭4 C4")]
+    public void WritesTheJazzAndSymmetricScales(int root, ScaleKind kind, string up, string down) =>
+        Assert.Equal($"{up} {down}", Names(ScaleNotes.UpAndDown(ScaleKinds.Root(root, kind, false), kind, 1)));
+
+    [Fact]
+    public void EveryScaleHasTheRightPitchesInEveryKeyAndMotion()
+    {
+        foreach (var kind in ScaleKinds.All)
+        {
+            for (var root = 0; root < 12; root++)
+            {
+                var allowed = ScaleKinds.Degrees(kind, descending: false)
+                    .Concat(ScaleKinds.Degrees(kind, descending: true))
+                    .Select(degree => (root + degree.Semitones) % 12)
+                    .ToHashSet();
+                foreach (var motion in Enum.GetValues<ScaleMotion>())
+                {
+                    var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(root, kind, false), kind, 1, motion: motion);
+                    Assert.All(notes, note => Assert.Contains(note.Midi % 12, allowed));
+                    Assert.Equal((root, root), (notes[0].Midi % 12, notes[^1].Midi % 12));
+                    Assert.Equal((root, root), (notes[(notes.Count / 2) - 1].Midi % 12, notes[notes.Count / 2].Midi % 12));
+                    Assert.True(!ScaleKinds.AvoidsDoubleAccidentals(kind) || notes.All(note => Math.Abs(note.Alter) < 2), $"{root} {kind}");
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 65, 91, 72)] // Altblockflöte: C4 gibt es nicht, also eine Oktave höher
+    [InlineData(0, 58, 89, 60)]
+    [InlineData(11, 60, 96, 71)]
+    [InlineData(0, 28, 65, 60)] // Tuba: im Violinschlüssel höher, als sie klingt
+    public void StaysInTheRangeOfTheInstrument(int root, int lowest, int highest, int expected)
+    {
+        var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(root, ScaleKind.Major, false), ScaleKind.Major, 1, range: new NoteRange(lowest, highest));
+        Assert.Equal(expected, notes[0].Midi);
+    }
+
+    [Fact]
+    public void TwoOctavesAreWrittenWhereTheInstrumentCanPlayThem()
+    {
+        foreach (var range in new NoteRange[] { new(58, 89), new(60, 96), new(52, 91), new(55, 100), new(65, 91) })
+        {
+            foreach (var task in ScaleTask.All(ScaleExerciseSettings.Default.WithScales(ScaleKinds.All)).Select(text => ScaleTask.FromFile(text)!.Value))
+            {
+                foreach (var motion in Enum.GetValues<ScaleMotion>())
+                {
+                    var settings = ScaleExerciseSettings.Default.WithMotion(motion);
+                    if (ScaleExercise.FitsTwoOctaves(task, settings, false, range))
+                    {
+                        var notes = ScaleNotes.UpAndDown(ScaleKinds.Root(task.Root, task.Kind, false), task.Kind, 2, motion: motion, range: range);
+                        Assert.All(notes, note => Assert.InRange(note.Midi, range.Lowest, range.Highest));
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void EveryMotionFindsItsRhythmAtEveryLevel()
+    {
+        foreach (var motion in Enum.GetValues<ScaleMotion>())
+        {
+            foreach (var octaves in new[] { 1, 2 })
+            {
+                for (var level = ScaleRhythm.MinLevel; level <= ScaleRhythm.MaxLevel; level++)
+                {
+                    var settings = ScaleExerciseSettings.Default.WithScales(ScaleKinds.All).WithMotion(motion).WithOctaves(octaves).WithLevel(level);
+                    var random = new Random(level);
+                    ScaleExercise? previous = null;
+                    var varied = 0;
+                    for (var i = 0; i < 30; i++)
+                    {
+                        var exercise = ScaleExercise.Next(settings, null, 0, false, previous, random);
+                        var notes = exercise.Rhythm.Count(item => !item.IsRest);
+                        Assert.Equal(notes, exercise.Score.Bars.Sum(bar => bar.Events.Count(item => !item.IsRest)));
+                        Assert.All(exercise.Score.Bars, bar => Assert.Equal(ScaleRhythm.Bar, bar.Events.Sum(item => item.Length)));
+                        varied += exercise.Rhythm.SkipLast(1).Select(item => (item.Length, item.IsRest)).Distinct().Count() > 2 ? 1 : 0;
+                        previous = exercise;
+                    }
+
+                    Assert.True(level == 1 || varied > 15, $"{motion}, {octaves}, {level}: {varied}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void TheNewInterfaceReadsAFixedChoiceAsTheOnlyOne()
+    {
+        var old = ScaleExerciseSettings.Default.WithFixedRoot(2, false).WithFixedScale(ScaleKind.Dorian).WithElements([RhythmElement.Quarter]);
+        var settings = old.ForPractice();
+        Assert.Equal([2], settings.EffectiveKeys);
+        Assert.Equal([ScaleKind.Dorian], settings.EffectiveScales);
+        Assert.Equal(ScaleRhythm.AllElements, settings.EffectiveElements);
+
+        var week = ScaleExerciseSettings.Default.WithKeys(COrG).WithRootGeneratorRoot().ForPractice();
+        Assert.False(week.UsesRootGenerator);
+        Assert.Equal(COrG, week.EffectiveKeys);
+        Assert.True(ScaleExerciseSettings.Default.ForPractice().IsDefault);
+        Assert.Equal(ScaleMotion.Thirds, ScaleExerciseSettings.Default.WithMotion(ScaleMotion.Thirds).EffectiveMotion);
     }
 
     [Theory]
@@ -147,7 +293,7 @@ public sealed class ScaleExerciseTests
     }
 
     [Fact]
-    public void LevelOneUsesOneValueWithoutRests()
+    public void LevelOneUsesQuartersWithoutRests()
     {
         var random = new Random(1);
         for (var i = 0; i < 30; i++)
@@ -155,7 +301,7 @@ public sealed class ScaleExerciseTests
             var rhythm = ScaleRhythm.Generate([8, 8], ScaleRhythm.AllElements.ToList(), 1, null, random);
 
             Assert.DoesNotContain(rhythm, item => item.IsRest);
-            Assert.Single(rhythm.Take(7).Concat(rhythm.Skip(8).Take(7)).Select(item => item.Length).Distinct());
+            Assert.All(rhythm, item => Assert.Equal(2, item.Length));
         }
     }
 

@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.PracticeView"
+             x:DataType="pr:PracticeViewModel">
+  <!--
+    Der gemeinsame Rahmen aller Übungen: oben der Name, unten ein großer Knopf, der immer an derselben Stelle steht („Los“,
+    dann „weiter“), dazwischen die Einstellungen oder die Übung. Was dort steht, sagen die Vorlagen unten.
+  -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Exercises/ExerciseStyles.axaml" />
+    <Style Selector="Viewbox.narrow"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="pr|PracticeView.narrow Viewbox.narrow"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="pr|PracticeView.narrow Viewbox.wide"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="pr:ScaleSetup"><pr:ScaleSetupView /></DataTemplate>
+    <DataTemplate x:DataType="pr:ScalePractice"><pr:ScalePracticeView /></DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Panel>
+  <DockPanel Margin="24,12,24,16">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="48" Margin="0,0,0,8">
+      <StackPanel VerticalAlignment="Top" Spacing="2">
+        <TextBlock Classes="toolTitle" Text="{Binding Title}" />
+        <TextBlock x:Name="SummaryText" IsVisible="{Binding IsRunning}" FontSize="15" Opacity="0.7" TextWrapping="Wrap">
+          <Run Text="{Binding ProgressText, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Current.Setup.Summary, Mode=OneWay}" />
+        </TextBlock>
+      </StackPanel>
+      <Button x:Name="ChangeSetup" Grid.Column="1" Classes="choice" VerticalAlignment="Top" IsVisible="{Binding IsRunning}"
+              Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}" />
+    </Grid>
+
+    <Panel DockPanel.Dock="Bottom">
+      <!-- In der Mitte ein Beispiel, rechts „Los“, darunter die Zahl der Aufgaben. Das Beispiel bleibt immer zentriert; wird es eng, zeigt es nur einen Takt. Die Höhe bleibt gleich, damit nichts springt. -->
+      <StackPanel Spacing="6" IsVisible="{Binding !IsRunning}">
+        <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="-24,0,-24,10" />
+        <Grid Height="106">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="160" />
+            <ColumnDefinition Width="1000*" MaxWidth="464" />
+            <ColumnDefinition Width="*" MinWidth="160" />
+          </Grid.ColumnDefinitions>
+          <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier -->
+          <Border x:Name="Example" Grid.Column="1" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0"
+                  IsVisible="{Binding Current.Setup.Example, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Panel>
+              <TextBlock Text="{l:Tr practice.example}" FontSize="12" Foreground="#1A1A1A" Opacity="0.7" Margin="2,5,0,0" />
+              <Viewbox Classes="wide" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8,0,0">
+                <tr:ScoreControl x:Name="ExampleScore" Width="440" Score="{Binding Current.Setup.Example}" FitHeight="0" Foreground="#1A1A1A" />
+              </Viewbox>
+              <Viewbox Classes="narrow" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8,0,0">
+                <tr:ScoreControl Width="230" Score="{Binding Current.Setup.Example, Converter={x:Static pr:PracticeView.FirstBar}}" FitHeight="0" Foreground="#1A1A1A" />
+              </Viewbox>
+            </Panel>
+          </Border>
+          <Panel Grid.Column="2" Width="150" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Button x:Name="Start" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" IsVisible="{Binding !CanResume}">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="{l:Tr practice.start}" />
+                <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <!-- Ein unterbrochener Durchlauf: weitermachen oder neu mischen -->
+            <StackPanel Spacing="6" IsVisible="{Binding CanResume}">
+              <Button x:Name="Resume" Classes="next accent" MinWidth="150" Padding="6,0" Height="56" Command="{Binding ResumeCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <StackPanel>
+                    <TextBlock Text="{l:Tr practice.resume}" FontSize="20" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding ProgressText}" FontSize="13" Opacity="0.85" HorizontalAlignment="Center" />
+                  </StackPanel>
+                  <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="Restart" Classes="next" MinWidth="150" Padding="6,0" Height="44" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}">
+                <TextBlock Text="{l:Tr practice.restart}" FontSize="16" />
+              </Button>
+            </StackPanel>
+          </Panel>
+        </Grid>
+        <TextBlock x:Name="CountText" Text="{Binding CountText}" FontSize="16" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+      </StackPanel>
+      <Button x:Name="Next" Classes="next accent" Margin="0,12,0,0" VerticalAlignment="Bottom" IsVisible="{Binding IsRunning}" Command="{Binding NextCommand}"
+              Content="{Binding NextText}" ToolTip.Tip="{l:Tr practice.nextTip}" />
+    </Panel>
+
+    <Panel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsRunning}">
+        <ContentControl Content="{Binding Current.Setup}" Margin="0,0,16,24" HorizontalContentAlignment="Stretch" />
+      </ScrollViewer>
+      <ContentControl Content="{Binding Current}" IsVisible="{Binding IsRunning}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+    </Panel>
+  </DockPanel>
+
+  <!-- Der Durchlauf ist zu Ende: ein Hinweis über der Übung, danach geht es zu den Einstellungen -->
+  <Border x:Name="Finished" IsVisible="{Binding IsFinished}" Background="#66000000">
+    <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" MinWidth="320" MaxWidth="480" Padding="32,28" CornerRadius="10"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BoxShadow="0 4 24 0 #60000000">
+      <StackPanel Spacing="12">
+        <TextBlock Text="{l:Tr practice.finishedTitle}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding FinishedText}" FontSize="17" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+        <Button x:Name="ConfirmFinished" Classes="choice accent" Padding="28,0" Margin="0,8,0,0" HorizontalAlignment="Center" IsDefault="True"
+                Content="{l:Tr practice.toSetup}" Command="{Binding ConfirmCommand}" />
+      </StackPanel>
+    </Border>
+  </Border>
+  </Panel>
+</UserControl>

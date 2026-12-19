@@ -1,0 +1,70 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pr="using:JustPractise.App.Practice">
+  <!-- Gemeinsam für die Einstellungsseiten aller Übungen, damit sie gleich aussehen -->
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.explain">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Opacity" Value="0.7" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <!-- Die Überschrift einer Gruppe zum Auf- und Zuklappen; zugeklappt steht daneben, was darin gewählt ist -->
+  <Style Selector="ContentControl.foldout">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="ContentTemplate">
+      <DataTemplate x:DataType="pr:Foldout">
+        <Button Classes="flat" MinHeight="44" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleCommand}">
+          <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+            <Panel VerticalAlignment="Center">
+              <PathIcon Width="14" Height="14" Data="{StaticResource ChevronIcon}" IsVisible="{Binding !IsOpen}" />
+              <PathIcon Width="14" Height="14" Data="{StaticResource ChevronDownIcon}" IsVisible="{Binding IsOpen}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding Selection}" IsVisible="{Binding !IsOpen}" FontSize="14" Opacity="0.7"
+                       VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </Button>
+      </DataTemplate>
+    </Setter>
+  </Style>
+  <!-- Eine von mehreren Möglichkeiten: untereinander mit Erklärung … -->
+  <Style Selector="ItemsControl.options">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Spacing="6" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="pr:OptionChoice">
+        <Button Classes="described" Classes.accent="{Binding IsSelected}" Command="{Binding SelectCommand}">
+          <StackPanel Spacing="1">
+            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" FontSize="14" Opacity="0.85" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+      </DataTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.described">
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="12,7" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+  </Style>
+  <!-- … oder nebeneinander, wenn der Name genügt -->
+  <Style Selector="ItemsControl.row">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <WrapPanel ItemSpacing="8" LineSpacing="6" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="pr:OptionChoice">
+        <Button Classes="choice" Padding="14,0" Classes.accent="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Title}" Command="{Binding SelectCommand}" />
+      </DataTemplate>
+    </Setter>
+  </Style>
+</Styles>

@@ -27,7 +27,7 @@ public sealed partial class Workspace : UserControl
         {
             if (DataContext is NewMainWindowViewModel { Strips: var strips } viewModel)
             {
-                LibraryColumn.Attach(viewModel.Shell.LibraryPane, Body.ColumnDefinitions[0], Splitter, onlyLibrary: true);
+                LibraryColumn.Attach(viewModel.Shell.LibraryPane, Body.ColumnDefinitions[0], Splitter);
                 foreach (var strip in new[] { strips.Tuner, strips.Metronome })
                 {
                     strip.PropertyChanged += (_, e) =>

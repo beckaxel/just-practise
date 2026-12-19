@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using JustPractise.Core.Instruments;
 
 namespace JustPractise.App.Instruments;
 
@@ -12,4 +13,8 @@ public sealed partial class InstrumentScope(string? instrument = null) : Observa
     /// <summary>Die Kennung des gewählten Instruments; <c>null</c> für das Hauptinstrument oder solange es keines gibt.</summary>
     [ObservableProperty]
     public partial string? Instrument { get; set; } = instrument;
+
+    /// <summary>Sein Tonumfang, wie er in den Noten steht; <c>null</c>, solange keines gewählt ist.</summary>
+    [ObservableProperty]
+    public partial NoteRange? Range { get; set; }
 }

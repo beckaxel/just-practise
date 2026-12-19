@@ -174,9 +174,30 @@ public sealed record LayoutState : IDataSection
     /// <summary>Die zuletzt gewählte Übung, z. B. <c>scales</c>; <c>null</c> heißt das erste.</summary>
     public string? Exercise { get; init; }
 
+    /// <summary>
+    /// Gruppen auf den Einstellungsseiten der Übungen, die anders als ab Werk auf- oder zugeklappt sind, über ihren
+    /// Namen, z. B. <c>scales.modes</c>.
+    /// </summary>
+    public IReadOnlyDictionary<string, bool> Groups { get; init; } = new Dictionary<string, bool>();
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && Sidebar is null && Exercise is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => LibraryWidth is null && !LibraryCollapsed && Sidebar is null && Exercise is null && Groups.Count == 0
+        && Unknown is not { Count: > 0 };
+
+    public bool IsGroupOpen(string name, bool isOpenByDefault) => Groups.TryGetValue(name, out var isOpen) ? isOpen : isOpenByDefault;
+
+    public LayoutState WithGroup(string name, bool isOpen, bool isOpenByDefault)
+    {
+        var groups = new Dictionary<string, bool>(Groups);
+        groups.Remove(name);
+        if (isOpen != isOpenByDefault)
+        {
+            groups[name] = isOpen;
+        }
+
+        return this with { Groups = groups };
+    }
 }

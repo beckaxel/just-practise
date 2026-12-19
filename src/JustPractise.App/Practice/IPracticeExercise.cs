@@ -1,0 +1,59 @@
+using System.ComponentModel;
+using JustPractise.App.Exercises;
+using JustPractise.Core.Exercises;
+
+namespace JustPractise.App.Practice;
+
+/// <summary>Die Seite vor einer Übung: womit sie arbeiten soll. Jede Änderung ist gleich gespeichert.</summary>
+public interface IPracticeSetup : INotifyPropertyChanged
+{
+    /// <summary>Alles Nötige ist gewählt; erst dann geht es los.</summary>
+    bool IsComplete { get; }
+
+    /// <summary>Was noch fehlt, in einem Satz; leer, wenn nichts fehlt.</summary>
+    string MissingText { get; }
+
+    /// <summary>Was eingestellt ist, kurz, z. B. „D · Dorisch · in Terzen“.</summary>
+    string Summary { get; }
+
+    /// <summary>Wie viele Aufgaben ein Durchlauf mit dieser Wahl hat.</summary>
+    int TaskCount { get; }
+
+    /// <summary>Ein kurzes Notenbeispiel zu dieser Wahl; es steht neben „Los“. <c>null</c>, wenn die Übung keines hat.</summary>
+    ScaleScore? Example { get; }
+
+    /// <summary>Etwas an den Einstellungen ist anders; alles oben ist schon aktuell.</summary>
+    event EventHandler? Changed;
+
+    /// <summary>Liest die gespeicherten Einstellungen neu, z. B. nach einem Wechsel des Instruments.</summary>
+    void Load();
+}
+
+/// <summary>
+/// Eine Übung im Modus „Üben“. Den Rahmen (Einstellungen, „Los“, „weiter“) stellt <see cref="PracticeViewModel"/>; die
+/// Übung bringt nur ihre Einstellungen und ihren Inhalt mit.
+/// </summary>
+public interface IPracticeExercise
+{
+    ExerciseKind Kind { get; }
+
+    IPracticeSetup Setup { get; }
+
+    /// <summary>Der Durchlauf, der läuft oder unterbrochen ist; gemerkt, auch übers Schließen der App.</summary>
+    PracticeRun Run { get; }
+
+    /// <summary>Der unterbrochene Durchlauf passt noch zu dem, was eingestellt ist.</summary>
+    bool CanResume { get; }
+
+    /// <summary>Mischt die Aufgaben neu und zeigt die erste.</summary>
+    void Begin();
+
+    /// <summary>Zeigt die Aufgabe, bei der der Durchlauf unterbrochen wurde.</summary>
+    void GoOn();
+
+    /// <summary>Die nächste Aufgabe; <c>false</c> nach der letzten, dann ist der Durchlauf zu Ende.</summary>
+    bool MoveNext();
+
+    /// <summary>Die Stimmung hat sich geändert.</summary>
+    void OnTranspositionChanged();
+}

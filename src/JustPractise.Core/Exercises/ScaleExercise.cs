@@ -1,3 +1,5 @@
+using JustPractise.Core.Instruments;
+
 namespace JustPractise.Core.Exercises;
 
 /// <summary>
@@ -45,13 +47,29 @@ public sealed record ScaleExercise(
         return Create(roots[index / kinds.Count], kinds[index % kinds.Count], settings, transposition, flatSixth, previous?.Rhythm, keep: false, random);
     }
 
+    /// <summary>Eine bestimmte Tonart und Tonleiter in einem neuen Rhythmus, der zufällig auch derselbe wie vorher sein darf.</summary>
+    public static ScaleExercise ForTask(ScaleTask task, ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(random);
+        return Create(task.Root, task.Kind, settings, transposition, flatSixth, rhythm: null, keep: false, random, range);
+    }
+
+    /// <summary>Ob die Tonleiter mit der eingestellten Bewegung über zwei Oktaven in den Tonumfang passt.</summary>
+    public static bool FitsTwoOctaves(ScaleTask task, ScaleExerciseSettings settings, bool flatSixth, NoteRange? range)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return range is not { } holds
+            || ScaleNotes.Fits(ScaleKinds.Root(task.Root, task.Kind, flatSixth), task.Kind, 2, settings.EffectiveMelodicMinorDown, settings.EffectiveMotion, holds);
+    }
+
     /// <summary>
     /// Dieselbe Tonleiter neu geschrieben, z. B. mit Vorzeichen vor den Noten oder nach einer anderen Stimmung (dann
     /// ändert sich nur, wie sie klingt). Der
     /// Rhythmus bleibt, solange die Zahl der Töne gleich ist.
     /// </summary>
-    public ScaleExercise Rewrite(ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random) =>
-        Create(Root, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random);
+    public ScaleExercise Rewrite(ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null) =>
+        Create(Root, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random, range);
 
     private static ScaleExercise Create(
         int writtenRoot,
@@ -61,11 +79,15 @@ public sealed record ScaleExercise(
         bool flatSixth,
         IReadOnlyList<RhythmEvent>? rhythm,
         bool keep,
-        Random random)
+        Random random,
+        NoteRange? range = null)
     {
         var written = Mod(writtenRoot);
         var root = ScaleKinds.Root(written, kind, flatSixth);
-        var notes = ScaleNotes.UpAndDown(root, kind, settings.EffectiveOctaves, settings.EffectiveMelodicMinorDown);
+
+        // Was über zwei Oktaven nicht in den Tonumfang passt, kommt über eine.
+        var octaves = settings.EffectiveOctaves > 1 && FitsTwoOctaves(new ScaleTask(written, kind), settings, flatSixth, range) ? 2 : 1;
+        var notes = ScaleNotes.UpAndDown(root, kind, octaves, settings.EffectiveMelodicMinorDown, settings.EffectiveMotion, range);
         var fits = rhythm is not null && rhythm.Count(item => !item.IsRest) == notes.Count;
         var events = keep && fits
             ? rhythm!

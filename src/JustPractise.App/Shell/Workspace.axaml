@@ -3,14 +3,15 @@
              xmlns:shell="using:JustPractise.App.Shell"
              xmlns:fb="using:JustPractise.App.FileBrowser"
              xmlns:p="using:JustPractise.App.Player"
+             xmlns:pr="using:JustPractise.App.Practice"
              xmlns:m="using:JustPractise.App.Metronome"
              xmlns:tu="using:JustPractise.App.Tuner"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Shell.Workspace"
              x:DataType="shell:NewMainWindowViewModel">
   <!--
-    Alles unter der Kopfzeile. Im Modus „Mitspielen“ links die Bibliothek (verstellbar, einklappbar), rechts der Player;
-    „Üben“ ist noch leer. Die Werkzeuge stehen in beiden Modi über oder unter dem Inhalt rechts.
+    Alles unter der Kopfzeile. Links die Bibliothek oder im Modus „Üben“ die Liste der Übungen (verstellbar, einklappbar),
+    rechts der Player oder die Übung. Die Werkzeuge stehen in beiden Modi über oder unter dem Inhalt rechts.
   -->
   <UserControl.Styles>
     <Style Selector="Border.strip">
@@ -41,26 +42,30 @@
   </UserControl.Styles>
 
   <Grid x:Name="Body" ColumnDefinitions="400,Auto,*">
-    <Panel IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+    <Panel>
       <DockPanel Margin="16,8,8,16" IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-          <TextBlock Classes="toolTitle" Text="{l:Tr browser.title}" Margin="4,0,0,0" VerticalAlignment="Center" />
-          <Button x:Name="Collapse" Grid.Column="1" Classes="flat tool" Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.collapseLibrary}">
+          <TextBlock Classes="toolTitle" Text="{l:Tr browser.title}" Margin="4,0,0,0" IsVisible="{Binding !Shell.LibraryPane.IsExercises}" />
+          <TextBlock Classes="toolTitle" Text="{l:Tr exercises.title}" Margin="4,0,0,0" IsVisible="{Binding Shell.LibraryPane.IsExercises}" />
+          <Button x:Name="Collapse" Grid.Column="1" Classes="flat tool" Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.collapseSide}">
             <PathIcon Data="{StaticResource CollapseIcon}" />
           </Button>
         </Grid>
-        <fb:FileBrowserView DataContext="{Binding Shell.Browser}" />
+        <Panel>
+          <fb:FileBrowserView DataContext="{Binding Shell.Browser}" IsVisible="{Binding !$parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Shell.LibraryPane.IsExercises}" />
+          <pr:PracticeListView DataContext="{Binding Practice}" IsVisible="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Shell.LibraryPane.IsExercises}" />
+        </Panel>
       </DockPanel>
       <!-- Eingeklappt: eine schmale Leiste mit dem Knopf zum Ausklappen -->
       <Border Padding="4,8" IsVisible="{Binding Shell.LibraryPane.IsCollapsed}"
               Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
         <Button x:Name="Expand" Classes="flat tool" VerticalAlignment="Top" HorizontalAlignment="Center"
-                Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandLibrary}">
+                Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandSide}">
           <PathIcon Data="{StaticResource ExpandIcon}" />
         </Button>
       </Border>
     </Panel>
-    <Panel Grid.Column="1" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+    <Panel Grid.Column="1">
       <GridSplitter x:Name="Splitter" Classes="pane" ResizeDirection="Columns"
                     IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
     </Panel>
@@ -113,9 +118,14 @@
         </Border>
       </StackPanel>
       <StackPanel x:Name="Below" DockPanel.Dock="Bottom" />
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
-        <p:PlayerView DataContext="{Binding Shell.Player}" Margin="24,16" />
-      </ScrollViewer>
+      <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+          <p:PlayerView DataContext="{Binding Shell.Player}" Margin="24,16" />
+        </ScrollViewer>
+        <Panel IsVisible="{Binding Shell.LibraryPane.IsExercises}">
+          <pr:PracticeView DataContext="{Binding Practice}" />
+        </Panel>
+      </Panel>
     </DockPanel>
   </Grid>
 </UserControl>

@@ -236,7 +236,9 @@
   "layout": {
     "collapseLibrary": "Collapse library",
     "expandLibrary": "Expand library",
-    "resize": "Drag to change the width of the library",
+    "collapseSide": "Collapse",
+    "expandSide": "Expand",
+    "resize": "Drag to change the width",
     "fullScreen": "Full screen on/off (F11)",
     "practice": "Practice",
     "collapseTool": "Collapse"
@@ -262,6 +264,91 @@
     "all": "all",
     "sixth": "F♯ or G♭",
     "hint": "Root notes you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
+  },
+  "practice": {
+    "start": "Start",
+    "next": "Next",
+    "nextTip": "Next (N)",
+    "finish": "Finish",
+    "resume": "Continue",
+    "restart": "Start over",
+    "restartTip": "Shuffle all tasks again and start from the beginning",
+    "oneTask": "1 task",
+    "tasks": "{count} tasks",
+    "manyTasks": "> {count} tasks",
+    "progress": "Task {position} of {count}",
+    "finishedTitle": "Well done!",
+    "finished": "You have played everything once: {tasks}.",
+    "toSetup": "To the settings",
+    "change": "Change settings",
+    "example": "Example",
+    "all": "all",
+    "none": "none",
+    "keys": "Key",
+    "allKeys": "all keys",
+    "keyCount": "{count} keys",
+    "scales": {
+      "title": "Scales",
+      "description": "Written out in notes, each with a new rhythm",
+      "hint": "Every key comes up once with every chosen scale, in random order.",
+      "group": {
+        "majorAndMinor": "Major and minor",
+        "pentatonicAndBlues": "Pentatonic and blues",
+        "modes": "Church modes",
+        "jazzAndSymmetric": "Jazz and symmetric"
+      },
+      "mode": {
+        "ionian": "Ionian (= major)",
+        "aeolian": "Aeolian (= minor)"
+      },
+      "noKey": "Choose at least one key.",
+      "noScale": "Choose at least one scale.",
+      "scaleCount": "{count} scales",
+      "motionTitle": "Pattern",
+      "motionGroup": {
+        "stepwise": "Stepwise",
+        "intervals": "Intervals and groups of four",
+        "chords": "Triads and seventh chords"
+      },
+      "motion": {
+        "steps": "Stepwise",
+        "repeated": "Stepwise, every note twice",
+        "repeatedFour": "Stepwise, every note four times",
+        "thirds": "In thirds",
+        "fourths": "In fourths",
+        "groupsOfFour": "In groups of four",
+        "triads": "In triads",
+        "seventhChords": "In seventh chords"
+      },
+      "motionText": {
+        "steps": "Up and down: C D E F …",
+        "repeated": "Up and down: C C D D …",
+        "repeatedFour": "Up and down: C C C C D D D D …",
+        "thirds": "Skipping notes: C E D F …",
+        "fourths": "With larger leaps: C F D G …",
+        "groupsOfFour": "Four notes from each note: C D E F, D E F G …",
+        "triads": "A chord on each note: C E G, D F A …",
+        "seventhChords": "A chord on each note: C E G B, D F A C …"
+      },
+      "intervalHint": "Counted in notes of the scale. If it has more or fewer than seven, e.g. pentatonic or blues, the intervals differ.",
+      "rangeTooSmall": "With this choice, two octaves do not fit into the range of your instrument.",
+      "rangePartly": "Whatever does not fit into the range of your instrument over two octaves comes over one.",
+      "rhythm": "Rhythm",
+      "level": {
+        "1": "Even",
+        "2": "One bar that repeats",
+        "3": "Every bar different",
+        "4": "With a few syncopations",
+        "5": "With many syncopations"
+      },
+      "levelText": {
+        "1": "Only quarter notes, without rests. The metronome sets the speed.",
+        "2": "Half, quarter and eighth notes mixed with rests, easy to count.",
+        "3": "Adds eighth rests: some notes start between the beats.",
+        "4": "Now and then a note starts between two beats and sounds across the next one.",
+        "5": "Syncopations are frequent, also right after a rest."
+      }
+    }
   },
   "exercises": {
     "title": "Exercises",
@@ -356,7 +443,15 @@
       "locrian": "Locrian",
       "majorPentatonic": "Major pentatonic",
       "minorPentatonic": "Minor pentatonic",
-      "blues": "Blues"
+      "blues": "Blues",
+      "altered": "Altered",
+      "lydianDominant": "Lydian dominant",
+      "bebopDominant": "Bebop (dominant)",
+      "phrygianDominant": "Phrygian dominant",
+      "wholeTone": "Whole tone",
+      "halfWhole": "Half-whole",
+      "wholeHalf": "Whole-half",
+      "chromatic": "Chromatic"
     },
     "chords": {
       "title": "Chords",

@@ -24,6 +24,13 @@ public sealed class ScoreControl : Control
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         TextElement.ForegroundProperty.AddOwner<ScoreControl>();
 
+    /// <summary>
+    /// In einem scrollenden Bereich: in diese Höhe sollen die Noten möglichst passen. Reicht sie auch in der kleinsten
+    /// Größe nicht, wird das Control höher, und man scrollt. Ohne Angabe gilt die verfügbare Höhe.
+    /// </summary>
+    public static readonly StyledProperty<double> FitHeightProperty =
+        AvaloniaProperty.Register<ScoreControl, double>(nameof(FitHeight), double.NaN);
+
     private static readonly FontFamily Bravura = new("avares://just-practise/Assets/Fonts#Bravura");
     private static readonly Typeface BravuraFace = new(Bravura);
 
@@ -77,13 +84,19 @@ public sealed class ScoreControl : Control
     static ScoreControl()
     {
         AffectsRender<ScoreControl>(ScoreProperty, ForegroundProperty);
-        AffectsMeasure<ScoreControl>(ScoreProperty);
+        AffectsMeasure<ScoreControl>(ScoreProperty, FitHeightProperty);
     }
 
     public ScaleScore? Score
     {
         get => GetValue(ScoreProperty);
         set => SetValue(ScoreProperty, value);
+    }
+
+    public double FitHeight
+    {
+        get => GetValue(FitHeightProperty);
+        set => SetValue(FitHeightProperty, value);
     }
 
     public IBrush? Foreground
@@ -97,6 +110,12 @@ public sealed class ScoreControl : Control
         if (Score is not { Bars.Count: > 0 } score || double.IsInfinity(availableSize.Width))
         {
             return default;
+        }
+
+        if (!double.IsNaN(FitHeight))
+        {
+            var space = Space(score, new Size(availableSize.Width, FitHeight));
+            return new Size(availableSize.Width, Math.Max(FitHeight, Lines(score, availableSize.Width / space).Count * LineHeight * space));
         }
 
         // Die Fläche bleibt gleich groß, auch wenn die nächste Tonleiter weniger Zeilen braucht.
@@ -146,11 +165,11 @@ public sealed class ScoreControl : Control
         return sp;
     }
 
-    /// <summary>Wie viele Zeilen Platz bekommen: zwei je Oktave. Eine Oktave hat höchstens acht Töne je Richtung.</summary>
+    /// <summary>Wie viele Zeilen Platz bekommen: zwei für bis zu acht Töne je Richtung (eine Oktave), sonst vier oder sechs.</summary>
     private static int Reserved(ScaleScore score)
     {
         var up = score.Bars.Take(score.DownBar).Sum(bar => bar.Events.Count(item => !item.IsRest));
-        return up > 8 ? 4 : 2;
+        return up > 16 ? 6 : up > 8 ? 4 : 2;
     }
 
     /// <summary>Eine Zeile: welche Takte darin stehen.</summary>

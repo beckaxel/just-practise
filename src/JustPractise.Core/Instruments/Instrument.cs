@@ -46,6 +46,9 @@ public sealed record Instrument
     [JsonIgnore]
     public int EffectiveHighest => Math.Clamp(Highest ?? DefaultHighest, EffectiveLowest, MaxNote);
 
+    [JsonIgnore]
+    public NoteRange Range => new(EffectiveLowest, EffectiveHighest);
+
     /// <summary>Ein neues Instrument aus <paramref name="template"/>, ohne Vorlage ein leeres in C über zwei Oktaven.</summary>
     public static Instrument Create(string id, InstrumentTemplate? template) => new()
     {

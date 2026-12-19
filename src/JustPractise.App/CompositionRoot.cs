@@ -3,6 +3,7 @@ using JustPractise.App.Instruments;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
 using JustPractise.App.Player;
+using JustPractise.App.Practice;
 using JustPractise.App.Shell;
 using JustPractise.App.Shell.ScreenSaver;
 using JustPractise.App.Keys;
@@ -115,6 +116,12 @@ public static class CompositionRoot
         services.AddSingleton<MidiDevices>();
         services.AddSingleton<ConnectionsViewModel>();
         services.AddSingleton<MasterVolumeViewModel>();
+        services.AddSingleton<ScaleSetup>();
+        services.AddSingleton<ScalePractice>();
+        services.AddSingleton(sp => new PracticeViewModel(
+            sp.GetRequiredService<Translator>(),
+            sp.GetRequiredService<ExerciseStore>(),
+            [sp.GetRequiredService<ScalePractice>()]));
         services.AddSingleton<NewMainWindowViewModel>();
         services.AddSingleton<MainWindowPlacement>();
         services.AddSingleton(sp =>

@@ -103,7 +103,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public FileBrowserViewModel Browser { get; }
 
     /// <summary>Die Übungen hören nur auf MIDI, solange sie zu sehen sind.</summary>
-    private void ShowExercise() => Exercises.SetShown(LibraryPane.IsExercises);
+    private void ShowExercise() => Exercises.SetShown(LibraryPane.IsExercises && !HidesExercises);
+
+    /// <summary>
+    /// Die neue Oberfläche zeigt statt dieser Übungen ihre eigenen; diese sollen dann weder zuhören noch von selbst etwas
+    /// spielen.
+    /// </summary>
+    public bool HidesExercises
+    {
+        get;
+        set
+        {
+            field = value;
+            ShowExercise();
+        }
+    }
 
     public PlayerViewModel Player { get; }
 

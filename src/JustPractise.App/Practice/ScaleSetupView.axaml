@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.ScaleSetupView"
+             x:DataType="pr:ScaleSetup">
+  <UserControl.Styles>
+    <StyleInclude Source="/Practice/SetupStyles.axaml" />
+  </UserControl.Styles>
+  <StackPanel Spacing="16">
+    <TextBlock Classes="explain" Text="{l:Tr practice.scales.hint}" />
+    <c:ColumnsPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{l:Tr practice.keys}" />
+        <pr:KeySelectionView DataContext="{Binding Keys}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="section" Text="{l:Tr exercises.scaleKinds}" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,-12,0,-8">
+            <Button Classes="flat choice" Content="{l:Tr practice.all}" Command="{Binding SelectAllScalesCommand}" />
+            <Button x:Name="NoScales" Classes="flat choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoScalesCommand}" />
+          </StackPanel>
+        </Grid>
+        <ItemsControl x:Name="ScaleGroups" ItemsSource="{Binding ScaleGroups}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pr:ScaleGroup">
+              <StackPanel Spacing="6">
+                <ContentControl Classes="foldout" Content="{Binding Header}" />
+                <ItemsControl ItemsSource="{Binding Scales}" IsVisible="{Binding Header.IsOpen}" Margin="0,0,0,6">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="tr:Choice">
+                      <ToggleButton Classes="option" MinHeight="44" Content="{Binding Label}" IsChecked="{Binding IsSelected}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsMelodicMinorDown}">
+          <TextBlock Classes="label" Text="{l:Tr exercises.melodicMinorDown}" />
+          <ItemsControl Classes="row" ItemsSource="{Binding MelodicMinorDowns}" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{l:Tr practice.scales.motionTitle}" />
+        <ItemsControl x:Name="MotionGroups" ItemsSource="{Binding MotionGroups}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pr:MotionGroup">
+              <StackPanel Spacing="6">
+                <ContentControl Classes="foldout" Content="{Binding Header}" />
+                <ItemsControl Classes="options" ItemsSource="{Binding Motions}" IsVisible="{Binding Header.IsOpen}" Margin="0,0,0,6" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="explain" Text="{l:Tr practice.scales.intervalHint}" IsVisible="{Binding ShowsIntervalHint}" />
+        <TextBlock Classes="section" Text="{l:Tr exercises.range}" Margin="0,8,0,0" />
+        <ItemsControl x:Name="OctaveOptions" Classes="row" ItemsSource="{Binding Octaves}" />
+        <TextBlock Classes="explain" Text="{Binding RangeHint}" IsVisible="{Binding RangeHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{l:Tr practice.scales.rhythm}" />
+        <ItemsControl x:Name="LevelOptions" Classes="options" ItemsSource="{Binding Levels}" />
+      </StackPanel>
+    </c:ColumnsPanel>
+  </StackPanel>
+</UserControl>

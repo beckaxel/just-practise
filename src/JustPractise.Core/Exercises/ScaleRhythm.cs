@@ -102,7 +102,10 @@ public static class ScaleRhythm
     /// </summary>
     private static bool CanEnd(int position) => position % 2 == 0 || position % Bar is 5 or 7;
 
-    /// <summary>Stufe 1: ein Notenwert durchgehend, in allen Phrasen derselbe.</summary>
+    /// <summary>
+    /// Stufe 1: ein Notenwert durchgehend, in allen Phrasen derselbe. Das sind Viertel, wenn sie gewählt sind: Halbe
+    /// oder Achtel wären dasselbe in anderem Tempo, und das gibt das Metronom vor.
+    /// </summary>
     private static List<RhythmEvent>? Uniform(IReadOnlyList<int> phrases, HashSet<RhythmElement> chosen, Random random)
     {
         var lengths = new[] { (RhythmElement.Half, 4), (RhythmElement.Quarter, 2), (RhythmElement.Eighth, 1) }
@@ -114,7 +117,7 @@ public static class ScaleRhythm
             return null;
         }
 
-        var length = lengths[random.Next(lengths.Length)];
+        var length = lengths.Contains(2) ? 2 : lengths[random.Next(lengths.Length)];
         var events = new List<RhythmEvent>();
         var position = 0;
         foreach (var notes in phrases)

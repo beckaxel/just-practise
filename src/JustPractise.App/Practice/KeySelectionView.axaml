@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.KeySelectionView"
+             x:DataType="pr:KeySelection">
+  <!-- Der Quintenzirkel zum An- und Abwählen, in seiner Mitte die Schnellwahlen -->
+  <Panel Width="300" Height="300">
+    <ItemsControl x:Name="Circle" ItemsSource="{Binding Keys}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <c:CircleOfFifthsPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="k:KeyChoice">
+          <c:CircleKeyButton Classes="card" Classes.selected="{Binding IsSelected}" Position="{Binding Position}"
+                             Text="{Binding Label}" AutomationProperties.Name="{Binding Label}" Command="{Binding ToggleCommand}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <StackPanel Width="140" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+      <StackPanel.Styles>
+        <Style Selector="Button.choice">
+          <Setter Property="Height" Value="38" />
+          <Setter Property="MinWidth" Value="0" />
+          <Setter Property="Padding" Value="6,0" />
+          <Setter Property="FontSize" Value="14" />
+          <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+      </StackPanel.Styles>
+      <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr rootGenerator.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+      <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr rootGenerator.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+      <UniformGrid Columns="2" ColumnSpacing="4">
+        <Button x:Name="AllKeys" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+        <Button x:Name="NoKeys" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+      </UniformGrid>
+    </StackPanel>
+  </Panel>
+</UserControl>

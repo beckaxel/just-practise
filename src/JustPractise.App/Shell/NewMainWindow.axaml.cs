@@ -111,7 +111,7 @@ public sealed partial class NewMainWindow : Window
         if (Shortcut.Match(e.Key, e.KeyModifiers, e.KeySymbol) is { } action
             && IsShown(action, viewModel))
         {
-            viewModel.Shell.Execute(action);
+            viewModel.Execute(action);
             e.Handled = true;
         }
     }
@@ -122,6 +122,7 @@ public sealed partial class NewMainWindow : Window
         ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => viewModel.Strips.Timer.IsShown,
         ShortcutAction.RootGeneratorDraw => viewModel.Strips.RootGenerator.IsShown,
         >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => !viewModel.Shell.LibraryPane.IsExercises,
+        ShortcutAction.ExerciseNext => viewModel.Shell.LibraryPane.IsExercises,
         ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsShown,
         >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsShown,
         _ => false,

@@ -193,6 +193,9 @@ public sealed record ScaleExerciseSettings : IDataSection
     /// <summary>Eine oder zwei Oktaven; ohne Angabe eine.</summary>
     public int? Octaves { get; init; }
 
+    /// <summary>Wie es durch die Tonleiter geht: ein Name aus <see cref="ScaleMotion"/> wie <c>thirds</c>; ohne Angabe Ton für Ton.</summary>
+    public string? Motion { get; init; }
+
     /// <summary>Die Stufe von 1 (einfach) bis 5; ohne Angabe 2.</summary>
     public int? Level { get; init; }
 
@@ -204,6 +207,9 @@ public sealed record ScaleExerciseSettings : IDataSection
 
     /// <summary>Vorzeichen vor den Noten statt als Vorzeichnung; ohne Angabe die Vorzeichnung.</summary>
     public bool? AccidentalsAtNotes { get; init; }
+
+    /// <summary>Der unterbrochene Durchlauf der neuen Oberfläche; ohne Angabe keiner.</summary>
+    public PracticeRun Run { get; init; } = PracticeRun.None;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -248,15 +254,31 @@ public sealed record ScaleExerciseSettings : IDataSection
         Enum.TryParse<MelodicMinorDown>(MelodicMinorDown, ignoreCase: true, out var down) && Enum.IsDefined(down) ? down : Exercises.MelodicMinorDown.Natural;
 
     [JsonIgnore]
+    public ScaleMotion EffectiveMotion =>
+        Enum.TryParse<ScaleMotion>(Motion, ignoreCase: true, out var motion) && Enum.IsDefined(motion) ? motion : ScaleMotion.Steps;
+
+    [JsonIgnore]
     public bool EffectiveAccidentalsAtNotes => AccidentalsAtNotes ?? false;
 
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Scale is null && Scales.Count == 0 && Octaves is null && Level is null
-        && Elements.Count == 0 && MelodicMinorDown is null && AccidentalsAtNotes is null && Unknown is not { Count: > 0 };
+        Root is null && Keys.Count == 0 && Scale is null && Scales.Count == 0 && Octaves is null && Motion is null && Level is null
+        && Elements.Count == 0 && MelodicMinorDown is null && AccidentalsAtNotes is null && Run.IsDefault && Unknown is not { Count: > 0 };
 
     public static bool IsNoteValue(RhythmElement element) =>
         element is RhythmElement.Half or RhythmElement.Quarter or RhythmElement.Eighth;
+
+    /// <summary>
+    /// Wie die neue Oberfläche sie liest: Grundtöne und Tonleitern sind immer eine Auswahl aus einer oder mehreren. Was
+    /// vorher fest eingestellt war, ist die einzige in der Auswahl; den Ton aus dem Grundton-Generator, einzelne
+    /// rhythmische Elemente und Vorzeichen vor den Noten statt einer Vorzeichnung gibt es nicht mehr.
+    /// </summary>
+    public ScaleExerciseSettings ForPractice()
+    {
+        var settings = this with { Root = null, Scale = null, Elements = [], AccidentalsAtNotes = null };
+        settings = FixedRoot is { } root ? settings.WithKeys([root]) : settings;
+        return FixedScale is { } scale ? settings.WithScales([scale]) : settings;
+    }
 
     /// <summary>Grundton zufällig aus <see cref="Keys"/>.</summary>
     public ScaleExerciseSettings WithRandomRoot() => this with { Root = null };
@@ -277,6 +299,9 @@ public sealed record ScaleExerciseSettings : IDataSection
 
     public ScaleExerciseSettings WithOctaves(int octaves) =>
         this with { Octaves = Math.Clamp(octaves, 1, 2) == 1 ? null : 2 };
+
+    public ScaleExerciseSettings WithMotion(ScaleMotion motion) =>
+        this with { Motion = motion == ScaleMotion.Steps ? null : JsonNamingPolicy.CamelCase.ConvertName(motion.ToString()) };
 
     public ScaleExerciseSettings WithLevel(int level)
     {

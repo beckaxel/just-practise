@@ -236,7 +236,9 @@
   "layout": {
     "collapseLibrary": "Bibliothek einklappen",
     "expandLibrary": "Bibliothek ausklappen",
-    "resize": "Ziehen, um die Breite der Bibliothek zu ändern",
+    "collapseSide": "Einklappen",
+    "expandSide": "Ausklappen",
+    "resize": "Ziehen, um die Breite zu ändern",
     "fullScreen": "Vollbild an/aus (F11)",
     "practice": "Übung",
     "collapseTool": "Einklappen"
@@ -262,6 +264,91 @@
     "all": "alle",
     "sixth": "F♯ oder G♭",
     "hint": "Abgewählte Grundtöne verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
+  },
+  "practice": {
+    "start": "Los",
+    "next": "Weiter",
+    "nextTip": "Weiter (N)",
+    "finish": "Fertig",
+    "resume": "Fortsetzen",
+    "restart": "Neu starten",
+    "restartTip": "Alle Aufgaben neu mischen und von vorn beginnen",
+    "oneTask": "1 Aufgabe",
+    "tasks": "{count} Aufgaben",
+    "manyTasks": "> {count} Aufgaben",
+    "progress": "Aufgabe {position} von {count}",
+    "finishedTitle": "Geschafft!",
+    "finished": "Du hast alles einmal gespielt: {tasks}.",
+    "toSetup": "Zu den Einstellungen",
+    "change": "Einstellungen ändern",
+    "example": "Beispiel",
+    "all": "alle",
+    "none": "keine",
+    "keys": "Tonart",
+    "allKeys": "alle Tonarten",
+    "keyCount": "{count} Tonarten",
+    "scales": {
+      "title": "Tonleitern",
+      "description": "In Noten, jede mit neuem Rhythmus",
+      "hint": "Jede Tonart kommt mit jeder gewählten Tonleiter einmal dran, in zufälliger Reihenfolge.",
+      "group": {
+        "majorAndMinor": "Dur und Moll",
+        "pentatonicAndBlues": "Pentatonik und Blues",
+        "modes": "Kirchentonleitern (Modi)",
+        "jazzAndSymmetric": "Jazz und symmetrische"
+      },
+      "mode": {
+        "ionian": "Ionisch (= Dur)",
+        "aeolian": "Äolisch (= Moll)"
+      },
+      "noKey": "Wähle mindestens eine Tonart.",
+      "noScale": "Wähle mindestens eine Tonleiter.",
+      "scaleCount": "{count} Tonleitern",
+      "motionTitle": "Bewegung",
+      "motionGroup": {
+        "stepwise": "Schrittweise",
+        "intervals": "Intervalle und Vierergruppen",
+        "chords": "Drei- und Vierklänge"
+      },
+      "motion": {
+        "steps": "Schrittweise",
+        "repeated": "Schrittweise, jeder Ton zweimal",
+        "repeatedFour": "Schrittweise, jeder Ton viermal",
+        "thirds": "In Terzen",
+        "fourths": "In Quarten",
+        "groupsOfFour": "In Vierergruppen",
+        "triads": "In Dreiklängen",
+        "seventhChords": "In Vierklängen"
+      },
+      "motionText": {
+        "steps": "Auf und ab: C D E F …",
+        "repeated": "Auf und ab: C C D D …",
+        "repeatedFour": "Auf und ab: C C C C D D D D …",
+        "thirds": "Mit übersprungenen Tönen: C E D F …",
+        "fourths": "Mit größeren Sprüngen: C F D G …",
+        "groupsOfFour": "Von jedem Ton vier weiter: C D E F, D E F G …",
+        "triads": "Auf jedem Ton ein Akkord: C E G, D F A …",
+        "seventhChords": "Auf jedem Ton ein Akkord: C E G H, D F A C …"
+      },
+      "intervalHint": "Gezählt wird in Tönen der Tonleiter. Hat sie mehr oder weniger als sieben, z. B. Pentatonik oder Blues, entstehen andere Intervalle.",
+      "rangeTooSmall": "Mit dieser Auswahl passen zwei Oktaven nicht in den Tonumfang deines Instruments.",
+      "rangePartly": "Was nicht über zwei Oktaven in den Tonumfang deines Instruments passt, kommt über eine.",
+      "rhythm": "Rhythmus",
+      "level": {
+        "1": "Gleichmäßig",
+        "2": "Ein Takt, der sich wiederholt",
+        "3": "Jeder Takt anders",
+        "4": "Mit einzelnen Synkopen",
+        "5": "Mit vielen Synkopen"
+      },
+      "levelText": {
+        "1": "Nur Viertel, ohne Pausen. Wie schnell, bestimmt das Metronom.",
+        "2": "Halbe, Viertel, Achtel und Pausen gemischt, leicht mitzuzählen.",
+        "3": "Dazu Achtelpausen: Manche Töne beginnen zwischen den Schlägen.",
+        "4": "Dazu ab und zu ein Ton, der zwischen zwei Schlägen beginnt und über den nächsten Schlag klingt.",
+        "5": "Synkopen kommen oft vor, auch direkt nach einer Pause."
+      }
+    }
   },
   "exercises": {
     "title": "Übungen",
@@ -356,7 +443,15 @@
       "locrian": "Lokrisch",
       "majorPentatonic": "Dur-Pentatonik",
       "minorPentatonic": "Moll-Pentatonik",
-      "blues": "Blues"
+      "blues": "Blues",
+      "altered": "Alteriert",
+      "lydianDominant": "Mixolydisch ♯11",
+      "bebopDominant": "Bebop (dominant)",
+      "phrygianDominant": "Phrygisch-Dominant",
+      "wholeTone": "Ganztonleiter",
+      "halfWhole": "Halbton-Ganzton",
+      "wholeHalf": "Ganzton-Halbton",
+      "chromatic": "Chromatisch"
     },
     "chords": {
       "title": "Akkorde",

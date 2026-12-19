@@ -216,7 +216,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
         }
 
         _main ??= value?.Value.Id;
-        ApplyTuning();
+        Apply();
         _scope.Instrument = value is null || value.Value.Id == _main ? null : value.Value.Id;
     }
 
@@ -226,7 +226,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
     {
         if (item == Selected)
         {
-            ApplyTuning();
+            Apply();
         }
 
         Save();
@@ -241,8 +241,10 @@ public sealed partial class InstrumentsViewModel : ObservableObject
         }
     }
 
-    private void ApplyTuning()
+    /// <summary>Stimmung und Tonumfang des gewählten Instruments gelten in der ganzen App.</summary>
+    private void Apply()
     {
+        _scope.Range = Selected?.Value.Range;
         if (Selected is { } selected)
         {
             _tuner.Transposition = selected.Value.EffectiveTransposeSemitones;
