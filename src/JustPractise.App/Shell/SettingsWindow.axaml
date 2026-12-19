@@ -275,14 +275,14 @@
             </shell:SettingItem>
           </shell:SettingsSection>
 
-          <shell:SettingsSection Group="KeyOfTheWeek" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}">
-            <TextBlock Classes="toolTitle" Text="{l:Tr keyOfTheWeek.title}" />
+          <shell:SettingsSection Group="RootGenerator" Title="{l:Tr rootGenerator.title}" Icon="{StaticResource CardsIcon}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr rootGenerator.title}" />
             <shell:SettingItem Title="{l:Tr strips.showInHeader}" Keywords="{l:Tr settings.words.position}"
                                DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
-              <CheckBox Content="{l:Tr strips.showInHeader}" IsChecked="{Binding Strips.KeyOfTheWeek.IsShown}" />
+              <CheckBox Content="{l:Tr strips.showInHeader}" IsChecked="{Binding Strips.RootGenerator.IsShown}" />
             </shell:SettingItem>
-            <shell:SettingItem Title="{l:Tr keyOfTheWeek.keys}" Keywords="{l:Tr settings.words.keyOfTheWeek}">
-              <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" HorizontalAlignment="Left" />
+            <shell:SettingItem Title="{l:Tr rootGenerator.keys}" Keywords="{l:Tr settings.words.rootGenerator}">
+              <k:RootGeneratorView DataContext="{Binding RootGenerator}" HorizontalAlignment="Left" />
             </shell:SettingItem>
           </shell:SettingsSection>
 

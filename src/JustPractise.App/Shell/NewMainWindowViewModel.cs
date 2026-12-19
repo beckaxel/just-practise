@@ -14,6 +14,6 @@ public sealed class NewMainWindowViewModel(MainWindowViewModel shell, Instrument
 
     public ThemeChoice Theme { get; } = theme;
 
-    /// <summary>Stimmgerät, Metronom, Tonart der Woche und Übetimer zum Ein- und Ausblenden.</summary>
+    /// <summary>Stimmgerät, Metronom, Grundton-Generator und Übetimer zum Ein- und Ausblenden.</summary>
     public ToolStrips Strips { get; } = strips;
 }

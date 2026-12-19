@@ -7,6 +7,6 @@ public enum ToolKind
     Metronome,
     Timer,
 
-    /// <summary>Die Tonart der Woche; steht in der Grundanordnung vorn.</summary>
-    KeyOfTheWeek,
+    /// <summary>Der Grundton-Generator; steht in der Grundanordnung vorn.</summary>
+    RootGenerator,
 }

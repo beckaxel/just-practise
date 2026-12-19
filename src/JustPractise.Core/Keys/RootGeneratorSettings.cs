@@ -5,12 +5,12 @@ using JustPractise.Core.DataFiles;
 namespace JustPractise.Core.Keys;
 
 /// <summary>
-/// Die Tonart der Woche in <c>settings.json</c>: gewählte Töne, F♯ oder G♭, die offene Karte und der restliche
+/// Der Grundton-Generator in <c>settings.json</c>: gewählte Töne, F♯ oder G♭, die offene Karte und der restliche
 /// Stapel. Liegt in den Einstellungen, damit der Stapel jeden Neustart übersteht und mit der Datei umzieht.
 /// </summary>
-public sealed record KeyOfTheWeekSettings : IDataSection
+public sealed record RootGeneratorSettings : IDataSection
 {
-    public static KeyOfTheWeekSettings Default { get; } = new();
+    public static RootGeneratorSettings Default { get; } = new();
 
     /// <summary>Die gewählten Töne; leer heißt alle zwölf.</summary>
     public IReadOnlyList<string> Keys { get; init; } = [];
@@ -40,7 +40,7 @@ public sealed record KeyOfTheWeekSettings : IDataSection
     public KeyDeck ToDeck() => new(Parse(Keys), KeyName.FromFile(Current), Parse(Deck), Parse(Drawn));
 
     /// <summary>Übernimmt den Stapel; alle zwölf gewählt wird nicht gespeichert.</summary>
-    public KeyOfTheWeekSettings WithDeck(KeyDeck deck)
+    public RootGeneratorSettings WithDeck(KeyDeck deck)
     {
         ArgumentNullException.ThrowIfNull(deck);
         var flat = EffectiveFlatSixth;
@@ -54,7 +54,7 @@ public sealed record KeyOfTheWeekSettings : IDataSection
     }
 
     /// <summary>F♯ oder G♭; die Namen in der Datei folgen.</summary>
-    public KeyOfTheWeekSettings WithFlatSixth(bool flat) =>
+    public RootGeneratorSettings WithFlatSixth(bool flat) =>
         (this with { FlatSixth = flat ? true : null }).WithDeck(ToDeck());
 
     private static IEnumerable<int> Parse(IEnumerable<string> names) => names.Select(KeyName.FromFile).OfType<int>();

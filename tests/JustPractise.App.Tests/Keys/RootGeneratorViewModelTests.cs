@@ -7,7 +7,7 @@ using JustPractise.Storage;
 
 namespace JustPractise.App.Tests.Keys;
 
-public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
+public sealed class RootGeneratorViewModelTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory _directory = new();
     private readonly List<DataFileKeeper<AppSettings>> _keepers = [];
@@ -36,7 +36,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     public async Task StartsWithoutACardAndWithoutWritingSettings()
     {
         var settings = Settings();
-        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(settings, Translator("de"), new Random(1));
         await settings.FlushAsync();
 
         Assert.False(keys.HasCard);
@@ -50,7 +50,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     public async Task TheDeckSurvivesARestart()
     {
         var settings = Settings();
-        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(settings, Translator("de"), new Random(1));
         keys.Draw();
         keys.Draw();
         keys.Draw();
@@ -58,7 +58,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
         var rest = keys.Deck.Deck;
         await settings.FlushAsync();
 
-        var again = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(99));
+        var again = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(99));
 
         Assert.Equal(card, again.CardText);
         Assert.Equal(rest, again.Deck.Deck);
@@ -69,7 +69,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     [Fact]
     public void QuickSelectionChangesTheKeysAndKeepsTheOpenCard()
     {
-        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(1));
         keys.Draw();
         var card = keys.CardText;
 
@@ -85,7 +85,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     [Fact]
     public void TheLastSelectedKeyCannotBeDeselected()
     {
-        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(1));
         keys.SelectUpToOneCommand.Execute(null);
 
         keys.Keys.Single(key => key.Label == "G").IsSelected = false;
@@ -104,21 +104,21 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     public async Task SpellsTheSixthAsChosenAndFollowsTheLanguage()
     {
         var settings = Settings();
-        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(settings, Translator("de"), new Random(1));
         Assert.Equal(["C", "G", "D", "A", "E", "H", "F♯", "D♭", "A♭", "E♭", "B", "F"], keys.Keys.Select(key => key.Label));
 
         keys.UseFlatSixthCommand.Execute(null);
         await settings.FlushAsync();
 
         Assert.Equal("G♭", keys.Keys[6].Label);
-        Assert.True(new KeyOfTheWeekViewModel(Settings(), Translator("en"), new Random(1)).FlatSixth);
-        Assert.Equal("B♭", new KeyOfTheWeekViewModel(Settings(), Translator("en"), new Random(1)).Keys[10].Label);
+        Assert.True(new RootGeneratorViewModel(Settings(), Translator("en"), new Random(1)).FlatSixth);
+        Assert.Equal("B♭", new RootGeneratorViewModel(Settings(), Translator("en"), new Random(1)).Keys[10].Label);
     }
 
     [Fact]
     public void TheRestOfTheDeckGetsThinner()
     {
-        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(1));
         keys.Draw();
         Assert.Equal(3, keys.Layers);
 
@@ -140,7 +140,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     public async Task GoesBackEvenAfterARestart()
     {
         var settings = Settings();
-        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(settings, Translator("de"), new Random(1));
         Assert.Equal("Noch keine von 12 Karten gezogen", keys.PositionText);
         keys.Draw();
         Assert.False(keys.BackCommand.CanExecute(null));
@@ -149,7 +149,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
         var second = keys.CardText;
         await settings.FlushAsync();
 
-        var again = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(99));
+        var again = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(99));
         Assert.Equal("Karte 2 von 12", again.PositionText);
         again.BackCommand.Execute(null);
         Assert.Equal((first, "Karte 1 von 12"), (again.CardText, again.PositionText));
@@ -161,7 +161,7 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
     [Fact]
     public void TheCircleMarksTheOpenCardAndKeepsTheLastKeySelected()
     {
-        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        var keys = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(1));
         keys.Draw();
         Assert.Equal(keys.CardText, keys.Keys.Single(key => key.IsCurrent).Label);
         Assert.Equal(["", "1♯", "2♯", "3♯", "4♯", "5♯", "6♯", "5♭", "4♭", "3♭", "2♭", "1♭"], keys.Keys.Select(key => key.Signature));

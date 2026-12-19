@@ -40,7 +40,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         MetronomeViewModel metronome,
         TunerViewModel tuner,
         ExerciseSound tones,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         ToolStrips strips)
     {
         ArgumentNullException.ThrowIfNull(translator);
@@ -55,7 +55,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Metronome = metronome;
         Tuner = tuner;
         Tones = tones;
-        KeyOfTheWeek = keyOfTheWeek;
+        RootGenerator = rootGenerator;
         Strips = strips;
         Languages = [new LanguageChoice(null, ""), .. translator.Languages.Select(option => new LanguageChoice(option.Code, option.Name))];
         var saved = settings.Value.Language.Ui;
@@ -89,7 +89,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Die Töne zum Anhören in den Übungen.</summary>
     public ExerciseSound Tones { get; }
 
-    public KeyOfTheWeekViewModel KeyOfTheWeek { get; }
+    public RootGeneratorViewModel RootGenerator { get; }
 
     /// <summary>Bei dieser Gruppe öffnet sich das Fenster; <c>null</c> heißt ganz oben.</summary>
     public SettingsGroup? StartGroup { get; set; }

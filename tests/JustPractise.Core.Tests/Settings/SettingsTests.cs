@@ -126,7 +126,7 @@ public sealed class SettingsTests
     }
 
     [Fact]
-    public void ReadsTheKeyOfTheWeekFromTheConceptExample()
+    public void ReadsTheRootGeneratorFromTheConceptExample()
     {
         var json = """
             {
@@ -135,7 +135,7 @@ public sealed class SettingsTests
             }
             """;
 
-        var deck = AppDataFiles.Settings.Read(json).Value.KeyOfTheWeek.ToDeck();
+        var deck = AppDataFiles.Settings.Read(json).Value.RootGenerator.ToDeck();
 
         Assert.Equal([0, 7, 2, 10, 5], deck.Selected);
         Assert.Equal(7, deck.Current);
@@ -144,20 +144,20 @@ public sealed class SettingsTests
     }
 
     [Fact]
-    public void WritesTheKeyOfTheWeekOnlyOnceACardIsDrawn()
+    public void WritesTheRootGeneratorOnlyOnceACardIsDrawn()
     {
         var settings = new AppSettings();
-        Assert.True(settings.KeyOfTheWeek.WithDeck(KeyDeck.Fresh).IsDefault);
+        Assert.True(settings.RootGenerator.WithDeck(KeyDeck.Fresh).IsDefault);
 
         var withCard = settings with
         {
-            KeyOfTheWeek = settings.KeyOfTheWeek.WithFlatSixth(true).WithDeck(new KeyDeck(KeyDeck.Circle, 6, [1])),
+            RootGenerator = settings.RootGenerator.WithFlatSixth(true).WithDeck(new KeyDeck(KeyDeck.Circle, 6, [1])),
         };
         var json = AppDataFiles.Settings.Write(withCard);
 
         Assert.Contains("\"current\": \"Gb\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"keys\"", json, StringComparison.Ordinal);
-        var read = AppDataFiles.Settings.Read(json).Value.KeyOfTheWeek;
+        var read = AppDataFiles.Settings.Read(json).Value.RootGenerator;
         Assert.True(read.EffectiveFlatSixth);
         Assert.Equal(6, read.ToDeck().Current);
         Assert.Equal([1], read.ToDeck().Deck);

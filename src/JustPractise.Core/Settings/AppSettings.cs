@@ -29,7 +29,9 @@ public sealed record AppSettings
 
     public TunerSettings Tuner { get; init; } = TunerSettings.Default;
 
-    public KeyOfTheWeekSettings KeyOfTheWeek { get; init; } = KeyOfTheWeekSettings.Default;
+    /// <summary>In der Datei noch unter dem früheren Namen, damit vorhandene Stapel erhalten bleiben.</summary>
+    [JsonPropertyName("keyOfTheWeek")]
+    public RootGeneratorSettings RootGenerator { get; init; } = RootGeneratorSettings.Default;
 
     public ExerciseSettings Exercises { get; init; } = ExerciseSettings.Default;
 

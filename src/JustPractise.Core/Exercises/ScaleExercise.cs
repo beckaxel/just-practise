@@ -19,10 +19,10 @@ public sealed record ScaleExercise(
     /// Zieht, was zufällig ist, und erzeugt einen neuen Rhythmus. Grundton und Art sind nach Möglichkeit nicht beide
     /// dieselben wie vorher, der Rhythmus nie derselbe.
     /// </summary>
-    /// <param name="keyOfTheWeek">der Ton der offenen Karte der Tonart der Woche, falls eine offen liegt</param>
+    /// <param name="rootGenerator">der Ton der offenen Karte des Grundton-Generators, falls eine offen liegt</param>
     public static ScaleExercise Next(
         ScaleExerciseSettings settings,
-        int? keyOfTheWeek,
+        int? rootGenerator,
         int transposition,
         bool flatSixth,
         ScaleExercise? previous,
@@ -31,7 +31,7 @@ public sealed record ScaleExercise(
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
         IReadOnlyList<int> roots = settings.FixedRoot is { } fixedRoot ? [fixedRoot]
-            : settings.UsesKeyOfTheWeek && keyOfTheWeek is { } week ? [Mod(week)]
+            : settings.UsesRootGenerator && rootGenerator is { } week ? [Mod(week)]
             : settings.EffectiveKeys;
         IReadOnlyList<ScaleKind> kinds = settings.FixedScale is { } fixedScale ? [fixedScale] : settings.EffectiveScales;
 

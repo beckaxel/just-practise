@@ -59,7 +59,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, _midi, _time);
         var input = new ExerciseInput(_settings, store, _memory, _translator, _tracker, _midi, sound);
         return new IntervalExerciseViewModel(
-            store, _translator, new KeyOfTheWeekViewModel(_settings, _translator, new Random(1)), sound, input, new Random(2))
+            store, _translator, new RootGeneratorViewModel(_settings, _translator, new Random(1)), sound, input, new Random(2))
         {
             IsShown = true,
         };

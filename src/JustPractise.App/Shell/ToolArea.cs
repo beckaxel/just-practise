@@ -24,7 +24,7 @@ public sealed partial class ToolArea : ObservableObject
         Arrangement = ToolArrangement.From(memory.Value.Tools);
     }
 
-    public ToolSlot KeyOfTheWeek => this[ToolKind.KeyOfTheWeek];
+    public ToolSlot RootGenerator => this[ToolKind.RootGenerator];
 
     public ToolSlot Tuner => this[ToolKind.Tuner];
 

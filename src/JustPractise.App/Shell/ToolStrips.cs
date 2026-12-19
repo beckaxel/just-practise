@@ -10,14 +10,14 @@ namespace JustPractise.App.Shell;
 
 /// <summary>Die Werkzeuge der neuen Oberfläche, die sich über die Kopfzeile ein- und ausblenden lassen.</summary>
 public sealed class ToolStrips(
-    TunerViewModel tuner, MetronomeViewModel metronome, KeyOfTheWeekViewModel keyOfTheWeek, TimerViewModel timer,
+    TunerViewModel tuner, MetronomeViewModel metronome, RootGeneratorViewModel rootGenerator, TimerViewModel timer,
     DataFileKeeper<DeviceMemory> memory, DataFileKeeper<AppSettings> settings)
 {
     public ToolStrip Tuner { get; } = new(tuner, belowByDefault: false, memory, settings);
 
     public ToolStrip Metronome { get; } = new(metronome, belowByDefault: true, memory, settings);
 
-    public HeaderTool KeyOfTheWeek { get; } = new(keyOfTheWeek, memory);
+    public HeaderTool RootGenerator { get; } = new(rootGenerator, memory);
 
     public HeaderTool Timer { get; } = new(timer, memory);
 
@@ -27,7 +27,7 @@ public sealed class ToolStrips(
         ToolKind.Tuner => Tuner.IsShown,
         ToolKind.Metronome => Metronome.IsShown,
         ToolKind.Timer => Timer.IsShown,
-        ToolKind.KeyOfTheWeek => KeyOfTheWeek.IsShown,
+        ToolKind.RootGenerator => RootGenerator.IsShown,
         _ => false,
     };
 }

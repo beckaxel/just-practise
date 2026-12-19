@@ -2,10 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:k="using:JustPractise.App.Keys"
              xmlns:l="using:JustPractise.App.Localization"
-             x:Class="JustPractise.App.Keys.KeyOfTheWeekToolView"
-             x:DataType="k:KeyOfTheWeekViewModel">
+             x:Class="JustPractise.App.Keys.RootGeneratorToolView"
+             x:DataType="k:RootGeneratorViewModel">
   <!--
-    Die Tonart der Woche im Werkzeugbereich: die offene Karte groß mit dem Ton, darunter versetzt der restliche Stapel,
+    Der Grundton-Generator im Werkzeugbereich: die offene Karte groß mit dem Ton, darunter versetzt der restliche Stapel,
     der dünner wird, daneben ein kleiner Balken mit „3 / 8“. Ein Tipp auf den Stapel oder „Nächste Karte“ zieht die
     nächste; die Einstellungen öffnet das Zahnrad der Karte.
   -->
@@ -27,7 +27,7 @@
 
   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
     <!-- Der Stapel: die hinteren Karten liegen versetzt darunter, je weniger übrig sind, desto weniger -->
-    <Button x:Name="DeckButton" Classes="flat" Padding="2" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+    <Button x:Name="DeckButton" Classes="flat" Padding="2" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">
       <Panel Width="112" Height="84">
         <Border Classes="card" Margin="12,12,0,0" IsVisible="{Binding ShowsLayer3}" />
         <Border Classes="card" Margin="8,8,0,0" IsVisible="{Binding ShowsLayer2}" />
@@ -36,7 +36,7 @@
           <Panel>
             <TextBlock x:Name="CardLabel" Text="{Binding CardText}" IsVisible="{Binding HasCard}" FontSize="36" FontWeight="SemiBold"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-            <TextBlock Text="{l:Tr keyOfTheWeek.draw}" IsVisible="{Binding !HasCard}" FontSize="15" TextWrapping="Wrap"
+            <TextBlock Text="{l:Tr rootGenerator.draw}" IsVisible="{Binding !HasCard}" FontSize="15" TextWrapping="Wrap"
                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" />
           </Panel>
         </Border>
@@ -50,7 +50,7 @@
     </StackPanel>
 
     <Button x:Name="DrawButton" Grid.Column="2" Classes="accent play" Width="56" VerticalAlignment="Center"
-            Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+            Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">
       <PathIcon Data="{StaticResource NextIcon}" />
     </Button>
   </Grid>

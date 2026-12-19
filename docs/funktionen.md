@@ -82,7 +82,7 @@ Alle wichtigen Funktionen sind über Tastenkürzel erreichbar.
 | `S` | an/aus |
 | `I` | nächstes Instrument |
 
-**Tonart der Woche**
+**Grundton-Generator**
 
 | Taste | Aktion |
 |---|---|
@@ -126,7 +126,7 @@ Die [Akkordübung](#akkorde) zeigt Akkorde in einer festen Schreibweise: C, Cm, 
 
 ## Aufbau der Oberfläche
 
-Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimmgerät, Metronom, Übetimer), einen Player für Playalongs und [Übungen](#schritt-6-übungen) für einzelne Aufgaben. Mit der Bibliothek oder einer Übung setzt man den Fokus auf ein Stück bzw. eine Aufgabe; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
+Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Grundton-Generator, Stimmgerät, Metronom, Übetimer), einen Player für Playalongs und [Übungen](#schritt-6-übungen) für einzelne Aufgaben. Mit der Bibliothek oder einer Übung setzt man den Fokus auf ein Stück bzw. eine Aufgabe; dazu startet man nach Bedarf den Timer, schaltet das Metronom an oder das Stimmgerät ein. Die Oberfläche ist für ein maximiertes Fenster oder das Vollbild ausgelegt: Wer übt, sitzt nicht direkt vor dem Bildschirm, dazwischen ist das Instrument. Alles muss deshalb aus Abstand lesbar und mit dem Finger bedienbar sein, ohne Ablenkung.
 
 - **Pfadzeile:** die oberste Zeile über die ganze Breite. Sie zeigt, wo die gewählte Stelle in der Bibliothek liegt, z. B. `Musik › Jazz › Standards › Autumn Leaves - Playalong 80.mp3`; liegt die gewählte Datei im Ordner, steht sie am Ende. Ein Tipp auf ein Glied klappt den Weg dorthin auf, scrollt hin und öffnet die Bibliothek, falls sie eingeklappt ist. Ist eine Übung gewählt, steht sie dort, z. B. `Übungen › Intervalle`; ein Tipp auf „Übungen“ öffnet die Liste der Übungen.
 - **Linke Seite:** darunter links, mit zwei Reitern oben: **Bibliothek** (siehe [Dateibrowser](#dateibrowser)) und **Übungen** (die Liste der [Übungen](#schritt-6-übungen)). Der gewählte Reiter bleibt pro Rechner gemerkt. Ihre Breite lässt sich am Trenner zum rechten Bereich ziehen; der Trenner hat einen sichtbaren Griff und ist breit genug für den Finger. Ein Knopf neben den Reitern klappt die linke Seite auf eine schmale Leiste ein, ein Knopf oben in der Leiste klappt sie mit der letzten Breite wieder aus. Breite und Zustand merkt sich die App pro Rechner.
@@ -136,7 +136,7 @@ Die Grundidee: Man hat verschiedene Werkzeuge zum Üben (Tonart der Woche, Stimm
   - **Auf der Karte:** oben klein Symbol und Name, darunter groß das Nötigste, beim Metronom z. B. Tempo, Schlaganzeige und ▶/⏸. Aus Abstand lesbar und mit dem Finger bedienbar.
   - **Einstellungen:** Ein Tipp auf die Anzeige oder das Zahnrad klappt unter der Karte die Einstellungen auf. Ein Chevron oben rechts, `Esc` oder ein Tipp daneben klappt sie wieder zu. Jede Änderung gilt sofort.
   - **Ein- und ausschalten:** über den Knopf „Werkzeuge“ in der Statusleiste. Er zeigt alle Werkzeuge mit einem Schalter; dort ändert man durch Ziehen auch die Reihenfolge. Ein ausgeschaltetes Werkzeug läuft nicht weiter (Metronom gestoppt, Timer pausiert, Mikrofon zu).
-  - **Grundanordnung:** Tonart der Woche, Stimmgerät, Metronom, Übetimer, alle eingeschaltet. Welche Werkzeuge an sind und ihre Reihenfolge merkt sich die App pro Rechner.
+  - **Grundanordnung:** Grundton-Generator, Stimmgerät, Metronom, Übetimer, alle eingeschaltet. Welche Werkzeuge an sind und ihre Reihenfolge merkt sich die App pro Rechner.
 - **Übungsbereich:** rechts unter den Werkzeugen, der Rest des Fensters. Dort steht der Player, oder, wenn eine Übung gewählt ist, die Übung. Die Werkzeuge bleiben dabei, wie sie sind. Später kommt die Notenanzeige dazu (wenn es Noten gibt).
 - **Statusleiste:** unten: links das Ausgabegerät und im Entwickler-Modus die verspäteten Audio-Callbacks, rechts die Knöpfe für Info (ⓘ), Vollbild und Einstellungen.
 - **Hilfe:** Der Knopf mit dem Fragezeichen in der Statusleiste öffnet ein kleines Menü: Bedienungsanleitung (auch `F1`) und Tastenkürzel zum Drucken. Beides steht auf der Website und öffnet sich im Browser, in der Sprache der Oberfläche (deutsch oder sonst englisch). Die Tastenkürzel passen auf ein A4-Blatt.
@@ -148,20 +148,20 @@ Sie ersetzt vor 0.1.0 den [bisherigen Aufbau](#aufbau-der-oberfläche) und entst
 
 **Leitlinie:** einfach, intuitiv und nie überladen. Der Blick liegt auf dem Wesentlichen, nach dem Start kann man sofort loslegen, und das Gesamtkonzept ist schnell gelernt. Es gibt keine getrennte Ansicht für Experten: Elemente und Einstellungen blendet man einzeln ein und aus oder klappt sie unter „Erweitert“ auf.
 
-Die **Kopfzeile** ist immer zu sehen. Sie besteht aus Blöcken mit überall gleichem Abstand, in dieser Reihenfolge: Modus, Instrument, Stimmgerät und Metronom, Tonart der Woche, Übetimer. Der Modus steht ganz links, weil sich der Bereich darunter direkt auf ihn bezieht, der Übetimer ganz rechts neben dem Menü, das nicht als Block zählt. Wird es eng, werden zuerst Instrument und Übetimer schmaler. Über jedem Element steht eine kleine Überschrift:
+Die **Kopfzeile** ist immer zu sehen. Sie besteht aus Blöcken mit überall gleichem Abstand, in dieser Reihenfolge: Modus, Instrument, Stimmgerät und Metronom, Grundton-Generator, Übetimer. Der Modus steht ganz links, weil sich der Bereich darunter direkt auf ihn bezieht, der Übetimer ganz rechts neben dem Menü, das nicht als Block zählt. Wird es eng, werden zuerst Instrument und Übetimer schmaler. Über jedem Element steht eine kleine Überschrift:
 
 - **Modus** (links): Reiter **Mitspielen** (Bibliothek und Player) und **Üben** (die Übungen). Die Namen bleiben vorerst so.
-- **Instrument**: die Auswahl unter den eigenen Instrumenten. Man fügt beliebig viele aus Vorlagen hinzu oder legt eigene an. Name, Stimmung und Tonumfang lassen sich bei allen ändern; zur Wahl stehen alle zwölf Stimmungen, auch seltene wie C♭ bei Spielmannsflöten. Die Vorlagen stehen nach Instrumentengruppen (Holzblas-, Blechblas-, Streich-, Zupf-, Tasten-, Schlaginstrumente, Gesang), von denen immer nur eine aufgeklappt ist, darin nach Familien alphabetisch und in der Familie von hoch nach tief. Ein Schlagzeug hat weder Stimmung noch Tonumfang. Das gewählte Instrument gibt den Rahmen der ganzen App vor: Stimmung in Stimmgerät, Übungen und Player, Musikordner samt zuletzt gewähltem Stück, Einstellungen der Stücke, Metronom und Übungen (samt Klang und Lage ihrer Töne). Gemeinsam bleiben Kammerton, Tonart der Woche und die Dauer des Übetimers; sein Klang gilt wahlweise für alle oder pro Instrument.
+- **Instrument**: die Auswahl unter den eigenen Instrumenten. Man fügt beliebig viele aus Vorlagen hinzu oder legt eigene an. Name, Stimmung und Tonumfang lassen sich bei allen ändern; zur Wahl stehen alle zwölf Stimmungen, auch seltene wie C♭ bei Spielmannsflöten. Die Vorlagen stehen nach Instrumentengruppen (Holzblas-, Blechblas-, Streich-, Zupf-, Tasten-, Schlaginstrumente, Gesang), von denen immer nur eine aufgeklappt ist, darin nach Familien alphabetisch und in der Familie von hoch nach tief. Ein Schlagzeug hat weder Stimmung noch Tonumfang. Das gewählte Instrument gibt den Rahmen der ganzen App vor: Stimmung in Stimmgerät, Übungen und Player, Musikordner samt zuletzt gewähltem Stück, Einstellungen der Stücke, Metronom und Übungen (samt Klang und Lage ihrer Töne). Gemeinsam bleiben Kammerton, Grundton-Generator und die Dauer des Übetimers; sein Klang gilt wahlweise für alle oder pro Instrument.
   - **Stücke:** Tempo, Lautstärke, Transponieren mit Feinstimmung, Übemarker und Loop gelten pro Instrument. Korrekturen an Tonart und BPM gelten für alle, weil sie die Aufnahme beschreiben.
   - **Vorhandene Daten:** Was es vor den Instrumenten schon gab, gehört dem ersten Instrument bzw. dem, das gerade gewählt ist. Weitere Instrumente starten leer.
   - **Wechsel:** Der Player schließt sein Stück, das Metronom hält an, und die Bibliothek zeigt die Ordner des neuen Instruments mit dem zuletzt gewählten Stück.
   - **Entfernen:** nach Rückfrage; Ordnerliste und Einstellungen von Metronom, Übungen und Klang des Übetimers gehen verloren, Musik- und Sidecar-Dateien bleiben.
   - **Geteilte Ordner:** Nutzt ein anderes Instrument einen Musikordner auch, bietet die App beim Entfernen des Ordners nicht an, die Sidecar-Dateien zu löschen.
 - **Stimmgerät** und **Metronom**: je ein Knopf blendet das Werkzeug ein und aus. Ab Werk sind beide aus; was eingeblendet ist, merkt sich die App pro Rechner. Ausgeblendet läuft ein Werkzeug nicht weiter (Metronom gestoppt, Mikrofon zu), und seine Tastenkürzel wirken nicht.
-- **Tonart der Woche:** nur der Grundton der offenen Karte, daneben zurück und weiter. Ein Tipp auf den Ton klappt alles Weitere auf: Im [Quintenzirkel](#schritt-5-tonart-der-woche) wählt man die Töne des Stapels, die offene Karte ist umrandet. In seiner Mitte stehen der Ton groß mit zurück und weiter und darunter, die wievielte Karte von wie vielen offen liegt; daneben stehen die Schnellwahlen und F♯ oder G♭. Dasselbe steht in den Einstellungen.
+- **Grundton-Generator:** nur der Grundton der offenen Karte, daneben zurück und weiter. Ein Tipp auf den Ton klappt alles Weitere auf: Im [Quintenzirkel](#schritt-5-grundton-generator) wählt man die Töne des Stapels, die offene Karte ist umrandet. In seiner Mitte stehen der Ton groß mit zurück und weiter und darunter, die wievielte Karte von wie vielen offen liegt; daneben stehen die Schnellwahlen und F♯ oder G♭. Dasselbe steht in den Einstellungen.
 - **Übetimer** (rechts): der Balken wie eine Sanduhr mit der verbleibenden Zeit, daneben Start und Pause. Start öffnet eine Auswahl: 2, 5, 10, 15 Minuten oder „Eigene Dauer …“ mit Regler und Textfeld; nach einer Pause steht „Weiter“ obenan, ganz unten führt „Einstellungen“ direkt zur Gruppe Übetimer. Ist die Zeit um, steht „fertig“ im Balken.
-- **Menü** (⋮, ganz rechts): Einstellungen, Instrumente, Design (wie das System, hell oder dunkel; gilt sofort), Vollbild, Hilfe und „Über just practise“. Ein eigener Bereich blendet Stimmgerät, Metronom, Tonart der Woche und Übetimer mit je einem Häkchen ein und aus, so ist alles Ausgeblendete leicht wiederzufinden; das Menü bleibt dabei offen. In Menüs und Auswahlen stehen Symbole, wo es passende gibt.
-- **Ausblenden:** Tonart der Woche und Übetimer sind ab Werk zu sehen und lassen sich im Menü und in den Einstellungen ausblenden, gemerkt pro Rechner. Ausgeblendet pausiert der Übetimer, und die Tastenkürzel wirken nicht; der Stapel bleibt erhalten.
+- **Menü** (⋮, ganz rechts): Einstellungen, Instrumente, Design (wie das System, hell oder dunkel; gilt sofort), Vollbild, Hilfe und „Über just practise“. Ein eigener Bereich blendet Stimmgerät, Metronom, Grundton-Generator und Übetimer mit je einem Häkchen ein und aus, so ist alles Ausgeblendete leicht wiederzufinden; das Menü bleibt dabei offen. In Menüs und Auswahlen stehen Symbole, wo es passende gibt.
+- **Ausblenden:** Grundton-Generator und Übetimer sind ab Werk zu sehen und lassen sich im Menü und in den Einstellungen ausblenden, gemerkt pro Rechner. Ausgeblendet pausiert der Übetimer, und die Tastenkürzel wirken nicht; der Stapel bleibt erhalten.
 
 Der Modus **Mitspielen** zeigt links die **Bibliothek** wie [bisher](#dateibrowser): der Baum der Musikordner des gewählten Instruments, am Trenner in der Breite verstellbar und auf eine schmale Leiste einklappbar; beides bleibt pro Rechner gemerkt. Reiter braucht sie nicht mehr, weil die Kopfzeile zwischen Mitspielen und Üben wechselt. Rechts daneben steht der [Player](#schritt-1-audioplayer), vorerst wie bisher.
 
@@ -189,7 +189,7 @@ Der Modus **Mitspielen** zeigt links die **Bibliothek** wie [bisher](#dateibrows
 
 Ganz unten steht eine schmale **Statusleiste** mit dem Ausgabegerät und im Entwickler-Modus den verspäteten Audio-Callbacks.
 
-Das Fenster **Einstellungen** enthält alle Einstellungen, gruppiert nach Zugehörigkeit: Allgemein (Sprache, Design), Instrumente (öffnet ihr eigenes Fenster), Musikordner, Übetimer, Metronom, Stimmgerät, Töne der Übungen, Tonart der Woche, Updates und Entwickler-Modus.
+Das Fenster **Einstellungen** enthält alle Einstellungen, gruppiert nach Zugehörigkeit: Allgemein (Sprache, Design), Instrumente (öffnet ihr eigenes Fenster), Musikordner, Übetimer, Metronom, Stimmgerät, Töne der Übungen, Grundton-Generator, Updates und Entwickler-Modus.
 
 - **Navigation:** Links stehen die Gruppen zum Hinspringen, die sichtbare ist markiert. Rechts steht alles untereinander und lässt sich von oben bis unten durchscrollen.
 - **Suche:** Sie blendet aus, was nicht passt, und findet Einstellungen auch über verwandte Wörter („Hertz“ findet den Kammerton). Groß- und Kleinschreibung und Akzente zählen nicht. `Strg+F` springt in die Suche, `Esc` leert sie und schließt beim nächsten Mal das Fenster.
@@ -218,7 +218,7 @@ Beim Üben gibt es oft lange keine Eingabe, obwohl man auf die App schaut, z. B.
 2. Übetimer
 3. Metronom
 4. Stimmgerät
-5. Tonart der Woche
+5. Grundton-Generator
 6. Übungen
 
 Welche Teile davon in die erste Version kommen, steht in der [Roadmap zum Release Candidate](roadmap.md).
@@ -532,7 +532,7 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Auf seiner Karte (Symbo
 - **Aufgeklappt** (Tipp auf den Balken) stehen nur die Einstellungen: Stimmung (C, B, E♭, F, A), Kammerton (415 bis 466 Hz mit − und +, ein Tipp auf den Wert setzt auf 440 Hz zurück), Eingabegerät (Standardgerät oder ein bestimmtes) und Vorzeichen (♯ oder ♭). Jede Änderung gilt sofort.
 - **Erste Version:** chromatisch mit Balken, Stimmung als Schnellauswahl, Kammerton, Eingabegerät, Vorzeichen. Später: Nadel und Cent als Text in einer größeren Ansicht, eigene Instrumente mit Namen, freie Verschiebung in Halbtönen, Lautstärkeanzeige, Tonbezeichnung unabhängig von der Sprache.
 
-## Schritt 5: Tonart der Woche
+## Schritt 5: Grundton-Generator
 
 Ein Werkzeug für Anfänger: Es wählt den Grundton, in dem man eine Weile übt, z. B. Tonleitern, Akkorde oder ein Lick in allen Tonarten. Das ist dieselbe Arbeit wie im Quintenzirkel, nur ohne feste Reihenfolge, damit man nicht immer mit denselben Tonarten anfängt.
 
@@ -548,7 +548,7 @@ Ein Werkzeug für Anfänger: Es wählt den Grundton, in dem man eine Weile übt,
 
 - **Töne in Tonart-Schreibweise, klingend:** C, G, D, A, E, H, F♯, D♭, A♭, E♭, B, F (nach der gewählten [Tonbezeichnung](#tonbezeichnungen)). Kreuz-Tonarten mit ♯, B-Tonarten mit ♭.
 - **F♯ oder G♭:** ein Wahlschalter in den Einstellungen, Standard F♯.
-- **Welche Tonarten im Stapel liegen:** In den Einstellungen steht der Quintenzirkel aus der Auswahl der [Tonart](#schritt-1-audioplayer) mit allen zwölf Tönen zum An- und Abwählen, dazu Schnellwahlen wie „bis 1 Vorzeichen“, „bis 3 Vorzeichen“ und „alle“. Mindestens ein Ton bleibt gewählt. Abgewählte Töne verlassen den Stapel, neu gewählte werden in den restlichen Stapel gemischt; die gezogene Karte bleibt liegen, bis man die nächste zieht.
+- **Welche Grundtöne im Stapel liegen:** In den Einstellungen steht der Quintenzirkel aus der Auswahl der [Tonart](#schritt-1-audioplayer) mit allen zwölf Tönen zum An- und Abwählen, dazu Schnellwahlen wie „bis 1 Vorzeichen“, „bis 3 Vorzeichen“ und „alle“. Mindestens ein Ton bleibt gewählt. Abgewählte Töne verlassen den Stapel, neu gewählte werden in den restlichen Stapel gemischt; die gezogene Karte bleibt liegen, bis man die nächste zieht.
 - **Bewusst nicht dabei:** Dur oder Moll und Akkordtypen. Das Werkzeug liefert nur den Grundton, was man damit übt, entscheidet man selbst.
 
 ### Im Werkzeugbereich
@@ -557,7 +557,7 @@ Siehe [Aufbau der Oberfläche](#aufbau-der-oberfläche). Die Karte zeigt die gez
 
 ### Anfänger und Profis
 
-„Tonart der Woche“ ist der Modus für Anfänger. Für Profis kommt später ein Expertenmodus mit eigenem Funktionsumfang dazu. Auch er übersteht jeden Neustart.
+Der Grundton-Generator in dieser Form ist der Modus für Anfänger. Für Profis kommt später ein Expertenmodus mit eigenem Funktionsumfang dazu. Auch er übersteht jeden Neustart.
 
 ## Schritt 6: Übungen
 
@@ -569,7 +569,7 @@ Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe na
 - **Im Übungsbereich:** Die Übung ersetzt den Player, die Werkzeugkarten bleiben. Wählt man eine Übung, pausiert der Player. Wechselt man zurück zur Bibliothek, steht der Player mit der zuletzt gewählten Datei wieder da, an derselben Stelle.
 - **Aufgabe** (Intervalle und Akkorde): groß und aus Abstand lesbar in der Mitte, darunter ein großer Knopf „weiter“ (Taste `N`). Beim Öffnen steht schon eine Aufgabe da. Eine neue Aufgabe ist nie genau dieselbe wie die vorige. Die Tonleitern stellen keine Aufgaben, siehe unten.
 - **Einstellungen:** Ein Zahnrad oben rechts klappt sie auf, wie bei den Werkzeugkarten. Jede Änderung gilt sofort. Die Einstellungen liegen in den [App-Einstellungen](#app-einstellungen), die zuletzt gewählte Übung und die Eingabe im gerätespezifischen Gedächtnis.
-- **Grundton** (Intervalle und Akkorde): wahlweise zufällig aus den gewählten Tonarten (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **immer der Ton der Tonart der Woche**. So übt man eine Woche lang alles in einer Tonart.
+- **Grundton** (Intervalle und Akkorde): wahlweise zufällig aus den gewählten Tonarten (Auswahl wie beim [Grundton-Generator](#schritt-5-grundton-generator), mit denselben Schnellwahlen) oder **immer der Ton aus dem Grundton-Generator**. So übt man alles mit demselben Grundton, so lange man will.
 - **Schreibweise:** Ton- und Akkordnamen kommen aus der eigenen Komponente in Core und folgen der gewählten [Tonbezeichnung](#tonbezeichnungen) und den [Akkordsymbolen](#akkordsymbole). Sie sind musikalisch richtig geschrieben: Die kleine Septime von C ist B♭ (deutsch B), nicht A♯; die übermäßige Undezime von C ist F♯, nicht G♭.
 - **Transponierende Instrumente** (Intervalle und Akkorde): Die Aufgaben stehen so, wie das Instrument sie liest. Wie Mikrofon, Klaviertastatur und MIDI damit umgehen, steht unter [Eingabe](#eingabe-mikrofon-klaviertastatur-oder-midi).
 - **Kein Stress:** keine Punkte, keine Bestenliste, nichts wird über die Sitzung hinaus gezählt. Wie beim [Übetimer](#leitgedanke-kein-stress) geht es ums Üben, nicht um eine Prüfung.
@@ -579,7 +579,7 @@ Eine Übung unterstützt bei einer konkreten Aufgabe: Sie stellt eine Aufgabe na
 Hier gibt es keine Aufgaben, die man erledigt, und die App prüft nichts. Sie schlägt einen Rhythmus vor, der das Tonleiterüben abwechslungsreicher macht, und schreibt die Tonleiter darin vollständig in Noten aus.
 
 - **Anzeige:** Grundton und Art groß als Text, z. B. „D Dorisch“, darunter die ganze Tonleiter in Noten, immer dunkel auf hellem Grund wie auf Papier (auch im dunklen Modus), darunter ein großer Knopf „weiter“ (Taste `N`). Passt die Tonleiter nicht in eine Zeile, beginnt die Abwärtsbewegung immer eine neue Zeile. Die Größe des Notensystems hängt nur vom Platz und vom Umfang ab (Platz für zwei Zeilen je Oktave), nicht vom Rhythmus: bei „weiter“ ändern sich nur die Noten. Alle Zeilen sind gleich breit; wo es aufgeht, bekommen die Takte gleich viel Platz, so dass die Taktstriche untereinander stehen. Beim Öffnen steht schon eine Tonleiter da.
-- **Grundton:** wahlweise **fest** (einer der zwölf), **zufällig** aus den gewählten Grundtönen (Auswahl wie bei der [Tonart der Woche](#schritt-5-tonart-der-woche), mit denselben Schnellwahlen) oder **der Ton der Tonart der Woche**. Standard: zufällig aus allen.
+- **Grundton:** wahlweise **fest** (einer der zwölf), **zufällig** aus den gewählten Grundtönen (Auswahl wie beim [Grundton-Generator](#schritt-5-grundton-generator), mit denselben Schnellwahlen) oder **der Ton aus dem Grundton-Generator**. Standard: zufällig aus allen.
 - **Tonleiter:** wahlweise **fest** oder **zufällig** aus den gewählten Arten. Arten: Dur, Moll natürlich, Moll harmonisch, Moll melodisch (aufwärts mit großer Sexte und Septime; abwärts wählt man selbst: natürlich wie klassisch (Standard) oder wie aufwärts wie im Jazz, die Wahl steht nur da, wenn Moll melodisch vorkommen kann), die Kirchentonarten (Dorisch, Phrygisch, Lydisch, Mixolydisch, Lokrisch), Dur- und Moll-Pentatonik, Blues (aufwärts mit ♯4, abwärts mit ♭5). Standard: zufällig aus Dur und den drei Moll.
 - **Weiter:** Der Knopf erzeugt einen neuen Rhythmus, nie genau denselben wie vorher. Was auf „zufällig“ steht, wird dabei neu gezogen; was fest ist, bleibt.
 - **Umfang:** eine oder zwei Oktaven, immer auf und ab, vom Grundton aus. Der obere Grundton steht zweimal da: als letzter Ton aufwärts und als erster abwärts. Eine Oktave Dur hat so 16 Töne, zwei Oktaven 30.
@@ -593,7 +593,7 @@ Hier gibt es keine Aufgaben, die man erledigt, und die App prüft nichts. Sie sc
   5. Synkopen häufiger, auch nach einer Achtelpause
   Was die gewählten Elemente nicht hergeben, fällt weg; mit nur Vierteln bleibt also jede Stufe gleichmäßig.
 - **Noten:** immer im Violinschlüssel, über mehrere Zeilen, wenn es nicht in eine passt. Die Oktave ist so gewählt, dass möglichst wenige Hilfslinien nötig sind. Achtel sind je Schlag mit Balken verbunden. Vorzeichen wahlweise als **Vorzeichnung** am Zeilenanfang (Standard) oder **vor den Noten**; im Takt gilt ein Vorzeichen bis zum Taktstrich, wie üblich. Die Vorzeichnung ist die der zugehörigen Dur-Tonart (D Dorisch: keine; A Moll harmonisch: keine, das G♯ steht vor der Note).
-- **Transponierende Instrumente:** Der gewählte Grundton (fest, zufällig oder die Tonart der Woche) ist der notierte, so wie das Instrument ihn liest. Ist am [Stimmgerät](#transponierende-instrumente) eine transponierende Stimmung gewählt, sagt ein Hinweis unter dem Namen, wie die Tonleiter klingt, z. B. bei A Dur „in E♭ · klingend C Dur“.
+- **Transponierende Instrumente:** Der gewählte Grundton (fest, zufällig oder aus dem Grundton-Generator) ist der notierte, so wie das Instrument ihn liest. Ist am [Stimmgerät](#transponierende-instrumente) eine transponierende Stimmung gewählt, sagt ein Hinweis unter dem Namen, wie die Tonleiter klingt, z. B. bei A Dur „in E♭ · klingend C Dur“.
 - **Tempo:** kommt vom [Metronom](#schritt-3-metronom) im Werkzeugbereich. Die Übung stellt es nicht selbst.
 
 ### Intervalle

@@ -23,7 +23,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
 
     private readonly TaskStore<IntervalExerciseSettings, IntervalKind> _store;
     private readonly Translator _translator;
-    private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
+    private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Random _random;
     private IntervalTask _task;
     private IntervalAnswer? _answer;
@@ -32,18 +32,18 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
     public IntervalExerciseViewModel(
         ExerciseStore store,
         Translator translator,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         ExerciseSound sound,
         ExerciseInput input,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
-        ArgumentNullException.ThrowIfNull(keyOfTheWeek);
+        ArgumentNullException.ThrowIfNull(rootGenerator);
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(input);
         _translator = translator;
-        _keyOfTheWeek = keyOfTheWeek;
+        _rootGenerator = rootGenerator;
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
@@ -53,7 +53,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
         Options = new TaskOptions(
             _store,
             translator,
-            keyOfTheWeek,
+            rootGenerator,
             sound,
             "exercises.intervals",
             Core.Exercises.Intervals.All.Select(kind => (Enum)kind),
@@ -62,7 +62,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
             () => _task.Root.Pitch,
             Next);
         translator.PropertyChanged += OnTranslatorChanged;
-        keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         store.Switched += (_, _) =>
         {
             Options.Show();
@@ -188,7 +188,7 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
     }
 
     private IntervalTask Draw(IntervalTask? previous) =>
-        IntervalTask.Next(_store.Value, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
+        IntervalTask.Next(_store.Value, _rootGenerator.Deck.Current, _rootGenerator.FlatSixth, previous, _random);
 
     private void ShowTask()
     {
@@ -248,17 +248,17 @@ public sealed partial class IntervalExerciseViewModel : ObservableObject, IExerc
     /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: Hinweis neu; was das Mikrofon hört, gilt ab jetzt anders.</summary>
     public void OnTranspositionChanged() => ShowTask(keepAnswer: true);
 
-    private void OnKeyOfTheWeekChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
+        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
             Options.Show();
-            _task = IntervalTask.Create(_task.Root.Pitch, _task.Interval, _keyOfTheWeek.FlatSixth);
+            _task = IntervalTask.Create(_task.Root.Pitch, _task.Interval, _rootGenerator.FlatSixth);
             ShowTask(keepAnswer: true);
         }
-        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText))
+        else if (e.PropertyName == nameof(RootGeneratorViewModel.CardText))
         {
-            if (_store.Value.Roots.UsesKeyOfTheWeek)
+            if (_store.Value.Roots.UsesRootGenerator)
             {
                 Next();
             }

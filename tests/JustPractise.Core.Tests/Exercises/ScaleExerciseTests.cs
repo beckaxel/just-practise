@@ -282,9 +282,9 @@ public sealed class ScaleExerciseTests
     }
 
     [Fact]
-    public void TakesTheKeyOfTheWeekAndKeepsTheRhythmWhenRewriting()
+    public void TakesTheRootGeneratorAndKeepsTheRhythmWhenRewriting()
     {
-        var settings = ScaleExerciseSettings.Default.WithKeyOfTheWeekRoot();
+        var settings = ScaleExerciseSettings.Default.WithRootGeneratorRoot();
         var exercise = ScaleExercise.Next(settings, 5, 0, false, null, new Random(4));
         Assert.Equal(5, exercise.Root);
 

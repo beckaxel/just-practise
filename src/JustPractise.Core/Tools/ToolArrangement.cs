@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace JustPractise.Core.Tools;
 
 /// <summary>
@@ -19,7 +17,7 @@ public sealed class ToolArrangement
     }
 
     /// <summary>Die Grundanordnung, alle an.</summary>
-    public static IReadOnlyList<ToolKind> DefaultOrder { get; } = [ToolKind.KeyOfTheWeek, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
+    public static IReadOnlyList<ToolKind> DefaultOrder { get; } = [ToolKind.RootGenerator, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
 
     public static ToolArrangement Default { get; } = new(DefaultOrder, []);
 
@@ -58,15 +56,12 @@ public sealed class ToolArrangement
     /// <summary>Für <c>device.json</c>; die Grundanordnung ohne ausgeschaltete Werkzeuge wird nicht gespeichert.</summary>
     public ToolsState ToState() => new()
     {
-        Order = Order.SequenceEqual(DefaultOrder) ? [] : [.. Order.Select(Name)],
-        Off = [.. Order.Where(tool => !IsOn(tool)).Select(Name)],
+        Order = Order.SequenceEqual(DefaultOrder) ? [] : [.. Order.Select(ToolName.ToFile)],
+        Off = [.. Order.Where(tool => !IsOn(tool)).Select(ToolName.ToFile)],
     };
 
-    private static string Name(ToolKind tool) => JsonNamingPolicy.CamelCase.ConvertName(tool.ToString());
-
     private static IEnumerable<ToolKind> Parse(IEnumerable<string> names) =>
-        names.Select(name => Enum.TryParse<ToolKind>(name, ignoreCase: true, out var tool) && Enum.IsDefined(tool) ? tool : (ToolKind?)null)
-            .OfType<ToolKind>();
+        names.Select(ToolName.FromFile).OfType<ToolKind>();
 
     /// <summary>
     /// Jedes Werkzeug genau einmal. Fehlt eines, z. B. weil es neu ist, kommt es an seinen Platz aus der

@@ -463,12 +463,12 @@ internal static class Scenes
             CloseTools,
             KeysBelow: true),
 
-        new("key-of-the-week", "Key of the week",
+        new("key-of-the-week", "Root note generator",
             session => GuideSession.Union(
-                session.Bounds(session.ByName<ToolCard>("KeyOfTheWeekCard")), session.Bounds(session.Panel("KeyOfTheWeekPanel"))),
+                session.Bounds(session.ByName<ToolCard>("RootGeneratorCard")), session.Bounds(session.Panel("RootGeneratorPanel"))),
             session =>
             {
-                var tool = session.ByName<KeyOfTheWeekToolView>("KeyOfTheWeekTool");
+                var tool = session.ByName<RootGeneratorToolView>("RootGeneratorTool");
                 session.Wait(0.8);
                 session.Tap(session.Center(GuideSession.Buttons(tool)[0]));
                 session.Wait(1.5);
@@ -476,18 +476,18 @@ internal static class Scenes
                 session.Wait(1.2);
                 session.Key(Key.K, "K", "K");
                 session.Wait(1.2);
-                session.Tap(session.Center(session.ByTip("keyOfTheWeek.open")));
+                session.Tap(session.Center(session.ByTip("rootGenerator.open")));
                 session.Wait(0.8);
-                session.Tap(session.Center(session.ByKey("keyOfTheWeek.upToThree", session.Panel("KeyOfTheWeekPanel"))));
+                session.Tap(session.Center(session.ByKey("rootGenerator.upToThree", session.Panel("RootGeneratorPanel"))));
                 session.Wait(1);
-                session.Tap(session.Center(session.ByText("G♭", session.Panel("KeyOfTheWeekPanel"))));
+                session.Tap(session.Center(session.ByText("G♭", session.Panel("RootGeneratorPanel"))));
                 session.Wait(1);
                 session.Key(Key.Escape, "Esc", "Esc");
                 session.Wait(0.6);
                 session.Tap(session.Center(GuideSession.Buttons(tool)[0]));
                 session.Wait(1.5);
             },
-            session => session.Shell.Tools.KeyOfTheWeek.Open(),
+            session => session.Shell.Tools.RootGenerator.Open(),
             CloseTools,
             KeysBelow: true),
 
@@ -714,7 +714,7 @@ internal sealed class GuideSession : IDisposable
             services.AddSingleton<IClickFilePicker>(new FixedPicker(Path.Combine(directory, DemoMusic.ClickFile)));
             services.AddSingleton<IScreenSaverInhibitor, NoScreenSaverInhibitor>();
             services.AddSingleton<IUpdateService, NoUpdates>();
-            services.AddSingleton(new Random(7)); // the key of the week shuffles the same way in every recording
+            services.AddSingleton(new Random(7)); // the root note generator shuffles the same way in every recording
         });
 
         _translator = _services.GetRequiredService<Translator>();

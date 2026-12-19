@@ -27,7 +27,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         MetronomeViewModel metronome,
         TimerViewModel timer,
         TunerViewModel tuner,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         StatusBarViewModel status,
         SettingsViewModel settings,
         LibraryPane libraryPane,
@@ -47,7 +47,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Metronome = metronome;
         Timer = timer;
         Tuner = tuner;
-        KeyOfTheWeek = keyOfTheWeek;
+        RootGenerator = rootGenerator;
         Status = status;
         Settings = settings;
         Browser.PropertyChanged += OnBrowserChanged;
@@ -118,8 +118,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Das Stimmgerät im Werkzeugbereich.</summary>
     public TunerViewModel Tuner { get; }
 
-    /// <summary>Die Tonart der Woche im Werkzeugbereich.</summary>
-    public KeyOfTheWeekViewModel KeyOfTheWeek { get; }
+    /// <summary>Der Grundton-Generator im Werkzeugbereich.</summary>
+    public RootGeneratorViewModel RootGenerator { get; }
 
     public StatusBarViewModel Status { get; }
 

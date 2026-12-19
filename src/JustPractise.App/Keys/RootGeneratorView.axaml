@@ -3,10 +3,10 @@
              xmlns:k="using:JustPractise.App.Keys"
              xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
-             x:Class="JustPractise.App.Keys.KeyOfTheWeekView"
-             x:DataType="k:KeyOfTheWeekViewModel">
+             x:Class="JustPractise.App.Keys.RootGeneratorView"
+             x:DataType="k:RootGeneratorViewModel">
   <!--
-    Die Tonart der Woche mit allen Einstellungen: im Quintenzirkel die Töne des Stapels zum An- und Abwählen, in seiner Mitte
+    Der Grundton-Generator mit allen Einstellungen: im Quintenzirkel die Töne des Stapels zum An- und Abwählen, in seiner Mitte
     die offene Karte mit zurück und weiter, daneben Schnellwahlen und F♯ oder G♭. Dasselbe in Kopfzeile und Einstellungen.
   -->
   <Grid ColumnDefinitions="Auto,200" ColumnSpacing="24">
@@ -27,7 +27,7 @@
       </ItemsControl>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button x:Name="BackButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.back}">
+          <Button x:Name="BackButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr rootGenerator.back}">
             <PathIcon Data="{StaticResource CollapseIcon}" />
           </Button>
           <Panel MinWidth="96">
@@ -35,7 +35,7 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
             <TextBlock Text="–" IsVisible="{Binding !HasCard}" FontSize="48" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Panel>
-          <Button x:Name="NextButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+          <Button x:Name="NextButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">
             <PathIcon Data="{StaticResource ExpandIcon}" />
           </Button>
         </StackPanel>
@@ -44,16 +44,16 @@
     </Panel>
 
     <StackPanel Grid.Column="1" Spacing="8">
-      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.keys}" />
-      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
-      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
-      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsAll}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllCommand}" />
-      <TextBlock Classes="label" Margin="0,8,0,0" Text="{l:Tr keyOfTheWeek.sixth}" />
+      <TextBlock Classes="label" Text="{l:Tr rootGenerator.keys}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr rootGenerator.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr rootGenerator.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsAll}" Content="{l:Tr rootGenerator.all}" Command="{Binding SelectAllCommand}" />
+      <TextBlock Classes="label" Margin="0,8,0,0" Text="{l:Tr rootGenerator.sixth}" />
       <UniformGrid Columns="2" ColumnSpacing="8">
         <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
         <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
       </UniformGrid>
-      <TextBlock Classes="hint" Margin="0,4,0,0" FontSize="13" Text="{l:Tr keyOfTheWeek.hint}" />
+      <TextBlock Classes="hint" Margin="0,4,0,0" FontSize="13" Text="{l:Tr rootGenerator.hint}" />
     </StackPanel>
   </Grid>
 </UserControl>

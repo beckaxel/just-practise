@@ -27,7 +27,7 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
-    public void WritesTheRootLikeTheKeyOfTheWeek()
+    public void WritesTheRootLikeTheRootGenerator()
     {
         Assert.Equal("E♭", IntervalTask.Create(3, IntervalKind.Fifth, false).Root.Name(NoteNaming.English));
         Assert.Equal("F♯", IntervalTask.Create(6, IntervalKind.Fifth, false).Root.Name(NoteNaming.English));
@@ -177,11 +177,11 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
-    public void TakesTheRootFromTheKeyOfTheWeek()
+    public void TakesTheRootFromTheRootGenerator()
     {
-        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithKeyOfTheWeekRoot());
+        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithRootGeneratorRoot());
 
-        var task = IntervalTask.Next(settings, keyOfTheWeek: 8, flatSixth: false, previous: null, new Random(1));
+        var task = IntervalTask.Next(settings, rootGenerator: 8, flatSixth: false, previous: null, new Random(1));
 
         Assert.Equal("A♭", task.Root.Name(NoteNaming.English));
     }

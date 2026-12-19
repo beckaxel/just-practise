@@ -10,11 +10,11 @@ namespace JustPractise.App.Exercises;
 
 /// <summary>
 /// Die Wahl des Grundtons in den Einstellungen von Intervall- und Akkordübung: zufällig aus einer Auswahl, fest oder
-/// von der Tonart der Woche. Sie liest und ändert die Einstellungen der Übung, zu der sie gehört.
+/// vom Grundton-Generator. Sie liest und ändert die Einstellungen der Übung, zu der sie gehört.
 /// </summary>
 public sealed partial class RootPicker : ObservableObject
 {
-    private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
+    private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Func<RootSelection> _read;
     private readonly Action<Func<RootSelection, RootSelection>, bool> _change;
     private readonly Func<int> _current;
@@ -24,21 +24,21 @@ public sealed partial class RootPicker : ObservableObject
     /// <param name="change">ändert die Einstellung; der zweite Wert sagt, ob die jetzige Aufgabe stehen bleibt</param>
     /// <param name="current">der Grundton der jetzigen Aufgabe; „fest“ hält ihn fest</param>
     public RootPicker(
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         Func<RootSelection> read,
         Action<Func<RootSelection, RootSelection>, bool> change,
         Func<int> current,
         Func<NoteNaming> naming)
     {
-        ArgumentNullException.ThrowIfNull(keyOfTheWeek);
-        _keyOfTheWeek = keyOfTheWeek;
+        ArgumentNullException.ThrowIfNull(rootGenerator);
+        _rootGenerator = rootGenerator;
         _read = read;
         _change = change;
         _current = current;
         _naming = naming;
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, _ => OnKeysChanged()))];
         FixedRoots = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, OnFixedRootChanged))];
-        keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         Show();
     }
 
@@ -56,9 +56,9 @@ public sealed partial class RootPicker : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsNoCardHint))]
-    public partial bool IsKeyOfTheWeekRoot { get; private set; }
+    public partial bool IsRootGeneratorRoot { get; private set; }
 
-    public bool ShowsNoCardHint => IsKeyOfTheWeekRoot && _keyOfTheWeek.Deck.Current is null;
+    public bool ShowsNoCardHint => IsRootGeneratorRoot && _rootGenerator.Deck.Current is null;
 
     [ObservableProperty]
     public partial bool IsUpToOne { get; private set; }
@@ -78,23 +78,23 @@ public sealed partial class RootPicker : ObservableObject
         _applying = true;
         foreach (var choice in Keys)
         {
-            choice.Label = KeyName.Display(choice.Key, _keyOfTheWeek.FlatSixth, _naming());
+            choice.Label = KeyName.Display(choice.Key, _rootGenerator.FlatSixth, _naming());
             choice.IsSelected = keys.Contains(choice.Key);
             choice.CanToggle = !(choice.IsSelected && keys.Count == 1);
         }
 
         foreach (var choice in FixedRoots)
         {
-            choice.Label = KeyName.Display(choice.Key, _keyOfTheWeek.FlatSixth, _naming());
+            choice.Label = KeyName.Display(choice.Key, _rootGenerator.FlatSixth, _naming());
             choice.IsSelected = choice.Key == fixedRoot;
             choice.CanToggle = !choice.IsSelected;
         }
 
         _applying = false;
 
-        IsRandomRoot = fixedRoot is null && !roots.UsesKeyOfTheWeek;
+        IsRandomRoot = fixedRoot is null && !roots.UsesRootGenerator;
         IsFixedRoot = fixedRoot is not null;
-        IsKeyOfTheWeekRoot = roots.UsesKeyOfTheWeek;
+        IsRootGeneratorRoot = roots.UsesRootGenerator;
         IsUpToOne = SameKeys(keys, KeyDeck.UpToOneAccidental);
         IsUpToThree = SameKeys(keys, KeyDeck.UpToThreeAccidentals);
         IsAllKeys = keys.Count == KeyDeck.Circle.Count;
@@ -104,10 +104,10 @@ public sealed partial class RootPicker : ObservableObject
     private void UseRandomRoot() => _change(roots => roots.WithRandomRoot(), false);
 
     [RelayCommand]
-    private void UseFixedRoot() => _change(roots => roots.WithFixedRoot(_current(), _keyOfTheWeek.FlatSixth), true);
+    private void UseFixedRoot() => _change(roots => roots.WithFixedRoot(_current(), _rootGenerator.FlatSixth), true);
 
     [RelayCommand]
-    private void UseKeyOfTheWeekRoot() => _change(roots => roots.WithKeyOfTheWeekRoot(), false);
+    private void UseRootGeneratorRoot() => _change(roots => roots.WithRootGeneratorRoot(), false);
 
     [RelayCommand]
     private void SelectUpToOne() => _change(roots => roots.WithKeys(KeyDeck.UpToOneAccidental), false);
@@ -136,13 +136,13 @@ public sealed partial class RootPicker : ObservableObject
             return;
         }
 
-        _change(roots => roots.WithFixedRoot(choice.Key, _keyOfTheWeek.FlatSixth), false);
+        _change(roots => roots.WithFixedRoot(choice.Key, _rootGenerator.FlatSixth), false);
         Show();
     }
 
-    private void OnKeyOfTheWeekChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText))
+        if (e.PropertyName == nameof(RootGeneratorViewModel.CardText))
         {
             OnPropertyChanged(nameof(ShowsNoCardHint));
         }

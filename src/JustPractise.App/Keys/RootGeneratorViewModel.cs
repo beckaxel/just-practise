@@ -13,12 +13,12 @@ using JustPractise.Core.Tools;
 namespace JustPractise.App.Keys;
 
 /// <summary>
-/// Die Tonart der Woche: ein gemischter Stapel mit den gewählten Grundtönen aus dem Quintenzirkel. Man zieht die
+/// Der Grundton-Generator: ein gemischter Stapel mit den gewählten Grundtönen aus dem Quintenzirkel. Man zieht die
 /// oberste Karte und übt damit, so lange man will; ist der Stapel leer, wird neu gemischt. Stapel und offene Karte
 /// stehen in den App-Einstellungen und überstehen so jeden Neustart.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
-public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
+public sealed partial class RootGeneratorViewModel : ObservableObject, ITool
 {
     /// <summary>So viele Karten zeigt der restliche Stapel höchstens unter der offenen.</summary>
     public const int MaxLayers = 3;
@@ -29,15 +29,15 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
     private KeyDeck _deck;
     private bool _applying;
 
-    public KeyOfTheWeekViewModel(DataFileKeeper<AppSettings> settings, Translator translator, Random? random = null)
+    public RootGeneratorViewModel(DataFileKeeper<AppSettings> settings, Translator translator, Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(translator);
         _settings = settings;
         _translator = translator;
         _random = random ?? Random.Shared;
-        _deck = settings.Value.KeyOfTheWeek.ToDeck();
-        FlatSixth = settings.Value.KeyOfTheWeek.EffectiveFlatSixth;
+        _deck = settings.Value.RootGenerator.ToDeck();
+        FlatSixth = settings.Value.RootGenerator.EffectiveFlatSixth;
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, OnKeyToggled))];
         translator.PropertyChanged += OnTranslatorChanged;
         Show();
@@ -128,8 +128,8 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
 
         _settings.Update(settings =>
         {
-            var key = settings.KeyOfTheWeek.WithFlatSixth(value);
-            return key == settings.KeyOfTheWeek ? settings : settings with { KeyOfTheWeek = key };
+            var key = settings.RootGenerator.WithFlatSixth(value);
+            return key == settings.RootGenerator ? settings : settings with { RootGenerator = key };
         });
         Show();
     }
@@ -149,8 +149,8 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
         _deck = deck;
         _settings.Update(settings =>
         {
-            var key = settings.KeyOfTheWeek.WithDeck(deck);
-            return key == settings.KeyOfTheWeek ? settings : settings with { KeyOfTheWeek = key };
+            var key = settings.RootGenerator.WithDeck(deck);
+            return key == settings.RootGenerator ? settings : settings with { RootGenerator = key };
         });
         Show();
     }
@@ -162,7 +162,7 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
         CardText = _deck.Current is { } current ? KeyName.Display(current, FlatSixth, naming) : "";
         ProgressText = string.Create(CultureInfo.InvariantCulture, $"{_deck.Position} / {_deck.Total}");
         PositionText = _translator.Format(
-            HasCard ? "keyOfTheWeek.position" : "keyOfTheWeek.noPosition",
+            HasCard ? "rootGenerator.position" : "rootGenerator.noPosition",
             new Dictionary<string, object?> { ["position"] = _deck.Position, ["total"] = _deck.Total });
         BackCommand.NotifyCanExecuteChanged();
         Progress = (double)_deck.Position / _deck.Total;
@@ -205,7 +205,7 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
 
     private bool Matches(IReadOnlyList<int> keys) => _deck.Selected.Count == keys.Count && keys.All(_deck.Selected.Contains);
 
-    ToolKind ITool.Kind => ToolKind.KeyOfTheWeek;
+    ToolKind ITool.Kind => ToolKind.RootGenerator;
 
     void ITool.Trigger() => Draw();
 }

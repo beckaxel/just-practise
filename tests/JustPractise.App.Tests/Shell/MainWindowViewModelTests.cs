@@ -44,7 +44,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var translator = new Translator(TranslationCatalog.Load(null), "en", CultureInfo.GetCultureInfo("en-US"));
         var browser = new FileBrowserViewModel(_memory, new NoPicker(), new FakeRemoveFolderDialog(), new InstrumentScope());
         var developer = new DeveloperMode(_memory);
-        var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
+        var rootGenerator = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var store = new ExerciseStore(_settings, new InstrumentScope());
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, TimeProvider.System);
         var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
@@ -52,14 +52,14 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker(), new InstrumentScope());
         var timer = new TimerViewModel(TimeProvider.System, _settings);
         var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
-        var tools = new ToolArea(_memory, [keyOfTheWeek, tuner, metronome, timer]);
+        var tools = new ToolArea(_memory, [rootGenerator, tuner, metronome, timer]);
         var pane = new LibraryPane(_memory);
         var exercises = new ExercisesViewModel(
             _memory,
             translator,
-            new ScaleExerciseViewModel(_settings, store, translator, keyOfTheWeek, new Random(2)),
-            new IntervalExerciseViewModel(store, translator, keyOfTheWeek, sound, input, new Random(3)),
-            new ChordExerciseViewModel(store, translator, keyOfTheWeek, sound, input, TimeProvider.System, new Random(4)),
+            new ScaleExerciseViewModel(_settings, store, translator, rootGenerator, new Random(2)),
+            new IntervalExerciseViewModel(store, translator, rootGenerator, sound, input, new Random(3)),
+            new ChordExerciseViewModel(store, translator, rootGenerator, sound, input, TimeProvider.System, new Random(4)),
             input);
         _shell = new MainWindowViewModel(
             browser,
@@ -67,16 +67,16 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             metronome,
             timer,
             tuner,
-            keyOfTheWeek,
+            rootGenerator,
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings),
-                new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, keyOfTheWeek,
-                new ToolStrips(tuner, metronome, keyOfTheWeek, timer, _memory, _settings)),
+                new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, rootGenerator,
+                new ToolStrips(tuner, metronome, rootGenerator, timer, _memory, _settings)),
             pane,
             tools,
             new AboutViewModel(translator, new HelpLinks(translator)),
             exercises,
-            new ShortcutRunner(player, metronome, timer, tuner, keyOfTheWeek, tools, exercises, pane));
+            new ShortcutRunner(player, metronome, timer, tuner, rootGenerator, tools, exercises, pane));
     }
 
     public async ValueTask DisposeAsync()
@@ -351,13 +351,13 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         Assert.False(_shell.Tools.Metronome.IsOpen);
 
         _shell.Execute(ShortcutAction.ToolSettings2);
-        Assert.True(_shell.Tools.KeyOfTheWeek.IsOpen);
+        Assert.True(_shell.Tools.RootGenerator.IsOpen);
     }
 
     [Fact]
     public void CountsOnlyToolsThatAreOnForThePosition()
     {
-        _shell.Tools.KeyOfTheWeek.IsOn = false;
+        _shell.Tools.RootGenerator.IsOn = false;
         _shell.Tools.Tuner.IsOn = false;
 
         _shell.Execute(ShortcutAction.ToolSettings1);
@@ -371,29 +371,29 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
     [Fact]
     public void DrawsTheNextCardWithK()
     {
-        Assert.Equal(ShortcutAction.KeyOfTheWeekDraw, Shortcut.Match(Avalonia.Input.Key.K, Avalonia.Input.KeyModifiers.None, "k"));
+        Assert.Equal(ShortcutAction.RootGeneratorDraw, Shortcut.Match(Avalonia.Input.Key.K, Avalonia.Input.KeyModifiers.None, "k"));
 
-        _shell.Execute(ShortcutAction.KeyOfTheWeekDraw);
-        Assert.True(_shell.KeyOfTheWeek.HasCard);
-        Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
+        _shell.Execute(ShortcutAction.RootGeneratorDraw);
+        Assert.True(_shell.RootGenerator.HasCard);
+        Assert.Equal("1 / 12", _shell.RootGenerator.ProgressText);
 
-        _shell.Tools.KeyOfTheWeek.IsOn = false;
-        _shell.Execute(ShortcutAction.KeyOfTheWeekDraw);
-        Assert.Equal("1 / 12", _shell.KeyOfTheWeek.ProgressText);
+        _shell.Tools.RootGenerator.IsOn = false;
+        _shell.Execute(ShortcutAction.RootGeneratorDraw);
+        Assert.Equal("1 / 12", _shell.RootGenerator.ProgressText);
     }
 
     [Fact]
-    public void ClosesTheKeyOfTheWeekSettingsWhenItIsSwitchedOffButKeepsTheDeck()
+    public void ClosesTheRootGeneratorSettingsWhenItIsSwitchedOffButKeepsTheDeck()
     {
-        _shell.KeyOfTheWeek.Draw();
-        var card = _shell.KeyOfTheWeek.CardText;
-        _shell.Tools.KeyOfTheWeek.Open();
-        Assert.True(_shell.Tools.KeyOfTheWeek.IsOpen);
+        _shell.RootGenerator.Draw();
+        var card = _shell.RootGenerator.CardText;
+        _shell.Tools.RootGenerator.Open();
+        Assert.True(_shell.Tools.RootGenerator.IsOpen);
 
-        _shell.Tools.KeyOfTheWeek.IsOn = false;
+        _shell.Tools.RootGenerator.IsOn = false;
 
-        Assert.False(_shell.Tools.KeyOfTheWeek.IsOpen);
-        Assert.Equal(card, _shell.KeyOfTheWeek.CardText);
+        Assert.False(_shell.Tools.RootGenerator.IsOpen);
+        Assert.Equal(card, _shell.RootGenerator.CardText);
     }
 
     private sealed class NoInput : IAudioInput

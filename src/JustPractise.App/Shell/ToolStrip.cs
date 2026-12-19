@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.Core.Settings;
@@ -30,7 +29,7 @@ public sealed partial class ToolStrip : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         _tool = tool;
         _belowByDefault = belowByDefault;
-        _key = JsonNamingPolicy.CamelCase.ConvertName(tool.Kind.ToString());
+        _key = ToolName.ToFile(tool.Kind);
         _memory = memory;
         _settings = settings;
         var state = memory.Value.ToolStrips.GetValueOrDefault(_key) ?? ToolStripState.Default;

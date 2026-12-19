@@ -29,7 +29,7 @@ public readonly record struct SpelledNote(int Letter, int Alter)
     }
 
     /// <summary>
-    /// Ein Grundton in Tonart-Schreibweise wie bei der Tonart der Woche: D♭, E♭, A♭ und B♭ mit ♭, die übrigen ohne
+    /// Ein Grundton in Tonart-Schreibweise wie beim Grundton-Generator: D♭, E♭, A♭ und B♭ mit ♭, die übrigen ohne
     /// Vorzeichen bzw. mit ♯; die Sechs als F♯ oder, mit <paramref name="flatSixth"/>, als G♭.
     /// </summary>
     public static SpelledNote Key(int pitch, bool flatSixth)

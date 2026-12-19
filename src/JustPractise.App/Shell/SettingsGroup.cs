@@ -10,7 +10,7 @@ public enum SettingsGroup
     Metronome,
     Tuner,
     Exercises,
-    KeyOfTheWeek,
+    RootGenerator,
     Updates,
     Developer,
 }

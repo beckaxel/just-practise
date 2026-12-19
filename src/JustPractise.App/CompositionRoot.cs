@@ -78,7 +78,7 @@ public static class CompositionRoot
         services.AddSingleton<TimerViewModel>();
         services.AddSingleton<IAlarm>(sp => new AudioAlarm(sp.GetRequiredService<AudioSession>()));
         services.AddSingleton<TimerAlarmViewModel>();
-        services.AddSingleton<KeyOfTheWeekViewModel>();
+        services.AddSingleton<RootGeneratorViewModel>();
         services.AddSingleton<ScaleExerciseViewModel>();
         services.AddSingleton<ITonePlayer>(sp => new AudioTones(sp.GetRequiredService<AudioSession>()));
         services.AddSingleton(_ => MidiSystem.Create());
@@ -98,7 +98,7 @@ public static class CompositionRoot
         services.AddSingleton(sp => new ToolArea(
             sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
             [
-                sp.GetRequiredService<KeyOfTheWeekViewModel>(),
+                sp.GetRequiredService<RootGeneratorViewModel>(),
                 sp.GetRequiredService<TunerViewModel>(),
                 sp.GetRequiredService<MetronomeViewModel>(),
                 sp.GetRequiredService<TimerViewModel>(),

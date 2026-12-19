@@ -1,7 +1,7 @@
 namespace JustPractise.Core.Keys;
 
 /// <summary>
-/// Der Kartenstapel der Tonart der Woche: Auf jeder Karte steht ein Grundton aus dem Quintenzirkel. Man zieht die
+/// Der Kartenstapel des Grundton-Generators: Auf jeder Karte steht ein Grundton aus dem Quintenzirkel. Man zieht die
 /// oberste Karte, bis der Stapel leer ist; dann werden alle gewählten Töne neu gemischt, und der gerade gezogene liegt
 /// dabei nie oben. Innerhalb einer Runde geht es auch zurück zu den schon gezogenen Karten. Töne sind klingende Tonklassen, 0 = C bis 11 = H.
 /// </summary>

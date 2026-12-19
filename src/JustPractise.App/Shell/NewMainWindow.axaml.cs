@@ -120,7 +120,7 @@ public sealed partial class NewMainWindow : Window
     {
         ShortcutAction.OpenSettings or ShortcutAction.OpenGuide or ShortcutAction.ToggleFullScreen => true,
         ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => viewModel.Strips.Timer.IsShown,
-        ShortcutAction.KeyOfTheWeekDraw => viewModel.Strips.KeyOfTheWeek.IsShown,
+        ShortcutAction.RootGeneratorDraw => viewModel.Strips.RootGenerator.IsShown,
         >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => !viewModel.Shell.LibraryPane.IsExercises,
         ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsShown,
         >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsShown,

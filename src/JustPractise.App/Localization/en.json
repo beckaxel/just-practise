@@ -179,7 +179,7 @@
       "metronomeVolume": "volumes loud quiet subdivision beat accent one",
       "tuner": "tuning hertz Hz 440 442 microphone input device accidentals sharp flat note names sounding written transposing",
       "tones": "intervals chords piano range high low MIDI keyboard speaker output volume",
-      "keyOfTheWeek": "deck cards roots circle of fifths F sharp G flat",
+      "rootGenerator": "deck cards roots circle of fifths F sharp G flat",
       "updates": "version new about info licences licenses",
       "developer": "debug troubleshooting status bar callbacks",
       "position": "position placement top bottom show layout strip bar"
@@ -224,20 +224,20 @@
     "tip": "Switch tools on and off",
     "hint": "Drag by the dots to reorder."
   },
-  "keyOfTheWeek": {
-    "title": "Key of the week",
-    "open": "Set up key of the week",
+  "rootGenerator": {
+    "title": "Root note generator",
+    "open": "Set up the root note generator",
     "next": "Next card (K)",
     "back": "Previous card",
     "position": "Card {position} of {total}",
     "noPosition": "None of {total} cards drawn yet",
     "draw": "Draw a card",
-    "keys": "Keys in the deck",
+    "keys": "Root notes in the deck",
     "upToOne": "up to 1 accidental",
     "upToThree": "up to 3 accidentals",
     "all": "all",
     "sixth": "F♯ or G♭",
-    "hint": "Keys you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
+    "hint": "Root notes you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
   },
   "exercises": {
     "title": "Exercises",
@@ -246,7 +246,7 @@
     "root": "Root",
     "random": "random",
     "fixed": "fixed",
-    "noCard": "No card of the key of the week is drawn yet. Until you draw one, the root is random.",
+    "noCard": "No card is drawn in the root note generator yet. Until you draw one, the root is random.",
     "scaleKinds": "Scale",
     "range": "Range",
     "oneOctave": "one octave",

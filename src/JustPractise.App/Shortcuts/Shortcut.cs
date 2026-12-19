@@ -35,7 +35,7 @@ public enum ShortcutAction
     TimerLonger,
     TimerShorter,
     TunerToggle,
-    KeyOfTheWeekDraw,
+    RootGeneratorDraw,
 
     /// <summary>N: die nächste Aufgabe in der gewählten Übung.</summary>
     ExerciseNext,
@@ -129,7 +129,7 @@ public static class Shortcut
             Key.Enter => ShortcutAction.MetronomeTap,
             Key.T => ShortcutAction.TimerStartPause,
             Key.S => ShortcutAction.TunerToggle,
-            Key.K => ShortcutAction.KeyOfTheWeekDraw,
+            Key.K => ShortcutAction.RootGeneratorDraw,
             Key.N => ShortcutAction.ExerciseNext,
             Key.R => ShortcutAction.ExercisePlayRoot,
             _ => null,

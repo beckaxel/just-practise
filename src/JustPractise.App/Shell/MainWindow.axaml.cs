@@ -21,7 +21,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _tools = new()
         {
-            [ToolKind.KeyOfTheWeek] = new(KeyOfTheWeekCard, KeyOfTheWeekPanel, () => KeyOfTheWeekTool.DrawTargets),
+            [ToolKind.RootGenerator] = new(RootGeneratorCard, RootGeneratorPanel, () => RootGeneratorTool.DrawTargets),
             [ToolKind.Tuner] = new(TunerCard, TunerPanel, () => [TunerTool.Toggle]),
             [ToolKind.Metronome] = new(MetronomeCard, MetronomePanel, () => [MetronomeTool.StartStop]),
             [ToolKind.Timer] = new(TimerCard, TimerPanel, () => [TimerTool.StartPause]),

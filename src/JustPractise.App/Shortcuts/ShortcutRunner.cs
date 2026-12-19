@@ -18,7 +18,7 @@ public sealed class ShortcutRunner(
     MetronomeViewModel metronome,
     TimerViewModel timer,
     TunerViewModel tuner,
-    KeyOfTheWeekViewModel keyOfTheWeek,
+    RootGeneratorViewModel rootGenerator,
     ToolArea tools,
     ExercisesViewModel exercises,
     LibraryPane libraryPane)
@@ -124,8 +124,8 @@ public sealed class ShortcutRunner(
             case ShortcutAction.TunerToggle:
                 tuner.Toggle();
                 break;
-            case ShortcutAction.KeyOfTheWeekDraw:
-                keyOfTheWeek.Draw();
+            case ShortcutAction.RootGeneratorDraw:
+                rootGenerator.Draw();
                 break;
             // Die Übungen nur, wenn eine zu sehen ist: Es soll nichts unsichtbar weiterschalten.
             case ShortcutAction.ExerciseNext when libraryPane.IsExercises:
@@ -154,7 +154,7 @@ public sealed class ShortcutRunner(
             or ShortcutAction.MetronomeMuchFaster or ShortcutAction.MetronomeMuchSlower or ShortcutAction.MetronomeTap => ToolKind.Metronome,
         ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => ToolKind.Timer,
         ShortcutAction.TunerToggle => ToolKind.Tuner,
-        ShortcutAction.KeyOfTheWeekDraw => ToolKind.KeyOfTheWeek,
+        ShortcutAction.RootGeneratorDraw => ToolKind.RootGenerator,
         _ => null,
     };
 }

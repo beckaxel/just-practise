@@ -34,7 +34,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly ExerciseStore _store;
     private readonly Translator _translator;
-    private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
+    private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Random _random;
     private ScaleExercise _exercise;
     private bool _applying;
@@ -43,17 +43,17 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         DataFileKeeper<AppSettings> settings,
         ExerciseStore store,
         Translator translator,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
-        ArgumentNullException.ThrowIfNull(keyOfTheWeek);
+        ArgumentNullException.ThrowIfNull(rootGenerator);
         _settings = settings;
         _store = store;
         _translator = translator;
-        _keyOfTheWeek = keyOfTheWeek;
+        _rootGenerator = rootGenerator;
         _random = random ?? Random.Shared;
 
         Keys = [.. KeyDeck.Circle.Select(key => new KeyChoice(key, _ => OnChoiceChanged()))];
@@ -65,7 +65,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 
         _exercise = Draw(null);
         translator.PropertyChanged += OnTranslatorChanged;
-        keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         store.Switched += (_, _) =>
         {
             ShowChoices();
@@ -119,10 +119,10 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsNoCardHint))]
-    public partial bool IsKeyOfTheWeekRoot { get; private set; }
+    public partial bool IsRootGeneratorRoot { get; private set; }
 
-    /// <summary>Die Tonart der Woche soll gelten, es liegt aber noch keine Karte offen.</summary>
-    public bool ShowsNoCardHint => IsKeyOfTheWeekRoot && _keyOfTheWeek.Deck.Current is null;
+    /// <summary>Der Grundton-Generator soll gelten, es liegt aber noch keine Karte offen.</summary>
+    public bool ShowsNoCardHint => IsRootGeneratorRoot && _rootGenerator.Deck.Current is null;
 
     [ObservableProperty]
     public partial bool IsUpToOne { get; private set; }
@@ -191,10 +191,10 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
     private void UseRandomRoot() => Change(scales => scales.WithRandomRoot());
 
     [RelayCommand]
-    private void UseFixedRoot() => Change(scales => scales.WithFixedRoot(_exercise.Root, _keyOfTheWeek.FlatSixth), rewriteOnly: true);
+    private void UseFixedRoot() => Change(scales => scales.WithFixedRoot(_exercise.Root, _rootGenerator.FlatSixth), rewriteOnly: true);
 
     [RelayCommand]
-    private void UseKeyOfTheWeekRoot() => Change(scales => scales.WithKeyOfTheWeekRoot());
+    private void UseRootGeneratorRoot() => Change(scales => scales.WithRootGeneratorRoot());
 
     [RelayCommand]
     private void SelectUpToOne() => Change(scales => scales.WithKeys(KeyDeck.UpToOneAccidental));
@@ -293,16 +293,16 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
             return;
         }
 
-        Change(scales => scales.WithFixedRoot(choice.Key, _keyOfTheWeek.FlatSixth));
+        Change(scales => scales.WithFixedRoot(choice.Key, _rootGenerator.FlatSixth));
         ShowChoices();
     }
 
     private ScaleExercise Draw(ScaleExercise? previous) =>
-        ScaleExercise.Next(Saved, _keyOfTheWeek.Deck.Current, Transposition, _keyOfTheWeek.FlatSixth, previous, _random);
+        ScaleExercise.Next(Saved, _rootGenerator.Deck.Current, Transposition, _rootGenerator.FlatSixth, previous, _random);
 
     private void Rewrite()
     {
-        _exercise = _exercise.Rewrite(Saved, Transposition, _keyOfTheWeek.FlatSixth, _random);
+        _exercise = _exercise.Rewrite(Saved, Transposition, _rootGenerator.FlatSixth, _random);
         ShowExercise();
     }
 
@@ -322,7 +322,7 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         else
         {
             var instrument = Core.Instruments.TuningName.Display(_exercise.Transposition, Naming);
-            var sounding = ScaleKinds.Root(_exercise.Root - _exercise.Transposition, _exercise.Kind, _keyOfTheWeek.FlatSixth).Name(Naming);
+            var sounding = ScaleKinds.Root(_exercise.Root - _exercise.Transposition, _exercise.Kind, _rootGenerator.FlatSixth).Name(Naming);
             TranspositionText = _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
             {
                 ["key"] = instrument,
@@ -342,14 +342,14 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         _applying = true;
         foreach (var choice in Keys)
         {
-            choice.Label = KeyName.Display(choice.Key, _keyOfTheWeek.FlatSixth, Naming);
+            choice.Label = KeyName.Display(choice.Key, _rootGenerator.FlatSixth, Naming);
             choice.IsSelected = keys.Contains(choice.Key);
             choice.CanToggle = !(choice.IsSelected && keys.Count == 1);
         }
 
         foreach (var choice in FixedRoots)
         {
-            choice.Label = KeyName.Display(choice.Key, _keyOfTheWeek.FlatSixth, Naming);
+            choice.Label = KeyName.Display(choice.Key, _rootGenerator.FlatSixth, Naming);
             choice.IsSelected = choice.Key == fixedRoot;
             choice.CanToggle = !choice.IsSelected;
         }
@@ -372,9 +372,9 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
 
         _applying = false;
 
-        IsRandomRoot = fixedRoot is null && !settings.UsesKeyOfTheWeek;
+        IsRandomRoot = fixedRoot is null && !settings.UsesRootGenerator;
         IsFixedRoot = fixedRoot is not null;
-        IsKeyOfTheWeekRoot = settings.UsesKeyOfTheWeek;
+        IsRootGeneratorRoot = settings.UsesRootGenerator;
         IsUpToOne = SameKeys(keys, KeyDeck.UpToOneAccidental);
         IsUpToThree = SameKeys(keys, KeyDeck.UpToThreeAccidentals);
         IsAllKeys = keys.Count == KeyDeck.Circle.Count;
@@ -424,17 +424,17 @@ public sealed partial class ScaleExerciseViewModel : ObservableObject, IExercise
         }
     }
 
-    private void OnKeyOfTheWeekChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
+        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
             ShowChoices();
             Rewrite();
         }
-        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText))
+        else if (e.PropertyName == nameof(RootGeneratorViewModel.CardText))
         {
             OnPropertyChanged(nameof(ShowsNoCardHint));
-            if (Saved.UsesKeyOfTheWeek)
+            if (Saved.UsesRootGenerator)
             {
                 Next();
             }

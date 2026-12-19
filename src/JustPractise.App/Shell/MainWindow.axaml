@@ -171,9 +171,9 @@
           Reihenfolge setzt MainWindow.axaml.cs. Ist keins an, nimmt der Bereich keine Höhe ein.
         -->
         <c:ToolCardPanel x:Name="Cards" DockPanel.Dock="Top" Margin="8,8,16,0" IsVisible="{Binding Tools.HasTools}">
-          <c:ToolCard x:Name="KeyOfTheWeekCard" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}"
-                      OpenCommand="{Binding Tools.KeyOfTheWeek.OpenCommand}" OpenTip="{l:Tr keyOfTheWeek.open}" IsVisible="{Binding Tools.KeyOfTheWeek.IsOn}">
-            <k:KeyOfTheWeekToolView x:Name="KeyOfTheWeekTool" DataContext="{Binding KeyOfTheWeek}" />
+          <c:ToolCard x:Name="RootGeneratorCard" Title="{l:Tr rootGenerator.title}" Icon="{StaticResource CardsIcon}"
+                      OpenCommand="{Binding Tools.RootGenerator.OpenCommand}" OpenTip="{l:Tr rootGenerator.open}" IsVisible="{Binding Tools.RootGenerator.IsOn}">
+            <k:RootGeneratorToolView x:Name="RootGeneratorTool" DataContext="{Binding RootGenerator}" />
           </c:ToolCard>
           <c:ToolCard x:Name="TunerCard" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}"
                       OpenCommand="{Binding Tools.Tuner.OpenCommand}" OpenTip="{l:Tr tuner.open}" IsVisible="{Binding Tools.Tuner.IsOn}">
@@ -221,9 +221,9 @@
     der Karte setzt MainWindow.PlaceToolPanel.
   -->
   <Panel x:Name="Dismiss" Background="Transparent" IsVisible="{Binding Tools.HasOpened}" />
-  <c:ToolPanel x:Name="KeyOfTheWeekPanel" Title="{l:Tr keyOfTheWeek.title}" IsVisible="{Binding Tools.KeyOfTheWeek.IsOpen}"
-               CloseCommand="{Binding Tools.KeyOfTheWeek.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
-    <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" />
+  <c:ToolPanel x:Name="RootGeneratorPanel" Title="{l:Tr rootGenerator.title}" IsVisible="{Binding Tools.RootGenerator.IsOpen}"
+               CloseCommand="{Binding Tools.RootGenerator.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">
+    <k:RootGeneratorView DataContext="{Binding RootGenerator}" />
   </c:ToolPanel>
   <c:ToolPanel x:Name="TunerPanel" Title="{l:Tr tuner.title}" IsVisible="{Binding Tools.Tuner.IsOpen}"
                CloseCommand="{Binding Tools.Tuner.CloseCommand}" CloseTip="{l:Tr layout.collapseTool}">

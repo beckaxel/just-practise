@@ -27,7 +27,7 @@ public sealed partial class TaskOptions : ObservableObject
     public TaskOptions(
         ITaskStore store,
         Translator translator,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         ExerciseSound sound,
         string prefix,
         IEnumerable<Enum> kinds,
@@ -47,7 +47,7 @@ public sealed partial class TaskOptions : ObservableObject
         Sound = sound;
         Kinds = [.. kinds.Select(kind => new Choice(kind, OnKindsChanged))];
         Levels = [.. levels.Select(level => new LevelChoice(level))];
-        Roots = new RootPicker(keyOfTheWeek, () => store.Roots, (change, keep) => Apply(store.ChangeRoots(change), keep), root, () => translator.NoteNaming);
+        Roots = new RootPicker(rootGenerator, () => store.Roots, (change, keep) => Apply(store.ChangeRoots(change), keep), root, () => translator.NoteNaming);
         Show();
     }
 

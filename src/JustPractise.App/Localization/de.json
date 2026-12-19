@@ -179,7 +179,7 @@
       "metronomeVolume": "Lautstärken laut leise Unterteilung Schlag Betonung Eins",
       "tuner": "Stimmen Hertz Hz 440 442 Mikrofon Eingabegerät Vorzeichen Kreuz B Tonnamen klingend notiert transponierend",
       "tones": "Intervalle Akkorde Klavier Lage hoch tief MIDI Keyboard Lautsprecher Ausgabe Lautstärke Klaviertastatur",
-      "keyOfTheWeek": "Stapel Karten Grundtöne Quintenzirkel Fis Ges",
+      "rootGenerator": "Stapel Karten Grundtöne Quintenzirkel Fis Ges",
       "updates": "Version Aktualisierung neu Info Über Lizenzen",
       "developer": "Debug Fehlersuche Statusleiste Callbacks",
       "position": "Position Lage oben unten anzeigen Anordnung Streifen Leiste"
@@ -224,20 +224,20 @@
     "tip": "Werkzeuge ein- und ausschalten",
     "hint": "Zum Umsortieren an den Punkten ziehen."
   },
-  "keyOfTheWeek": {
-    "title": "Tonart der Woche",
-    "open": "Tonart der Woche einstellen",
+  "rootGenerator": {
+    "title": "Grundton-Generator",
+    "open": "Grundton-Generator einstellen",
     "next": "Nächste Karte (K)",
     "back": "Vorherige Karte",
     "position": "Karte {position} von {total}",
     "noPosition": "Noch keine von {total} Karten gezogen",
     "draw": "Karte ziehen",
-    "keys": "Tonarten im Stapel",
+    "keys": "Grundtöne im Stapel",
     "upToOne": "bis 1 Vorzeichen",
     "upToThree": "bis 3 Vorzeichen",
     "all": "alle",
     "sixth": "F♯ oder G♭",
-    "hint": "Abgewählte Tonarten verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
+    "hint": "Abgewählte Grundtöne verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
   },
   "exercises": {
     "title": "Übungen",
@@ -246,7 +246,7 @@
     "root": "Grundton",
     "random": "zufällig",
     "fixed": "fest",
-    "noCard": "Bei der Tonart der Woche liegt noch keine Karte offen. Bis du eine ziehst, ist der Grundton zufällig.",
+    "noCard": "Im Grundton-Generator liegt noch keine Karte offen. Bis du eine ziehst, ist der Grundton zufällig.",
     "scaleKinds": "Tonleiter",
     "range": "Umfang",
     "oneOctave": "eine Oktave",

@@ -51,8 +51,8 @@ public sealed class ToolAreaTests : IAsyncDisposable
         var again = new ToolArea(Memory(), FakeTool.All());
 
         Assert.False(again.Tuner.IsOn);
-        Assert.Equal([ToolKind.Timer, ToolKind.KeyOfTheWeek, ToolKind.Tuner, ToolKind.Metronome], again.Arrangement.Order);
-        Assert.Equal([ToolKind.Timer, ToolKind.KeyOfTheWeek, ToolKind.Metronome], again.Arrangement.Shown);
+        Assert.Equal([ToolKind.Timer, ToolKind.RootGenerator, ToolKind.Tuner, ToolKind.Metronome], again.Arrangement.Order);
+        Assert.Equal([ToolKind.Timer, ToolKind.RootGenerator, ToolKind.Metronome], again.Arrangement.Shown);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ToolAreaTests : IAsyncDisposable
         var changed = new List<string?>();
         area.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        area.KeyOfTheWeek.IsOn = false;
+        area.RootGenerator.IsOn = false;
         area.Tuner.IsOn = false;
         area.Metronome.IsOn = false;
         area.Timer.IsOn = false;

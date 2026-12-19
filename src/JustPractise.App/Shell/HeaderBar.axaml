@@ -10,7 +10,7 @@
              x:DataType="shell:NewMainWindowViewModel">
   <!--
     Die Kopfzeile, immer zu sehen. Sie besteht aus Blöcken mit überall gleichem Abstand: ganz links der Modus, dann Instrument,
-    Stimmgerät und Metronom, Tonart der Woche und ganz rechts der Übetimer. Das Menü daneben zählt nicht als Block. Über
+    Stimmgerät und Metronom, Grundton-Generator und ganz rechts der Übetimer. Das Menü daneben zählt nicht als Block. Über
     jedem Element steht mittig eine kleine Überschrift.
   -->
   <Border Padding="8,6,8,8" BorderThickness="0,0,0,1"
@@ -49,7 +49,7 @@
             <MenuItem Classes="header" Header="{l:Tr metronome.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Metronome.IsShown, Mode=TwoWay}">
               <MenuItem.Icon><PathIcon Data="{StaticResource TempoIcon}" /></MenuItem.Icon>
             </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr keyOfTheWeek.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.KeyOfTheWeek.IsShown, Mode=TwoWay}">
+            <MenuItem Classes="header" Header="{l:Tr rootGenerator.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.RootGenerator.IsShown, Mode=TwoWay}">
               <MenuItem.Icon><PathIcon Data="{StaticResource CardsIcon}" /></MenuItem.Icon>
             </MenuItem>
             <MenuItem Classes="header" Header="{l:Tr timer.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Timer.IsShown, Mode=TwoWay}">
@@ -137,16 +137,16 @@
         </Grid>
 
         <!-- Nur der Grundton mit zurück und weiter; Antippen klappt alles Weitere auf -->
-        <Grid x:Name="KeyBlock" RowDefinitions="Auto,Auto" RowSpacing="2" IsVisible="{Binding Strips.KeyOfTheWeek.IsShown}">
-          <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.title}" Margin="0" HorizontalAlignment="Center" />
-          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" DataContext="{Binding Shell.KeyOfTheWeek}" x:DataType="k:KeyOfTheWeekViewModel">
-            <Button x:Name="KeyBack" Classes="flat tool" Width="40" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.back}">
+        <Grid x:Name="KeyBlock" RowDefinitions="Auto,Auto" RowSpacing="2" IsVisible="{Binding Strips.RootGenerator.IsShown}">
+          <TextBlock Classes="label" Text="{l:Tr rootGenerator.title}" Margin="0" HorizontalAlignment="Center" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" DataContext="{Binding Shell.RootGenerator}" x:DataType="k:RootGeneratorViewModel">
+            <Button x:Name="KeyBack" Classes="flat tool" Width="40" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr rootGenerator.back}">
               <PathIcon Data="{StaticResource CollapseIcon}" />
             </Button>
-            <Button x:Name="KeyButton" Height="48" MinWidth="64" Padding="8,0" ToolTip.Tip="{l:Tr keyOfTheWeek.open}">
+            <Button x:Name="KeyButton" Height="48" MinWidth="64" Padding="8,0" ToolTip.Tip="{l:Tr rootGenerator.open}">
               <Button.Flyout>
                 <Flyout Placement="Bottom" FlyoutPresenterClasses="wide">
-                  <k:KeyOfTheWeekView />
+                  <k:RootGeneratorView />
                 </Flyout>
               </Button.Flyout>
               <Panel>
@@ -154,7 +154,7 @@
                 <TextBlock Text="–" FontSize="24" Opacity="0.5" IsVisible="{Binding !HasCard}" />
               </Panel>
             </Button>
-            <Button x:Name="KeyNext" Classes="flat tool" Width="40" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+            <Button x:Name="KeyNext" Classes="flat tool" Width="40" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">
               <PathIcon Data="{StaticResource ExpandIcon}" />
             </Button>
           </StackPanel>

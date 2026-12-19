@@ -28,10 +28,10 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     private static Translator Translator(string language) =>
         new(TranslationCatalog.Load(null), language, CultureInfo.GetCultureInfo("en-US"));
 
-    private (ScaleExerciseViewModel Scales, KeyOfTheWeekViewModel Keys) Create(string language = "de")
+    private (ScaleExerciseViewModel Scales, RootGeneratorViewModel Keys) Create(string language = "de")
     {
         var translator = Translator(language);
-        var keys = new KeyOfTheWeekViewModel(_settings, translator, new Random(1));
+        var keys = new RootGeneratorViewModel(_settings, translator, new Random(1));
         return (new ScaleExerciseViewModel(_settings, new ExerciseStore(_settings, _scope), translator, keys, new Random(2)), keys);
     }
 
@@ -175,11 +175,11 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void TakesTheRootFromTheKeyOfTheWeek()
+    public void TakesTheRootFromTheRootGenerator()
     {
         var (scales, keys) = Create("en");
         keys.Draw();
-        scales.UseKeyOfTheWeekRootCommand.Execute(null);
+        scales.UseRootGeneratorRootCommand.Execute(null);
 
         for (var i = 0; i < 20; i++)
         {
@@ -187,18 +187,18 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
             Assert.Equal(keys.Deck.Current, KeyNamePitch(scales.TitleText));
         }
 
-        Assert.True(_settings.Value.Exercises.Scales.UsesKeyOfTheWeek);
-        Assert.True(scales.IsKeyOfTheWeekRoot);
+        Assert.True(_settings.Value.Exercises.Scales.UsesRootGenerator);
+        Assert.True(scales.IsRootGeneratorRoot);
         Assert.False(scales.IsRandomRoot);
         Assert.False(scales.ShowsNoCardHint);
     }
 
     [Fact]
-    public void FollowsANewCardOfTheKeyOfTheWeek()
+    public void FollowsANewCardOfTheRootGenerator()
     {
         var (scales, keys) = Create("en");
         keys.Draw();
-        scales.UseKeyOfTheWeekRootCommand.Execute(null);
+        scales.UseRootGeneratorRootCommand.Execute(null);
 
         keys.Draw();
 
@@ -206,11 +206,11 @@ public sealed class ScaleExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void SaysWhenTheKeyOfTheWeekHasNoCardYet()
+    public void SaysWhenTheRootGeneratorHasNoCardYet()
     {
         var (scales, keys) = Create();
 
-        scales.UseKeyOfTheWeekRootCommand.Execute(null);
+        scales.UseRootGeneratorRootCommand.Execute(null);
         Assert.True(scales.ShowsNoCardHint);
 
         keys.Draw();

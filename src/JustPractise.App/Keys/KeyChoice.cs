@@ -4,7 +4,7 @@ using JustPractise.Core.Keys;
 
 namespace JustPractise.App.Keys;
 
-/// <summary>Ein Ton zum An- und Abwählen in den Einstellungen der Tonart der Woche.</summary>
+/// <summary>Ein Ton zum An- und Abwählen in den Einstellungen des Grundton-Generators.</summary>
 public sealed partial class KeyChoice(int key, Action<KeyChoice> changed) : ObservableObject
 {
     /// <summary>Die Tonklasse, 0 = C.</summary>

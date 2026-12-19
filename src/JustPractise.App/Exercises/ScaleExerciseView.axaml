@@ -46,13 +46,13 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Classes="choice" Classes.accent="{Binding IsRandomRoot}" Content="{l:Tr exercises.random}" Command="{Binding UseRandomRootCommand}" />
             <Button Classes="choice" Classes.accent="{Binding IsFixedRoot}" Content="{l:Tr exercises.fixed}" Command="{Binding UseFixedRootCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding IsKeyOfTheWeekRoot}" Content="{l:Tr keyOfTheWeek.title}" Command="{Binding UseKeyOfTheWeekRootCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsRootGeneratorRoot}" Content="{l:Tr rootGenerator.title}" Command="{Binding UseRootGeneratorRootCommand}" />
           </StackPanel>
           <TextBlock Classes="hint" Text="{l:Tr exercises.noCard}" IsVisible="{Binding ShowsNoCardHint}" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsRandomRoot}">
-            <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
-            <Button Classes="choice" Classes.accent="{Binding IsAllKeys}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllKeysCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr rootGenerator.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr rootGenerator.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+            <Button Classes="choice" Classes.accent="{Binding IsAllKeys}" Content="{l:Tr rootGenerator.all}" Command="{Binding SelectAllKeysCommand}" />
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Keys}" Margin="0,4,0,0" Width="560" HorizontalAlignment="Left" IsVisible="{Binding IsRandomRoot}">
             <ItemsControl.ItemsPanel>

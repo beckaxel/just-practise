@@ -30,7 +30,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
 
     private readonly TaskStore<ChordExerciseSettings, ChordKind> _store;
     private readonly Translator _translator;
-    private readonly KeyOfTheWeekViewModel _keyOfTheWeek;
+    private readonly RootGeneratorViewModel _rootGenerator;
     private readonly TimeProvider _time;
     private readonly Random _random;
     private readonly HashSet<int> _played = [];
@@ -41,7 +41,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
     public ChordExerciseViewModel(
         ExerciseStore store,
         Translator translator,
-        KeyOfTheWeekViewModel keyOfTheWeek,
+        RootGeneratorViewModel rootGenerator,
         ExerciseSound sound,
         ExerciseInput input,
         TimeProvider time,
@@ -49,12 +49,12 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
-        ArgumentNullException.ThrowIfNull(keyOfTheWeek);
+        ArgumentNullException.ThrowIfNull(rootGenerator);
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(time);
         _translator = translator;
-        _keyOfTheWeek = keyOfTheWeek;
+        _rootGenerator = rootGenerator;
         Sound = sound;
         Input = input;
         _time = time;
@@ -65,7 +65,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
         Options = new TaskOptions(
             _store,
             translator,
-            keyOfTheWeek,
+            rootGenerator,
             sound,
             "exercises.chords",
             Core.Exercises.Chords.All.Select(kind => (Enum)kind),
@@ -74,7 +74,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
             () => _task.Root.Pitch,
             Next);
         translator.PropertyChanged += OnTranslatorChanged;
-        keyOfTheWeek.PropertyChanged += OnKeyOfTheWeekChanged;
+        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         store.Switched += (_, _) =>
         {
             Options.Show();
@@ -241,7 +241,7 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
     }
 
     private ChordTask Draw(ChordTask? previous) =>
-        ChordTask.Next(_store.Value, _keyOfTheWeek.Deck.Current, _keyOfTheWeek.FlatSixth, previous, _random);
+        ChordTask.Next(_store.Value, _rootGenerator.Deck.Current, _rootGenerator.FlatSixth, previous, _random);
 
     private void ShowTask()
     {
@@ -283,15 +283,15 @@ public sealed partial class ChordExerciseViewModel : ObservableObject, IExercise
     /// <summary>Die Stimmung des Stimmgeräts hat sich geändert: Hinweis neu; was das Mikrofon hört, gilt ab jetzt anders.</summary>
     public void OnTranspositionChanged() => ShowTask();
 
-    private void OnKeyOfTheWeekChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(KeyOfTheWeekViewModel.FlatSixth))
+        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
             Options.Show();
-            _task = ChordTask.Create(_task.Root.Pitch, _task.Kind, _keyOfTheWeek.FlatSixth);
+            _task = ChordTask.Create(_task.Root.Pitch, _task.Kind, _rootGenerator.FlatSixth);
             ShowTask();
         }
-        else if (e.PropertyName == nameof(KeyOfTheWeekViewModel.CardText) && _store.Value.Roots.UsesKeyOfTheWeek)
+        else if (e.PropertyName == nameof(RootGeneratorViewModel.CardText) && _store.Value.Roots.UsesRootGenerator)
         {
             Next();
         }

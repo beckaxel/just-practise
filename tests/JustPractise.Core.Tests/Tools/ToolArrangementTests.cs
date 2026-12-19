@@ -4,7 +4,7 @@ namespace JustPractise.Core.Tests.Tools;
 
 public sealed class ToolArrangementTests
 {
-    private const ToolKind Key = ToolKind.KeyOfTheWeek;
+    private const ToolKind Key = ToolKind.RootGenerator;
 
     [Fact]
     public void ShowsAllToolsInTheDefaultOrder()
@@ -83,7 +83,7 @@ public sealed class ToolArrangementTests
     }
 
     [Fact]
-    public void AddsTheKeyOfTheWeekInFrontOfAnOrderSavedBeforeItExisted()
+    public void AddsTheRootGeneratorInFrontOfAnOrderSavedBeforeItExisted()
     {
         var arrangement = ToolArrangement.From(new ToolsState { Order = ["timer", "tuner", "metronome"], Off = ["metronome"] });
 

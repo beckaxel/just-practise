@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Tools;
@@ -21,7 +20,7 @@ public sealed partial class HeaderTool : ObservableObject
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(memory);
         _tool = tool;
-        _key = JsonNamingPolicy.CamelCase.ConvertName(tool.Kind.ToString());
+        _key = ToolName.ToFile(tool.Kind);
         _memory = memory;
         IsShown = memory.Value.ToolStrips.GetValueOrDefault(_key)?.Shown != false;
     }

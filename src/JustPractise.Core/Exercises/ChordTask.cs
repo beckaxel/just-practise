@@ -23,12 +23,12 @@ public sealed record ChordTask(SpelledNote Root, ChordKind Kind, IReadOnlyList<C
     }
 
     /// <summary>Zieht Grundton und Akkord; nie genau dieselbe Aufgabe wie vorher, solange es eine andere gibt.</summary>
-    /// <param name="keyOfTheWeek">der Ton der offenen Karte der Tonart der Woche, falls eine offen liegt</param>
-    public static ChordTask Next(ChordExerciseSettings settings, int? keyOfTheWeek, bool flatSixth, ChordTask? previous, Random random)
+    /// <param name="rootGenerator">der Ton der offenen Karte des Grundton-Generators, falls eine offen liegt</param>
+    public static ChordTask Next(ChordExerciseSettings settings, int? rootGenerator, bool flatSixth, ChordTask? previous, Random random)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
-        var roots = settings.Roots.Candidates(keyOfTheWeek);
+        var roots = settings.Roots.Candidates(rootGenerator);
         var chords = settings.EffectiveChords;
 
         var count = roots.Count * chords.Count;

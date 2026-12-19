@@ -27,17 +27,17 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
     /// <summary>
     /// Zieht Grundton und Intervall; nie genau dieselbe Aufgabe wie vorher, solange es eine andere gibt.
     /// </summary>
-    /// <param name="keyOfTheWeek">der Ton der offenen Karte der Tonart der Woche, falls eine offen liegt</param>
+    /// <param name="rootGenerator">der Ton der offenen Karte des Grundton-Generators, falls eine offen liegt</param>
     public static IntervalTask Next(
         IntervalExerciseSettings settings,
-        int? keyOfTheWeek,
+        int? rootGenerator,
         bool flatSixth,
         IntervalTask? previous,
         Random random)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
-        var roots = settings.Roots.Candidates(keyOfTheWeek);
+        var roots = settings.Roots.Candidates(rootGenerator);
         var intervals = settings.EffectiveIntervals;
 
         var count = roots.Count * intervals.Count;

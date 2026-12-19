@@ -48,7 +48,7 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         var metronome = new MetronomeViewModel(new FakeMetronome(), _settings, time, _translator, picker, scope);
         var tuner = new TunerViewModel(new PitchTracker(new Tuner.ToneInput(), time), _settings, _memory, _translator, time);
         var timer = new TimerViewModel(time, _settings);
-        var keyOfTheWeek = new KeyOfTheWeekViewModel(_settings, _translator, new Random(1));
+        var rootGenerator = new RootGeneratorViewModel(_settings, _translator, new Random(1));
         return new SettingsViewModel(
             _translator,
             _settings,
@@ -60,8 +60,8 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             metronome,
             tuner,
             new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time),
-            keyOfTheWeek,
-            new ToolStrips(tuner, metronome, keyOfTheWeek, timer, _memory, _settings));
+            rootGenerator,
+            new ToolStrips(tuner, metronome, rootGenerator, timer, _memory, _settings));
     }
 
     [Fact]

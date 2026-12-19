@@ -170,13 +170,13 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 /// </summary>
 public sealed record ScaleExerciseSettings : IDataSection
 {
-    /// <summary>Der Wert von <see cref="Root"/> für den Ton der Tonart der Woche.</summary>
-    public const string KeyOfTheWeekRoot = "week";
+    /// <summary>Der Wert von <see cref="Root"/> für den Ton aus dem Grundton-Generator.</summary>
+    public const string RootGeneratorRoot = "week";
 
     public static ScaleExerciseSettings Default { get; } = new();
 
     /// <summary>
-    /// Der Grundton: ein fester wie <c>Eb</c>, <c>week</c> für den Ton der Tonart der Woche; <c>null</c> heißt zufällig
+    /// Der Grundton: ein fester wie <c>Eb</c>, <c>week</c> für den Ton aus dem Grundton-Generator; <c>null</c> heißt zufällig
     /// aus <see cref="Keys"/>.
     /// </summary>
     public string? Root { get; init; }
@@ -209,11 +209,11 @@ public sealed record ScaleExerciseSettings : IDataSection
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool UsesKeyOfTheWeek => Root == KeyOfTheWeekRoot;
+    public bool UsesRootGenerator => Root == RootGeneratorRoot;
 
-    /// <summary>Der feste Grundton als Tonklasse; <c>null</c>, wenn er zufällig ist oder von der Tonart der Woche kommt.</summary>
+    /// <summary>Der feste Grundton als Tonklasse; <c>null</c>, wenn er zufällig ist oder vom Grundton-Generator kommt.</summary>
     [JsonIgnore]
-    public int? FixedRoot => UsesKeyOfTheWeek ? null : KeyName.FromFile(Root);
+    public int? FixedRoot => UsesRootGenerator ? null : KeyName.FromFile(Root);
 
     [JsonIgnore]
     public IReadOnlyList<int> EffectiveKeys => RootKeys.Effective(Keys);
@@ -261,7 +261,7 @@ public sealed record ScaleExerciseSettings : IDataSection
     /// <summary>Grundton zufällig aus <see cref="Keys"/>.</summary>
     public ScaleExerciseSettings WithRandomRoot() => this with { Root = null };
 
-    public ScaleExerciseSettings WithKeyOfTheWeekRoot() => this with { Root = KeyOfTheWeekRoot };
+    public ScaleExerciseSettings WithRootGeneratorRoot() => this with { Root = RootGeneratorRoot };
 
     public ScaleExerciseSettings WithFixedRoot(int root, bool flatSixth) => this with { Root = KeyName.ToFile(root, flatSixth) };
 
