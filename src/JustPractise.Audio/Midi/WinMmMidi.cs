@@ -24,6 +24,7 @@ internal sealed unsafe class WinMmMidi : IMidi
     private readonly Dictionary<string, MidiParser> _parsers = []; // nur der Beobachter-Thread
     private readonly List<nint> _open = [];
     private string[] _names = [];
+    private string? _input;
     private Thread? _thread;
     private readonly ManualResetEventSlim _stop = new();
 
@@ -51,7 +52,7 @@ internal sealed unsafe class WinMmMidi : IMidi
 
         try
         {
-            _names = Inputs();
+            _names = InputNames();
         }
         catch (DllNotFoundException)
         {
@@ -81,7 +82,36 @@ internal sealed unsafe class WinMmMidi : IMidi
         _notes.Clear();
     }
 
+    public void UseInput(string? name)
+    {
+        if (name == _input)
+        {
+            return;
+        }
+
+        var running = IsRunning;
+        StopListening();
+        _input = name; // nur, während kein Empfangs-Thread läuft
+        if (running)
+        {
+            _ = StartListening();
+        }
+    }
+
     public bool TryRead(out MidiNote note) => _notes.TryDequeue(out note);
+
+    public IReadOnlyList<string> Inputs()
+    {
+        try
+        {
+            return InputNames();
+        }
+        catch (DllNotFoundException)
+        {
+            IsAvailable = false;
+            return [];
+        }
+    }
 
     public IReadOnlyList<string> Outputs()
     {
@@ -137,7 +167,7 @@ internal sealed unsafe class WinMmMidi : IMidi
                 continue;
             }
 
-            var names = Inputs();
+            var names = InputNames();
             CloseAll();
             foreach (var gone in _names.Except(names))
             {
@@ -178,7 +208,7 @@ internal sealed unsafe class WinMmMidi : IMidi
     }
 
     /// <summary>Die Namen der Eingänge in der Reihenfolge ihrer Nummern; ohne Angaben ist ein Eintrag leer.</summary>
-    private static string[] Inputs()
+    private static string[] InputNames()
     {
         var count = Math.Min(WinMm.midiInGetNumDevs(), MaxDevices);
         var names = new List<string>();
@@ -207,6 +237,11 @@ internal sealed unsafe class WinMmMidi : IMidi
             }
 
             var name = new string(caps.Name).Trim();
+            if (_input is not null && name != _input)
+            {
+                continue;
+            }
+
             if (!_parsers.TryGetValue(name, out var parser))
             {
                 parser = new MidiParser(_enqueue);

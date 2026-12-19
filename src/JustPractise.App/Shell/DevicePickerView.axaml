@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             x:Class="JustPractise.App.Shell.DevicePickerView"
+             x:DataType="shell:DevicePicker">
+  <!-- Überschrift und Gerät; ein Klick klappt die Geräte zur Wahl nach oben auf. Lange Namen werden gekürzt. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.name">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.name.active">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.name.warning">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Button x:Name="PickerButton" Classes="flat" Height="44" Padding="8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+          VerticalContentAlignment="Center" ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Top">
+    <Button.Flyout>
+      <Flyout Placement="TopEdgeAlignedLeft" Opening="OnOpening">
+        <ItemsControl x:Name="ChoiceList" ItemsSource="{Binding Choices}" MinWidth="240">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shell:DeviceChoice">
+              <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnChosen">
+                <Grid ColumnDefinitions="28,*">
+                  <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="16" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Flyout>
+    </Button.Flyout>
+    <StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" Opacity="0.65">
+        <TextBlock FontSize="12" Text="{Binding $parent[shell:DevicePickerView].Caption}" />
+        <PathIcon Data="{StaticResource ChevronUpIcon}" Width="9" Height="9" />
+      </StackPanel>
+      <TextBlock Classes="name" Classes.active="{Binding IsActive}" Classes.warning="{Binding IsWarning}" Text="{Binding Text}" />
+    </StackPanel>
+  </Button>
+</UserControl>

@@ -393,6 +393,58 @@ public sealed class TunerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void PausesWhileTheMicrophoneIsMutedAndItsButtonUnmutes()
+    {
+        var tuner = Create();
+        tuner.ToggleCommand.Execute(null);
+
+        _ = _tracker.SetMuted(true); // in der Statusleiste
+        tuner.Tick();
+        Assert.Equal((true, true, false), (tuner.IsOn, tuner.IsMuted, tuner.IsHearing));
+        Assert.False(_input.IsOpen);
+
+        tuner.ToggleCommand.Execute(null);
+        Assert.True(tuner.IsHearing); // läuft weiter, statt auszugehen
+        Assert.True(_input.IsOpen);
+
+        // War es aus, gibt der Knopf frei und schaltet ein.
+        tuner.ToggleCommand.Execute(null);
+        _ = _tracker.SetMuted(true);
+        tuner.Tick();
+        tuner.ToggleCommand.Execute(null);
+        Assert.True(tuner.IsHearing);
+        Assert.True(_input.IsOpen);
+    }
+
+    [Fact]
+    public void SwitchingOffWhileMutedKeepsTheMicrophoneMuted()
+    {
+        var tuner = Create();
+        tuner.ToggleCommand.Execute(null);
+        _ = _tracker.SetMuted(true);
+
+        ((JustPractise.App.Shell.ITool)tuner).SwitchOff();
+
+        Assert.False(tuner.IsOn);
+        Assert.True(_tracker.IsMuted);
+        Assert.False(_tracker.IsWanted);
+    }
+
+    [Fact]
+    public void IsOffWhenTheMicrophoneDoesNotComeBackAfterMuting()
+    {
+        var tuner = Create();
+        tuner.ToggleCommand.Execute(null);
+        _ = _tracker.SetMuted(true);
+        _input.Fails = true;
+
+        tuner.ToggleCommand.Execute(null);
+
+        Assert.Equal((false, true), (tuner.IsOn, tuner.IsUnavailable));
+        Assert.False(_tracker.IsWanted);
+    }
+
+    [Fact]
     public void ReportsAMissingMicrophone()
     {
         _input.Fails = true;

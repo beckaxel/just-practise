@@ -34,6 +34,7 @@ public enum AudioCommandKind
     KeyReleaseAll,
     AlarmPlay,
     AlarmVolume,
+    MasterVolume,
 }
 
 /// <summary>
@@ -81,6 +82,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand AlarmPlay(float[]? samples) => new(AudioCommandKind.AlarmPlay, Payload: samples);
 
     public static AudioCommand AlarmVolume(double volumeDb) => new(AudioCommandKind.AlarmVolume, Value: volumeDb);
+
+    /// <summary>Die Gesamtlautstärke über allem; −∞ ist stumm.</summary>
+    public static AudioCommand MasterVolume(double volumeDb) => new(AudioCommandKind.MasterVolume, Value: volumeDb);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
 

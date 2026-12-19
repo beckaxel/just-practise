@@ -16,15 +16,21 @@
     <!-- Kopf: Name der Übung, Mikrofon und Zahnrad -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
       <TextBlock Classes="toolTitle" Text="{l:Tr exercises.intervals.title}" />
-      <Button x:Name="MicrophoneButton" Grid.Column="1" Classes="flat" Classes.accent="{Binding Input.IsListening}" Width="48" Height="48"
+      <Button x:Name="MicrophoneButton" Grid.Column="1" Classes="flat" Classes.accent="{Binding Input.IsHearing}" Width="48" Height="48"
               Margin="0,0,8,0" Command="{Binding Input.ToggleListeningCommand}">
         <ToolTip.Tip>
           <Panel>
-            <TextBlock Text="{l:Tr exercises.intervals.microphone}" IsVisible="{Binding !Input.IsMicrophoneUnavailable}" />
-            <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding Input.IsMicrophoneUnavailable}" />
+            <StackPanel IsVisible="{Binding !Input.IsMuted}">
+              <TextBlock Text="{l:Tr exercises.intervals.microphone}" IsVisible="{Binding !Input.IsMicrophoneUnavailable}" />
+              <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding Input.IsMicrophoneUnavailable}" />
+            </StackPanel>
+            <TextBlock Text="{l:Tr tuner.unmute}" IsVisible="{Binding Input.IsMuted}" />
           </Panel>
         </ToolTip.Tip>
-        <PathIcon Data="{StaticResource MicrophoneIcon}" Width="22" Height="22" />
+        <Panel>
+          <PathIcon Data="{StaticResource MicrophoneIcon}" Width="22" Height="22" IsVisible="{Binding !Input.IsMuted}" />
+          <PathIcon Data="{StaticResource MicrophoneMutedIcon}" Width="22" Height="22" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding Input.IsMuted}" />
+        </Panel>
       </Button>
       <ToggleButton Grid.Column="2" Classes="flat" Width="48" Height="48" IsChecked="{Binding Options.IsOpen}"
                     ToolTip.Tip="{l:Tr exercises.settings}">

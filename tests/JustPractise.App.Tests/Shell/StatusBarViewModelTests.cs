@@ -88,10 +88,18 @@ public sealed class StatusBarViewModelTests : IAsyncDisposable
 
     private sealed class FakeDevice : IAudioDevice
     {
+        public IReadOnlyList<string> DeviceNames() => [];
+
+        public bool UseDevice(string? name) => false;
+
         public bool IsAvailable { get; set; } = true;
 
         public string? Name { get; set; } = "Speakers";
 
         public long LateCallbacks { get; set; }
+
+        public double MasterVolumeDb { get; private set; }
+
+        public void SetMasterVolume(double volumeDb) => MasterVolumeDb = volumeDb;
     }
 }

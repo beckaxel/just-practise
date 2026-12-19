@@ -34,6 +34,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private readonly ITimer _cleanup;
 
     private PlayerVoice? _player;
+    private AudioCallback? _callback;
     private LoadedTrack? _current;
     private int _bpm = 120;
     private Meter _meter = Meter.FourFour;
@@ -49,6 +50,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private readonly Dictionary<(int SampleRate, string Frequencies), float[]> _tones = [];
     private double _toneVolumeDb;
     private double _alarmVolumeDb;
+    private double _masterVolumeDb;
     private double _playerTempo = 1.0;
     private double _playerPitch;
     private double _playerVolumeDb;
@@ -85,6 +87,36 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     string? IAudioDevice.Name => _output.DeviceName;
 
     long IAudioDevice.LateCallbacks => Monitor.LateCallbacks;
+
+    IReadOnlyList<string> IAudioDevice.DeviceNames() => _output.DeviceNames();
+
+    /// <remarks>
+    /// Mischung und Datei bleiben, wie sie sind, deshalb auch ihre Rate. Mischt das neue Gerät mit einer anderen, rechnet
+    /// bis zum nächsten Start der App das System oder miniaudio um.
+    /// </remarks>
+    public bool UseDevice(string? name)
+    {
+        lock (_lock)
+        {
+            var previous = _output.SelectedDevice;
+            Reopen(name);
+            if (_output.HasDevice)
+            {
+                return true;
+            }
+
+            Reopen(previous);
+            return false;
+        }
+    }
+
+    private void Reopen(string? name)
+    {
+        _output.Close();
+        Monitor.Restart();
+        _output.SelectedDevice = name;
+        _output.Open(SampleRate, Channels, _callback!);
+    }
 
     internal bool MetronomeRunning => _metronomeRunning;
 
@@ -311,6 +343,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    public void SetMasterVolume(double volumeDb)
+    {
+        lock (_lock)
+        {
+            _masterVolumeDb = volumeDb;
+            Send(AudioCommand.MasterVolume(volumeDb));
+        }
+    }
+
     internal void SetMetronomeSwing(double swing)
     {
         lock (_lock)
@@ -418,6 +459,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         var alarm = new Alarm.AlarmVoice(sampleRate);
         alarm.SetVolume(_alarmVolumeDb);
         var graph = new AudioGraph(Channels, player, click, _commands, _retired, Status, tone, keys, alarm);
+        _commands.TryEnqueue(AudioCommand.MasterVolume(_masterVolumeDb));
         if (_metronomeRunning)
         {
             _commands.TryEnqueue(AudioCommand.MetronomeStart());
@@ -425,11 +467,12 @@ public sealed class AudioSession : IAudioDevice, IDisposable
 
         _player = player;
         SampleRate = sampleRate;
-        _output.Open(sampleRate, Channels, buffer =>
+        _callback = buffer =>
         {
             Monitor.Tick(Stopwatch.GetTimestamp(), buffer.Length / Channels, sampleRate);
             graph.Render(buffer);
-        });
+        };
+        _output.Open(sampleRate, Channels, _callback);
     }
 
     /// <summary>Nimmt die Datei aus dem Player, während kein Callback läuft.</summary>
@@ -489,6 +532,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         commands.TryEnqueue(AudioCommand.MetronomeStart());
         commands.TryEnqueue(AudioCommand.KeyPress(60, 80, new float[sampleRate], 1));
         commands.TryEnqueue(AudioCommand.AlarmPlay(new float[sampleRate / 4]));
+        commands.TryEnqueue(AudioCommand.MasterVolume(-6));
         var buffer = new float[WarmUpBlockFrames * Channels];
         for (var i = 0; i < WarmUpBlocks; i++)
         {

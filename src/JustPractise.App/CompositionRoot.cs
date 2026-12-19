@@ -59,6 +59,7 @@ public static class CompositionRoot
         services.AddSingleton(sp =>
         {
             var device = sp.GetRequiredService<SoundFlowOutput>();
+            device.SelectedDevice = sp.GetRequiredService<DataFileKeeper<DeviceMemory>>().Value.OutputDevice;
             var output = new FallbackOutput(device, new SilentOutput());
             var decoder = new FormatDecoder(new FileDecoder(device.Engine), new AacDecoder());
             return new AudioSession(output, decoder, sp.GetRequiredService<TimeProvider>());
@@ -111,6 +112,9 @@ public static class CompositionRoot
         services.AddSingleton<InstrumentsViewModel>();
         services.AddSingleton<ThemeChoice>();
         services.AddSingleton<ToolStrips>();
+        services.AddSingleton<MidiDevices>();
+        services.AddSingleton<ConnectionsViewModel>();
+        services.AddSingleton<MasterVolumeViewModel>();
         services.AddSingleton<NewMainWindowViewModel>();
         services.AddSingleton<MainWindowPlacement>();
         services.AddSingleton(sp =>

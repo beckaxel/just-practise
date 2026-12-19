@@ -178,7 +178,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tools.Tick();
         Exercises.Current.Tick();
         Status.Tick();
+        Ticked?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Nach jedem <see cref="Tick"/>, für Anzeigen, die nur die neue Oberfläche hat.</summary>
+    public event EventHandler? Ticked;
 
     [RelayCommand]
     private void OpenSettings() => OpenSettingsAt(null);

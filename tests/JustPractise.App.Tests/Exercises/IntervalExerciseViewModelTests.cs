@@ -210,6 +210,27 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void UnmutingInTheExerciseResumesTheTunerToo()
+    {
+        var tuner = new TunerViewModel(_tracker, _settings, _memory, _translator, _time);
+        var exercise = Create();
+        tuner.ToggleCommand.Execute(null);
+        exercise.Input.ToggleListeningCommand.Execute(null);
+
+        _ = _tracker.SetMuted(true);
+        exercise.Tick();
+        tuner.Tick();
+        Assert.Equal((true, false, false), (exercise.Input.IsMuted, exercise.Input.IsHearing, tuner.IsHearing));
+        Assert.False(_input.IsOpen);
+
+        exercise.Input.ToggleListeningCommand.Execute(null);
+        tuner.Tick();
+        Assert.True(exercise.Input.IsHearing);
+        Assert.True(tuner.IsHearing);
+        Assert.True(_input.IsOpen);
+    }
+
+    [Fact]
     public void ReportsAMissingMicrophone()
     {
         _input.Fails = true;

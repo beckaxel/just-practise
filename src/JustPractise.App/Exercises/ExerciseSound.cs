@@ -124,6 +124,13 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>Lässt alle Tasten los, z. B. wenn man die Übung mit gehaltener Taste verlässt: Ihr Loslassen kommt nicht mehr an.</summary>
     public void ReleaseMidiKeys() => _tones.ReleaseKeys();
 
+    /// <summary>Beendet jeden hängenden Ton, auf allen MIDI-Geräten (im Hintergrund) und in der App.</summary>
+    public Task PanicAsync()
+    {
+        _tones.ReleaseKeys();
+        return Task.Run(_midiTones.Panic);
+    }
+
     /// <summary>
     /// Spielt die Tasten eines MIDI-Keyboards sofort, auf dem MIDI-Thread; der Takt der Oberfläche wäre beim Spielen zu
     /// hören. Sie klingen wie die Klaviertastatur, bei transponierenden Instrumenten also wie das Instrument.
@@ -238,7 +245,8 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         _midiTones.Dispose();
     }
 
-    private void ChooseOutput(string? name)
+    /// <summary>Lässt die Töne über dieses MIDI-Gerät klingen; <c>null</c> für den Lautsprecher.</summary>
+    public void ChooseOutput(string? name)
     {
         _memory.Update(memory => memory.ToneOutput == name ? memory : memory with { ToneOutput = name });
         ShowOutputs();

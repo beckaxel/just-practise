@@ -18,7 +18,7 @@ namespace JustPractise.App.Exercises;
 /// Aufrufe kommen vom UI-Thread. Das Mikrofon teilt sich den <see cref="PitchTracker"/> mit dem Stimmgerät; es ist nur
 /// offen, solange es hier eingeschaltet ist, und schließt, wenn man die Übung verlässt (<see cref="StopListening"/>).
 /// Solange ein Ton der Übung klingt und kurz danach, wertet es nichts aus, damit die Übung nicht sich selbst hört.
-/// MIDI hört auf alle Geräte, solange eine der Übungen zu sehen ist (<see cref="SetShown"/>).
+/// MIDI hört auf alle Geräte oder ein gewähltes, solange eine der Übungen zu sehen ist (<see cref="SetShown"/>).
 /// </remarks>
 public sealed partial class ExerciseInput(
     DataFileKeeper<AppSettings> settings,
@@ -36,7 +36,16 @@ public sealed partial class ExerciseInput(
 
     /// <summary>Das Mikrofon ist offen und hört mit.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHearing))]
     public partial bool IsListening { get; private set; }
+
+    /// <summary>Das Mikrofon ist stummgeschaltet, für alle: Eingeschaltet pausiert es, bis es freigegeben wird.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHearing))]
+    public partial bool IsMuted { get; private set; }
+
+    /// <summary>Eingeschaltet und nicht stumm.</summary>
+    public bool IsHearing => IsListening && !IsMuted;
 
     /// <summary>Das Eingabegerät ließ sich nicht öffnen.</summary>
     [ObservableProperty]
@@ -70,10 +79,21 @@ public sealed partial class ExerciseInput(
     /// <summary>Der Name eines gespielten Tons ohne Oktave, mit ♯ oder ♭ wie beim Stimmgerät eingestellt.</summary>
     public string PitchName(int note) => new TunedNote(note, 0).Name(Naming, settings.Value.Language.EffectiveAccidentals);
 
-    /// <summary>Schaltet das Mikrofon ein oder aus.</summary>
+    /// <summary>Schaltet das Mikrofon ein oder aus. Ist es stumm, gibt der Knopf es frei, und es hört weiter oder geht an.</summary>
     [RelayCommand]
     private void ToggleListening()
     {
+        if (tracker.IsMuted)
+        {
+            IsMicrophoneUnavailable = false;
+            _ = tracker.SetMuted(false);
+            CheckMicrophone();
+            if (IsListening || IsMicrophoneUnavailable)
+            {
+                return;
+            }
+        }
+
         if (IsListening)
         {
             StopListening();
@@ -84,6 +104,21 @@ public sealed partial class ExerciseInput(
         IsMicrophoneUnavailable = !IsListening;
         _lastMeasured = -1;
         _stable.Restart();
+    }
+
+    /// <summary>Ob das Mikrofon stumm ist; ging es beim Freigeben oder Wechseln nicht wieder auf, ist es hier aus.</summary>
+    private void CheckMicrophone()
+    {
+        IsMuted = tracker.IsMuted;
+        if (IsMuted)
+        {
+            HeardText = "";
+        }
+        else if (IsListening && !tracker.IsRunning)
+        {
+            StopListening();
+            IsMicrophoneUnavailable = true;
+        }
     }
 
     /// <summary>Schließt das Mikrofon, z. B. wenn man die Übung verlässt.</summary>
@@ -104,15 +139,31 @@ public sealed partial class ExerciseInput(
     {
         if (shown && !midi.IsRunning && midi.IsAvailable)
         {
+            midi.UseInput(memory.Value.MidiInput);
             _ = midi.StartListening();
         }
         else if (!shown && midi.IsRunning)
         {
             midi.StopListening();
             sound.ReleaseMidiKeys();
-            _held.Clear();
-            HeldKeys = [];
+            ReleaseHeldKeys();
         }
+    }
+
+    /// <summary>Hört nur noch auf dieses MIDI-Gerät; <c>null</c> für alle.</summary>
+    public void ChooseMidiInput(string? name)
+    {
+        memory.Update(memory => memory.MidiInput == name ? memory : memory with { MidiInput = name });
+        midi.UseInput(name);
+        sound.ReleaseMidiKeys();
+        ReleaseHeldKeys();
+    }
+
+    /// <summary>Vergisst gehaltene Tasten, deren Loslassen nie ankam.</summary>
+    public void ReleaseHeldKeys()
+    {
+        _held.Clear();
+        HeldKeys = [];
     }
 
     /// <summary>Eine neue Aufgabe: Was das Mikrofon noch von der vorigen hört, zählt nicht.</summary>
@@ -152,7 +203,8 @@ public sealed partial class ExerciseInput(
             HeldKeys = [.. _held.Select(note => note - store.Value.EffectiveTones.SoundingKey(0, 0))];
         }
 
-        if (!IsListening || tracker.Measured == _lastMeasured)
+        CheckMicrophone();
+        if (!IsHearing || tracker.Measured == _lastMeasured)
         {
             return;
         }

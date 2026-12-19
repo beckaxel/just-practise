@@ -112,6 +112,44 @@ public sealed class MidiTests
         Assert.False(tones.Play("weg", 60));
     }
 
+    [Fact]
+    public void PanicReleasesEverythingOnEveryChannel()
+    {
+        var midi = new FakeMidi();
+        using var tones = new MidiTones(midi, new TestTime(), TimeSpan.FromSeconds(1));
+        _ = tones.Play("E-Piano", 60);
+        midi.Sent.Clear();
+
+        tones.Panic();
+
+        Assert.Equal("E-Piano 80 60 0", midi.Sent[0]); // der eigene Ton zuerst
+        for (var channel = 0; channel < 16; channel++)
+        {
+            Assert.Contains($"E-Piano B{channel:X} 64 0", midi.Sent);
+            Assert.Contains($"E-Piano B{channel:X} 120 0", midi.Sent);
+            Assert.Contains($"E-Piano B{channel:X} 123 0", midi.Sent);
+        }
+
+        Assert.Contains("E-Piano 80 0 0", midi.Sent);
+        Assert.Contains("E-Piano 80 127 0", midi.Sent);
+    }
+
+    [Fact]
+    public void ListsDevicesAndKeepsTheListWhileNothingChanges()
+    {
+        var midi = new FakeMidi();
+        using var devices = new MidiDevices(midi, new TestTime());
+        devices.Refresh();
+        Assert.Empty(devices.Inputs);
+        var outputs = devices.Outputs;
+        Assert.Equal(["E-Piano"], outputs);
+
+        midi.Keyboards.Add("microKEY");
+        devices.Refresh();
+        Assert.Equal(["microKEY"], devices.Inputs);
+        Assert.Same(outputs, devices.Outputs);
+    }
+
     private sealed class FakeMidi : IMidi
     {
         public event Action<MidiNote>? Received
@@ -132,11 +170,19 @@ public sealed class MidiTests
         {
         }
 
+        public void UseInput(string? name)
+        {
+        }
+
         public bool TryRead(out MidiNote note)
         {
             note = default;
             return false;
         }
+
+        public List<string> Keyboards { get; } = [];
+
+        public IReadOnlyList<string> Inputs() => [.. Keyboards];
 
         public IReadOnlyList<string> Outputs() => ["E-Piano"];
 

@@ -17,6 +17,26 @@ public sealed class FallbackOutput(IAudioOutput primary, IAudioOutput fallback) 
 
     public bool HasDevice => _active?.HasDevice ?? false;
 
+    public string? SelectedDevice
+    {
+        get => primary.SelectedDevice;
+        set => primary.SelectedDevice = value;
+    }
+
+    public IReadOnlyList<string> DeviceNames()
+    {
+        try
+        {
+            return primary.DeviceNames();
+        }
+#pragma warning disable CA1031 // siehe unten: ohne Angaben des Geräts gibt es nichts zu wählen
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return [];
+        }
+    }
+
     public TimeSpan Period => (_active ?? primary).Period;
 
     public int MixSampleRate

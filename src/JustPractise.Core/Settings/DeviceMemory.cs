@@ -24,6 +24,9 @@ public sealed record DeviceMemory
     /// </summary>
     public string? LastFolder { get; init; }
 
+    /// <summary>Das Ausgabegerät (Name); <c>null</c> für das Standardgerät.</summary>
+    public string? OutputDevice { get; init; }
+
     /// <summary>Das Eingabegerät des Stimmgeräts (Name); <c>null</c> für das Standardgerät.</summary>
     public string? InputDevice { get; init; }
 
@@ -33,11 +36,20 @@ public sealed record DeviceMemory
     /// </summary>
     public string? ToneOutput { get; init; }
 
+    /// <summary>Das MIDI-Gerät, auf das die Übungen hören (Name); <c>null</c> für alle.</summary>
+    public string? MidiInput { get; init; }
+
     /// <summary>
     /// Was man auf einem MIDI-Keyboard spielt, klingt über den Lautsprecher; für Keyboards ohne eigenen Klang. Ohne
     /// Angabe aus, denn ein E-Piano klingt selbst.
     /// </summary>
     public bool? MidiKeysSound { get; init; }
+
+    /// <summary>
+    /// Die Gesamtlautstärke in dB; ohne Angabe 0. Sie gehört zu den Lautsprechern dieses Rechners, deshalb steht sie
+    /// nicht in den Einstellungen.
+    /// </summary>
+    public double? MasterVolumeDb { get; init; }
 
     /// <summary>Der Entwickler-Modus zeigt Angaben für die Fehlersuche, z. B. verspätete Audio-Callbacks.</summary>
     public DeveloperSettings Developer { get; init; } = DeveloperSettings.Default;

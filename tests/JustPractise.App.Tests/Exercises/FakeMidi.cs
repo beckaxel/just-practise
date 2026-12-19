@@ -38,7 +38,15 @@ internal sealed class FakeMidi : IMidi
         _incoming.Enqueue(note);
     }
 
+    public string? Input { get; private set; }
+
+    public void UseInput(string? name) => Input = name;
+
     public bool TryRead(out MidiNote note) => _incoming.TryDequeue(out note);
+
+    public List<string> Keyboards { get; } = [];
+
+    public IReadOnlyList<string> Inputs() => [.. Keyboards];
 
     public IReadOnlyList<string> Outputs() => [.. Devices];
 

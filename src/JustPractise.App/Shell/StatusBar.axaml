@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Shell.StatusBar"
+             x:DataType="shell:NewMainWindowViewModel">
+  <!--
+    Links, womit die App verbunden ist: Ausgabegerät, Mikrofon und MIDI-Geräte, jeweils zum Wechseln (DevicePickerView);
+    das Symbol vor dem Mikrofon schaltet es stumm. Rechts MIDI-Panik und die Gesamtlautstärke, ihr Symbol schaltet stumm.
+  -->
+  <Border Padding="8,2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+    <Grid ColumnDefinitions="*,1.3*,2*,Auto,Auto,Auto" ColumnSpacing="8" MinHeight="44">
+      <shell:DevicePickerView x:Name="OutputPicker" Caption="{l:Tr status.output}" DataContext="{Binding Connections.Output}" />
+
+      <Grid Grid.Column="1" ColumnDefinitions="Auto,*" DataContext="{Binding Connections}" x:DataType="shell:ConnectionsViewModel">
+        <Button x:Name="MicrophoneMuteButton" Classes="flat" Width="40" Height="44" Command="{Binding ToggleMicrophoneMuteCommand}"
+                AutomationProperties.Name="{l:Tr status.microphoneMuteTip}" ToolTip.Tip="{l:Tr status.microphoneMuteTip}">
+          <Panel>
+            <PathIcon Data="{StaticResource MicrophoneIcon}" Width="18" Height="18" IsVisible="{Binding !IsMicrophoneMuted}" />
+            <PathIcon Data="{StaticResource MicrophoneMutedIcon}" Width="18" Height="18" IsVisible="{Binding IsMicrophoneMuted}"
+                      Foreground="{DynamicResource MutedBrush}" />
+          </Panel>
+        </Button>
+        <shell:DevicePickerView x:Name="MicrophonePicker" Grid.Column="1" Caption="{l:Tr status.microphone}" DataContext="{Binding Microphone}" />
+      </Grid>
+
+      <Grid Grid.Column="2" ColumnDefinitions="*,*" ColumnSpacing="8" DataContext="{Binding Connections}" x:DataType="shell:ConnectionsViewModel"
+            IsVisible="{Binding HasMidi}">
+        <shell:DevicePickerView x:Name="MidiInputPicker" Caption="{l:Tr status.midiIn}" DataContext="{Binding MidiInput}" />
+        <shell:DevicePickerView x:Name="MidiOutputPicker" Grid.Column="1" Caption="{l:Tr status.midiOut}" DataContext="{Binding MidiOutput}" />
+      </Grid>
+
+      <TextBlock Grid.Column="3" DataContext="{Binding Shell.Status}" x:DataType="shell:StatusBarViewModel" Text="{Binding LateText}" FontSize="14" Opacity="0.7"
+                 VerticalAlignment="Center" IsVisible="{Binding HasLateCallbacks}" />
+
+      <Button Grid.Column="4" x:Name="PanicButton" Height="40" FontSize="14" DataContext="{Binding Connections}" x:DataType="shell:ConnectionsViewModel"
+              Content="{l:Tr status.panic}" Command="{Binding PanicCommand}" IsVisible="{Binding HasMidi}" ToolTip.Tip="{l:Tr status.panicTip}" />
+
+      <Grid Grid.Column="5" ColumnDefinitions="Auto,120,64" ColumnSpacing="4" DataContext="{Binding Master}" x:DataType="shell:MasterVolumeViewModel">
+        <Button x:Name="MuteButton" Classes="flat" Width="40" Height="44" Command="{Binding ToggleMuteCommand}"
+                AutomationProperties.Name="{l:Tr status.muteTip}" ToolTip.Tip="{l:Tr status.muteTip}">
+          <Panel>
+            <PathIcon Data="{StaticResource SoundIcon}" Width="18" Height="18" IsVisible="{Binding !IsSilent}" />
+            <PathIcon Data="{StaticResource MutedIcon}" Width="18" Height="18" IsVisible="{Binding IsSilent}" Foreground="{DynamicResource MutedBrush}" />
+          </Panel>
+        </Button>
+        <Slider x:Name="MasterSlider" Grid.Column="1" VerticalAlignment="Center" Minimum="{x:Static shell:MasterVolumeViewModel.MinDb}" Maximum="{x:Static shell:MasterVolumeViewModel.MaxDb}"
+                Value="{Binding VolumeDb}" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                ToolTip.Tip="{l:Tr status.volume}" AutomationProperties.Name="{l:Tr status.volume}" />
+        <Button Grid.Column="2" Classes="flat" Height="40" HorizontalAlignment="Stretch" FontSize="14" Content="{Binding Text}" Command="{Binding ResetCommand}"
+                ToolTip.Tip="{l:Tr player.resetVolume}" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

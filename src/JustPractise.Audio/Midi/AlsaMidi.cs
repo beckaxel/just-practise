@@ -22,7 +22,9 @@ internal sealed unsafe class AlsaMidi : IMidi
     private int _inPort;
     private Thread? _thread;
     private volatile bool _stop;
+    private string? _input;
 
+    private readonly Lock _outLock = new(); // die Statusleiste fragt nach Geräten, während Töne gesendet werden
     private nint _out;
     private int _outClient = -1;
     private int _outPort;
@@ -70,7 +72,7 @@ internal sealed unsafe class AlsaMidi : IMidi
             return false;
         }
 
-        foreach (var port in Ports(_in, AlsaSeq.CapRead | AlsaSeq.CapSubsRead))
+        foreach (var port in Sources())
         {
             Connect(port.Client, port.Port);
         }
@@ -92,23 +94,50 @@ internal sealed unsafe class AlsaMidi : IMidi
         _thread.Join();
         _thread = null;
         Close(ref _in);
+        _inClient = -1; // die Nummer kann danach ein anderes Programm bekommen
         _sources.Clear();
         _notes.Clear();
     }
 
-    public bool TryRead(out MidiNote note) => _notes.TryDequeue(out note);
-
-    public IReadOnlyList<string> Outputs()
+    public void UseInput(string? name)
     {
-        if (!OpenOutput())
+        if (name == _input)
         {
-            return [];
+            return;
         }
 
-        return [.. Ports(_out, AlsaSeq.CapWrite | AlsaSeq.CapSubsWrite).Select(port => port.Name)];
+        var running = IsRunning;
+        StopListening();
+        _input = name; // nur, während kein Empfangs-Thread läuft
+        if (running)
+        {
+            _ = StartListening();
+        }
+    }
+
+    public bool TryRead(out MidiNote note) => _notes.TryDequeue(out note);
+
+    public IReadOnlyList<string> Inputs() => Names(AlsaSeq.CapRead | AlsaSeq.CapSubsRead);
+
+    public IReadOnlyList<string> Outputs() => Names(AlsaSeq.CapWrite | AlsaSeq.CapSubsWrite);
+
+    private List<string> Names(uint caps)
+    {
+        lock (_outLock)
+        {
+            return OpenOutput() ? [.. Ports(_out, caps).Select(port => port.Name)] : [];
+        }
     }
 
     public bool Send(string output, byte status, byte data1, byte data2)
+    {
+        lock (_outLock)
+        {
+            return SendLocked(output, status, data1, data2);
+        }
+    }
+
+    private bool SendLocked(string output, byte status, byte data1, byte data2)
     {
         if (!OpenOutput())
         {
@@ -122,14 +151,28 @@ internal sealed unsafe class AlsaMidi : IMidi
         }
 
         var ev = default(AlsaSeq.Event);
-        ev.Type = (status & 0xF0) == 0x90 ? AlsaSeq.EventNoteOn : AlsaSeq.EventNoteOff;
+        ev.Type = (status & 0xF0) switch
+        {
+            0x90 => AlsaSeq.EventNoteOn,
+            0xB0 => AlsaSeq.EventController,
+            _ => AlsaSeq.EventNoteOff,
+        };
         ev.Queue = AlsaSeq.QueueDirect;
         ev.SourcePort = (byte)_outPort;
         ev.DestClient = (byte)target.Client;
         ev.DestPort = (byte)target.Port;
         ev.Channel = (byte)(status & 0x0F);
-        ev.Note = data1;
-        ev.Velocity = data2;
+        if (ev.Type == AlsaSeq.EventController)
+        {
+            ev.Param = data1;
+            ev.Value = data2;
+        }
+        else
+        {
+            ev.Note = data1;
+            ev.Velocity = data2;
+        }
+
         return AlsaSeq.snd_seq_event_output_direct(_out, &ev) >= 0;
     }
 
@@ -140,7 +183,8 @@ internal sealed unsafe class AlsaMidi : IMidi
             return true;
         }
 
-        if (!IsAvailable)
+        // Ohne Sequencer im Kernel gar nicht erst versuchen: libasound schreibt sonst bei jeder Abfrage eine Fehlermeldung.
+        if (!IsAvailable || !File.Exists("/dev/snd/seq"))
         {
             return false;
         }
@@ -243,8 +287,11 @@ internal sealed unsafe class AlsaMidi : IMidi
         }
     }
 
-    private bool IsReadable(int client, int port) =>
-        Ports(_in, AlsaSeq.CapRead | AlsaSeq.CapSubsRead).Any(p => p.Client == client && p.Port == port);
+    private bool IsReadable(int client, int port) => Sources().Any(p => p.Client == client && p.Port == port);
+
+    /// <summary>Die lesbaren Ports, auf die gehört wird: alle oder nur die des gewählten Geräts.</summary>
+    private IEnumerable<(string Name, int Client, int Port)> Sources() =>
+        Ports(_in, AlsaSeq.CapRead | AlsaSeq.CapSubsRead).Where(port => _input is null || port.Name == _input);
 
     /// <summary>Alle Ports mit diesen Fähigkeiten, außer dem System, Midi Through und der App selbst.</summary>
     private List<(string Name, int Client, int Port)> Ports(nint seq, uint caps)
@@ -311,8 +358,11 @@ internal sealed unsafe class AlsaMidi : IMidi
     public void Dispose()
     {
         StopListening();
-        Close(ref _out);
-        _outClient = -1;
+        lock (_outLock)
+        {
+            Close(ref _out);
+            _outClient = -1;
+        }
     }
 }
 
@@ -340,6 +390,7 @@ internal static unsafe partial class AlsaSeq
 
     public const byte EventNoteOn = 6;
     public const byte EventNoteOff = 7;
+    public const byte EventController = 10;
     public const byte EventPortStart = 63;
     public const byte EventPortExit = 64;
 
@@ -357,6 +408,8 @@ internal static unsafe partial class AlsaSeq
         [FieldOffset(16)] public byte Channel;
         [FieldOffset(17)] public byte Note;
         [FieldOffset(18)] public byte Velocity;
+        [FieldOffset(20)] public uint Param; // Controller: Nummer und Wert
+        [FieldOffset(24)] public int Value;
         [FieldOffset(16)] public byte AddrClient;
         [FieldOffset(17)] public byte AddrPort;
     }

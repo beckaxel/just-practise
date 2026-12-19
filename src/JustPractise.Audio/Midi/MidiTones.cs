@@ -14,6 +14,9 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
     /// <summary>So lange nach dem Anschlag kann ein Echo kommen; danach hat jemand den Ton selbst gespielt.</summary>
     private static readonly TimeSpan EchoWindow = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>Haltepedal, „All Sound Off“ und „All Notes Off“, jeweils mit dem Wert 0.</summary>
+    private static readonly byte[] SilencingControllers = [64, 120, 123];
+
     private readonly Lock _lock = new();
     private ITimer? _timer;
     private string? _output;
@@ -72,6 +75,39 @@ public sealed class MidiTones(IMidi midi, TimeProvider time, TimeSpan length) : 
             _echoUntil = time.GetTimestamp() + (long)(EchoWindow.TotalSeconds * time.TimestampFrequency);
             _timer = time.CreateTimer(_ => Release(), null, length, Timeout.InfiniteTimeSpan);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Beendet alles, was auf irgendeinem Gerät noch klingt, falls ein Note-off verloren ging: auf allen Kanälen Pedal
+    /// los, „All Sound Off“ und „All Notes Off“. Manche Geräte kennen diese Nachrichten nicht; deshalb kommt auf dem Kanal
+    /// der App zusätzlich für jede Taste ein Note-off. Das dauert etwas, also nicht auf dem UI-Thread aufrufen.
+    /// </summary>
+    public void Panic()
+    {
+        lock (_lock)
+        {
+            ReleaseLocked();
+            if (!midi.IsAvailable)
+            {
+                return;
+            }
+
+            foreach (var output in midi.Outputs())
+            {
+                for (var channel = 0; channel < 16; channel++)
+                {
+                    foreach (var controller in SilencingControllers)
+                    {
+                        _ = midi.Send(output, (byte)(0xB0 | channel), controller, 0);
+                    }
+                }
+
+                for (var note = 0; note < 128; note++)
+                {
+                    _ = midi.Send(output, 0x80, (byte)note, 0);
+                }
+            }
         }
     }
 

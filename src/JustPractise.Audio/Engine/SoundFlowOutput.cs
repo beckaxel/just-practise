@@ -9,7 +9,7 @@ using SoundFlow.Structs;
 namespace JustPractise.Audio.Engine;
 
 /// <summary>
-/// Ausgabe über SoundFlow (miniaudio): Standardgerät, geteilter Modus, 20 ms Puffer (Prüfpunkt 1 und 2; mit 10 ms meldete die App beim Laden verspätete Callbacks).
+/// Ausgabe über SoundFlow (miniaudio): Standardgerät oder ein gewähltes, geteilter Modus, 20 ms Puffer (Prüfpunkt 1 und 2; mit 10 ms meldete die App beim Laden verspätete Callbacks).
 /// Geöffnet wird mit der Rate des Mischers (siehe <see cref="MixSampleRate"/>).
 /// Der einzige Ort, an dem SoundFlow-Geräte angefasst werden.
 /// </summary>
@@ -34,25 +34,38 @@ public sealed class SoundFlowOutput : IAudioOutput
 
     public bool HasDevice => _device is not null;
 
+    public string? SelectedDevice { get; set; }
+
+    public IReadOnlyList<string> DeviceNames()
+    {
+        // Die Engine ersetzt ihre Liste beim Auffrischen; wer Geräte liest oder öffnet, hält sie deshalb so lange fest.
+        lock (Engine)
+        {
+            Engine.UpdateAudioDevicesInfo();
+            return [.. Engine.PlaybackDevices.Select(device => device.Name)];
+        }
+    }
+
+    /// <summary>Das gewünschte Gerät, sonst <c>null</c> für das Standardgerät. Nur unter der Sperre der Engine.</summary>
+    private DeviceInfo? FindSelected() =>
+        Engine.PlaybackDevices.Where(device => device.Name == SelectedDevice).Select(device => (DeviceInfo?)device).FirstOrDefault();
+
     public TimeSpan Period => TimeSpan.FromMilliseconds(BufferMilliseconds);
 
     /// <summary>
-    /// Fragt das Standardgerät nach seinem Format im geteilten Modus: unter WASAPI das Format des Mischers, unter
+    /// Fragt das gewünschte Gerät nach seinem Format im geteilten Modus: unter WASAPI das Format des Mischers, unter
     /// PulseAudio und PipeWire das des Ausgangs. Ohne Angabe gelten 48 kHz.
     /// </summary>
     public int MixSampleRate
     {
         get
         {
-            Engine.UpdateAudioDevicesInfo();
-            foreach (var device in Engine.PlaybackDevices)
+            lock (Engine)
             {
-                if (!device.IsDefault)
-                {
-                    continue;
-                }
-
-                foreach (var format in device.SupportedDataFormats ?? [])
+                Engine.UpdateAudioDevicesInfo();
+                var selected = FindSelected()
+                    ?? Engine.PlaybackDevices.Where(device => device.IsDefault).Select(device => (DeviceInfo?)device).FirstOrDefault();
+                foreach (var format in selected?.SupportedDataFormats ?? [])
                 {
                     if (format.SampleRate > 0 && (format.Flags & ExclusiveModeFlag) == 0)
                     {
@@ -84,7 +97,12 @@ public sealed class SoundFlowOutput : IAudioOutput
                 Playback = new DeviceSubConfig { ShareMode = ShareMode.Shared },
             };
 
-            _device = Engine.InitializePlaybackDevice(null, format, config);
+            lock (Engine)
+            {
+                Engine.UpdateAudioDevicesInfo();
+                _device = Engine.InitializePlaybackDevice(FindSelected(), format, config);
+            }
+
             _component = new CallbackComponent(Engine, format, callback);
             _device.MasterMixer.AddComponent(_component);
             _device.Start();

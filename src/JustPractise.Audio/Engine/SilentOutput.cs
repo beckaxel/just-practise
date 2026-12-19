@@ -18,6 +18,10 @@ public sealed class SilentOutput : IAudioOutput
 
     public bool HasDevice => false;
 
+    public string? SelectedDevice { get; set; }
+
+    public IReadOnlyList<string> DeviceNames() => [];
+
     public TimeSpan Period => TimeSpan.FromMilliseconds(PeriodMilliseconds);
 
     public int MixSampleRate => 48000;

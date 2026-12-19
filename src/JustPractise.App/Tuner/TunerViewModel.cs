@@ -99,11 +99,20 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
 
     /// <summary>Das Mikrofon ist offen und das Stimmgerät misst.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHearing))]
     public partial bool IsOn { get; private set; }
 
     /// <summary>Das Eingabegerät ließ sich nicht öffnen (kein Mikrofon oder keine Freigabe).</summary>
     [ObservableProperty]
     public partial bool IsUnavailable { get; private set; }
+
+    /// <summary>Das Mikrofon ist stummgeschaltet, für alle: Ein eingeschaltetes Stimmgerät pausiert, bis es freigegeben wird.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHearing))]
+    public partial bool IsMuted { get; private set; }
+
+    /// <summary>Eingeschaltet und nicht stumm.</summary>
+    public bool IsHearing => IsOn && !IsMuted;
 
     /// <summary>Seit dem Einschalten wurde ein Ton erkannt; der letzte bleibt stehen.</summary>
     [ObservableProperty]
@@ -214,17 +223,27 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         InputDevice = _memory.Value.InputDevice is { } saved && InputDevices.Contains(saved) ? saved : standard;
     }
 
-    /// <summary>Schaltet das Stimmgerät ein oder aus (Taste S). Eingeschaltet ist das Mikrofon offen.</summary>
+    /// <summary>
+    /// Schaltet das Stimmgerät ein oder aus (Taste S). Eingeschaltet ist das Mikrofon offen. Ist es stumm, gibt der Knopf es
+    /// frei, und das Stimmgerät läuft weiter oder geht an.
+    /// </summary>
     [RelayCommand]
     public void Toggle()
     {
+        if (_tracker.IsMuted)
+        {
+            IsUnavailable = false;
+            _ = _tracker.SetMuted(false);
+            CheckMicrophone();
+            if (IsOn || IsUnavailable)
+            {
+                return;
+            }
+        }
+
         if (IsOn)
         {
-            _tracker.Stop();
-            IsOn = false;
-            StopRecording();
-            ShowNoNote();
-            Level = 0;
+            TurnOff();
             return;
         }
 
@@ -234,12 +253,39 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         _startsAnew = true;
     }
 
+    private void TurnOff()
+    {
+        _tracker.Stop();
+        IsOn = false;
+        StopRecording();
+        ShowNoNote();
+        Level = 0;
+    }
+
+    /// <summary>Ob das Mikrofon stumm ist; ging es beim Freigeben oder Wechseln nicht wieder auf, ist das Stimmgerät aus.</summary>
+    private void CheckMicrophone()
+    {
+        IsMuted = _tracker.IsMuted;
+        if (IsOn && !IsMuted && !_tracker.IsRunning)
+        {
+            TurnOff();
+            IsUnavailable = true;
+        }
+    }
+
     /// <summary>Holt die jüngste Messung; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
     public void Tick()
     {
+        CheckMicrophone();
         if (!IsOn)
         {
             return;
+        }
+
+        if (IsMuted)
+        {
+            Level = 0;
+            _startsAnew = true;
         }
 
         var measured = _tracker.Measured;
@@ -301,7 +347,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             return;
         }
 
-        if (!IsOn)
+        if (!IsHearing)
         {
             Toggle();
         }
@@ -501,12 +547,8 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         }
 
         _memory.Update(memory => memory with { InputDevice = name });
-        if (IsOn)
-        {
-            // Auf dem neuen Gerät weitermessen.
-            Toggle();
-            Toggle();
-        }
+        _ = _tracker.UseDevice(name); // auf dem neuen Gerät weitermessen
+        CheckMicrophone();
     }
 
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
@@ -525,7 +567,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     {
         if (IsOn)
         {
-            Toggle();
+            TurnOff();
         }
     }
 

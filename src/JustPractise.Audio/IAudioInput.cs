@@ -18,4 +18,7 @@ public interface IAudioInput
     bool Open(string? deviceName, InputRing ring);
 
     void Close();
+
+    /// <summary>Der Name des offenen Geräts, soweit bekannt; sonst <c>null</c>.</summary>
+    string? DeviceName { get; }
 }

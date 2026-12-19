@@ -187,7 +187,16 @@ Der Modus **Mitspielen** zeigt links die **Bibliothek** wie [bisher](#dateibrows
     - Der Klang steht nur in den Einstellungen. In kleinen Fenstern scrollt alles unter der Schlaganzeige, damit der Player sichtbar bleibt.
   - **Werte:** Jeder hat − und +, Antippen öffnet eine Schnellauswahl: Tempo 40 bis 200 BPM in Zwanzigerschritten, alle zehn Bezeichnungen, Schläge 2, 3, 4, 6, 8 und 16, alle Unterteilungen von 1 (ohne) bis 6 (Sextolen), Swing 55, 60, 67 (triolisch) und 75 % (punktiert), zufällig stumm 10, 20, 35, 50 und 75 %.
 
-Ganz unten steht eine schmale **Statusleiste** mit dem Ausgabegerät und im Entwickler-Modus den verspäteten Audio-Callbacks.
+Ganz unten steht eine schmale **Statusleiste**. Sie zeigt, womit die App verbunden ist, jeweils unter einer kleinen Überschrift; lange Namen werden gekürzt und stehen beim Zeigen ganz da:
+
+- **Ausgabe:** das Ausgabegerät, oder in Rot, dass es keines gibt. Beim Wechseln läuft weiter, was gerade spielt.
+- **Mikrofon:** „aus“ oder, hervorgehoben, der Name des offenen Mikrofons. Offen ist immer höchstens eines, für Stimmgerät und Übungen gemeinsam. Das Symbol davor schaltet es stumm: Das Gerät wird wirklich geschlossen, und alles, was zuhört, pausiert. Alle Mikrofonknöpfe (Stimmgerät, Übungen) zeigen dann dasselbe rote, durchgestrichene Mikrofon. Ein Klick auf einen davon, auf das Symbol in der Statusleiste oder die Taste `S` gibt es wieder frei: Was pausiert hat, läuft weiter, und war das Werkzeug hinter dem Knopf aus, geht es gleich an.
+- **MIDI-Eingang:** Die Übungen hören auf alle angeschlossenen Geräte oder nur auf ein gewähltes. Was man an- oder absteckt, erscheint oder verschwindet nach höchstens etwa einer Sekunde.
+- **MIDI-Ausgang:** das Gerät, über das die Töne der Übungen klingen, oder „aus“ für die Lautsprecher (dieselbe Wahl wie „Töne über“ in den Einstellungen).
+- **Wechseln:** Ein Klick auf ein Gerät klappt die Liste zur Wahl auf. Die Wahl gilt pro Rechner. Fehlt ein gewähltes MIDI-Gerät, steht dort in Rot „nicht angeschlossen“; fehlt das gewählte Ausgabegerät oder Mikrofon, gilt das Standardgerät.
+- **MIDI-Panik:** beendet hängende Töne, wenn ein Note-off verloren ging, auf allen MIDI-Geräten und allen Kanälen. Auch in der App gelten danach alle Tasten als losgelassen.
+- **Gesamtlautstärke:** ein Regler von −40 dB bis 0 dB (Standard 0 dB, ganz links stumm) über Player, Metronom, Töne der Übungen und Klang des Übetimers; ihr Verhältnis bleibt. Das Symbol davor schaltet stumm, der Regler behält dabei seine Stelle. Ein Tipp auf den Wert setzt ihn zurück. Sie gilt pro Rechner. Stumm gilt nur bis zum Beenden, wie beim Mikrofon. MIDI-Geräte klingen selbst und haben ihre eigene Lautstärke.
+- Im Entwickler-Modus kommen die verspäteten Audio-Callbacks dazu.
 
 Das Fenster **Einstellungen** enthält alle Einstellungen, gruppiert nach Zugehörigkeit: Allgemein (Sprache, Design), Instrumente (öffnet ihr eigenes Fenster), Musikordner, Übetimer, Metronom, Stimmgerät, Töne der Übungen, Grundton-Generator, Updates und Entwickler-Modus.
 

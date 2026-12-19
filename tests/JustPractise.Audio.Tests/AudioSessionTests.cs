@@ -100,6 +100,33 @@ public sealed class AudioSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task KeepsPlayingOnAnotherDevice()
+    {
+        await _player.LoadAsync(Wav("a.wav", 48000, 2), cancellationToken: Token);
+        await WaitUntilDecoded();
+        _player.Play();
+        _output.Pull(50);
+
+        Assert.True(_session.UseDevice("Kopfhörer"));
+        Assert.Equal("Kopfhörer", _session.DeviceName);
+        _output.Pull(50);
+
+        Assert.True(_player.State.IsPlaying);
+        Assert.Equal(TimeSpan.FromSeconds(1), _player.State.Position);
+    }
+
+    [Fact]
+    public void GoesBackToThePreviousDeviceWhenTheNewOneFails()
+    {
+        var output = new FakeOutput { BrokenDevice = "kaputt" };
+        using var session = new AudioSession(output, new FileDecoder(_engine), TimeProvider.System);
+
+        Assert.False(session.UseDevice("kaputt"));
+        Assert.True(output.IsOpen);
+        Assert.Null(output.SelectedDevice);
+    }
+
+    [Fact]
     public async Task ComputesTheWaveformOnceTheFileIsDecoded()
     {
         await _player.LoadAsync(Wav("a.wav", 48000, 2), cancellationToken: Token);

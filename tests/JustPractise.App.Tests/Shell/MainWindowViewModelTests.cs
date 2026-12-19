@@ -398,6 +398,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
     private sealed class NoInput : IAudioInput
     {
+        public string? DeviceName => null;
+
         public int SampleRate => 48000;
 
         public IReadOnlyList<string> DeviceNames() => [];
@@ -437,10 +439,18 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
 
     private sealed class NoDevice : IAudioDevice
     {
+        public IReadOnlyList<string> DeviceNames() => [];
+
+        public bool UseDevice(string? name) => false;
+
         public bool IsAvailable => false;
 
         public string? Name => null;
 
         public long LateCallbacks => 0;
+
+        public void SetMasterVolume(double volumeDb)
+        {
+        }
     }
 }

@@ -6,6 +6,8 @@ namespace JustPractise.App.Tests.Tuner;
 /// <summary>Ein Eingabegerät, das beim Öffnen einen Sinus der gewünschten Frequenz liefert.</summary>
 internal sealed class ToneInput : IAudioInput
 {
+    public string? DeviceName => "Microphone";
+
     private InputRing? _ring;
 
     public double Frequency { get; set; } = 440;

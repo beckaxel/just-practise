@@ -2,11 +2,12 @@ namespace JustPractise.Audio.Midi;
 
 /// <summary>
 /// MIDI-Ein- und -Ausgang des Systems. Der Eingang hört, solange er läuft, auf alle angeschlossenen Geräte, auch auf
-/// später angesteckte; die Noten kommen auf einem eigenen Thread an und warten in einer Schlange auf <see cref="TryRead"/>.
+/// später angesteckte, oder nur auf ein gewähltes (<see cref="UseInput"/>); die Noten kommen auf einem eigenen Thread an und warten in einer Schlange auf <see cref="TryRead"/>.
 /// </summary>
 /// <remarks>
-/// <see cref="StartListening"/>, <see cref="StopListening"/> und <see cref="TryRead"/> kommen vom UI-Thread. <see cref="Outputs"/> und
-/// <see cref="Send"/> dürfen von beliebigen Threads kommen, aber nicht gleichzeitig (siehe <see cref="MidiTones"/>).
+/// <see cref="StartListening"/>, <see cref="StopListening"/> und <see cref="TryRead"/> kommen vom UI-Thread. <see cref="Inputs"/> und
+/// <see cref="Outputs"/> dürfen jederzeit von beliebigen Threads kommen, <see cref="Send"/> auch, aber nicht gleichzeitig mit
+/// einem zweiten <see cref="Send"/> (siehe <see cref="MidiTones"/>).
 /// </remarks>
 public interface IMidi : IDisposable
 {
@@ -26,8 +27,17 @@ public interface IMidi : IDisposable
 
     void StopListening();
 
+    /// <summary>
+    /// Hört nur noch auf dieses Gerät, auch wenn es erst später angesteckt wird; <c>null</c> für alle. Vom UI-Thread. Läuft
+    /// der Eingang schon, beginnt er neu, und gehaltene Tasten gelten als losgelassen.
+    /// </summary>
+    void UseInput(string? name);
+
     /// <summary>Holt die nächste empfangene Note, ohne zu warten.</summary>
     bool TryRead(out MidiNote note);
+
+    /// <summary>Die Namen der Geräte, die MIDI senden, so wie das System sie gerade kennt.</summary>
+    IReadOnlyList<string> Inputs();
 
     /// <summary>Die Namen der Geräte, die MIDI annehmen, so wie das System sie gerade kennt.</summary>
     IReadOnlyList<string> Outputs();

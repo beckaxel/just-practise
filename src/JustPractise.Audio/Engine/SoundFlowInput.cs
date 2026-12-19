@@ -20,12 +20,26 @@ public sealed class SoundFlowInput(MiniAudioEngine engine) : IAudioInput, IDispo
 
     public int SampleRate => 48000;
 
+    public string? DeviceName
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _device?.Info?.Name;
+            }
+        }
+    }
+
     public IReadOnlyList<string> DeviceNames()
     {
         try
         {
-            engine.UpdateAudioDevicesInfo();
-            return [.. engine.CaptureDevices.Select(device => device.Name)];
+            lock (engine)
+            {
+                engine.UpdateAudioDevicesInfo();
+                return [.. engine.CaptureDevices.Select(device => device.Name)];
+            }
         }
         catch (Exception exception) when (exception is InvalidOperationException or SoundFlow.Exceptions.BackendException)
         {
@@ -40,8 +54,6 @@ public sealed class SoundFlowInput(MiniAudioEngine engine) : IAudioInput, IDispo
             StopLocked();
             try
             {
-                engine.UpdateAudioDevicesInfo();
-                DeviceInfo? device = deviceName is null ? null : engine.CaptureDevices.FirstOrDefault(info => info.Name == deviceName);
                 var format = new AudioFormat
                 {
                     Format = SampleFormat.F32,
@@ -56,7 +68,13 @@ public sealed class SoundFlowInput(MiniAudioEngine engine) : IAudioInput, IDispo
                     Capture = new DeviceSubConfig { ShareMode = ShareMode.Shared },
                 };
                 _ring = ring;
-                _device = engine.InitializeCaptureDevice(device, format, config);
+                lock (engine) // siehe SoundFlowOutput.DeviceNames
+                {
+                    engine.UpdateAudioDevicesInfo();
+                    var device = engine.CaptureDevices.Where(info => info.Name == deviceName).Select(info => (DeviceInfo?)info).FirstOrDefault();
+                    _device = engine.InitializeCaptureDevice(device, format, config);
+                }
+
                 _device.OnAudioProcessed += OnAudio;
                 _device.Start();
                 return true;

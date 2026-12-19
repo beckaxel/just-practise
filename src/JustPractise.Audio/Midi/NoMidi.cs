@@ -25,6 +25,12 @@ internal sealed class NoMidi : IMidi
         return false;
     }
 
+    public void UseInput(string? name)
+    {
+    }
+
+    public IReadOnlyList<string> Inputs() => [];
+
     public IReadOnlyList<string> Outputs() => [];
 
     public bool Send(string output, byte status, byte data1, byte data2) => false;

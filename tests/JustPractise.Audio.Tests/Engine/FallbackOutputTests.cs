@@ -71,6 +71,10 @@ public sealed class FallbackOutputTests
 
         public bool HasDevice => false;
 
+        public string? SelectedDevice { get; set; }
+
+        public IReadOnlyList<string> DeviceNames() => [];
+
         public TimeSpan Period => TimeSpan.FromMilliseconds(10);
 
         public int MixSampleRate => throw new InvalidOperationException("no device");

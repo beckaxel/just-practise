@@ -1201,6 +1201,10 @@ internal sealed class SteppedOutput : IAudioOutput
 
     public bool HasDevice => true; // so the status bar shows the default device, as on a normal start
 
+    public string? SelectedDevice { get; set; }
+
+    public IReadOnlyList<string> DeviceNames() => [];
+
     public TimeSpan Period => TimeSpan.FromSeconds((double)BlockFrames / SampleRate);
 
     public int MixSampleRate => SampleRate;
@@ -1235,6 +1239,8 @@ internal sealed class SteppedOutput : IAudioOutput
 /// </summary>
 internal sealed class ToneInput : IAudioInput
 {
+    public string? DeviceName => "Microphone";
+
     private const double Frequency = 440;
     private InputRing? _ring;
     private long _sample;

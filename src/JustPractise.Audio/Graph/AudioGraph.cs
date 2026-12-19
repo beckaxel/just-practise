@@ -28,6 +28,8 @@ public sealed class AudioGraph(
     private readonly ToneVoice _tone = tone ?? new ToneVoice();
 
     private long _frame;
+    private float _masterGain = 1f;
+    private float _masterTarget = 1f;
 
     public int Channels { get; } = channels;
 
@@ -51,8 +53,31 @@ public sealed class AudioGraph(
             status.PublishBeat(beat.Frame, beat.IndexInBar, beat.Skipped);
         }
 
+        ApplyMaster(buffer);
         _frame += buffer.Length / Channels;
         status.PublishFrames(_frame);
+    }
+
+    /// <summary>Die Gesamtlautstärke, ganz am Ende der Mischung. Sie wechselt über einen Block hinweg, damit nichts knackt.</summary>
+    private void ApplyMaster(Span<float> buffer)
+    {
+        var frames = buffer.Length / Channels;
+        if (frames == 0 || (_masterGain == 1f && _masterTarget == 1f))
+        {
+            return;
+        }
+
+        var gain = _masterGain;
+        var step = (_masterTarget - gain) / frames;
+        _masterGain = _masterTarget;
+        for (var frame = 0; frame < frames; frame++)
+        {
+            gain += step;
+            for (var channel = 0; channel < Channels; channel++)
+            {
+                buffer[(frame * Channels) + channel] *= gain;
+            }
+        }
     }
 
     private void Apply(in AudioCommand command)
@@ -160,6 +185,9 @@ public sealed class AudioGraph(
                 break;
             case AudioCommandKind.AlarmVolume:
                 alarm?.SetVolume(command.Value);
+                break;
+            case AudioCommandKind.MasterVolume:
+                _masterTarget = Decibels.ToGain(command.Value);
                 break;
             case AudioCommandKind.None:
             default:

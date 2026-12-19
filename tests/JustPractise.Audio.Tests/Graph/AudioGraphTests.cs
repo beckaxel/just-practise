@@ -66,6 +66,24 @@ public sealed class AudioGraphTests
     }
 
     [Fact]
+    public void TheMasterVolumeScalesEverythingWithoutAJump()
+    {
+        Send(AudioCommand.MasterVolume(double.NegativeInfinity));
+        Send(AudioCommand.MetronomeStart());
+        var fading = Render(BlockFrames);
+        Assert.Contains(fading, sample => sample != 0); // blendet über einen Block aus
+        Assert.Equal(0f, fading[^1], 5);
+        Assert.All(Render(SampleRate), sample => Assert.Equal(0f, sample));
+
+        Send(AudioCommand.MetronomeStop());
+        Send(AudioCommand.MasterVolume(-6));
+        _ = Render(BlockFrames);
+        Send(AudioCommand.MetronomeStart());
+        var quiet = Render(_sound.Accented.Length);
+        Assert.Equal(_sound.Accented.ToArray().Max() * Decibels.ToGain(-6), quiet.Max(), 4);
+    }
+
+    [Fact]
     public void PlaysSubdivisionsWithTheirOwnClickButReportsOnlyBeats()
     {
         Send(AudioCommand.MetronomeSubdivisions(2));

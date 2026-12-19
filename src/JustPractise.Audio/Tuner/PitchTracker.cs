@@ -35,6 +35,24 @@ public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDispos
         }
     }
 
+    /// <summary>Der Name des offenen Eingabegeräts; <c>null</c>, wenn keins offen oder der Name unbekannt ist.</summary>
+    public string? DeviceName => IsRunning ? input.DeviceName : null;
+
+    /// <summary>Jemand will messen; das Gerät ist dann offen, außer es ist stumm oder ließ sich nicht öffnen.</summary>
+    public bool IsWanted
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _users > 0;
+            }
+        }
+    }
+
+    /// <summary>Stummgeschaltet: Das Gerät bleibt zu, auch wenn jemand messen will.</summary>
+    public bool IsMuted { get; private set; }
+
     /// <summary>Das jüngste Ergebnis; ohne Messung kein Ton.</summary>
     public PitchReading Latest
     {
@@ -60,28 +78,76 @@ public sealed class PitchTracker(IAudioInput input, TimeProvider time) : IDispos
     {
         lock (_lock)
         {
-            if (_timer is not null && deviceName == _device)
+            if ((_timer is not null || IsMuted) && deviceName == _device)
             {
                 _users++;
                 return true;
             }
 
-            StopLocked();
-            _ring = new InputRing(input.SampleRate * 2);
-            _detector = new PitchDetector(input.SampleRate, Window);
-            _buffer = new float[Window];
-            _latest = default;
-            if (!input.Open(deviceName, _ring))
+            if (!OpenLocked(deviceName))
             {
-                _ring = null;
                 return false;
             }
 
-            _device = deviceName;
             _users++;
-            _timer = time.CreateTimer(_ => Measure(), null, Interval, Interval);
             return true;
         }
+    }
+
+    /// <summary>
+    /// Schließt das Gerät sofort und hält es zu oder öffnet es wieder, falls noch jemand messen will. Gibt false zurück,
+    /// wenn es sich dabei nicht öffnen ließ.
+    /// </summary>
+    public bool SetMuted(bool muted)
+    {
+        lock (_lock)
+        {
+            if (muted == IsMuted)
+            {
+                return true;
+            }
+
+            IsMuted = muted;
+            if (muted)
+            {
+                StopLocked();
+                return true;
+            }
+
+            return _users == 0 || OpenLocked(_device);
+        }
+    }
+
+    /// <summary>Wechselt das Gerät für alle, die gerade messen. Gibt false zurück, wenn es sich nicht öffnen ließ.</summary>
+    public bool UseDevice(string? deviceName)
+    {
+        lock (_lock)
+        {
+            return _users == 0 || OpenLocked(deviceName);
+        }
+    }
+
+    /// <summary>Öffnet das Gerät neu; stumm merkt es sich nur, welches.</summary>
+    private bool OpenLocked(string? deviceName)
+    {
+        StopLocked();
+        _device = deviceName;
+        if (IsMuted)
+        {
+            return true;
+        }
+
+        _ring = new InputRing(input.SampleRate * 2);
+        _detector = new PitchDetector(input.SampleRate, Window);
+        _buffer = new float[Window];
+        if (!input.Open(deviceName, _ring))
+        {
+            _ring = null;
+            return false;
+        }
+
+        _timer = time.CreateTimer(_ => Measure(), null, Interval, Interval);
+        return true;
     }
 
     /// <summary>Einer hört auf zu messen; der letzte schließt das Gerät.</summary>

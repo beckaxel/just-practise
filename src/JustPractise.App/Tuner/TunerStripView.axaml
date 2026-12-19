@@ -131,15 +131,21 @@
         <tu:LevelMeter Classes="level" Level="{Binding Level}" Height="6"
                        EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       </StackPanel>
-      <Button x:Name="ToggleButton" Grid.Column="2" Classes="play" Classes.accent="{Binding IsOn}"
+      <Button x:Name="ToggleButton" Grid.Column="2" Classes="play" Classes.accent="{Binding IsHearing}"
               Command="{Binding ToggleCommand}">
         <ToolTip.Tip>
           <Panel>
-            <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
-            <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
+            <StackPanel IsVisible="{Binding !IsMuted}">
+              <TextBlock Text="{l:Tr tuner.toggle}" IsVisible="{Binding !IsUnavailable}" />
+              <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding IsUnavailable}" />
+            </StackPanel>
+            <TextBlock Text="{l:Tr tuner.unmute}" IsVisible="{Binding IsMuted}" />
           </Panel>
         </ToolTip.Tip>
-        <PathIcon Data="{StaticResource MicrophoneIcon}" />
+        <Panel>
+          <PathIcon Data="{StaticResource MicrophoneIcon}" IsVisible="{Binding !IsMuted}" />
+          <PathIcon Data="{StaticResource MicrophoneMutedIcon}" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding IsMuted}" />
+        </Panel>
       </Button>
     </Grid>
     <!-- Aufgeklappt darunter: was man beim Spielen umstellt; alles Weitere steht in den Einstellungen -->

@@ -12,7 +12,14 @@ internal sealed class FakeOutput : IAudioOutput
 
     public bool IsOpen => _callback is not null;
 
-    public string? DeviceName => IsOpen ? "Fake" : null;
+    public string? DeviceName => IsOpen ? SelectedDevice ?? "Fake" : null;
+
+    public string? SelectedDevice { get; set; }
+
+    /// <summary>Dieses Gerät lässt sich nicht öffnen.</summary>
+    public string? BrokenDevice { get; init; }
+
+    public IReadOnlyList<string> DeviceNames() => ["Fake", "Kopfhörer"];
 
     public bool HasDevice => IsOpen;
 
@@ -22,6 +29,12 @@ internal sealed class FakeOutput : IAudioOutput
 
     public void Open(int sampleRate, int channels, AudioCallback callback)
     {
+        if (SelectedDevice is not null && SelectedDevice == BrokenDevice)
+        {
+            _callback = null;
+            return;
+        }
+
         OpenedRates.Add(sampleRate);
         _channels = channels;
         _callback = callback;
