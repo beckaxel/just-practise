@@ -4,7 +4,7 @@ namespace JustPractise.App.Metronome;
 
 public sealed partial class MetronomeMoreView : UserControl
 {
-    /// <summary>Darunter passen Tempo, „Automatisch steigern“ und Tap nicht mehr nebeneinander.</summary>
+    /// <summary>Darunter passen Tempo, Tempotrainer und Tap nicht mehr nebeneinander.</summary>
     private const double NarrowWidth = 1120;
 
     public MetronomeMoreView()
@@ -13,7 +13,7 @@ public sealed partial class MetronomeMoreView : UserControl
         SizeChanged += (_, e) => PlaceTap(e.NewSize.Width < NarrowWidth);
     }
 
-    /// <summary>In schmalen Fenstern steht Tap neben dem Tempo und „Automatisch steigern“ darunter, sonst ganz rechts.</summary>
+    /// <summary>In schmalen Fenstern steht Tap neben dem Tempo und der Tempotrainer darunter, sonst ganz rechts.</summary>
     private void PlaceTap(bool isNarrow)
     {
         var groups = TempoRow.Children;

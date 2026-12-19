@@ -27,7 +27,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 ## Nach der neuen Oberfläche: Weitere Übungen
 
-Ist die neue Oberfläche fertig, kommen weitere Übungen dazu, unter anderem zu Rhythmus und Notenlesen sowie eine, die hilft, die Tonhöhe genau mit anderen zusammen zu treffen: Die App spielt einen lange gehaltenen Ton vor, und der Übende spielt ihn exakt in derselben Tonhöhe mit. Welche es werden und wie sie ablaufen, wird dann gemeinsam überlegt; ob sie schon zu 0.1.0 gehören, ist noch offen. Ideen stehen im [Konzept](funktionen.md#später).
+Ist die neue Oberfläche fertig, kommen weitere Übungen dazu, unter anderem zu Rhythmus und Notenlesen sowie eine zur Intonation, die hilft, die Tonhöhe genau mit anderen zusammen zu treffen: Die App spielt einen lange gehaltenen Ton vor, und der Übende spielt ihn exakt in derselben Tonhöhe mit. Welche es werden und wie sie ablaufen, wird dann gemeinsam überlegt; ob sie schon zu 0.1.0 gehören, ist noch offen. Ideen stehen im [Konzept](funktionen.md#später).
 
 ## Umfang der ersten Version
 

@@ -4,9 +4,9 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.TempoTrainerView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Automatisch steigern: alle n Takte um m BPM schneller, solange das Metronom läuft; das Häkchen schaltet es ein -->
+  <!-- Tempotrainer: alle n Takte um m BPM schneller, solange das Metronom läuft; das Häkchen schaltet es ein -->
   <Grid ColumnDefinitions="Auto,*">
-    <CheckBox x:Name="TrainerCheck" Classes="bare" IsChecked="{Binding IsTrainerOn}" AutomationProperties.Name="{l:Tr metronome.speedUp}"
+    <CheckBox x:Name="TrainerCheck" Classes="bare" IsChecked="{Binding IsTrainerOn}" AutomationProperties.Name="{l:Tr metronome.trainer}"
               ToolTip.Tip="{l:Tr metronome.trainerTip}" />
     <WrapPanel Grid.Column="1" ItemSpacing="6" LineSpacing="8" IsEnabled="{Binding IsTrainerOn}">
       <WrapPanel.Styles>

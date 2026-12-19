@@ -20,7 +20,7 @@
         </WrapPanel>
       </StackPanel>
       <StackPanel x:Name="SpeedUp" Spacing="4">
-        <TextBlock Classes="label" Text="{l:Tr metronome.speedUp}" />
+        <TextBlock Classes="label" Text="{l:Tr metronome.trainer}" />
         <m:TempoTrainerView />
       </StackPanel>
       <StackPanel x:Name="TapPart" Spacing="4">

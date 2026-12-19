@@ -162,7 +162,7 @@
           <TextBlock Classes="label" Text="{l:Tr tuner.history}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button x:Name="RecordButton" Classes="choice" Classes.accent="{Binding IsRecording}" Command="{Binding ToggleRecordingCommand}"
-                    AutomationProperties.Name="{l:Tr tuner.history}">
+                    AutomationProperties.Name="{l:Tr tuner.record}">
               <ToolTip.Tip>
                 <Panel>
                   <TextBlock Text="{l:Tr tuner.record}" IsVisible="{Binding !IsRecording}" />
