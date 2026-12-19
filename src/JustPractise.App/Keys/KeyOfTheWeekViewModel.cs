@@ -58,6 +58,10 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = "";
 
+    /// <summary>Dasselbe ausgeschrieben, z. B. „Karte 3 von 8“.</summary>
+    [ObservableProperty]
+    public partial string PositionText { get; private set; } = "";
+
     /// <summary>Der Fortschritt von 0 bis 1 für den kleinen Balken.</summary>
     [ObservableProperty]
     public partial double Progress { get; private set; }
@@ -93,6 +97,12 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
     /// <summary>Zieht die nächste Karte (Taste K, ein Tipp auf den Stapel oder „Nächste Karte“).</summary>
     [RelayCommand]
     public void Draw() => Apply(_deck.Draw(_random));
+
+    /// <summary>Zurück zur vorigen Karte dieser Runde.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void Back() => Apply(_deck.Back());
+
+    private bool CanGoBack => _deck.CanGoBack;
 
     [RelayCommand]
     private void UseSharpSixth() => FlatSixth = false;
@@ -151,6 +161,10 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
         HasCard = _deck.Current is not null;
         CardText = _deck.Current is { } current ? KeyName.Display(current, FlatSixth, naming) : "";
         ProgressText = string.Create(CultureInfo.InvariantCulture, $"{_deck.Position} / {_deck.Total}");
+        PositionText = _translator.Format(
+            HasCard ? "keyOfTheWeek.position" : "keyOfTheWeek.noPosition",
+            new Dictionary<string, object?> { ["position"] = _deck.Position, ["total"] = _deck.Total });
+        BackCommand.NotifyCanExecuteChanged();
         Progress = (double)_deck.Position / _deck.Total;
         Layers = Math.Clamp((int)Math.Ceiling((double)_deck.Deck.Count * MaxLayers / Math.Max(1, _deck.Total - 1)), 0, MaxLayers);
 
@@ -163,12 +177,23 @@ public sealed partial class KeyOfTheWeekViewModel : ObservableObject, ITool
         foreach (var choice in Keys)
         {
             choice.Label = KeyName.Display(choice.Key, FlatSixth, naming);
+            choice.Signature = Signature(choice.Position);
             choice.IsSelected = selected.Contains(choice.Key);
+            choice.IsCurrent = choice.Key == _deck.Current;
             choice.CanToggle = !(choice.IsSelected && selected.Count == 1);
         }
 
         _applying = false;
     }
+
+    /// <summary>Die Vorzeichen der Dur-Tonart, z. B. „3♯“.</summary>
+    private string Signature(int position) => position switch
+    {
+        0 => "",
+        < 6 => $"{position}♯",
+        6 => FlatSixth ? "6♭" : "6♯",
+        _ => $"{KeyDeck.Circle.Count - position}♭",
+    };
 
     private void OnTranslatorChanged(object? sender, PropertyChangedEventArgs e)
     {

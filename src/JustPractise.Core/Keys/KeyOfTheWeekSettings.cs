@@ -24,6 +24,9 @@ public sealed record KeyOfTheWeekSettings : IDataSection
     /// <summary>Der restliche Stapel von oben nach unten.</summary>
     public IReadOnlyList<string> Deck { get; init; } = [];
 
+    /// <summary>Die Karten dieser Runde vor der offenen, die älteste zuerst; damit geht es nach einem Neustart auch zurück.</summary>
+    public IReadOnlyList<string> Drawn { get; init; } = [];
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -31,10 +34,10 @@ public sealed record KeyOfTheWeekSettings : IDataSection
     public bool EffectiveFlatSixth => FlatSixth ?? false;
 
     [JsonIgnore]
-    public bool IsDefault => Keys.Count == 0 && FlatSixth is null && Current is null && Deck.Count == 0 && Unknown is not { Count: > 0 };
+    public bool IsDefault => Keys.Count == 0 && FlatSixth is null && Current is null && Deck.Count == 0 && Drawn.Count == 0 && Unknown is not { Count: > 0 };
 
     /// <summary>Der Stapel aus der Datei; unbekannte Namen zählen nicht.</summary>
-    public KeyDeck ToDeck() => new(Parse(Keys), KeyName.FromFile(Current), Parse(Deck));
+    public KeyDeck ToDeck() => new(Parse(Keys), KeyName.FromFile(Current), Parse(Deck), Parse(Drawn));
 
     /// <summary>Übernimmt den Stapel; alle zwölf gewählt wird nicht gespeichert.</summary>
     public KeyOfTheWeekSettings WithDeck(KeyDeck deck)
@@ -46,6 +49,7 @@ public sealed record KeyOfTheWeekSettings : IDataSection
             Keys = deck.Selected.Count == KeyDeck.Circle.Count ? [] : [.. deck.Selected.Select(key => KeyName.ToFile(key, flat))],
             Current = deck.Current is { } current ? KeyName.ToFile(current, flat) : null,
             Deck = [.. deck.Deck.Select(key => KeyName.ToFile(key, flat))],
+            Drawn = [.. deck.Drawn.Select(key => KeyName.ToFile(key, flat))],
         };
     }
 

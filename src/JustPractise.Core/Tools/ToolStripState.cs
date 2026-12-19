@@ -4,7 +4,10 @@ using JustPractise.Core.DataFiles;
 
 namespace JustPractise.Core.Tools;
 
-/// <summary>Ob der Streifen eines Werkzeugs zu sehen und ob er aufgeklappt ist; ab Werk beides nicht.</summary>
+/// <summary>
+/// Ob ein Werkzeug zu sehen und ob sein Streifen aufgeklappt ist; gespeichert wird nur, was von der Grundeinstellung des
+/// Werkzeugs abweicht.
+/// </summary>
 public sealed record ToolStripState : IDataSection
 {
     public static ToolStripState Default { get; } = new();

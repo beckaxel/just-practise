@@ -1,40 +1,59 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Keys.KeyOfTheWeekView"
              x:DataType="k:KeyOfTheWeekViewModel">
-  <!-- Die Einstellungen der Tonart der Woche: welche Töne im Stapel liegen, dazu F♯ oder G♭ -->
-  <StackPanel Spacing="16" Width="568">
-    <!-- Die zwölf Töne im Quintenzirkel, darüber die Schnellwahlen -->
-    <StackPanel Spacing="6">
-      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.keys}" />
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="choice" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
-        <Button Classes="choice" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
-        <Button Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllCommand}" />
-      </StackPanel>
-      <ItemsControl x:Name="KeyList" ItemsSource="{Binding Keys}" Margin="0,4,0,0">
+  <!--
+    Die Tonart der Woche mit allen Einstellungen: im Quintenzirkel die Töne des Stapels zum An- und Abwählen, in seiner Mitte
+    die offene Karte mit zurück und weiter, daneben Schnellwahlen und F♯ oder G♭. Dasselbe in Kopfzeile und Einstellungen.
+  -->
+  <Grid ColumnDefinitions="Auto,200" ColumnSpacing="24">
+    <Panel Width="360" Height="360">
+      <ItemsControl x:Name="Circle" ItemsSource="{Binding Keys}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <UniformGrid Columns="6" ColumnSpacing="8" RowSpacing="8" />
+            <c:CircleOfFifthsPanel />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="k:KeyChoice">
-            <ToggleButton Classes="key" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanToggle}" />
+            <c:CircleKeyButton Classes="card" Classes.selected="{Binding IsSelected}" Position="{Binding Position}" IsMarked="{Binding IsCurrent}"
+                               Text="{Binding Label}" Signature="{Binding Signature}" AutomationProperties.Name="{Binding Label}"
+                               Command="{Binding ToggleCommand}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="hint" Text="{l:Tr keyOfTheWeek.hint}" />
-    </StackPanel>
-
-    <StackPanel Spacing="6">
-      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.sixth}" />
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="choice" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
-        <Button Classes="choice" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button x:Name="BackButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.back}">
+            <PathIcon Data="{StaticResource CollapseIcon}" />
+          </Button>
+          <Panel MinWidth="96">
+            <TextBlock Text="{Binding CardText}" IsVisible="{Binding HasCard}" FontSize="48" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <TextBlock Text="–" IsVisible="{Binding !HasCard}" FontSize="48" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+          <Button x:Name="NextButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+            <PathIcon Data="{StaticResource ExpandIcon}" />
+          </Button>
+        </StackPanel>
+        <TextBlock Text="{Binding PositionText}" FontSize="15" Opacity="0.75" MaxWidth="180" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
       </StackPanel>
+    </Panel>
+
+    <StackPanel Grid.Column="1" Spacing="8">
+      <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.keys}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToOne}" Content="{l:Tr keyOfTheWeek.upToOne}" Command="{Binding SelectUpToOneCommand}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsUpToThree}" Content="{l:Tr keyOfTheWeek.upToThree}" Command="{Binding SelectUpToThreeCommand}" />
+      <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding IsAll}" Content="{l:Tr keyOfTheWeek.all}" Command="{Binding SelectAllCommand}" />
+      <TextBlock Classes="label" Margin="0,8,0,0" Text="{l:Tr keyOfTheWeek.sixth}" />
+      <UniformGrid Columns="2" ColumnSpacing="8">
+        <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
+        <Button Classes="choice" HorizontalAlignment="Stretch" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
+      </UniformGrid>
+      <TextBlock Classes="hint" Margin="0,4,0,0" FontSize="13" Text="{l:Tr keyOfTheWeek.hint}" />
     </StackPanel>
-  </StackPanel>
+  </Grid>
 </UserControl>

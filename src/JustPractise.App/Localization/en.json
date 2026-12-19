@@ -228,6 +228,9 @@
     "title": "Key of the week",
     "open": "Set up key of the week",
     "next": "Next card (K)",
+    "back": "Previous card",
+    "position": "Card {position} of {total}",
+    "noPosition": "None of {total} cards drawn yet",
     "draw": "Draw a card",
     "keys": "Keys in the deck",
     "upToOne": "up to 1 accidental",
@@ -631,6 +634,7 @@
     "resize": "Expand or collapse",
     "position": "Place in the window",
     "above": "Above the player",
-    "below": "Below the player"
+    "below": "Below the player",
+    "showInHeader": "Show in the header"
   }
 }

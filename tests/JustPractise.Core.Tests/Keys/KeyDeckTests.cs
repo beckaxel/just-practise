@@ -115,4 +115,42 @@ public sealed class KeyDeckTests
         Assert.Equal([0, 7, 5], new KeyDeck(KeyDeck.UpToOneAccidental, null, []).Selected);
         Assert.Equal([0, 7, 2, 9, 3, 10, 5], new KeyDeck(KeyDeck.UpToThreeAccidentals, null, []).Selected);
     }
+
+    [Fact]
+    public void GoesBackAndForthThroughTheCardsOfARound()
+    {
+        var random = new Random(7);
+        var first = new KeyDeck([0, 7, 2, 5], null, []).Draw(random);
+        var second = first.Draw(random);
+        var third = second.Draw(random);
+        Assert.False(first.CanGoBack);
+
+        var back = third.Back().Back();
+        Assert.Equal((first.Current, 1), (back.Current, back.Position));
+        Assert.Equal(first.Deck, back.Deck);
+        Assert.Same(back, back.Back());
+
+        var again = back.Draw(random).Draw(random);
+        Assert.Equal((third.Current, 3), (again.Current, again.Position));
+        Assert.Equal(third.Drawn, again.Drawn);
+    }
+
+    [Fact]
+    public void ANewRoundForgetsTheOldCards()
+    {
+        var deck = new KeyDeck([0, 7, 5], 7, [], [0, 5]);
+        Assert.True(deck.CanGoBack);
+        Assert.False(deck.Draw(new Random(1)).CanGoBack);
+    }
+
+    [Fact]
+    public void GoingBackSkipsDeselectedCards()
+    {
+        var deck = new KeyDeck([0, 7, 2, 5], 2, [5], [0, 7]).WithSelection([0, 5], new Random(1));
+        Assert.Equal([0], deck.Drawn);
+
+        var back = deck.Back();
+        Assert.Equal((0, 1), (back.Current, back.Position));
+        Assert.Equal([5], back.Deck); // die abgewählte offene Karte kommt nicht zurück in den Stapel
+    }
 }

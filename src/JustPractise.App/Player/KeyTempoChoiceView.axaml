@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:p="using:JustPractise.App.Player"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Player.KeyTempoChoiceView"
              x:DataType="p:KeyTempoViewModel">
@@ -12,29 +13,6 @@
       <Setter Property="FontSize" Value="17" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <!-- Die Felder des Quintenzirkels; sie zeichnen sich selbst -->
-    <Style Selector="p|CircleKeyButton">
-      <Setter Property="Template" Value="{x:Null}" />
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      <Setter Property="MarkBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-      <Setter Property="FontSize" Value="20" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="p|CircleKeyButton.minor">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="Normal" />
-    </Style>
-    <Style Selector="p|CircleKeyButton:pointerover">
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseMediumLowBrush}" />
-    </Style>
-    <Style Selector="p|CircleKeyButton.selected">
-      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="p|CircleKeyButton:disabled">
-      <Setter Property="Opacity" Value="0.3" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="14" />
@@ -61,12 +39,12 @@
             <ItemsControl x:Name="Circle" ItemsSource="{Binding Circle}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <p:CircleOfFifthsPanel />
+                  <c:CircleOfFifthsPanel />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:CircleKey">
-                  <p:CircleKeyButton Classes.minor="{Binding IsMinor}" Classes.selected="{Binding IsSelected}"
+                  <c:CircleKeyButton Classes.minor="{Binding IsMinor}" Classes.selected="{Binding IsSelected}"
                                      Position="{Binding Position}" IsInner="{Binding IsMinor}" IsMarked="{Binding IsOriginal}"
                                      Text="{Binding Label}" Signature="{Binding Signature}" IsEnabled="{Binding IsAvailable}"
                                      AutomationProperties.Name="{Binding Name}"

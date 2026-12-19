@@ -3,11 +3,11 @@ namespace JustPractise.Core.Keys;
 /// <summary>
 /// Der Kartenstapel der Tonart der Woche: Auf jeder Karte steht ein Grundton aus dem Quintenzirkel. Man zieht die
 /// oberste Karte, bis der Stapel leer ist; dann werden alle gewählten Töne neu gemischt, und der gerade gezogene liegt
-/// dabei nie oben. Töne sind klingende Tonklassen, 0 = C bis 11 = H.
+/// dabei nie oben. Innerhalb einer Runde geht es auch zurück zu den schon gezogenen Karten. Töne sind klingende Tonklassen, 0 = C bis 11 = H.
 /// </summary>
 public sealed class KeyDeck
 {
-    public KeyDeck(IEnumerable<int> selected, int? current, IEnumerable<int> deck)
+    public KeyDeck(IEnumerable<int> selected, int? current, IEnumerable<int> deck, IEnumerable<int>? drawn = null)
     {
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(deck);
@@ -15,6 +15,7 @@ public sealed class KeyDeck
         Selected = chosen.Count == 0 ? Circle : [.. Circle.Where(chosen.Contains)];
         Current = current is { } key ? PitchClass(key) : null;
         Deck = [.. deck.Select(PitchClass).Distinct().Where(key => key != Current && Selected.Contains(key))];
+        Drawn = [.. (drawn ?? []).Select(PitchClass).Distinct().Where(key => key != Current && Selected.Contains(key) && !Deck.Contains(key))];
     }
 
     /// <summary>Die zwölf Töne im Quintenzirkel: C, G, D, A, E, H, F♯, D♭, A♭, E♭, B, F.</summary>
@@ -38,6 +39,12 @@ public sealed class KeyDeck
     /// <summary>Der restliche Stapel, von oben nach unten.</summary>
     public IReadOnlyList<int> Deck { get; }
 
+    /// <summary>Die Karten dieser Runde, die vor der offenen lagen, die älteste zuerst.</summary>
+    public IReadOnlyList<int> Drawn { get; }
+
+    /// <summary>In dieser Runde lag schon eine andere Karte offen.</summary>
+    public bool CanGoBack => Drawn.Count > 0;
+
     /// <summary>Wie viele Karten im Spiel sind: alle gewählten.</summary>
     public int Total => Selected.Count;
 
@@ -48,9 +55,18 @@ public sealed class KeyDeck
     public KeyDeck Draw(Random random)
     {
         ArgumentNullException.ThrowIfNull(random);
-        var deck = Deck.Count > 0 ? Deck : Shuffle(Selected, random, Current);
-        return new KeyDeck(Selected, deck[0], deck.Skip(1));
+        if (Deck.Count == 0)
+        {
+            var shuffled = Shuffle(Selected, random, Current);
+            return new KeyDeck(Selected, shuffled[0], shuffled.Skip(1));
+        }
+
+        return new KeyDeck(Selected, Deck[0], Deck.Skip(1), Current is { } current ? [.. Drawn, current] : Drawn);
     }
+
+    /// <summary>Zurück zur vorigen Karte dieser Runde; die offene liegt dann wieder oben auf dem Stapel.</summary>
+    public KeyDeck Back() =>
+        CanGoBack ? new KeyDeck(Selected, Drawn[^1], Current is { } current ? [current, .. Deck] : Deck, Drawn.SkipLast(1)) : this;
 
     /// <summary>
     /// Wählt andere Töne: Abgewählte verlassen den Stapel, neu gewählte werden in den restlichen Stapel gemischt. Die
@@ -72,7 +88,7 @@ public sealed class KeyDeck
             deck.Insert(random.Next(deck.Count + 1), key);
         }
 
-        return new KeyDeck(chosen, Current, deck);
+        return new KeyDeck(chosen, Current, deck, Drawn);
     }
 
     private static List<int> Shuffle(IReadOnlyList<int> keys, Random random, int? notOnTop)

@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Rendering;
 
-namespace JustPractise.App.Player;
+namespace JustPractise.App.Controls;
 
 /// <summary>
 /// Ein Feld im Quintenzirkel als Knopf: ein Zwölftel des äußeren oder inneren Rings. Es zeichnet sich selbst und

@@ -268,19 +268,19 @@ Beispiel für `settings.json` (gekürzt):
     "instruments": [ { "name": "Tenorsax", "transposeSemitones": -14 } ],
     "selectedInstrument": "Tenorsax"
   },
-  "keyOfTheWeek": { "keys": ["C", "G", "D", "F", "Bb"], "flatSixth": false, "current": "G", "deck": ["F", "C"] },
+  "keyOfTheWeek": { "keys": ["C", "G", "D", "F", "Bb"], "flatSixth": false, "current": "G", "deck": ["F", "C"], "drawn": ["D"] },
   "shortcuts": { "metronome.toggle": "N" }
 }
 ```
 
 - **Gliederung:** ein Abschnitt pro Bereich (Sprache, Komponenten, Tastenkürzel). Abschnitte, die ganz auf Standardwerten stehen, und leere Listen werden nicht geschrieben.
-- **Platz der Werkzeuge:** `toolPositions` in `settings.json` nennt nur Abweichungen von der Grundeinstellung, z. B. `{ "tuner": "below" }`. Welche Streifen eingeblendet und aufgeklappt sind, steht in `device.json` unter `toolStrips` (`shown`, `expanded`).
+- **Platz der Werkzeuge:** `toolPositions` in `settings.json` nennt nur Abweichungen von der Grundeinstellung, z. B. `{ "tuner": "below" }`. Welche Streifen eingeblendet und aufgeklappt sind, steht in `device.json` unter `toolStrips` (`shown`, `expanded`); bei Tonart der Woche und Übetimer steht dort `"shown": false`, wenn sie ausgeblendet sind.
 - **Stimmgerät:** `tunerShowsSounding: true` an einem Instrument in `instruments.own` zeigt den klingenden statt des notierten Tons; `tuner.showsSounding` hält wie `transposeSemitones` fest, was gerade gilt.
 - **Klang des Übetimers:** `timer.sound` gilt für alle Instrumente (`enabled`, `sound` mit `alarmClock`, `gong`, `bell` oder `custom`, `file`, `volumeDb` von −30 bis +6). Steht `soundPerInstrument` auf `true`, gelten stattdessen die Einträge in `ownSounds`, über die Kennung des Instruments (`main` für das Hauptinstrument); fehlt einer, gilt `sound`. Beides bleibt beim Umschalten stehen. Wecker, Gong und Glocke berechnet die App selbst (`AlarmSound`), sie haben alle dieselbe Spitze.
 - **Betonte Schläge:** Die Eins ist ohne Angabe betont, `accentFirst: false` schaltet das ab. `accents` nennt die weiteren betonten Schläge, z. B. `[3]`; fehlt es, gibt es keine.
 - **Zufällig stumme Schläge:** `skip: true` in `current` schaltet es ein, `skipPercent` nennt die Wahrscheinlichkeit pro Schlag von 5 bis 90 (ohne Angabe 20). Ausgelost wird in `BeatClock` auf dem Audio-Thread.
 - **Lautstärke und Klang des Metronoms:** stehen neben `current`, nicht in einer Einstellung: `volumeDb` (Schläge), `accentVolumeDb` und `subdivisionVolumeDb`, dazu `sound` (Klangset, z. B. `woodblock`; `custom` für eigene Dateien mit `customAccentFile`, `customBeatFile`, `customSubdivisionFile` als absolute Pfade). Eine benannte Einstellung ändert Lautstärke und Klang also nicht. Liegt die Einstellungsdatei in einem Cloud-Ordner, kann ein Pfad auf einem anderen Rechner fehlen; dort klingt dann der Klick, und die App zeigt das an.
-- **Tonart der Woche:** `keys` sind die gewählten Töne (ohne Angabe alle zwölf), `flatSixth` wählt G♭ statt F♯, `current` ist die gezogene Karte und `deck` der restliche Stapel von oben nach unten. Die Töne stehen als klingende Tonklassen mit englischen Namen und `b`/`#` in der Datei, unabhängig von der Tonbezeichnung der Oberfläche.
+- **Tonart der Woche:** `keys` sind die gewählten Töne (ohne Angabe alle zwölf), `flatSixth` wählt G♭ statt F♯, `current` ist die gezogene Karte und `deck` der restliche Stapel von oben nach unten. `drawn` sind die Karten dieser Runde vor der offenen, die älteste zuerst; damit geht es auch nach einem Neustart zurück. Die Töne stehen als klingende Tonklassen mit englischen Namen und `b`/`#` in der Datei, unabhängig von der Tonbezeichnung der Oberfläche.
 - **Tastenkürzel:** Gespeichert werden nur die vom Nutzer geänderten Kürzel. Neue Standardkürzel aus Updates kommen so automatisch an.
 - **Instrumente** werden über ihren Namen angesprochen. Der Name muss eindeutig sein.
 - **Export und Import** betreffen nur die Einstellungen. Die Exportdatei ist eine Kopie von `settings.json` mit der Endung `.jpsettings`, ein eigenes Format gibt es nicht. Ein Import ersetzt die Einstellungen komplett und läuft durch dieselbe Migration wie das Lesen.

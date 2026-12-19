@@ -11,6 +11,9 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="4" />
   </Style>
+  <Style Selector="Button.flat:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <!-- Start/Pause der Werkzeuge: gleich groß, Symbol statt Text -->
   <Style Selector="Button.play">
     <Setter Property="Width" Value="64" />
@@ -71,6 +74,11 @@
   <!-- Dropdowns sind so breit wie ihr Inhalt; lange Texte werden gekürzt, waagrecht gescrollt wird nie -->
   <Style Selector="FlyoutPresenter">
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <!-- Für Dropdowns mit mehr als einer Liste; Fluent begrenzt sonst auf 456 -->
+  <Style Selector="FlyoutPresenter.wide">
+    <Setter Property="MaxWidth" Value="800" />
+    <Setter Property="Padding" Value="20" />
   </Style>
   <!-- Einträge im Menü der Kopfzeile, hoch genug für den Finger -->
   <Style Selector="MenuItem.header">
@@ -200,5 +208,32 @@
   <Style Selector="ToggleButton:checked:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundChecked}" />
     <Setter Property="Foreground" Value="{DynamicResource ToggleButtonForegroundChecked}" />
+  </Style>
+  <!-- Die Felder des Quintenzirkels; sie zeichnen sich selbst -->
+  <Style Selector="c|CircleKeyButton">
+    <Setter Property="Template" Value="{x:Null}" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    <Setter Property="MarkBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="c|CircleKeyButton.minor">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="c|CircleKeyButton:pointerover">
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseMediumLowBrush}" />
+  </Style>
+  <Style Selector="c|CircleKeyButton.selected">
+    <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <!-- Zum An- und Abwählen: Die offene Karte muss auch auf der Akzentfarbe zu erkennen sein -->
+  <Style Selector="c|CircleKeyButton.card">
+    <Setter Property="MarkBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+  <Style Selector="c|CircleKeyButton:disabled">
+    <Setter Property="Opacity" Value="0.3" />
   </Style>
 </Styles>

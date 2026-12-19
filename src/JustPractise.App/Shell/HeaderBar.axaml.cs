@@ -6,7 +6,7 @@ using JustPractise.App.Timer;
 
 namespace JustPractise.App.Shell;
 
-/// <summary>Die Kopfzeile der neuen Oberfläche: Modus, Instrument, Werkzeuge, Übetimer und Menü; nichts davon lässt sich ausblenden.</summary>
+/// <summary>Die Kopfzeile der neuen Oberfläche: Modus, Instrument, Werkzeuge und Menü. Was man ausblendet, holt das Menü zurück.</summary>
 public sealed partial class HeaderBar : UserControl
 {
     public HeaderBar() => InitializeComponent();

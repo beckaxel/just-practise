@@ -71,7 +71,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings),
                 new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, keyOfTheWeek,
-                new ToolStrips(tuner, metronome, _memory, _settings)),
+                new ToolStrips(tuner, metronome, keyOfTheWeek, timer, _memory, _settings)),
             pane,
             tools,
             new AboutViewModel(translator, new HelpLinks(translator)),

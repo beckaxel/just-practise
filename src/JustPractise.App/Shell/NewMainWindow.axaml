@@ -7,7 +7,7 @@
         Title="{l:Tr app.title}"
         Icon="/Assets/icon.png"
         Width="1000" Height="700"
-        MinWidth="940" MinHeight="480">
+        MinWidth="960" MinHeight="480">
   <DockPanel>
     <shell:HeaderBar DockPanel.Dock="Top" />
     <!-- Statusleiste: das Ausgabegerät, im Entwickler-Modus dazu verspätete Callbacks -->

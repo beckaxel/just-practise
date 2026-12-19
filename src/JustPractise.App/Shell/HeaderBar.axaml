@@ -3,186 +3,219 @@
              xmlns:shell="using:JustPractise.App.Shell"
              xmlns:i="using:JustPractise.App.Instruments"
              xmlns:t="using:JustPractise.App.Timer"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Shell.HeaderBar"
              x:DataType="shell:NewMainWindowViewModel">
   <!--
-    Die Kopfzeile, immer zu sehen: links der Modus, in der Mitte das Instrument, rechts Werkzeuge, Übetimer und Menü. Sie gibt
-    vor, worauf sich alles darunter bezieht.
+    Die Kopfzeile, immer zu sehen. Sie besteht aus Blöcken mit überall gleichem Abstand: ganz links der Modus, dann Instrument,
+    Stimmgerät und Metronom, Tonart der Woche und ganz rechts der Übetimer. Das Menü daneben zählt nicht als Block. Über
+    jedem Element steht mittig eine kleine Überschrift.
   -->
   <Border Padding="8,6,8,8" BorderThickness="0,0,0,1"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <Grid RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="2">
-      <!-- Das Instrument steht in der Mitte; nur in schmalen Fenstern rückt es für Werkzeuge und Übetimer nach links -->
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MinWidth="172" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" MinWidth="400" />
-      </Grid.ColumnDefinitions>
-      <!-- Kleine Überschriften, jede mittig über ihrem Element -->
-      <TextBlock Grid.Column="1" Classes="label" Text="{l:Tr header.instrument}" Margin="0" HorizontalAlignment="Center" />
-
-      <Grid Grid.RowSpan="2" ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="2" HorizontalAlignment="Left">
-        <TextBlock Grid.ColumnSpan="2" Classes="label" Text="{l:Tr header.mode}" Margin="0" HorizontalAlignment="Center" />
-        <Button Grid.Row="1" Classes="flat tab" FontSize="18" Classes.selected="{Binding !Shell.LibraryPane.IsExercises}"
-                Command="{Binding Shell.LibraryPane.ShowLibraryCommand}" Content="{l:Tr header.playAlong}"
-                ToolTip.Tip="{l:Tr header.playAlongTip}" />
-        <Button Grid.Row="1" Grid.Column="1" Classes="flat tab" FontSize="18" Classes.selected="{Binding Shell.LibraryPane.IsExercises}"
-                Command="{Binding Shell.LibraryPane.ShowExercisesCommand}" Content="{l:Tr header.practise}"
-                ToolTip.Tip="{l:Tr header.practiseTip}" />
-      </Grid>
-
-      <Button x:Name="InstrumentButton" Grid.Row="1" Grid.Column="1" Height="48" MinWidth="320" MaxWidth="360" Padding="16,4"
-              HorizontalContentAlignment="Stretch" Click="OnInstrument" ToolTip.Tip="{l:Tr header.instrumentTip}">
-        <FlyoutBase.AttachedFlyout>
-          <Flyout Placement="Bottom">
-            <StackPanel MinWidth="294">
-              <ItemsControl ItemsSource="{Binding Instruments.Items}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="i:InstrumentItem">
-                    <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            Click="OnInstrumentChosen">
-                      <Grid ColumnDefinitions="28,*,Auto">
-                        <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="17" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="{Binding TuningText}" FontSize="14" Opacity="0.65" Margin="16,0,0,0" VerticalAlignment="Center" />
-                      </Grid>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <Separator Classes="subtle" Margin="8,6" />
-              <Button Classes="flat entry" Click="OnEditInstruments">
-                <Grid ColumnDefinitions="28,*">
-                  <PathIcon Data="{StaticResource EditIcon}" />
-                  <TextBlock Grid.Column="1" Text="{l:Tr header.editInstruments}" VerticalAlignment="Center" />
-                </Grid>
-              </Button>
-            </StackPanel>
-          </Flyout>
-        </FlyoutBase.AttachedFlyout>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <Panel HorizontalAlignment="Center">
-            <TextBlock Text="{l:Tr header.chooseInstrument}" FontSize="18" IsVisible="{Binding !Instruments.HasSelected}" VerticalAlignment="Center" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding Instruments.HasSelected}">
-              <TextBlock Text="{Binding Instruments.Selected.Label}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding Instruments.Selected.TuningText}" FontSize="14" Opacity="0.65" VerticalAlignment="Center" />
-            </Grid>
-          </Panel>
-          <PathIcon Grid.Column="1" Classes="small" Data="{StaticResource ChevronDownIcon}" />
-        </Grid>
+    <DockPanel>
+      <Button x:Name="MenuButton" DockPanel.Dock="Right" Classes="flat tool" VerticalAlignment="Bottom" Margin="8,0,0,0" ToolTip.Tip="{l:Tr header.menu}">
+        <PathIcon Data="{StaticResource MenuIcon}" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Classes="header" Header="{l:Tr header.settings}" Command="{Binding Shell.OpenSettingsCommand}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr header.instruments}" Click="OnEditInstruments">
+              <MenuItem.Icon><PathIcon Data="{StaticResource NotesIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr header.theme}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource ThemeIcon}" /></MenuItem.Icon>
+              <MenuItem Classes="header" Header="{l:Tr header.themeSystem}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsSystem, Mode=TwoWay}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource MonitorIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr header.themeLight}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsLight, Mode=TwoWay}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource SunIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr header.themeDark}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsDark, Mode=TwoWay}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource MoonIcon}" /></MenuItem.Icon>
+              </MenuItem>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr header.fullScreen}" InputGesture="F11" Command="{Binding Shell.ToggleFullScreenCommand}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource FullScreenIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator Classes="subtle" Margin="12,6" />
+            <!-- Alle Werkzeuge zum Ein- und Ausblenden; das Menü bleibt dabei offen -->
+            <MenuItem Classes="header" Header="{l:Tr tuner.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Tuner.IsShown, Mode=TwoWay}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource TuningForkIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr metronome.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Metronome.IsShown, Mode=TwoWay}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource TempoIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr keyOfTheWeek.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.KeyOfTheWeek.IsShown, Mode=TwoWay}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource CardsIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr timer.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Timer.IsShown, Mode=TwoWay}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource TimerIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator Classes="subtle" Margin="12,6" />
+            <MenuItem Classes="header" Header="{l:Tr help.guide}" InputGesture="F1" Click="OnGuide">
+              <MenuItem.Icon><PathIcon Data="{StaticResource HelpIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr help.shortcuts}" Click="OnShortcuts">
+              <MenuItem.Icon><PathIcon Data="{StaticResource KeyboardIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr about.title}" Command="{Binding Shell.OpenAboutCommand}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource InfoIcon}" /></MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
       </Button>
 
-      <Grid Grid.Column="2" Grid.RowSpan="2" RowDefinitions="Auto,Auto" RowSpacing="2">
-        <!-- Werkzeuge ein- und ausblenden, mittig im freien Platz; der Balken des Übetimers wächst bis 260 neben seinem Knopf -->
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="1000*" MaxWidth="260" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="1" Classes="label" Text="{l:Tr tuner.title}" Margin="0,0,8,0" HorizontalAlignment="Center" />
-        <ToggleButton x:Name="TunerToggle" Grid.Row="1" Grid.Column="1" Classes="strip" Margin="0,0,8,0" IsChecked="{Binding Strips.Tuner.IsShown}" ToolTip.Tip="{l:Tr strips.tunerTip}">
-          <PathIcon Data="{StaticResource TuningForkIcon}" />
-        </ToggleButton>
-        <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr metronome.title}" Margin="0,0,16,0" HorizontalAlignment="Center" />
-        <ToggleButton x:Name="MetronomeToggle" Grid.Row="1" Grid.Column="2" Classes="strip" Margin="0,0,16,0" IsChecked="{Binding Strips.Metronome.IsShown}" ToolTip.Tip="{l:Tr strips.metronomeTip}">
-          <PathIcon Data="{StaticResource TempoIcon}" />
-        </ToggleButton>
-        <TextBlock Grid.Column="4" Grid.ColumnSpan="2" Classes="label" Text="{l:Tr timer.title}" Margin="0,0,8,0" HorizontalAlignment="Center" />
-        <t:TimerBar Grid.Row="1" Grid.Column="4" DataContext="{Binding Shell.Timer}" Height="48" FontSize="22" />
-        <Button x:Name="TimerButton" Grid.Row="1" Grid.Column="5" Margin="8,0" Classes="accent play" DataContext="{Binding Shell.Timer}" x:DataType="t:TimerViewModel" Click="OnTimer">
-          <ToolTip.Tip>
+      <c:BlockPanel>
+        <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="2">
+          <TextBlock Grid.ColumnSpan="2" Classes="label" Text="{l:Tr header.mode}" Margin="0" HorizontalAlignment="Center" />
+          <Button Grid.Row="1" Classes="flat tab" FontSize="18" Classes.selected="{Binding !Shell.LibraryPane.IsExercises}"
+                  Command="{Binding Shell.LibraryPane.ShowLibraryCommand}" Content="{l:Tr header.playAlong}"
+                  ToolTip.Tip="{l:Tr header.playAlongTip}" />
+          <Button Grid.Row="1" Grid.Column="1" Classes="flat tab" FontSize="18" Classes.selected="{Binding Shell.LibraryPane.IsExercises}"
+                  Command="{Binding Shell.LibraryPane.ShowExercisesCommand}" Content="{l:Tr header.practise}"
+                  ToolTip.Tip="{l:Tr header.practiseTip}" />
+        </Grid>
+
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="2" MinWidth="172" MaxWidth="340">
+          <TextBlock Classes="label" Text="{l:Tr header.instrument}" Margin="0" HorizontalAlignment="Center" />
+          <Button x:Name="InstrumentButton" Grid.Row="1" Height="48" Padding="16,4" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch" Click="OnInstrument" ToolTip.Tip="{l:Tr header.instrumentTip}">
+            <FlyoutBase.AttachedFlyout>
+              <Flyout Placement="Bottom">
+                <StackPanel MinWidth="294">
+                  <ItemsControl ItemsSource="{Binding Instruments.Items}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="i:InstrumentItem">
+                        <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Click="OnInstrumentChosen">
+                          <Grid ColumnDefinitions="28,*,Auto">
+                            <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="17" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding TuningText}" FontSize="14" Opacity="0.65" Margin="16,0,0,0" VerticalAlignment="Center" />
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Separator Classes="subtle" Margin="8,6" />
+                  <Button Classes="flat entry" Click="OnEditInstruments">
+                    <Grid ColumnDefinitions="28,*">
+                      <PathIcon Data="{StaticResource EditIcon}" />
+                      <TextBlock Grid.Column="1" Text="{l:Tr header.editInstruments}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                </StackPanel>
+              </Flyout>
+            </FlyoutBase.AttachedFlyout>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <Panel HorizontalAlignment="Center">
+                <TextBlock Text="{l:Tr header.chooseInstrument}" FontSize="18" IsVisible="{Binding !Instruments.HasSelected}" VerticalAlignment="Center" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding Instruments.HasSelected}">
+                  <TextBlock Text="{Binding Instruments.Selected.Label}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Instruments.Selected.TuningText}" FontSize="14" Opacity="0.65" VerticalAlignment="Center" />
+                </Grid>
+              </Panel>
+              <PathIcon Grid.Column="1" Classes="small" Data="{StaticResource ChevronDownIcon}" />
+            </Grid>
+          </Button>
+        </Grid>
+
+        <!-- Werkzeuge ein- und ausblenden -->
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto" RowSpacing="2" ColumnSpacing="8">
+          <TextBlock Classes="label" Text="{l:Tr tuner.title}" Margin="0" HorizontalAlignment="Center" />
+          <ToggleButton x:Name="TunerToggle" Grid.Row="1" Classes="strip" IsChecked="{Binding Strips.Tuner.IsShown}" ToolTip.Tip="{l:Tr strips.tunerTip}">
+            <PathIcon Data="{StaticResource TuningForkIcon}" />
+          </ToggleButton>
+          <TextBlock Grid.Column="1" Classes="label" Text="{l:Tr metronome.title}" Margin="0" HorizontalAlignment="Center" />
+          <ToggleButton x:Name="MetronomeToggle" Grid.Row="1" Grid.Column="1" Classes="strip" IsChecked="{Binding Strips.Metronome.IsShown}" ToolTip.Tip="{l:Tr strips.metronomeTip}">
+            <PathIcon Data="{StaticResource TempoIcon}" />
+          </ToggleButton>
+        </Grid>
+
+        <!-- Nur der Grundton mit zurück und weiter; Antippen klappt alles Weitere auf -->
+        <Grid x:Name="KeyBlock" RowDefinitions="Auto,Auto" RowSpacing="2" IsVisible="{Binding Strips.KeyOfTheWeek.IsShown}">
+          <TextBlock Classes="label" Text="{l:Tr keyOfTheWeek.title}" Margin="0" HorizontalAlignment="Center" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" DataContext="{Binding Shell.KeyOfTheWeek}" x:DataType="k:KeyOfTheWeekViewModel">
+            <Button x:Name="KeyBack" Classes="flat tool" Width="40" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.back}">
+              <PathIcon Data="{StaticResource CollapseIcon}" />
+            </Button>
+            <Button x:Name="KeyButton" Height="48" MinWidth="64" Padding="8,0" ToolTip.Tip="{l:Tr keyOfTheWeek.open}">
+              <Button.Flyout>
+                <Flyout Placement="Bottom" FlyoutPresenterClasses="wide">
+                  <k:KeyOfTheWeekView />
+                </Flyout>
+              </Button.Flyout>
+              <Panel>
+                <TextBlock Text="{Binding CardText}" FontSize="24" FontWeight="SemiBold" IsVisible="{Binding HasCard}" />
+                <TextBlock Text="–" FontSize="24" Opacity="0.5" IsVisible="{Binding !HasCard}" />
+              </Panel>
+            </Button>
+            <Button x:Name="KeyNext" Classes="flat tool" Width="40" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr keyOfTheWeek.next}">
+              <PathIcon Data="{StaticResource ExpandIcon}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="TimerBlock" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="2" MinWidth="168" MaxWidth="300"
+              IsVisible="{Binding Strips.Timer.IsShown}">
+          <TextBlock Grid.ColumnSpan="2" Classes="label" Text="{l:Tr timer.title}" Margin="0" HorizontalAlignment="Center" />
+          <t:TimerBar Grid.Row="1" DataContext="{Binding Shell.Timer}" Height="48" FontSize="22" />
+          <Button x:Name="TimerButton" Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Classes="accent play" DataContext="{Binding Shell.Timer}" x:DataType="t:TimerViewModel" Click="OnTimer">
+            <ToolTip.Tip>
+              <Panel>
+                <TextBlock Text="{l:Tr timer.start}" IsVisible="{Binding ShowsPlay}" />
+                <TextBlock Text="{l:Tr timer.pause}" IsVisible="{Binding IsRunning}" />
+                <TextBlock Text="{l:Tr timer.restart}" IsVisible="{Binding IsFinished}" />
+              </Panel>
+            </ToolTip.Tip>
+            <FlyoutBase.AttachedFlyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel MinWidth="180">
+                  <!-- Nach einer Pause: weiter mit dem Rest; darunter startet jede Zeit von vorn -->
+                  <Button Classes="flat entry" IsVisible="{Binding IsPaused}" Click="OnTimerResume">
+                    <Grid ColumnDefinitions="28,*">
+                      <PathIcon Data="{StaticResource PlayIcon}" />
+                      <TextBlock Grid.Column="1" Text="{l:Tr timer.resume}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                  <Separator Classes="subtle" IsVisible="{Binding IsPaused}" Margin="8,4" />
+                  <ItemsControl ItemsSource="{Binding StartChoices}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:Int32">
+                        <Button Classes="flat entry" Click="OnTimerChoice">
+                          <TextBlock Margin="28,0,0,0" Text="{Binding StringFormat='{}{0} min'}" VerticalAlignment="Center" />
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Separator Classes="subtle" Margin="8,4" />
+                  <Button Classes="flat entry" Click="OnTimerOther">
+                    <Grid ColumnDefinitions="28,*">
+                      <PathIcon Data="{StaticResource EditIcon}" />
+                      <TextBlock Grid.Column="1" Text="{l:Tr timer.other}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                  <Separator Classes="subtle" Margin="8,4" />
+                  <Button Classes="flat entry" Click="OnTimerSettings">
+                    <Grid ColumnDefinitions="28,*">
+                      <PathIcon Data="{StaticResource SettingsIcon}" />
+                      <TextBlock Grid.Column="1" Text="{l:Tr settings.title}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                </StackPanel>
+              </Flyout>
+            </FlyoutBase.AttachedFlyout>
             <Panel>
-              <TextBlock Text="{l:Tr timer.start}" IsVisible="{Binding ShowsPlay}" />
-              <TextBlock Text="{l:Tr timer.pause}" IsVisible="{Binding IsRunning}" />
-              <TextBlock Text="{l:Tr timer.restart}" IsVisible="{Binding IsFinished}" />
+              <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsRunning}" />
+              <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsRunning}" />
             </Panel>
-          </ToolTip.Tip>
-          <FlyoutBase.AttachedFlyout>
-            <Flyout Placement="BottomEdgeAlignedRight">
-              <StackPanel MinWidth="180">
-                <!-- Nach einer Pause: weiter mit dem Rest; darunter startet jede Zeit von vorn -->
-                <Button Classes="flat entry" IsVisible="{Binding IsPaused}" Click="OnTimerResume">
-                  <Grid ColumnDefinitions="28,*">
-                    <PathIcon Data="{StaticResource PlayIcon}" />
-                    <TextBlock Grid.Column="1" Text="{l:Tr timer.resume}" VerticalAlignment="Center" />
-                  </Grid>
-                </Button>
-                <Separator Classes="subtle" IsVisible="{Binding IsPaused}" Margin="8,4" />
-                <ItemsControl ItemsSource="{Binding StartChoices}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:Int32">
-                      <Button Classes="flat entry" Click="OnTimerChoice">
-                        <TextBlock Margin="28,0,0,0" Text="{Binding StringFormat='{}{0} min'}" VerticalAlignment="Center" />
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Separator Classes="subtle" Margin="8,4" />
-                <Button Classes="flat entry" Click="OnTimerOther">
-                  <Grid ColumnDefinitions="28,*">
-                    <PathIcon Data="{StaticResource EditIcon}" />
-                    <TextBlock Grid.Column="1" Text="{l:Tr timer.other}" VerticalAlignment="Center" />
-                  </Grid>
-                </Button>
-                <Separator Classes="subtle" Margin="8,4" />
-                <Button Classes="flat entry" Click="OnTimerSettings">
-                  <Grid ColumnDefinitions="28,*">
-                    <PathIcon Data="{StaticResource SettingsIcon}" />
-                    <TextBlock Grid.Column="1" Text="{l:Tr settings.title}" VerticalAlignment="Center" />
-                  </Grid>
-                </Button>
-              </StackPanel>
-            </Flyout>
-          </FlyoutBase.AttachedFlyout>
-          <Panel>
-            <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsRunning}" />
-            <PathIcon Data="{StaticResource PauseIcon}" IsVisible="{Binding IsRunning}" />
-          </Panel>
-        </Button>
-        <Button Grid.Row="1" Grid.Column="6" Classes="flat tool" ToolTip.Tip="{l:Tr header.menu}">
-          <PathIcon Data="{StaticResource MenuIcon}" />
-          <Button.Flyout>
-            <MenuFlyout Placement="BottomEdgeAlignedRight">
-              <MenuItem Classes="header" Header="{l:Tr header.settings}" Command="{Binding Shell.OpenSettingsCommand}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr header.instruments}" Click="OnEditInstruments">
-                <MenuItem.Icon><PathIcon Data="{StaticResource NotesIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr header.theme}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource ThemeIcon}" /></MenuItem.Icon>
-                <MenuItem Classes="header" Header="{l:Tr header.themeSystem}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsSystem, Mode=TwoWay}">
-                  <MenuItem.Icon><PathIcon Data="{StaticResource MonitorIcon}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Classes="header" Header="{l:Tr header.themeLight}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsLight, Mode=TwoWay}">
-                  <MenuItem.Icon><PathIcon Data="{StaticResource SunIcon}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Classes="header" Header="{l:Tr header.themeDark}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsDark, Mode=TwoWay}">
-                  <MenuItem.Icon><PathIcon Data="{StaticResource MoonIcon}" /></MenuItem.Icon>
-                </MenuItem>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr header.fullScreen}" InputGesture="F11" Command="{Binding Shell.ToggleFullScreenCommand}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource FullScreenIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <Separator Classes="subtle" Margin="12,6" />
-              <MenuItem Classes="header" Header="{l:Tr help.guide}" InputGesture="F1" Click="OnGuide">
-                <MenuItem.Icon><PathIcon Data="{StaticResource HelpIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr help.shortcuts}" Click="OnShortcuts">
-                <MenuItem.Icon><PathIcon Data="{StaticResource KeyboardIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr about.title}" Command="{Binding Shell.OpenAboutCommand}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource InfoIcon}" /></MenuItem.Icon>
-              </MenuItem>
-            </MenuFlyout>
-          </Button.Flyout>
-        </Button>
-      </Grid>
-    </Grid>
+          </Button>
+        </Grid>
+      </c:BlockPanel>
+    </DockPanel>
   </Border>
 </UserControl>

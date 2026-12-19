@@ -118,8 +118,9 @@ public sealed partial class NewMainWindow : Window
 
     private static bool IsShown(ShortcutAction action, NewMainWindowViewModel viewModel) => action switch
     {
-        ShortcutAction.OpenSettings or ShortcutAction.OpenGuide or ShortcutAction.ToggleFullScreen
-            or ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => true,
+        ShortcutAction.OpenSettings or ShortcutAction.OpenGuide or ShortcutAction.ToggleFullScreen => true,
+        ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => viewModel.Strips.Timer.IsShown,
+        ShortcutAction.KeyOfTheWeekDraw => viewModel.Strips.KeyOfTheWeek.IsShown,
         >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => !viewModel.Shell.LibraryPane.IsExercises,
         ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsShown,
         >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsShown,

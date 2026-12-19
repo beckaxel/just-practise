@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 
-namespace JustPractise.App.Player;
+namespace JustPractise.App.Controls;
 
 /// <summary>Legt alle Felder des Quintenzirkels übereinander auf dasselbe Quadrat; jedes zeichnet seinen Ausschnitt selbst.</summary>
 public sealed class CircleOfFifthsPanel : Panel

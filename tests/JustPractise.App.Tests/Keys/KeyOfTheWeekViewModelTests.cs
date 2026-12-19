@@ -135,4 +135,42 @@ public sealed class KeyOfTheWeekViewModelTests : IAsyncDisposable
         keys.Draw();
         Assert.Equal("1 / 12", keys.ProgressText);
     }
+
+    [Fact]
+    public async Task GoesBackEvenAfterARestart()
+    {
+        var settings = Settings();
+        var keys = new KeyOfTheWeekViewModel(settings, Translator("de"), new Random(1));
+        Assert.Equal("Noch keine von 12 Karten gezogen", keys.PositionText);
+        keys.Draw();
+        Assert.False(keys.BackCommand.CanExecute(null));
+        var first = keys.CardText;
+        keys.Draw();
+        var second = keys.CardText;
+        await settings.FlushAsync();
+
+        var again = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(99));
+        Assert.Equal("Karte 2 von 12", again.PositionText);
+        again.BackCommand.Execute(null);
+        Assert.Equal((first, "Karte 1 von 12"), (again.CardText, again.PositionText));
+        Assert.False(again.BackCommand.CanExecute(null));
+        again.Draw();
+        Assert.Equal(second, again.CardText);
+    }
+
+    [Fact]
+    public void TheCircleMarksTheOpenCardAndKeepsTheLastKeySelected()
+    {
+        var keys = new KeyOfTheWeekViewModel(Settings(), Translator("de"), new Random(1));
+        keys.Draw();
+        Assert.Equal(keys.CardText, keys.Keys.Single(key => key.IsCurrent).Label);
+        Assert.Equal(["", "1♯", "2♯", "3♯", "4♯", "5♯", "6♯", "5♭", "4♭", "3♭", "2♭", "1♭"], keys.Keys.Select(key => key.Signature));
+
+        foreach (var key in keys.Keys)
+        {
+            key.ToggleCommand.Execute(null);
+        }
+
+        Assert.Equal("F", keys.Keys.Single(key => key.IsSelected).Label);
+    }
 }

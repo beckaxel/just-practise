@@ -158,6 +158,10 @@
 
           <shell:SettingsSection Group="Timer" Title="{l:Tr timer.title}" Icon="{StaticResource TimerIcon}" DataContext="{Binding TimerAlarm}" x:DataType="t:TimerAlarmViewModel">
             <TextBlock Classes="toolTitle" Text="{l:Tr timer.title}" />
+            <shell:SettingItem Title="{l:Tr strips.showInHeader}" Keywords="{l:Tr settings.words.position}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <CheckBox Content="{l:Tr strips.showInHeader}" IsChecked="{Binding Strips.Timer.IsShown}" />
+            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr timer.forAllInstruments}" Keywords="{l:Tr settings.words.timer}">
               <StackPanel Spacing="2">
                 <CheckBox Content="{l:Tr timer.forAllInstruments}" IsChecked="{Binding IsShared}" />
@@ -273,6 +277,10 @@
 
           <shell:SettingsSection Group="KeyOfTheWeek" Title="{l:Tr keyOfTheWeek.title}" Icon="{StaticResource CardsIcon}">
             <TextBlock Classes="toolTitle" Text="{l:Tr keyOfTheWeek.title}" />
+            <shell:SettingItem Title="{l:Tr strips.showInHeader}" Keywords="{l:Tr settings.words.position}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <CheckBox Content="{l:Tr strips.showInHeader}" IsChecked="{Binding Strips.KeyOfTheWeek.IsShown}" />
+            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr keyOfTheWeek.keys}" Keywords="{l:Tr settings.words.keyOfTheWeek}">
               <k:KeyOfTheWeekView DataContext="{Binding KeyOfTheWeek}" HorizontalAlignment="Left" />
             </shell:SettingItem>

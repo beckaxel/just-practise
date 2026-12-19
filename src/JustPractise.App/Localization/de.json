@@ -228,6 +228,9 @@
     "title": "Tonart der Woche",
     "open": "Tonart der Woche einstellen",
     "next": "Nächste Karte (K)",
+    "back": "Vorherige Karte",
+    "position": "Karte {position} von {total}",
+    "noPosition": "Noch keine von {total} Karten gezogen",
     "draw": "Karte ziehen",
     "keys": "Tonarten im Stapel",
     "upToOne": "bis 1 Vorzeichen",
@@ -631,6 +634,7 @@
     "resize": "Auf- oder zuklappen",
     "position": "Platz im Fenster",
     "above": "Über dem Player",
-    "below": "Unter dem Player"
+    "below": "Unter dem Player",
+    "showInHeader": "In der Kopfzeile anzeigen"
   }
 }

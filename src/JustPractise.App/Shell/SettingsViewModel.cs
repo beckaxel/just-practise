@@ -94,7 +94,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Bei dieser Gruppe öffnet sich das Fenster; <c>null</c> heißt ganz oben.</summary>
     public SettingsGroup? StartGroup { get; set; }
 
-    /// <summary>Stimmgerät und Metronom in der neuen Oberfläche: wo sie stehen.</summary>
+    /// <summary>Die Werkzeuge der neuen Oberfläche: ob und wo sie zu sehen sind.</summary>
     public ToolStrips Strips { get; }
 
     /// <summary>Die neue Oberfläche kennt eigene Instrumente und die Lage der Werkzeuge; in der alten fehlt beides.</summary>
