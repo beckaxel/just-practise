@@ -2,28 +2,12 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Media;
 using JustPractise.Core.Tuner;
 
 namespace JustPractise.App.Tuner;
-
-/// <summary>Was der Verlauf zeigt; nach jeder Messung ein neues Objekt, damit er sich neu zeichnet.</summary>
-/// <remarks>
-/// Mit Absicht kein Record: Die Punkte sind immer dieselbe Liste. Zwei Objekte wären dann gleich, die Änderung würde
-/// nicht gemeldet, und der Verlauf bliebe stehen.
-/// </remarks>
-/// <param name="now">die Zeit am rechten Rand, auch wenn gerade kein Ton erkannt wird</param>
-/// <param name="nameOf">der angezeigte Name zu einem klingenden Halbton</param>
-public sealed class PitchTrace(IReadOnlyList<PitchPoint> points, TimeSpan now, Func<int, string> nameOf)
-{
-    public static PitchTrace Empty { get; } = new([], TimeSpan.Zero, _ => "");
-
-    public IReadOnlyList<PitchPoint> Points { get; } = points;
-
-    public TimeSpan Now { get; } = now;
-
-    public string NameOf(int midi) => nameOf(midi);
-}
 
 /// <summary>
 /// Der Verlauf der Tonhöhe: eine Linie von −50 bis +50 Cent um den jeweils gespielten Ton, das Neueste rechts. Der
@@ -31,12 +15,15 @@ public sealed class PitchTrace(IReadOnlyList<PitchPoint> points, TimeSpan now, F
 /// </summary>
 /// <remarks>
 /// Messungen kommen nur 25-mal pro Sekunde. Damit die Linie nicht ruckelt, läuft sie mit jedem Bild weiter, knapp
-/// hinter der jüngsten Messung; ist das Mikrofon aus, holt sie auf und bleibt stehen.
+/// hinter der jüngsten Messung. Nach dem Stopp steht sie, und der Ausschnitt lässt sich bis zum Anfang zurückziehen.
 /// </remarks>
 public sealed class PitchHistoryChart : Control
 {
     public static readonly StyledProperty<PitchTrace> TraceProperty =
         AvaloniaProperty.Register<PitchHistoryChart, PitchTrace>(nameof(Trace), PitchTrace.Empty);
+
+    public static readonly StyledProperty<TimeSpan> PositionProperty =
+        AvaloniaProperty.Register<PitchHistoryChart, TimeSpan>(nameof(Position), defaultBindingMode: BindingMode.TwoWay);
 
     public static readonly StyledProperty<IBrush?> InTuneBrushProperty =
         AvaloniaProperty.Register<PitchHistoryChart, IBrush?>(nameof(InTuneBrush));
@@ -68,17 +55,32 @@ public sealed class PitchHistoryChart : Control
     /// <summary>Wie stark sie schneller oder langsamer wird, wenn der Abstand nicht stimmt (pro Sekunde).</summary>
     private const double Correction = 2;
 
-    private TimeSpan _shown;
+    /// <summary>Liegt die Anzeige weiter zurück, springt sie nach vorn, statt aufzuholen.</summary>
+    private static readonly TimeSpan MaxLag = TimeSpan.FromSeconds(1);
+
+    /// <summary>So weit geht es mit einer Raste des Mausrads.</summary>
+    private static readonly TimeSpan WheelStep = TimeSpan.FromSeconds(1);
+
+    private IPointer? _pointer;
+    private double _pressX;
+    private TimeSpan _pressPosition;
     private TimeSpan? _lastFrame;
     private bool _isAnimating;
 
     static PitchHistoryChart() => AffectsRender<PitchHistoryChart>(
-        TraceProperty, InTuneBrushProperty, EmptyBrushProperty, MarkBrushProperty, TextElement.FontFamilyProperty);
+        TraceProperty, PositionProperty, InTuneBrushProperty, EmptyBrushProperty, MarkBrushProperty, TextElement.FontFamilyProperty);
 
     public PitchTrace Trace
     {
         get => GetValue(TraceProperty);
         set => SetValue(TraceProperty, value);
+    }
+
+    /// <summary>Die Zeit am rechten Rand.</summary>
+    public TimeSpan Position
+    {
+        get => GetValue(PositionProperty);
+        set => SetValue(PositionProperty, value);
     }
 
     /// <summary>Das Band des sauberen Bereichs.</summary>
@@ -108,20 +110,32 @@ public sealed class PitchHistoryChart : Control
         base.OnPropertyChanged(change);
         if (change.Property == TraceProperty)
         {
-            Follow();
+            var (old, trace) = change.GetOldAndNewValue<PitchTrace>();
+            Cursor = trace.CanScroll ? new Cursor(StandardCursorType.SizeWestEast) : null;
+            if (trace.IsRunning)
+            {
+                Follow();
+            }
+            else
+            {
+                // Gerade gestoppt: ans Ende. Sonst bleibt die Stelle, z. B. wenn nur die Tonnamen wechseln.
+                MoveTo(old.IsRunning || old.Points.Count == 0 ? trace.Duration : Position);
+            }
         }
     }
+
+    private void MoveTo(TimeSpan position) => SetCurrentValue(PositionProperty, Trace.Clamp(position));
 
     /// <summary>Stößt das Weiterlaufen an, wenn es neuere Messungen gibt als die gezeigten.</summary>
     private void Follow()
     {
-        var newest = Trace.Now;
-        if (Trace.Points.Count == 0 || _shown > newest || newest - _shown > PitchHistory.Reserve || !IsEffectivelyVisible)
+        var newest = Trace.Duration;
+        if (Position > newest || newest - Position > MaxLag || !IsEffectivelyVisible)
         {
-            _shown = newest; // Leer, gerade erst sichtbar oder zu weit zurück: gleich ans Ende.
+            SetCurrentValue(PositionProperty, newest); // Neu begonnen, gerade erst sichtbar oder zu weit zurück: gleich ans Ende.
         }
 
-        if (!_isAnimating && _shown < newest && TopLevel.GetTopLevel(this) is { } top)
+        if (!_isAnimating && Position < newest && TopLevel.GetTopLevel(this) is { } top)
         {
             _isAnimating = true;
             _lastFrame = null;
@@ -132,21 +146,20 @@ public sealed class PitchHistoryChart : Control
     private void OnFrame(TimeSpan time)
     {
         _isAnimating = false;
-        if (TopLevel.GetTopLevel(this) is not { } top)
+        if (!Trace.IsRunning || TopLevel.GetTopLevel(this) is not { } top)
         {
             return;
         }
 
-        var newest = Trace.Now;
+        var newest = Trace.Duration;
         if (_lastFrame is { } last)
         {
-            var speed = Math.Max(0.5, 1 + (Correction * ((newest - _shown).TotalSeconds - Lag)));
-            var next = _shown + ((time - last) * speed);
-            _shown = next < newest ? next : newest;
-            InvalidateVisual();
+            var speed = Math.Max(0.5, 1 + (Correction * ((newest - Position).TotalSeconds - Lag)));
+            var next = Position + ((time - last) * speed);
+            SetCurrentValue(PositionProperty, next < newest ? next : newest);
         }
 
-        if (_shown < newest && IsEffectivelyVisible)
+        if (Position < newest && IsEffectivelyVisible)
         {
             _lastFrame = time;
             _isAnimating = true;
@@ -154,9 +167,67 @@ public sealed class PitchHistoryChart : Control
         }
     }
 
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerPressed(e);
+        if (_pointer is null && Trace.CanScroll && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _pointer = e.Pointer;
+            _pressX = e.GetPosition(this).X;
+            _pressPosition = Position;
+            e.Pointer.Capture(this);
+            e.PreventGestureRecognition();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Die Linie bleibt unter dem Finger: Nach rechts ziehen geht zurück.</summary>
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerMoved(e);
+        if (e.Pointer == _pointer && Trace.CanScroll && Bounds.Width > LabelWidth)
+        {
+            e.Handled = true;
+            MoveTo(_pressPosition - ((e.GetPosition(this).X - _pressX) / (Bounds.Width - LabelWidth) * PitchTrace.Window));
+        }
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerReleased(e);
+        if (e.Pointer == _pointer)
+        {
+            e.Handled = true;
+            _pointer = null;
+            e.Pointer.Capture(null);
+        }
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _pointer = null;
+    }
+
+    /// <summary>Nach oben oder links drehen geht zurück.</summary>
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPointerWheelChanged(e);
+        if (Trace.CanScroll)
+        {
+            e.Handled = true;
+            MoveTo(Position - ((e.Delta.X + e.Delta.Y) * WheelStep));
+        }
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // damit die ganze Fläche reagiert
         if (MarkBrush is not { } mark || Bounds.Width <= LabelWidth || Bounds.Height <= NameHeight)
         {
             return;
@@ -202,19 +273,28 @@ public sealed class PitchHistoryChart : Control
     {
         var trace = Trace;
         var points = trace.Points;
-        if (points.Count == 0)
+        var position = Position;
+
+        // Nur der Ausschnitt: ab dem Anfang des Tons, der am linken Rand liegt oder gerade hinausgeschoben wurde.
+        var first = PitchRecording.FirstFrom(points, position - PitchTrace.Window - MaxLag);
+        while (first > 0 && first < points.Count && Continues(points, first))
+        {
+            first--;
+        }
+
+        if (first == points.Count)
         {
             return;
         }
 
-        double X(PitchPoint point) => area.Right - ((_shown - point.At) / PitchHistory.Length * area.Width);
+        double X(PitchPoint point) => area.Right - ((position - point.At) / PitchTrace.Window * area.Width);
 
         var line = new Pen(mark, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         var nextName = double.NegativeInfinity;
-        for (var start = 0; start < points.Count;)
+        for (var start = first; start < points.Count && points[start].At <= position;)
         {
             var end = start + 1;
-            while (end < points.Count && points[end].Midi == points[start].Midi && points[end].At - points[end - 1].At <= MaxGap)
+            while (end < points.Count && Continues(points, end))
             {
                 end++;
             }
@@ -259,6 +339,10 @@ public sealed class PitchHistoryChart : Control
             start = end;
         }
     }
+
+    /// <summary>Der Punkt gehört zum selben Ton wie der davor.</summary>
+    private static bool Continues(IReadOnlyList<PitchPoint> points, int index) =>
+        points[index].Midi == points[index - 1].Midi && points[index].At - points[index - 1].At <= MaxGap;
 
     private FormattedText Text(string text, double size, IBrush brush) => new(
         text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(TextElement.GetFontFamily(this)), size, brush);

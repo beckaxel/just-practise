@@ -2,6 +2,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Localization;
+using JustPractise.App.Player;
 using JustPractise.Audio.Tuner;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Tuner;
@@ -31,8 +32,8 @@ public sealed partial class TranspositionChoice(int semitones) : ObservableObjec
 /// <remarks>
 /// Aufrufe kommen vom UI-Thread; gemessen wird im <see cref="PitchTracker"/>, <see cref="Tick"/> holt das Ergebnis ab.
 /// Die Abweichung wird leicht geglättet, damit die Anzeige ruhig steht; bei einem neuen Ton springt sie sofort.
-/// Endet der Ton, bleibt er stehen, bis der nächste erkannt wird oder das Mikrofon ausgeht. Der Verlauf bleibt auch
-/// dann, bis man ihn leert.
+/// Endet der Ton, bleibt er stehen, bis der nächste erkannt wird oder das Mikrofon ausgeht. Dann endet auch die
+/// Aufzeichnung des Verlaufs; sie bleibt zum Anschauen, bis man sie schließt oder eine neue beginnt.
 /// </remarks>
 public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposable
 {
@@ -68,7 +69,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly Translator _translator;
     private readonly TimeProvider _time;
-    private readonly PitchHistory _history = new();
+    private PitchRecording? _recording;
     private long _lastMeasured = -1;
     private long _lastPitchAt;
     private int _midi;
@@ -90,7 +91,6 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         ReferenceHz = saved.Tuner.EffectiveReferenceHz;
         Accidentals = saved.Language.EffectiveAccidentals;
         ShowsSounding = saved.Tuner.ShowsSounding == true;
-        ShowsHistory = memory.Value.TunerHistory != false;
         Transpositions = [.. CommonTranspositions.Select(semitones => new TranspositionChoice(semitones))];
         Transposition = saved.Tuner.EffectiveTransposeSemitones;
         Relabel();
@@ -161,14 +161,22 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     [ObservableProperty]
     public partial string TuningText { get; private set; } = "";
 
-    /// <summary>Aufgeklappt ist neben dem Tachometer der Verlauf der Tonhöhe zu sehen.</summary>
+    /// <summary>Der Verlauf der Tonhöhe wird gerade aufgezeichnet.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ClearHistoryCommand))]
-    public partial bool ShowsHistory { get; private set; }
+    [NotifyCanExecuteChangedFor(nameof(CloseRecordingCommand))]
+    public partial bool IsRecording { get; private set; }
 
-    /// <summary>Der Verlauf der letzten Sekunden.</summary>
+    /// <summary>Es gibt eine Aufzeichnung, laufend oder gestoppt; aufgeklappt ist sie neben dem Tachometer zu sehen.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ClearHistoryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloseRecordingCommand))]
+    public partial bool HasRecording { get; private set; }
+
+    /// <summary>Die Länge der Aufzeichnung, z. B. „1:05“.</summary>
+    [ObservableProperty]
+    public partial string RecordingTime { get; private set; } = "";
+
+    /// <summary>Was der Verlauf zeigt.</summary>
+    [ObservableProperty]
     public partial PitchTrace Trace { get; private set; } = PitchTrace.Empty;
 
     /// <summary>Kammerton in Hz, 415 bis 466.</summary>
@@ -214,6 +222,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
         {
             _tracker.Stop();
             IsOn = false;
+            StopRecording();
             ShowNoNote();
             Level = 0;
             return;
@@ -239,23 +248,26 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             return;
         }
 
-        // Der Verlauf zählt Messungen statt der Zeit: Die Abfrage läuft nicht im selben Takt, das würde ihn verzerren.
-        // Nach dem Einschalten trennt eine kleine Lücke das Neue vom Alten.
-        _history.Advance(_lastMeasured < 0 ? NewNoteGap : (measured - _lastMeasured) * PitchTracker.Interval);
+        // Die Aufzeichnung zählt Messungen statt der Zeit: Die Abfrage läuft nicht im selben Takt, das würde sie verzerren.
+        var recording = IsRecording ? _recording : null;
+        recording?.Advance(_lastMeasured < 0 ? PitchTracker.Interval : (measured - _lastMeasured) * PitchTracker.Interval);
         _lastMeasured = measured;
         var reading = _tracker.Latest;
         ShowLevel(reading.LevelDb);
         if (reading.HasPitch)
         {
             Show(TunedNote.ExactMidi(reading.Frequency, ReferenceHz));
-            _history.Add(_midi, _cents);
+            recording?.Add(_midi, _cents);
         }
         else if (_time.GetElapsedTime(_lastPitchAt) > NewNoteGap)
         {
             _startsAnew = true;
         }
 
-        ShowHistory();
+        if (recording is not null)
+        {
+            ShowRecording();
+        }
     }
 
     [RelayCommand]
@@ -276,24 +288,58 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
     [RelayCommand]
     private void ShowSounding() => ShowsSounding = true;
 
+    /// <summary>
+    /// Beginnt eine neue Aufzeichnung oder stoppt die laufende. Das Mikrofon geht bei Bedarf an; lässt es sich nicht
+    /// öffnen, bleibt die alte Aufzeichnung. Nach dem Stopp läuft das Stimmgerät weiter.
+    /// </summary>
     [RelayCommand]
-    private void ToggleHistory()
+    private void ToggleRecording()
     {
-        ShowsHistory = !ShowsHistory;
-        _memory.Update(memory => memory with { TunerHistory = ShowsHistory ? null : false });
+        if (IsRecording)
+        {
+            StopRecording();
+            return;
+        }
+
+        if (!IsOn)
+        {
+            Toggle();
+        }
+
+        if (IsOn)
+        {
+            _recording = new PitchRecording();
+            IsRecording = true;
+            HasRecording = true;
+            ShowRecording();
+        }
     }
 
-    /// <summary>Leert den Verlauf; gemessen wird weiter.</summary>
-    [RelayCommand(CanExecute = nameof(CanClearHistory))]
-    private void ClearHistory()
+    /// <summary>Verwirft die gestoppte Aufzeichnung; es bleibt der Tachometer.</summary>
+    [RelayCommand(CanExecute = nameof(CanCloseRecording))]
+    private void CloseRecording()
     {
-        _history.Clear();
-        ShowHistory();
+        _recording = null;
+        HasRecording = false;
+        ShowRecording();
     }
 
-    private void ShowHistory() => Trace = new PitchTrace(_history.Points, _history.Now, NameOf);
+    private bool CanCloseRecording() => HasRecording && !IsRecording;
 
-    private bool CanClearHistory() => ShowsHistory && Trace.Points.Count > 0;
+    private void StopRecording()
+    {
+        if (IsRecording)
+        {
+            IsRecording = false;
+            ShowRecording();
+        }
+    }
+
+    private void ShowRecording()
+    {
+        Trace = _recording is { } recording ? new PitchTrace(recording.Points, recording.Duration, IsRecording, NameOf) : PitchTrace.Empty;
+        RecordingTime = PlayerViewModel.FormatTime(Trace.Duration);
+    }
 
     [RelayCommand]
     private void LowerReference() => ReferenceHz--;
@@ -392,7 +438,7 @@ public sealed partial class TunerViewModel : ObservableObject, ITool, IDisposabl
             NoteName = NameOf(_midi);
         }
 
-        ShowHistory();
+        ShowRecording();
     }
 
     partial void OnTranspositionChanged(int value)

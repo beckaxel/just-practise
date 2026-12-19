@@ -27,9 +27,6 @@ public sealed record DeviceMemory
     /// <summary>Das Eingabegerät des Stimmgeräts (Name); <c>null</c> für das Standardgerät.</summary>
     public string? InputDevice { get; init; }
 
-    /// <summary>Das aufgeklappte Stimmgerät zeigt den Verlauf der Tonhöhe; ohne Angabe ja.</summary>
-    public bool? TunerHistory { get; init; }
-
     /// <summary>
     /// Wo die Töne der Übungen klingen: der Name eines MIDI-Geräts, z. B. eines E-Pianos; <c>null</c> für den
     /// Lautsprecher.

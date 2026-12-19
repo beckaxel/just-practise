@@ -576,9 +576,10 @@
     "sounding": "sounding",
     "writtenTip": "The note as written in the music for your instrument",
     "soundingTip": "The note that actually sounds, as on a piano",
-    "history": "History",
-    "historyTip": "Show or hide the pitch history",
-    "clearHistory": "Clear the history"
+    "history": "Record history",
+    "record": "Record the pitch (no sound), switches the microphone on if needed",
+    "stopRecording": "Stop recording and look back",
+    "closeRecording": "Close and discard the recording"
   },
   "help": {
     "tip": "Help: user guide and keyboard shortcuts (F1 opens the guide)",

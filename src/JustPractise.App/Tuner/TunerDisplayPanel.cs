@@ -4,7 +4,7 @@ using Avalonia.Controls;
 namespace JustPractise.App.Tuner;
 
 /// <summary>
-/// Das aufgeklappte Stimmgerät (Kinder: Ton mit Tachometer, Verlauf, Pegel), von links nach rechts. Ist es zu schmal,
+/// Das aufgeklappte Stimmgerät (Kinder: Ton mit Tachometer, aufgezeichneter Verlauf, Pegel), von links nach rechts. Ist es zu schmal,
 /// steht der Verlauf unter dem Tachometer; der Pegel steht immer rechts daneben, über die ganze Höhe. Ohne Verlauf
 /// stehen Tachometer und Pegel in der Mitte.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class TunerDisplayPanel : Panel
     private const double MaxGaugeWidth = 554;
 
     private const double MinHistoryWidth = 240;
-    private const double HistoryHeight = 130;
+    private const double HistoryHeight = 170;
 
     private Control Gauge => Children[0];
 

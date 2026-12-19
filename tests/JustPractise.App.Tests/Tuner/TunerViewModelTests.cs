@@ -124,7 +124,7 @@ public sealed class TunerViewModelTests : IAsyncDisposable
         Assert.False(tuner.IsTransposing);
         tuner.Transposition = 9; // E♭
         _input.Frequency = 261.6256;
-        tuner.ToggleCommand.Execute(null);
+        tuner.ToggleRecordingCommand.Execute(null);
         Measure(tuner);
         Assert.Equal(("A", "in E♭"), (tuner.NoteName, tuner.Hint));
 
@@ -137,54 +137,101 @@ public sealed class TunerViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void ShowsTheHistoryUnlessSwitchedOff()
+    public void RecordsOnlyOnRequestAndSwitchesTheMicrophoneOn()
     {
         var tuner = Create();
-        Assert.True(tuner.ShowsHistory);
+        Assert.False(tuner.HasRecording);
 
-        tuner.ToggleHistoryCommand.Execute(null);
+        tuner.ToggleRecordingCommand.Execute(null);
 
-        Assert.False(tuner.ShowsHistory);
-        Assert.False(Create().ShowsHistory);
+        Assert.True(tuner.IsOn);
+        Assert.True(tuner.IsRecording);
+        Assert.True(tuner.HasRecording);
+        Assert.False(tuner.CloseRecordingCommand.CanExecute(null));
     }
 
     [Fact]
-    public void ReportsEveryNewPointOfTheHistory()
+    public void ReportsEveryNewPointOfTheRecording()
     {
         var tuner = Create();
         tuner.ToggleCommand.Execute(null);
+        Measure(tuner);
+        Assert.Empty(tuner.Trace.Points); // ohne Aufzeichnung nichts
+
+        tuner.ToggleRecordingCommand.Execute(null);
         var reported = 0;
         tuner.PropertyChanged += (_, e) => reported += e.PropertyName == nameof(TunerViewModel.Trace) ? 1 : 0;
-
         for (var i = 0; i < 3; i++)
         {
             Measure(tuner);
         }
 
         Assert.Equal(3, reported);
+        Assert.Equal(PitchTracker.Interval, tuner.Trace.Points[0].At);
         Assert.Equal(PitchTracker.Interval, tuner.Trace.Points[2].At - tuner.Trace.Points[1].At); // im Takt der Messung
     }
 
     [Fact]
-    public void KeepsTheHistoryUntilCleared()
+    public void KeepsTheWholeRecordingAfterTheStopUntilClosed()
     {
         var tuner = Create();
-        tuner.ToggleCommand.Execute(null);
-        Measure(tuner);
-        _time.Advance(TimeSpan.FromMilliseconds(40));
-        Measure(tuner);
+        tuner.ToggleRecordingCommand.Execute(null);
+        for (var i = 0; i < 300; i++)
+        {
+            Measure(tuner);
+        }
+
         _input.Frequency = 0;
-        _time.Advance(TimeSpan.FromSeconds(5));
         Measure(tuner);
-        Assert.Equal(2, tuner.Trace.Points.Count);
-        Assert.Equal(PitchTracker.Interval, tuner.Trace.Now - tuner.Trace.Points[1].At); // läuft ohne Ton weiter
+        Assert.Equal(PitchTracker.Interval, tuner.Trace.Duration - tuner.Trace.Points[^1].At); // läuft ohne Ton weiter
+        Assert.False(tuner.Trace.CanScroll);
+
+        tuner.ToggleRecordingCommand.Execute(null);
+        Measure(tuner);
+        Assert.True(tuner.IsOn); // das Stimmgerät läuft weiter
+        Assert.Equal(300, tuner.Trace.Points.Count);
+        Assert.Equal("0:12", tuner.RecordingTime);
+        Assert.True(tuner.Trace.CanScroll);
+
+        tuner.CloseRecordingCommand.Execute(null);
+        Assert.False(tuner.HasRecording);
+        Assert.Empty(tuner.Trace.Points);
+        Assert.False(tuner.CloseRecordingCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void StopsRecordingWithTheMicrophoneAndStartsAnew()
+    {
+        var tuner = Create();
+        tuner.ToggleRecordingCommand.Execute(null);
+        Measure(tuner);
+        Measure(tuner);
 
         tuner.ToggleCommand.Execute(null);
-        Assert.Equal(2, tuner.Trace.Points.Count); // auch ohne Mikrofon
+        Assert.False(tuner.IsRecording);
+        Assert.Equal(2, tuner.Trace.Points.Count);
 
-        tuner.ClearHistoryCommand.Execute(null);
-        Assert.Empty(tuner.Trace.Points);
-        Assert.False(tuner.ClearHistoryCommand.CanExecute(null));
+        _input.Fails = true;
+        tuner.ToggleRecordingCommand.Execute(null);
+        Assert.False(tuner.IsRecording);
+        Assert.Equal(2, tuner.Trace.Points.Count); // ohne Mikrofon bleibt die alte
+
+        _input.Fails = false;
+        tuner.ToggleRecordingCommand.Execute(null);
+        Measure(tuner);
+        Assert.Single(tuner.Trace.Points);
+    }
+
+    [Fact]
+    public void KeepsTheVisiblePartInsideTheRecording()
+    {
+        static double Clamp(double duration, double position) =>
+            new PitchTrace([], TimeSpan.FromSeconds(duration), false, _ => "").Clamp(TimeSpan.FromSeconds(position)).TotalSeconds;
+
+        Assert.Equal(10, Clamp(60, 3)); // am Anfang
+        Assert.Equal(30, Clamp(60, 30));
+        Assert.Equal(60, Clamp(60, 99));
+        Assert.Equal(4, Clamp(4, 1)); // kürzer als der Ausschnitt
     }
 
     [Fact]

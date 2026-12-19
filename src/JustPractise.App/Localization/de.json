@@ -576,9 +576,10 @@
     "sounding": "klingend",
     "writtenTip": "Der Ton, wie er in den Noten deines Instruments steht",
     "soundingTip": "Der Ton, der wirklich klingt, wie am Klavier",
-    "history": "Verlauf",
-    "historyTip": "Verlauf der Tonhöhe ein- oder ausblenden",
-    "clearHistory": "Verlauf leeren"
+    "history": "Verlauf aufzeichnen",
+    "record": "Tonhöhe aufzeichnen (ohne Ton), schaltet bei Bedarf das Mikrofon ein",
+    "stopRecording": "Aufzeichnung stoppen und anschauen",
+    "closeRecording": "Aufzeichnung schließen und verwerfen"
   },
   "help": {
     "tip": "Hilfe: Bedienungsanleitung und Tastenkürzel (F1 öffnet die Anleitung)",
