@@ -22,10 +22,12 @@ public sealed partial class DevicePickerView : UserControl
 
     private void OnChosen(object? sender, RoutedEventArgs e)
     {
+        // Erst auswerten, dann schließen: Danach hat der Knopf in der Liste keinen DataContext mehr.
+        var choice = (sender as Button)?.DataContext as DeviceChoice;
         PickerButton.Flyout?.Hide();
-        if (DataContext is DevicePicker picker && sender is Button { DataContext: DeviceChoice choice })
+        if (choice is not null)
         {
-            picker.ChooseCommand.Execute(choice);
+            (DataContext as DevicePicker)?.ChooseCommand.Execute(choice);
         }
     }
 }
