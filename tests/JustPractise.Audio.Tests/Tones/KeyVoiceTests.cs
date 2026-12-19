@@ -59,14 +59,22 @@ public sealed class KeyVoiceTests
         voice.Press(0, 100, Ones, 1);
         voice.Render(buffer, 2);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var key = 0; key < 40; key++)
+        // Wie in BeatClockTests: Ein echtes Leck legt in jedem Durchgang Speicher an, die Laufzeitumgebung (z. B. beim
+        // Nachkompilieren) nur ab und zu. Mindestens ein Durchgang muss also ganz ohne Allokation laufen.
+        var allocated = new List<long>();
+        for (var attempt = 0; attempt < 5 && (allocated.Count == 0 || allocated[^1] != 0); attempt++)
         {
-            voice.Press(key, 100, Ones, 1.1);
-            voice.Render(buffer, 2);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var key = 0; key < 40; key++)
+            {
+                voice.Press(key, 100, Ones, 1.1);
+                voice.Render(buffer, 2);
+            }
+
+            voice.ReleaseAll();
+            allocated.Add(GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        voice.ReleaseAll();
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, allocated[^1]);
     }
 }
