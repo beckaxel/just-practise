@@ -46,7 +46,7 @@ public sealed partial class RootGeneratorViewModel : ObservableObject, ITool
     /// <summary>Die zwölf Töne im Quintenzirkel zum An- und Abwählen.</summary>
     public IReadOnlyList<KeyChoice> Keys { get; }
 
-    /// <summary>Es liegt eine Karte offen; beim allerersten Mal noch nicht, dann steht dort „Karte ziehen“.</summary>
+    /// <summary>Es liegt eine Karte offen; sonst ist der Stapel verdeckt, ganz am Anfang und nach jedem Mischen.</summary>
     [ObservableProperty]
     public partial bool HasCard { get; private set; }
 
@@ -58,7 +58,7 @@ public sealed partial class RootGeneratorViewModel : ObservableObject, ITool
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = "";
 
-    /// <summary>Dasselbe ausgeschrieben, z. B. „Karte 3 von 8“.</summary>
+    /// <summary>Dasselbe ausgeschrieben, z. B. „Karte 3 von 8“; in der vorherigen Runde steht das dabei.</summary>
     [ObservableProperty]
     public partial string PositionText { get; private set; } = "";
 
@@ -98,7 +98,7 @@ public sealed partial class RootGeneratorViewModel : ObservableObject, ITool
     [RelayCommand]
     public void Draw() => Apply(_deck.Draw(_random));
 
-    /// <summary>Zurück zur vorigen Karte dieser Runde.</summary>
+    /// <summary>Zurück zur vorigen Karte, bis an den Anfang der vorherigen Runde.</summary>
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back() => Apply(_deck.Back());
 
@@ -162,7 +162,9 @@ public sealed partial class RootGeneratorViewModel : ObservableObject, ITool
         CardText = _deck.Current is { } current ? KeyName.Display(current, FlatSixth, naming) : "";
         ProgressText = string.Create(CultureInfo.InvariantCulture, $"{_deck.Position} / {_deck.Total}");
         PositionText = _translator.Format(
-            HasCard ? "rootGenerator.position" : "rootGenerator.noPosition",
+            _deck.IsFreshlyShuffled ? "rootGenerator.freshPosition"
+                : !HasCard ? "rootGenerator.noPosition"
+                : _deck.IsInPreviousRound ? "rootGenerator.previousPosition" : "rootGenerator.position",
             new Dictionary<string, object?> { ["position"] = _deck.Position, ["total"] = _deck.Total });
         BackCommand.NotifyCanExecuteChanged();
         Progress = (double)_deck.Position / _deck.Total;

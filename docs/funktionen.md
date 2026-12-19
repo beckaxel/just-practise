@@ -549,8 +549,8 @@ Ein Werkzeug für Anfänger: Es wählt den Grundton, in dem man eine Weile übt,
 
 - **Karten:** Auf jeder Karte steht ein Ton aus dem Quintenzirkel. Der Stapel wird zu Beginn gemischt.
 - **Ziehen:** Man zieht die oberste Karte und übt mit diesem Ton, so lange man will, oft eine Woche. Ist man fertig, zieht man die nächste Karte, bis der Stapel leer ist.
-- **Zurück:** Innerhalb einer Runde kommt man zu den schon gezogenen Karten zurück und von dort in derselben Reihenfolge wieder nach vorn.
-- **Neu mischen:** Ist der Stapel leer, werden beim nächsten Ziehen alle Karten wieder gemischt. Der Ton, mit dem man gerade fertig ist, liegt dabei nie oben.
+- **Zurück:** Man kommt zu den schon gezogenen Karten dieser und der ganzen vorherigen Runde zurück und von dort in derselben Reihenfolge wieder nach vorn. In der vorherigen Runde steht das bei der Position dabei; neu gemischt wird dadurch nichts.
+- **Neu mischen:** Nach der letzten Karte werden beim Weitergehen alle Karten wieder gemischt. Der neue Stapel liegt dann verdeckt da, wie ganz am Anfang: Statt eines Tons sieht man die Rückseite der obersten Karte, aufgeklappt steht „Neu gemischt, noch keine von 12 Karten gezogen“. So merkt man, dass eine Runde zu Ende ist. Erst das nächste Weiter deckt die erste Karte auf. Der Ton, mit dem man gerade fertig ist, liegt dabei nie oben. Üben die Übungen mit dem Grundton-Generator, gilt ein verdeckter Stapel als „keine Karte offen“.
 - **Übersteht jeden Neustart:** Gezogene Karten und Reihenfolge des Stapels bleiben erhalten, das ist der Sinn der Sache. Sie liegen in den [App-Einstellungen](#app-einstellungen), so geht der Stapel bei einem eigenen Speicherort in der Cloud auch auf einen anderen Rechner mit.
 
 ### Funktionsumfang

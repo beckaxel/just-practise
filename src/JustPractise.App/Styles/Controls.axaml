@@ -140,6 +140,9 @@
     <Setter Property="Opacity" Value="0.7" />
     <Setter Property="Margin" Value="0,0,0,2" />
   </Style>
+  <Style Selector="c|CardBack">
+    <Setter Property="Brush" Value="{DynamicResource CardBackBrush}" />
+  </Style>
   <!-- Ein Häkchen ohne Text vor dem, was es einschaltet; mittig zur ersten Reihe der 48 hohen Knöpfe daneben -->
   <Style Selector="CheckBox.bare">
     <Setter Property="MinWidth" Value="0" />

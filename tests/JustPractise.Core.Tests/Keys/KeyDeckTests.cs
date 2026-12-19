@@ -44,17 +44,25 @@ public sealed class KeyDeckTests
             for (var i = 0; i < 12; i++)
             {
                 deck = deck.Draw(random);
-                Assert.NotEqual(last, deck.Current);
-                last = deck.Current;
+                if (deck.Current is { } card)
+                {
+                    Assert.NotEqual(last, card);
+                    last = card;
+                }
             }
         }
     }
 
     [Fact]
-    public void StartsANewRoundAtPositionOne()
+    public void ANewRoundLiesFaceDownFirst()
     {
         var deck = new KeyDeck([0, 7, 5], 7, []).Draw(new Random(1));
+        Assert.Equal((null, 0, true), (deck.Current, deck.Position, deck.IsFreshlyShuffled));
+        Assert.Equal([0, 5, 7], deck.Deck.Order());
 
+        var top = deck.Deck[0];
+        deck = deck.Draw(new Random(1));
+        Assert.Equal((top, false), (deck.Current, deck.IsFreshlyShuffled));
         Assert.Equal(1, deck.Position);
         Assert.Equal(2, deck.Deck.Count);
     }
@@ -62,7 +70,7 @@ public sealed class KeyDeckTests
     [Fact]
     public void AlwaysDrawsTheSingleKeyWhenOnlyOneIsSelected()
     {
-        var deck = new KeyDeck([9], 9, []).Draw(new Random(1));
+        var deck = new KeyDeck([9], 9, []).Draw(new Random(1)).Draw(new Random(1));
 
         Assert.Equal(9, deck.Current);
         Assert.Equal(1, deck.Position);
@@ -136,11 +144,61 @@ public sealed class KeyDeckTests
     }
 
     [Fact]
-    public void ANewRoundForgetsTheOldCards()
+    public void GoesBackThroughTheWholePreviousRoundAndForthAgain()
     {
-        var deck = new KeyDeck([0, 7, 5], 7, [], [0, 5]);
-        Assert.True(deck.CanGoBack);
-        Assert.False(deck.Draw(new Random(1)).CanGoBack);
+        var random = new Random(3);
+        var deck = new KeyDeck([0, 7, 2, 5], null, []);
+        var cards = new List<int?>();
+        for (var i = 0; i < 12; i++) // zwei ganze Runden, je verdeckt dazwischen, und zwei Karten der dritten
+        {
+            deck = deck.Draw(random);
+            cards.Add(deck.Current);
+        }
+
+        var back = new List<int?> { deck.Current };
+        while (deck.CanGoBack)
+        {
+            deck = deck.Back();
+            back.Add(deck.Current);
+        }
+
+        // Bis zum Anfang der zweiten Runde, die erste ist vergessen.
+        Assert.Equal(cards.Skip(5).Reverse(), back);
+        Assert.Equal((true, 1, 4), (deck.IsInPreviousRound, deck.Position, deck.Total));
+
+        var forth = new List<int?> { deck.Current };
+        for (var i = 0; i < 6; i++)
+        {
+            deck = deck.Draw(random);
+            forth.Add(deck.Current);
+        }
+
+        Assert.Equal(cards.Skip(5), forth);
+        Assert.Equal((false, 2), (deck.IsInPreviousRound, deck.Position));
+        Assert.Equal(cards.Skip(5).Take(4), deck.Previous.Select(key => (int?)key));
+    }
+
+    [Fact]
+    public void ASelectionInThePreviousRoundChangesTheRunningOne()
+    {
+        var deck = new KeyDeck([0, 7, 5], 5, [7, 0], previous: [0, 5, 7]).Back().Back();
+        Assert.Equal((7, true, 3), (deck.Current, deck.IsInPreviousRound, deck.Position));
+
+        deck = deck.WithSelection([0, 7, 2], new Random(1));
+
+        Assert.Equal([0], deck.Drawn); // die abgewählte verschwindet, die neue gab es damals noch nicht
+        Assert.Equal((2, 2), (deck.Position, deck.Total));
+        Assert.Equal([0, 2, 7], deck.Upcoming.Order());
+        deck = deck.Draw(new Random(1));
+        Assert.Equal((null, 3), (deck.Current, deck.Total));
+    }
+
+    [Fact]
+    public void ChoosingKeysBeforeTheFirstCardStillShufflesAllOfThem()
+    {
+        var deck = KeyDeck.Fresh.WithSelection([0], new Random(1)).WithSelection([0, 7, 5], new Random(1)).Draw(new Random(1));
+
+        Assert.Equal((1, 2), (deck.Position, deck.Deck.Count));
     }
 
     [Fact]

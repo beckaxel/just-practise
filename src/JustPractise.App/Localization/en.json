@@ -252,6 +252,8 @@
     "next": "Next card (K)",
     "back": "Previous card",
     "position": "Card {position} of {total}",
+    "freshPosition": "Reshuffled, none of {total} cards drawn yet",
+    "previousPosition": "Previous round: card {position} of {total}",
     "noPosition": "None of {total} cards drawn yet",
     "draw": "Draw a card",
     "keys": "Root notes in the deck",

@@ -14,6 +14,7 @@
       -->
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="CardBackBrush" Color="#2F62A3" />
           <!-- Stummgeschaltet oder fehlend: rot, in beiden Designs gut zu lesen -->
           <SolidColorBrush x:Key="MutedBrush" Color="#C50500" />
           <SolidColorBrush x:Key="LibraryFolderBrush" Color="#000000" />
@@ -44,6 +45,7 @@
           <SolidColorBrush x:Key="MetronomeSubdivisionBrush" Color="#8A8A8A" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="CardBackBrush" Color="#3B73BB" />
           <!-- Stummgeschaltet oder fehlend: rot, in beiden Designs gut zu lesen -->
           <SolidColorBrush x:Key="MutedBrush" Color="#FF6B60" />
           <SolidColorBrush x:Key="LibraryFolderBrush" Color="#FFFFFF" />

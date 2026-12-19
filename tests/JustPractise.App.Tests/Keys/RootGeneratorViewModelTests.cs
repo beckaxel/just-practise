@@ -133,6 +133,8 @@ public sealed class RootGeneratorViewModelTests : IAsyncDisposable
         Assert.Equal("12 / 12", keys.ProgressText);
 
         keys.Draw();
+        Assert.Equal((3, "0 / 12"), (keys.Layers, keys.ProgressText));
+        keys.Draw();
         Assert.Equal("1 / 12", keys.ProgressText);
     }
 
@@ -156,6 +158,40 @@ public sealed class RootGeneratorViewModelTests : IAsyncDisposable
         Assert.False(again.BackCommand.CanExecute(null));
         again.Draw();
         Assert.Equal(second, again.CardText);
+    }
+
+    [Fact]
+    public async Task ANewDeckLiesFaceDownAndGoesBackToThePreviousOneAcrossRestarts()
+    {
+        var settings = Settings();
+        var keys = new RootGeneratorViewModel(settings, Translator("de"), new Random(1));
+        keys.SelectUpToOneCommand.Execute(null);
+        Assert.Equal((false, "Noch keine von 3 Karten gezogen"), (keys.HasCard, keys.PositionText));
+        List<string> cards = [];
+        for (var i = 0; i < 3; i++)
+        {
+            keys.Draw();
+            cards.Add(keys.CardText);
+        }
+
+        keys.Draw();
+        Assert.Equal((false, "Neu gemischt, noch keine von 3 Karten gezogen"), (keys.HasCard, keys.PositionText));
+        var next = keys.Deck.Deck;
+        await settings.FlushAsync();
+
+        var again = new RootGeneratorViewModel(Settings(), Translator("de"), new Random(99));
+        Assert.Equal((false, "Neu gemischt, noch keine von 3 Karten gezogen"), (again.HasCard, again.PositionText));
+        Assert.Equal(next, again.Deck.Deck);
+        again.BackCommand.Execute(null);
+        Assert.Equal((cards[2], "Vorherige Runde: Karte 3 von 3"), (again.CardText, again.PositionText));
+        again.BackCommand.Execute(null);
+        Assert.Equal(cards[1], again.CardText);
+
+        again.Draw();
+        again.Draw();
+        Assert.False(again.HasCard);
+        again.Draw();
+        Assert.Equal((next[0], "Karte 1 von 3"), (again.Deck.Current, again.PositionText));
     }
 
     [Fact]

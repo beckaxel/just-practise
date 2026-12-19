@@ -151,7 +151,8 @@
               </Button.Flyout>
               <Panel>
                 <TextBlock Text="{Binding CardText}" FontSize="24" FontWeight="SemiBold" IsVisible="{Binding HasCard}" />
-                <TextBlock Text="–" FontSize="24" Opacity="0.5" IsVisible="{Binding !HasCard}" />
+                <!-- Verdeckt: der Stapel ist frisch gemischt, „weiter“ deckt die erste Karte auf -->
+                <c:CardBack Width="27" Height="38" IsVisible="{Binding !HasCard}" />
               </Panel>
             </Button>
             <Button x:Name="KeyNext" Classes="flat tool" Width="40" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">

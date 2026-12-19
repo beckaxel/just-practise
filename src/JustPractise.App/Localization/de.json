@@ -252,6 +252,8 @@
     "next": "Nächste Karte (K)",
     "back": "Vorherige Karte",
     "position": "Karte {position} von {total}",
+    "freshPosition": "Neu gemischt, noch keine von {total} Karten gezogen",
+    "previousPosition": "Vorherige Runde: Karte {position} von {total}",
     "noPosition": "Noch keine von {total} Karten gezogen",
     "draw": "Karte ziehen",
     "keys": "Grundtöne im Stapel",

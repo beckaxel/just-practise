@@ -33,7 +33,7 @@
           <Panel MinWidth="96">
             <TextBlock Text="{Binding CardText}" IsVisible="{Binding HasCard}" FontSize="48" FontWeight="SemiBold"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-            <TextBlock Text="–" IsVisible="{Binding !HasCard}" FontSize="48" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <c:CardBack Width="47" Height="66" IsVisible="{Binding !HasCard}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Panel>
           <Button x:Name="NextButton" Classes="flat tool" VerticalAlignment="Center" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr rootGenerator.next}">
             <PathIcon Data="{StaticResource ExpandIcon}" />

@@ -27,6 +27,12 @@ public sealed record RootGeneratorSettings : IDataSection
     /// <summary>Die Karten dieser Runde vor der offenen, die älteste zuerst; damit geht es nach einem Neustart auch zurück.</summary>
     public IReadOnlyList<string> Drawn { get; init; } = [];
 
+    /// <summary>Alle Karten der vorherigen Runde, die älteste zuerst.</summary>
+    public IReadOnlyList<string> Previous { get; init; } = [];
+
+    /// <summary>Beim Zurückblättern in der vorherigen Runde: die Karten der laufenden.</summary>
+    public IReadOnlyList<string> Upcoming { get; init; } = [];
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
@@ -34,10 +40,11 @@ public sealed record RootGeneratorSettings : IDataSection
     public bool EffectiveFlatSixth => FlatSixth ?? false;
 
     [JsonIgnore]
-    public bool IsDefault => Keys.Count == 0 && FlatSixth is null && Current is null && Deck.Count == 0 && Drawn.Count == 0 && Unknown is not { Count: > 0 };
+    public bool IsDefault => Keys.Count == 0 && FlatSixth is null && Current is null && Deck.Count == 0 && Drawn.Count == 0
+        && Previous.Count == 0 && Upcoming.Count == 0 && Unknown is not { Count: > 0 };
 
     /// <summary>Der Stapel aus der Datei; unbekannte Namen zählen nicht.</summary>
-    public KeyDeck ToDeck() => new(Parse(Keys), KeyName.FromFile(Current), Parse(Deck), Parse(Drawn));
+    public KeyDeck ToDeck() => new(Parse(Keys), KeyName.FromFile(Current), Parse(Deck), Parse(Drawn), Parse(Previous), Parse(Upcoming));
 
     /// <summary>Übernimmt den Stapel; alle zwölf gewählt wird nicht gespeichert.</summary>
     public RootGeneratorSettings WithDeck(KeyDeck deck)
@@ -50,6 +57,8 @@ public sealed record RootGeneratorSettings : IDataSection
             Current = deck.Current is { } current ? KeyName.ToFile(current, flat) : null,
             Deck = [.. deck.Deck.Select(key => KeyName.ToFile(key, flat))],
             Drawn = [.. deck.Drawn.Select(key => KeyName.ToFile(key, flat))],
+            Previous = [.. deck.Previous.Select(key => KeyName.ToFile(key, flat))],
+            Upcoming = [.. deck.Upcoming.Select(key => KeyName.ToFile(key, flat))],
         };
     }
 
