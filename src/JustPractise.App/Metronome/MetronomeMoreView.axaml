@@ -1,69 +1,38 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.MetronomeMoreView"
              x:DataType="m:MetronomeViewModel">
   <!--
     Was aufgeklappt unter der Schlaganzeige steht: oben alles zum Tempo, darunter Schläge, Unterteilung und Swing, unten
-    die Lautstärke. Der Klang steht in den Einstellungen.
+    die Lautstärke. Die Gruppen verteilen sich über die Breite. Der Klang steht in den Einstellungen.
   -->
-  <UserControl.Styles>
-    <Style Selector="Grid#TempoRow > StackPanel.speedUp">
-      <Setter Property="Grid.Column" Value="1" />
-    </Style>
-    <Style Selector="Grid#TempoRow > StackPanel.tap">
-      <Setter Property="Grid.Column" Value="2" />
-    </Style>
-    <!-- In schmalen Fenstern steht „Automatisch steigern“ unter Tempo und Tap, im schmalsten alles untereinander -->
-    <Style Selector="Grid#TempoRow.narrow > StackPanel.speedUp">
-      <Setter Property="Grid.Column" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="3" />
-      <Setter Property="Grid.Row" Value="2" />
-      <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
-    <Style Selector="Grid#TempoRow.narrow > StackPanel.tap">
-      <Setter Property="Grid.Column" Value="1" />
-      <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-    <Style Selector="Grid#TempoRow.narrow > Border.second, Grid#TempoRow.tiny > Border.groupDivider">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="Grid#TempoRow.tiny > StackPanel.speed">
-      <Setter Property="Grid.ColumnSpan" Value="3" />
-    </Style>
-    <Style Selector="Grid#TempoRow.tiny > StackPanel.tap">
-      <Setter Property="Grid.Column" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="3" />
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
-  </UserControl.Styles>
-
   <StackPanel Spacing="10">
     <Separator Classes="subtle" Margin="0" />
-    <Grid x:Name="TempoRow" ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="28">
-      <Border Classes="groupDivider" Grid.Column="1" />
-      <Border Classes="groupDivider second" Grid.Column="2" />
-      <StackPanel Classes="speed" Spacing="4">
+    <c:SpreadPanel x:Name="TempoRow">
+      <StackPanel Spacing="4">
         <TextBlock Classes="label" Text="{l:Tr metronome.speed}" />
         <WrapPanel ItemSpacing="12" LineSpacing="8">
           <m:TempoStepperView ShowsName="False" />
           <m:TempoNameStepperView />
         </WrapPanel>
       </StackPanel>
-      <StackPanel Classes="speedUp" Spacing="4">
+      <StackPanel x:Name="SpeedUp" Spacing="4">
         <TextBlock Classes="label" Text="{l:Tr metronome.speedUp}" />
         <m:TempoTrainerView />
       </StackPanel>
-      <StackPanel Classes="tap" Spacing="4">
+      <StackPanel x:Name="TapPart" Spacing="4">
         <TextBlock Classes="label" Text="{l:Tr metronome.tapTempo}" />
-        <Button x:Name="TapButton" Height="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+        <Button x:Name="TapButton" Width="160" Height="48" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                 Command="{Binding TapCommand}" AutomationProperties.Name="{l:Tr metronome.tapTempo}" ToolTip.Tip="{l:Tr metronome.tapTip}">
           <PathIcon Data="{StaticResource TapIcon}" Width="26" Height="26" />
         </Button>
       </StackPanel>
-    </Grid>
+      <Border />
+      <Border />
+    </c:SpreadPanel>
     <Separator Classes="subtle" Margin="0" />
     <m:RhythmView />
     <Separator Classes="subtle" Margin="0" />

@@ -42,6 +42,10 @@ internal sealed class FakeMetronome : IMetronome
 
     public void SetSwing(double swing) => Swing = swing;
 
+    public double SkipChance { get; private set; }
+
+    public void SetSkipChance(double chance) => SkipChance = chance;
+
     public ClickSet Sound { get; private set; }
 
     public int Previews { get; private set; }

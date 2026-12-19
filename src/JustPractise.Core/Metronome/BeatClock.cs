@@ -5,7 +5,8 @@ namespace JustPractise.Core.Metronome;
 /// <param name="IndexInBar">der Schlag im Takt, 0 ist die Eins; bei einer Unterteilung der Schlag davor</param>
 /// <param name="Accented">der Schlag ist betont</param>
 /// <param name="Subdivision">0 für den Schlag selbst, sonst die wievielte Unterteilung nach ihm (ab 1)</param>
-public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, int Subdivision = 0)
+/// <param name="Skipped">der Schlag fällt zufällig aus; er zählt mit, ist aber nicht zu hören, auch seine Unterteilungen nicht</param>
+public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, int Subdivision = 0, bool Skipped = false)
 {
     public bool IsSubdivision => Subdivision > 0;
 }
@@ -22,6 +23,8 @@ public readonly record struct Beat(long Frame, int IndexInBar, bool Accented, in
 /// verteilte Klicks, gerechnet vom letzten Schlag aus. Ändert sich das Tempo, gelten sie ab da im neuen Abstand.
 /// Swing (<see cref="Swing"/>) verschiebt bei Achteln den Offbeat, bei Sechzehnteln den zweiten Sechzehntel jeder
 /// Achtel: 0,5 ist gerade, 2/3 triolisch, 0,75 punktiert.
+/// Auf Wunsch fallen Schläge zufällig aus (<see cref="SkipChance"/>), damit man den Takt selbst hält. Der erste Takt nach
+/// dem Start ist immer vollständig, mindestens aber zwei Schläge, sonst gäbe es kein Tempo.
 /// </remarks>
 public sealed class BeatClock
 {
@@ -44,9 +47,14 @@ public sealed class BeatClock
     private int _nextIndexInBar;
     private int _currentIndexInBar;
     private int _nextSubdivision;
+    private readonly Random _random;
+    private int _countIn;
+    private bool _isSkipping;
 
-    public BeatClock(int sampleRate, int bpm, Meter meter)
+    /// <param name="random">entscheidet, welche Schläge ausfallen; ohne Angabe jedes Mal anders</param>
+    public BeatClock(int sampleRate, int bpm, Meter meter, Random? random = null)
     {
+        _random = random ?? new Random();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         _sampleRate = sampleRate;
         Meter = meter;
@@ -72,6 +80,13 @@ public sealed class BeatClock
         set => field = Math.Clamp(value, StraightSwing, MaxSwing);
     } = StraightSwing;
 
+    /// <summary>Mit welcher Wahrscheinlichkeit ein Schlag ausfällt, von 0 (nie) bis 1; gilt ab dem nächsten Schlag.</summary>
+    public double SkipChance
+    {
+        get;
+        set => field = Math.Clamp(value, 0, 1);
+    }
+
     /// <summary>Die betonten Schläge, ab Werk nur die Eins.</summary>
     public BeatAccents Accents { get; set; } = BeatAccents.First;
 
@@ -85,6 +100,7 @@ public sealed class BeatClock
         _hasLastBeat = false;
         _nextIndexInBar = 0;
         _nextSubdivision = 0;
+        _countIn = Math.Max(Meter.Beats, 2);
         IsRunning = true;
     }
 
@@ -145,12 +161,14 @@ public sealed class BeatClock
 
         if (isSubdivision)
         {
-            beat = new Beat(frame, _currentIndexInBar, false, _nextSubdivision);
+            beat = new Beat(frame, _currentIndexInBar, false, _nextSubdivision, _isSkipping);
             _nextSubdivision = (_nextSubdivision + 1) % Subdivisions;
             return true;
         }
 
-        beat = new Beat(frame, _nextIndexInBar, Accents.Contains(_nextIndexInBar));
+        _isSkipping = _countIn == 0 && _random.NextDouble() < SkipChance;
+        _countIn = Math.Max(0, _countIn - 1);
+        beat = new Beat(frame, _nextIndexInBar, Accents.Contains(_nextIndexInBar), Skipped: _isSkipping);
         _lastBeat = time;
         _hasLastBeat = true;
         _beatsSinceAnchor++;

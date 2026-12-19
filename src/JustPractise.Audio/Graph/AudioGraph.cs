@@ -48,7 +48,7 @@ public sealed class AudioGraph(
 
         if (click.Render(buffer, Channels, _frame) is { } beat)
         {
-            status.PublishBeat(beat.Frame, beat.IndexInBar);
+            status.PublishBeat(beat.Frame, beat.IndexInBar, beat.Skipped);
         }
 
         _frame += buffer.Length / Channels;
@@ -82,6 +82,9 @@ public sealed class AudioGraph(
                 break;
             case AudioCommandKind.MetronomeSwing:
                 click.Clock.Swing = command.Value;
+                break;
+            case AudioCommandKind.MetronomeSkipChance:
+                click.Clock.SkipChance = command.Value;
                 break;
             case AudioCommandKind.MetronomeAccents:
                 click.Clock.Accents = new BeatAccents((uint)command.Number);

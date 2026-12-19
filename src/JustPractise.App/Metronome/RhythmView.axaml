@@ -5,26 +5,9 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Metronome.RhythmView"
              x:DataType="m:MetronomeViewModel">
-  <!-- Schläge pro Takt, Unterteilung und Swing; Antippen eines Werts öffnet seine Schnellauswahl -->
-  <UserControl.Styles>
-    <Style Selector="Grid#Groups > StackPanel.swing">
-      <Setter Property="Grid.Column" Value="2" />
-    </Style>
-    <!-- In schmalen Fenstern steht Swing in einer eigenen Reihe -->
-    <Style Selector="Grid#Groups.narrow > StackPanel.swing">
-      <Setter Property="Grid.Column" Value="0" />
-      <Setter Property="Grid.ColumnSpan" Value="3" />
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
-    <Style Selector="Grid#Groups.narrow > Border.second">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-  </UserControl.Styles>
-
-  <Grid x:Name="Groups" ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="28">
-    <Border Classes="groupDivider" Grid.Column="1" />
-    <Border Classes="groupDivider second" Grid.Column="2" />
+  <!-- Schläge pro Takt, Unterteilung, Swing und zufällig ausfallende Schläge, über die Breite verteilt, in schmalen
+       Fenstern in zwei Reihen. Antippen eines Werts öffnet seine Schnellauswahl -->
+  <c:SpreadPanel>
     <StackPanel Spacing="4">
       <TextBlock Classes="label" Text="{l:Tr metronome.beatsSection}" />
       <StackPanel Classes="stepper" Orientation="Horizontal">
@@ -52,7 +35,7 @@
         <RepeatButton x:Name="MoreBeats" Content="+" Command="{Binding MoreBeatsCommand}" ToolTip.Tip="{l:Tr metronome.moreBeats}" />
       </StackPanel>
     </StackPanel>
-    <StackPanel Grid.Column="1" Spacing="4">
+    <StackPanel Spacing="4">
       <TextBlock Classes="label" Text="{l:Tr metronome.subdivisions}" />
       <StackPanel Classes="stepper" Orientation="Horizontal">
         <RepeatButton x:Name="FewerSubdivisions" Content="−" Command="{Binding FewerSubdivisionsCommand}" ToolTip.Tip="{l:Tr metronome.fewerSubdivisions}" />
@@ -85,7 +68,7 @@
     </StackPanel>
     <!-- Swing gibt es nur bei Achteln und Sechzehnteln; sonst ist er blass. Der Hinweis hängt an der äußeren Fläche, denn
          was abgeschaltet ist, bekommt die Maus nicht. -->
-    <StackPanel x:Name="SwingPart" Classes="swing" Spacing="4" HorizontalAlignment="Left" Background="Transparent" ToolTip.Tip="{l:Tr metronome.swingTip}" ToolTip.ServiceEnabled="{Binding !CanSwing}">
+    <StackPanel x:Name="SwingPart" Spacing="4" HorizontalAlignment="Left" Background="Transparent" ToolTip.Tip="{l:Tr metronome.swingTip}" ToolTip.ServiceEnabled="{Binding !CanSwing}">
       <TextBlock Classes="label" Text="{l:Tr metronome.swing}" />
       <StackPanel Orientation="Horizontal" IsEnabled="{Binding CanSwing}" ToolTip.ServiceEnabled="True">
         <CheckBox x:Name="SwingCheck" Classes="bare" IsChecked="{Binding IsSwinging}" AutomationProperties.Name="{l:Tr metronome.swing}" />
@@ -115,5 +98,40 @@
         </StackPanel>
       </StackPanel>
     </StackPanel>
-  </Grid>
+    <!-- Schläge fallen zufällig aus, damit man den Takt selbst hält -->
+    <StackPanel x:Name="SkipPart" Spacing="4" HorizontalAlignment="Left">
+      <TextBlock Classes="label" Text="{l:Tr metronome.skip}" />
+      <StackPanel Orientation="Horizontal">
+        <CheckBox x:Name="SkipCheck" Classes="bare" IsChecked="{Binding IsSkipping}" AutomationProperties.Name="{l:Tr metronome.skip}"
+                  ToolTip.Tip="{l:Tr metronome.skipTip}" />
+        <StackPanel Classes="stepper" Orientation="Horizontal" IsEnabled="{Binding IsSkipping}">
+          <RepeatButton x:Name="SkipLess" Content="−" Command="{Binding SkipLessCommand}" ToolTip.Tip="{l:Tr metronome.skipLess}" />
+          <Button x:Name="SkipButton" Classes="flat value" Width="72" Click="OnOpenChoices" ToolTip.Tip="{l:Tr metronome.chooseSkip}">
+            <FlyoutBase.AttachedFlyout>
+              <Flyout Placement="Top">
+                <ItemsControl ItemsSource="{Binding SkipChoices}" MinWidth="140">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:SkipChoice">
+                      <Button Classes="flat" MinHeight="48" Padding="8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Center" Click="OnSkipChosen">
+                        <Grid ColumnDefinitions="28,*">
+                          <PathIcon Data="{StaticResource CheckIcon}" Width="16" Height="16" HorizontalAlignment="Left" IsVisible="{Binding IsSelected}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="17" VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Flyout>
+            </FlyoutBase.AttachedFlyout>
+            <TextBlock Classes="number" Text="{Binding SkipText}" />
+          </Button>
+          <RepeatButton x:Name="SkipMore" Content="+" Command="{Binding SkipMoreCommand}" ToolTip.Tip="{l:Tr metronome.skipMore}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+    <Border />
+    <Border />
+    <Border />
+  </c:SpreadPanel>
 </UserControl>

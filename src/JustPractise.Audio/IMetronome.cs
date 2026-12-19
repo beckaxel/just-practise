@@ -21,6 +21,9 @@ public interface IMetronome
     /// <summary>Swing für Achtel und Sechzehntel, 0,5 (gerade) bis 0,75 (punktiert).</summary>
     double Swing { get; }
 
+    /// <summary>Mit welcher Wahrscheinlichkeit ein Schlag ausfällt, 0 (nie) bis 1.</summary>
+    double SkipChance { get; }
+
     /// <summary>Das Klangset, ab Werk der Klick.</summary>
     ClickSet Sound { get; }
 
@@ -39,6 +42,8 @@ public interface IMetronome
     void SetAccents(BeatAccents accents);
 
     void SetSwing(double swing);
+
+    void SetSkipChance(double chance);
 
     void SetSound(ClickSet sounds);
 

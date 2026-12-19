@@ -71,6 +71,12 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     /// <summary>Swing zur schnellen Auswahl: leicht, sanft (Standard), triolisch, punktiert.</summary>
     private static readonly int[] PresetSwings = [55, 60, 67, 75];
 
+    /// <summary>Ausfallende Schläge zur schnellen Auswahl: ab und zu bis fast alle.</summary>
+    private static readonly int[] PresetSkips = [10, 20, 35, 50, 75];
+
+    /// <summary>Schritt von − und + bei den ausfallenden Schlägen, in Prozent.</summary>
+    private const int SkipStep = 5;
+
     /// <summary>Schläge pro Takt zur schnellen Auswahl; alle anderen über − und +.</summary>
     private static readonly int[] PresetBeats = [2, 3, 4, 6, 8, 16];
 
@@ -145,6 +151,8 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         TrainerStepBpm = saved.Current.EffectiveTrainerStepBpm;
         IsSwinging = saved.Current.EffectiveSwing;
         SwingPercent = saved.Current.EffectiveSwingPercent;
+        IsSkipping = saved.Current.EffectiveSkip;
+        SkipPercent = saved.Current.EffectiveSkipPercent;
         MarkChoices();
         // Die Reihenfolge Unterteilung ≤ Schlag ≤ Betonung gilt auch für von Hand geänderte Einstellungen.
         VolumeDb = saved.EffectiveVolume(ClickLevel.Beat);
@@ -166,6 +174,7 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
         }
 
         _metronome.SetSwing(EffectiveSwing);
+        _metronome.SetSkipChance(EffectiveSkipChance);
         _metronome.SetVolume(ClickLevel.Beat, VolumeDb);
         _metronome.SetVolume(ClickLevel.Accent, AccentVolumeDb);
         _metronome.SetVolume(ClickLevel.Subdivision, SubdivisionVolumeDb);
@@ -290,6 +299,23 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
     /// <summary>Was beim Metronom ankommt: der Anteil des Offbeats, 0,5 ohne Swing.</summary>
     private double EffectiveSwing => IsSwinging ? SwingPercent / 100 : BeatClock.StraightSwing;
 
+    /// <summary>Schläge fallen zufällig aus, samt Unterteilung; so hält man den Takt selbst.</summary>
+    [ObservableProperty]
+    public partial bool IsSkipping { get; set; }
+
+    /// <summary>Wie viele Schläge im Schnitt ausfallen, 5 % bis 90 %; ab Werk 20 %.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SkipText), nameof(SkipChoices))]
+    public partial int SkipPercent { get; private set; } = MetronomeSetup.DefaultSkipPercent;
+
+    public string SkipText => PercentText(SkipPercent);
+
+    /// <summary>Ausfallende Schläge zur schnellen Auswahl.</summary>
+    public IReadOnlyList<SkipChoice> SkipChoices =>
+        [.. PresetSkips.Select(percent => new SkipChoice(percent, PercentText(percent), percent == SkipPercent))];
+
+    private double EffectiveSkipChance => IsSkipping ? SkipPercent / 100.0 : 0;
+
     /// <summary>Die betonten Schläge; ab Werk nur die Eins. Was über den Takt hinausgeht, bleibt für längere Takte gemerkt.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccentFirst), nameof(HasAccents))]
@@ -366,7 +392,8 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
             Bpm = faster;
         }
 
-        var current = IsRunning ? _metronome.LastBeat?.IndexInBar : null;
+        // Ein ausgefallener Schlag leuchtet auch nicht auf; sonst läse man den Takt ab, statt ihn zu halten.
+        var current = IsRunning && _metronome.LastBeat is { Skipped: false } shown ? shown.IndexInBar : (int?)null;
         foreach (var beat in Beats)
         {
             beat.IsCurrent = beat.Index == current;
@@ -616,6 +643,36 @@ public sealed partial class MetronomeViewModel : ObservableObject, ITool
 
     [RelayCommand]
     private void ResetSwing() => SwingPercent = MetronomeSetup.DefaultSwingPercent;
+
+    [RelayCommand]
+    private void SkipMore() => SetSkipPercent(SkipPercent + SkipStep);
+
+    [RelayCommand]
+    private void SkipLess() => SetSkipPercent(SkipPercent - SkipStep);
+
+    [RelayCommand]
+    private void UseSkip(SkipChoice choice) => SetSkipPercent(choice.Percent);
+
+    private void SetSkipPercent(int percent) =>
+        SkipPercent = Math.Clamp(percent, MetronomeSetup.MinSkipPercent, MetronomeSetup.MaxSkipPercent);
+
+    partial void OnIsSkippingChanged(bool value)
+    {
+        if (_ready)
+        {
+            _metronome.SetSkipChance(EffectiveSkipChance);
+            Save(settings => settings with { Current = settings.Current.WithSkip(value) });
+        }
+    }
+
+    partial void OnSkipPercentChanged(int value)
+    {
+        if (_ready)
+        {
+            _metronome.SetSkipChance(EffectiveSkipChance);
+            Save(settings => settings with { Current = settings.Current.WithSkipPercent(value) });
+        }
+    }
 
     partial void OnIsSwingingChanged(bool value)
     {

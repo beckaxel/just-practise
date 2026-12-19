@@ -40,6 +40,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     private int _subdivisions = 1;
     private BeatAccents _accents = BeatAccents.First;
     private double _swing = BeatClock.StraightSwing;
+    private double _skipChance;
     private ClickSet _clickSet = ClickSet.Click;
     private readonly double[] _metronomeVolumeDb =
         [ClickLevels.DefaultDb(ClickLevel.Beat), ClickLevels.DefaultDb(ClickLevel.Accent), ClickLevels.DefaultDb(ClickLevel.Subdivision)];
@@ -96,6 +97,8 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     internal BeatAccents Accents => _accents;
 
     internal double Swing => _swing;
+
+    internal double SkipChance => _skipChance;
 
     internal ClickSet ClickSet => _clickSet;
 
@@ -317,6 +320,15 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         }
     }
 
+    internal void SetMetronomeSkipChance(double chance)
+    {
+        lock (_lock)
+        {
+            _skipChance = Math.Clamp(chance, 0, 1);
+            Send(AudioCommand.MetronomeSkipChance(_skipChance));
+        }
+    }
+
     internal void SetMetronomeAccents(BeatAccents accents)
     {
         lock (_lock)
@@ -392,6 +404,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
         clock.SetSubdivisions(_subdivisions);
         clock.Accents = _accents;
         clock.Swing = _swing;
+        clock.SkipChance = _skipChance;
         var click = new ClickVoice(clock, ClickSound.Create(sampleRate, _clickSet));
         foreach (var level in Enum.GetValues<ClickLevel>())
         {

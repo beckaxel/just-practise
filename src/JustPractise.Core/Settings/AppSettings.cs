@@ -263,6 +263,12 @@ public sealed record MetronomeSetup : IDataSection
     /// <summary>Wie stark der Swing ist, in Prozent von 50 (gerade) bis 75 (punktiert); <c>null</c> heißt 60.</summary>
     public int? SwingPercent { get; init; }
 
+    /// <summary>Schläge fallen zufällig aus; <c>null</c> heißt nein.</summary>
+    public bool? Skip { get; init; }
+
+    /// <summary>Wie viele Schläge im Schnitt ausfallen, in Prozent von 5 bis 90; <c>null</c> heißt 20.</summary>
+    public int? SkipPercent { get; init; }
+
     /// <summary>Die Eins betonen; <c>null</c> heißt ja (Standard), gespeichert wird nur <c>false</c>.</summary>
     public bool? AccentFirst { get; init; }
 
@@ -276,6 +282,10 @@ public sealed record MetronomeSetup : IDataSection
     public const int DefaultSwingPercent = 60;
     public const int MinSwingPercent = 50;
     public const int MaxSwingPercent = 75;
+
+    public const int DefaultSkipPercent = 20;
+    public const int MinSkipPercent = 5;
+    public const int MaxSkipPercent = 90;
 
     [JsonIgnore]
     public bool EffectiveTrainer => Trainer ?? false;
@@ -293,6 +303,12 @@ public sealed record MetronomeSetup : IDataSection
     public int EffectiveSwingPercent => Math.Clamp(SwingPercent ?? DefaultSwingPercent, MinSwingPercent, MaxSwingPercent);
 
     [JsonIgnore]
+    public bool EffectiveSkip => Skip ?? false;
+
+    [JsonIgnore]
+    public int EffectiveSkipPercent => Math.Clamp(SkipPercent ?? DefaultSkipPercent, MinSkipPercent, MaxSkipPercent);
+
+    [JsonIgnore]
     public BeatAccents EffectiveAccents => (Accents ?? []).Where(beat => beat > 1)
         .Aggregate(BeatAccents.First.With(0, AccentFirst ?? true), (accents, beat) => accents.With(beat - 1, true));
 
@@ -307,7 +323,7 @@ public sealed record MetronomeSetup : IDataSection
         Metronome.Meter.TryParse(Meter, out var meter) ? meter : Metronome.Meter.FourFour;
 
     [JsonIgnore]
-    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Accents is not { Count: > 0 } && Swing is null && SwingPercent is null && Trainer is null && TrainerBars is null && TrainerStepBpm is null && Unknown is not { Count: > 0 };
+    public bool IsDefault => Bpm is null && Meter is null && Subdivisions is null && AccentFirst is null && Accents is not { Count: > 0 } && Swing is null && SwingPercent is null && Skip is null && SkipPercent is null && Trainer is null && TrainerBars is null && TrainerStepBpm is null && Unknown is not { Count: > 0 };
 
     public MetronomeSetup WithBpm(int bpm)
     {
@@ -335,6 +351,14 @@ public sealed record MetronomeSetup : IDataSection
     {
         var clamped = Math.Clamp(percent, MinSwingPercent, MaxSwingPercent);
         return this with { SwingPercent = clamped == DefaultSwingPercent ? null : clamped };
+    }
+
+    public MetronomeSetup WithSkip(bool skip) => this with { Skip = skip ? true : null };
+
+    public MetronomeSetup WithSkipPercent(int percent)
+    {
+        var clamped = Math.Clamp(percent, MinSkipPercent, MaxSkipPercent);
+        return this with { SkipPercent = clamped == DefaultSkipPercent ? null : clamped };
     }
 
     public MetronomeSetup WithAccents(BeatAccents accents)

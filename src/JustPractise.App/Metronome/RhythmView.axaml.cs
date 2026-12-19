@@ -7,14 +7,7 @@ namespace JustPractise.App.Metronome;
 
 public sealed partial class RhythmView : UserControl
 {
-    /// <summary>Darunter passen Schläge, Unterteilung und Swing nicht mehr nebeneinander.</summary>
-    private const double NarrowWidth = 580;
-
-    public RhythmView()
-    {
-        InitializeComponent();
-        SizeChanged += (_, e) => Groups.Classes.Set("narrow", e.NewSize.Width < NarrowWidth);
-    }
+    public RhythmView() => InitializeComponent();
 
     private MetronomeViewModel? ViewModel => DataContext as MetronomeViewModel;
 
@@ -45,6 +38,16 @@ public sealed partial class RhythmView : UserControl
         }
 
         FlyoutBase.GetAttachedFlyout(SubdivisionButton)?.Hide();
+    }
+
+    private void OnSkipChosen(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: SkipChoice choice })
+        {
+            ViewModel?.UseSkipCommand.Execute(choice);
+        }
+
+        FlyoutBase.GetAttachedFlyout(SkipButton)?.Hide();
     }
 
     private void OnSwingChosen(object? sender, RoutedEventArgs e)

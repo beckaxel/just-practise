@@ -653,4 +653,48 @@ public sealed class MetronomeViewModelTests : IAsyncDisposable
         _scope.Instrument = null;
         Assert.Equal((92, 3, -4.0), (viewModel.Bpm, viewModel.Meter.Beats, viewModel.VolumeDb));
     }
+
+    [Fact]
+    public async Task SkipsBeatsOnRequestAndRemembersHowMany()
+    {
+        var settings = Settings();
+        var viewModel = new MetronomeViewModel(_metronome, settings, TimeProvider.System, German, _picker, _scope);
+        Assert.False(viewModel.IsSkipping);
+        Assert.Equal(0, _metronome.SkipChance);
+
+        viewModel.IsSkipping = true;
+        Assert.Equal(("20 %", 0.2), (viewModel.SkipText, _metronome.SkipChance));
+        viewModel.SkipMoreCommand.Execute(null);
+        Assert.Equal(0.25, _metronome.SkipChance);
+        viewModel.UseSkipCommand.Execute(viewModel.SkipChoices[^1]);
+        Assert.Equal(75, Assert.Single(viewModel.SkipChoices, choice => choice.IsSelected).Percent);
+
+        await settings.FlushAsync();
+        var restored = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
+        Assert.True(restored.IsSkipping);
+        Assert.Equal(0.75, _metronome.SkipChance);
+
+        for (var i = 0; i < 10; i++)
+        {
+            restored.SkipMoreCommand.Execute(null);
+        }
+
+        Assert.Equal(90, restored.SkipPercent);
+        restored.IsSkipping = false;
+        Assert.Equal(0, _metronome.SkipChance);
+    }
+
+    [Fact]
+    public void ASkippedBeatDoesNotLightUp()
+    {
+        var viewModel = new MetronomeViewModel(_metronome, Settings(), TimeProvider.System, German, _picker, _scope);
+        viewModel.StartStop();
+        _metronome.LastBeat = new BeatInfo(48000, 2);
+        viewModel.Tick();
+        Assert.True(viewModel.Beats[2].IsCurrent);
+
+        _metronome.LastBeat = new BeatInfo(72000, 3, Skipped: true);
+        viewModel.Tick();
+        Assert.All(viewModel.Beats, beat => Assert.False(beat.IsCurrent));
+    }
 }

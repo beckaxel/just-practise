@@ -262,4 +262,17 @@ public sealed class AudioGraphTests
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
     }
+
+    [Fact]
+    public void SkippedBeatsAreSilentButReported()
+    {
+        Send(AudioCommand.MetronomeSkipChance(1));
+        Send(AudioCommand.MetronomeStart());
+
+        var left = Render(5 * 24000);
+
+        Assert.Contains(left[(3 * 24000)..(4 * 24000)], sample => sample != 0);
+        Assert.All(left[(4 * 24000)..], sample => Assert.Equal(0f, sample));
+        Assert.Equal(new BeatInfo(4 * 24000, 0, Skipped: true), _status.LastBeat);
+    }
 }

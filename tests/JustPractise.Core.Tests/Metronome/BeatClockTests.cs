@@ -305,4 +305,44 @@ public sealed class BeatClockTests
             }
         }
     }
+
+    [Fact]
+    public void SkipsWholeBeatsButNeverInTheFirstBar()
+    {
+        var clock = new BeatClock(SampleRate, 120, Meter.ThreeFour) { SkipChance = 1 };
+        clock.SetSubdivisions(2);
+        for (var start = 0; start < 2; start++)
+        {
+            clock.Start(0);
+            var beats = Beats(clock, 6 * 24000);
+
+            Assert.Equal(12, beats.Count); // die Zählung läuft weiter
+            Assert.Equal([0, 1, 2, 0, 1, 2], beats.Where(beat => !beat.IsSubdivision).Select(beat => beat.IndexInBar));
+            Assert.All(beats[..6], beat => Assert.False(beat.Skipped));
+            Assert.All(beats[6..], beat => Assert.True(beat.Skipped)); // auch die Unterteilungen
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.2)]
+    [InlineData(0.75)]
+    public void SkipsAsManyBeatsAsAskedFor(double chance)
+    {
+        var clock = new BeatClock(SampleRate, 120, Meter.FourFour, new Random(1)) { SkipChance = chance };
+        clock.Start(0);
+
+        var beats = Beats(clock, 10_000L * 24000);
+
+        Assert.Equal(chance, beats.Count(beat => beat.Skipped) / (double)beats.Count, 0.02);
+    }
+
+    [Fact]
+    public void GivesTheTempoBeforeSkippingInABarOfOneBeat()
+    {
+        var clock = new BeatClock(SampleRate, 120, new Meter(1, 4)) { SkipChance = 1 };
+        clock.Start(0);
+
+        Assert.Equal([false, false, true, true], Beats(clock, 4 * 24000).Select(beat => beat.Skipped));
+    }
 }

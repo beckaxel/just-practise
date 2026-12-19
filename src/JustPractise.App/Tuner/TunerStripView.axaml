@@ -73,10 +73,6 @@
     <Style Selector="Grid.large.below Button#ToggleButton">
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <Style Selector="c|SpreadPanel > Border">
-      <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      <Setter Property="Opacity" Value="0.12" />
-    </Style>
   </UserControl.Styles>
 
   <StackPanel Spacing="10">

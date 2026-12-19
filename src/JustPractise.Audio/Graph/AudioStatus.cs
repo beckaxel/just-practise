@@ -3,7 +3,8 @@ namespace JustPractise.Audio.Graph;
 /// <summary>Ein Schlag, wie ihn die Oberfläche für die Schlaganzeige sieht.</summary>
 /// <param name="Frame">das Sample, in dem der Schlag begann</param>
 /// <param name="IndexInBar">der Schlag im Takt, 0 ist die Eins</param>
-public readonly record struct BeatInfo(long Frame, int IndexInBar);
+/// <param name="Skipped">der Schlag fällt zufällig aus und ist nicht zu hören</param>
+public readonly record struct BeatInfo(long Frame, int IndexInBar, bool Skipped = false);
 
 /// <summary>Der Stand des Players, wie ihn die Oberfläche sieht.</summary>
 /// <param name="TrackId">die Kennung der Datei, zu der die Angaben gehören (die unteren 16 Bit), 0 ohne Datei</param>
@@ -21,7 +22,8 @@ public readonly record struct PlayerInfo(int TrackId, long Position, bool IsPlay
 public sealed class AudioStatus
 {
     private const int IndexBits = 8;
-    private const long IndexMask = (1 << IndexBits) - 1;
+    private const long SkippedBit = 1 << (IndexBits - 1);
+    private const long IndexMask = SkippedBit - 1;
     private const long NoBeat = -1;
 
     private const int TrackBits = 16;
@@ -43,7 +45,7 @@ public sealed class AudioStatus
         get
         {
             var packed = Volatile.Read(ref _lastBeat);
-            return packed == NoBeat ? null : new BeatInfo(packed >> IndexBits, (int)(packed & IndexMask));
+            return packed == NoBeat ? null : new BeatInfo(packed >> IndexBits, (int)(packed & IndexMask), (packed & SkippedBit) != 0);
         }
     }
 
@@ -70,6 +72,6 @@ public sealed class AudioStatus
         }
     }
 
-    internal void PublishBeat(long frame, int indexInBar) =>
-        Volatile.Write(ref _lastBeat, (frame << IndexBits) | ((long)indexInBar & IndexMask));
+    internal void PublishBeat(long frame, int indexInBar, bool skipped) =>
+        Volatile.Write(ref _lastBeat, (frame << IndexBits) | (skipped ? SkippedBit : 0) | ((long)indexInBar & IndexMask));
 }

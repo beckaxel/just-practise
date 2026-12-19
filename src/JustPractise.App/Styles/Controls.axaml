@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:JustPractise.App.Controls">
   <!-- Gemeinsame Stile aller Bereiche -->
   <!-- Text in Knöpfen immer mittig, auch wenn der Knopf für den Finger größer ist als die Schrift -->
   <Style Selector="Button, RepeatButton, ToggleButton">
@@ -63,10 +64,7 @@
     <Setter Property="Opacity" Value="0.12" />
   </Style>
   <!-- Senkrecht zwischen zwei Gruppen; steht in der Spalte der rechten und rückt in die Mitte der Lücke von 28 -->
-  <Style Selector="Border.groupDivider">
-    <Setter Property="Width" Value="1" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="Margin" Value="-14,0,0,0" />
+  <Style Selector="c|SpreadPanel > Border">
     <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     <Setter Property="Opacity" Value="0.12" />
   </Style>

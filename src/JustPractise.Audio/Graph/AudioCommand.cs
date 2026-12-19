@@ -15,6 +15,7 @@ public enum AudioCommandKind
     MetronomeSubdivisions,
     MetronomeAccents,
     MetronomeSwing,
+    MetronomeSkipChance,
     MetronomeSound,
     MetronomePreview,
     PlayerLoad,
@@ -82,6 +83,9 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     public static AudioCommand AlarmVolume(double volumeDb) => new(AudioCommandKind.AlarmVolume, Value: volumeDb);
 
     public static AudioCommand MetronomeSwing(double swing) => new(AudioCommandKind.MetronomeSwing, Value: swing);
+
+    /// <summary>Mit welcher Wahrscheinlichkeit ein Schlag ausfällt, 0 bis 1.</summary>
+    public static AudioCommand MetronomeSkipChance(double chance) => new(AudioCommandKind.MetronomeSkipChance, Value: chance);
 
     public static AudioCommand MetronomeSubdivisions(int subdivisions) => new(AudioCommandKind.MetronomeSubdivisions, subdivisions);
 
