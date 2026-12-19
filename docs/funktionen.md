@@ -655,5 +655,6 @@ Die Aufgabe ist ein Akkordsymbol, man spielt seine Töne.
 - Tonleitern: Viertel- und Achteltriolen, Swing, Artikulation und Phrasierung, Abläufe wie Terzen, weitere Taktarten und Schlüssel
 - Akkorde mit Optionen (9, 11, 13 und Alterationen) und Voicings
 - Intervalle abwärts und Intervalle hören (die App spielt, man erkennt)
+- Tonhöhe treffen: Die App spielt einen lange gehaltenen Ton vor, und der Übende spielt ihn exakt in derselben Tonhöhe mit. Das übt, mit anderen sauber zusammen zu spielen; wie die Übung abläuft, wird vorher besprochen.
 - Übungen zu Rhythmus und Notenlesen; wie sie ablaufen, wird vorher besprochen
 - Weitere Übungen, z. B. Licks oder Patterns durch alle Tonarten
