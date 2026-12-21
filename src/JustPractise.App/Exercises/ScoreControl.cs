@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using JustPractise.Core.Exercises;
+using static JustPractise.App.Exercises.Staff;
 
 namespace JustPractise.App.Exercises;
 
@@ -30,43 +31,6 @@ public sealed class ScoreControl : Control
     /// </summary>
     public static readonly StyledProperty<double> FitHeightProperty =
         AvaloniaProperty.Register<ScoreControl, double>(nameof(FitHeight), double.NaN);
-
-    private static readonly FontFamily Bravura = new("avares://just-practise/Assets/Fonts#Bravura");
-    private static readonly Typeface BravuraFace = new(Bravura);
-
-    private const string GClef = "";
-    private const string TimeSig4 = "";
-    private const string NoteheadWhole = "";
-    private const string NoteheadHalf = "";
-    private const string NoteheadBlack = "";
-    private const string Flag8thUp = "";
-    private const string Flag8thDown = "";
-    private const string AugmentationDot = "";
-    private const string RestHalf = "";
-    private const string RestQuarter = "";
-    private const string Rest8th = "";
-    private const string Flat = "";
-    private const string Natural = "";
-    private const string Sharp = "";
-    private const string DoubleSharp = "";
-    private const string DoubleFlat = "";
-
-    /// <summary>Maße aus den Metadaten von Bravura, in Zwischenräumen.</summary>
-    private const double BlackWidth = 1.18;
-    private const double WholeWidth = 1.688;
-    private const double StemAttach = 0.168;
-    private const double StemThickness = 0.12;
-    private const double StemLength = 3.5;
-    private const double BeamThickness = 0.5;
-    private const double LineThickness = 0.13;
-    private const double ThinBarline = 0.16;
-    private const double ThickBarline = 0.5;
-    private const double LedgerExtension = 0.4;
-
-    /// <summary>Die mittlere Linie (H4) als Stammton, die unterste (E4) und die oberste (F5).</summary>
-    private const int MiddleStep = 34;
-    private const int BottomLine = 30;
-    private const int TopLine = 38;
 
     /// <summary>Wo Kreuze und Be der Vorzeichnung stehen, in der Reihenfolge F C G D A E H bzw. H E A D G C F.</summary>
     private static readonly int[] SharpSteps = [38, 35, 39, 36, 33, 37, 34];
@@ -139,7 +103,7 @@ public sealed class ScoreControl : Control
         for (var i = 0; i < lines.Count; i++)
         {
             var middle = top + (((i * LineHeight) + AboveMiddle) * sp);
-            DrawLine(context, new Painter(context, brush, sp, middle), score, lines[i], width);
+            DrawLine(context, new StaffPainter(context, brush, sp, middle), score, lines[i], width);
         }
     }
 
@@ -263,7 +227,7 @@ public sealed class ScoreControl : Control
         _ => 1.65,
     };
 
-    private static void DrawLine(DrawingContext context, Painter paint, ScaleScore score, Line line, double width)
+    private static void DrawLine(DrawingContext context, StaffPainter paint, ScaleScore score, Line line, double width)
     {
         var header = Header(score);
         var end = width - 0.2;
@@ -312,7 +276,7 @@ public sealed class ScoreControl : Control
     /// Zeichnet einen Takt ab <paramref name="left"/> in die Breite <paramref name="width"/>: die Abstände wachsen
     /// gleichmäßig, die Vorzeichen bleiben so breit, wie sie sind.
     /// </summary>
-    private static void DrawBar(DrawingContext context, Painter paint, ScoreBar bar, double left, double width)
+    private static void DrawBar(DrawingContext context, StaffPainter paint, ScoreBar bar, double left, double width)
     {
         var accidentals = bar.Events.Sum(AccidentalSpace);
         var stretch = (width - accidentals) / (BarWidth(bar) - accidentals);
@@ -360,7 +324,7 @@ public sealed class ScoreControl : Control
     }
 
     /// <summary>Vorzeichen und Kopf einer Note, ohne Hals.</summary>
-    private static void DrawNote(Painter paint, ScoreEvent item, WrittenNote note, double x)
+    private static void DrawNote(StaffPainter paint, ScoreEvent item, WrittenNote note, double x)
     {
         if (item.Accidental is { } accidental)
         {
@@ -370,7 +334,7 @@ public sealed class ScoreControl : Control
         DrawHead(paint, note.Step, item.Length, x);
     }
 
-    private static void DrawHead(Painter paint, int step, int length, double x)
+    private static void DrawHead(StaffPainter paint, int step, int length, double x)
     {
         var glyph = length switch { >= 8 => NoteheadWhole, >= 4 => NoteheadHalf, _ => NoteheadBlack };
         var headWidth = length >= 8 ? WholeWidth : BlackWidth;
@@ -395,14 +359,14 @@ public sealed class ScoreControl : Control
         }
     }
 
-    private static void DrawRest(Painter paint, int length, double x)
+    private static void DrawRest(StaffPainter paint, int length, double x)
     {
         var glyph = length switch { >= 4 => RestHalf, 2 => RestQuarter, _ => Rest8th };
         paint.Glyph(glyph, x, MiddleStep);
     }
 
     /// <summary>Zwei Achtel mit Balken: gemeinsame Halsrichtung nach dem Ton, der weiter von der Mitte weg ist.</summary>
-    private static void DrawBeamedPair(DrawingContext context, Painter paint, int firstStep, double firstX, int secondStep, double secondX)
+    private static void DrawBeamedPair(DrawingContext context, StaffPainter paint, int firstStep, double firstX, int secondStep, double secondX)
     {
         var far = Math.Abs(firstStep - MiddleStep) >= Math.Abs(secondStep - MiddleStep) ? firstStep : secondStep;
         var up = far < MiddleStep;
@@ -454,59 +418,15 @@ public sealed class ScoreControl : Control
         ? Math.Min(StepOffset(step) - StemLength, 0)
         : Math.Max(StepOffset(step) + StemLength, 0);
 
-    /// <summary>Abstand einer Stufe von der Mittellinie in Zwischenräumen, nach unten positiv.</summary>
-    private static double StepOffset(int step) => (MiddleStep - step) / 2.0;
-
     private static double StemX(double head, bool up) => up ? head + BlackWidth - (StemThickness / 2) : head + (StemThickness / 2);
 
     /// <summary>Zeichnet einen Hals bis <paramref name="end"/> (Zwischenräume ab der Mittellinie) und gibt das Ende in Pixeln zurück.</summary>
-    private static double Stem(Painter paint, int step, double head, bool up, double end)
+    private static double Stem(StaffPainter paint, int step, double head, bool up, double end)
     {
         var endY = paint.Middle + (end * paint.Sp);
         var startY = paint.Y(step) + ((up ? -StemAttach : StemAttach) * paint.Sp);
         var x = StemX(head, up) * paint.Sp;
         paint.Context.DrawLine(new Pen(paint.Brush, StemThickness * paint.Sp), new Point(x, startY), new Point(x, endY));
         return endY;
-    }
-
-    private static string AccidentalGlyph(int accidental) => accidental switch
-    {
-        0 => Natural,
-        1 => Sharp,
-        -1 => Flat,
-        2 => DoubleSharp,
-        _ => DoubleFlat,
-    };
-
-    /// <summary>Zeichnet in einer Zeile: x in Zwischenräumen ab dem linken Rand, y als Stufe im System.</summary>
-    private sealed class Painter(DrawingContext context, IBrush brush, double sp, double middle)
-    {
-        public DrawingContext Context { get; } = context;
-
-        public IBrush Brush { get; } = brush;
-
-        public double Sp { get; } = sp;
-
-        /// <summary>Die Mittellinie in Pixeln.</summary>
-        public double Middle { get; } = middle;
-
-        public double Y(int step) => Middle + (StepOffset(step) * Sp);
-
-        /// <summary>Ein Zeichen mit seiner Grundlinie auf der Stufe, oder bei <paramref name="rawY"/> auf dieser Höhe in Pixeln.</summary>
-        public void Glyph(string glyph, double x, double y, bool rawY = false)
-        {
-            var text = new FormattedText(glyph, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BravuraFace, 4 * Sp, Brush);
-            var baseline = rawY ? y : Y((int)y);
-            Context.DrawText(text, new Point(x * Sp, baseline - text.Baseline));
-        }
-
-        public void Ledger(double x, double headWidth, int step)
-        {
-            var y = Y(step);
-            Context.FillRectangle(Brush, new Rect((x - LedgerExtension) * Sp, y - (LineThickness * Sp), (headWidth + (2 * LedgerExtension)) * Sp, 2 * LineThickness * Sp));
-        }
-
-        public void Barline(double x, double width) =>
-            Context.FillRectangle(Brush, new Rect(x * Sp, Y(TopLine), width * Sp, 4 * Sp));
     }
 }
