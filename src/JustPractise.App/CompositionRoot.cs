@@ -120,12 +120,14 @@ public static class CompositionRoot
         services.AddSingleton<ScalePractice>();
         services.AddSingleton<IntervalSetup>();
         services.AddSingleton<IntervalPractice>();
+        services.AddSingleton<ChordSetup>();
+        services.AddSingleton<ChordPractice>();
         services.AddSingleton(sp => new PracticeViewModel(
             sp.GetRequiredService<Translator>(),
             sp.GetRequiredService<ExerciseStore>(),
             sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
             sp.GetRequiredService<ExerciseInput>(),
-            [sp.GetRequiredService<ScalePractice>(), sp.GetRequiredService<IntervalPractice>()]));
+            [sp.GetRequiredService<ScalePractice>(), sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()]));
         services.AddSingleton(sp =>
         {
             // Vor allem anderen: Sobald InstrumentsViewModel entsteht, wechselt das Instrument, und die bisherigen

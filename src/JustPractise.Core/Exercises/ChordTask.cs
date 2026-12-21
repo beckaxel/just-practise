@@ -1,3 +1,5 @@
+using System.Text.Json;
+using JustPractise.Core.Keys;
 using JustPractise.Core.Tuner;
 
 namespace JustPractise.Core.Exercises;
@@ -42,6 +44,25 @@ public sealed record ChordTask(SpelledNote Root, ChordKind Kind, IReadOnlyList<C
         return Create(roots[index / chords.Count], chords[index % chords.Count], flatSixth);
     }
 
+    /// <summary>Jeder gewählte Grundton mit jedem gewählten Akkord, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
+    public static IReadOnlyList<string> All(ChordExerciseSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return [.. settings.Roots.EffectiveKeys.SelectMany(root => settings.EffectiveChords.Select(kind => Create(root, kind, flatSixth: false).ToFile()))];
+    }
+
+    /// <summary>Der Name in <c>settings.json</c>, z. B. <c>Eb minorSeventh</c>; immer gleich, auch wenn F♯ gerade G♭ heißt.</summary>
+    public string ToFile() => $"{KeyName.ToFile(Root.Pitch, flatSixth: false)} {JsonNamingPolicy.CamelCase.ConvertName(Kind.ToString())}";
+
+    /// <summary>Liest einen Namen wie <c>Eb minorSeventh</c>; unbekannte ergeben <c>null</c>.</summary>
+    public static ChordTask? FromFile(string? name, bool flatSixth) =>
+        name?.Split(' ') is [var root, var kind]
+        && KeyName.FromFile(root) is { } key
+        && Enum.TryParse<ChordKind>(kind, ignoreCase: true, out var chord)
+        && Enum.IsDefined(chord)
+            ? Create(key, chord, flatSixth)
+            : null;
+
     /// <summary>Das Akkordsymbol, z. B. „F♯m7♭5“.</summary>
     public string Symbol(NoteNaming naming) => Root.Name(naming) + Chords.Symbol(Kind);
 
@@ -58,5 +79,38 @@ public sealed record ChordTask(SpelledNote Root, ChordKind Kind, IReadOnlyList<C
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// Welcher Akkordton ein geschriebener Ton ist, z. B. von den Tonnamen oder aus dem Notensystem: Hier zählt die
+    /// Schreibweise, D♯ gehört nicht zu Cm. Ein Ton mit Doppelvorzeichen ist jeder, der gleich klingt, denn dafür gibt
+    /// es keine Knöpfe. −1, wenn er nicht dazugehört.
+    /// </summary>
+    public int IndexOf(SpelledNote written)
+    {
+        for (var i = 0; i < Tones.Count; i++)
+        {
+            var note = Tones[i].Note;
+            if (note == written || (Math.Abs(note.Alter) > 1 && note.Pitch == written.Pitch))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Der Name eines Akkordtons; bei zwei Vorzeichen steht dabei, welcher Ton das ist, z. B. „H♭♭ (= A)“.</summary>
+    public string ToneName(int index, NoteNaming naming, bool flatSixth)
+    {
+        var note = Tones[index].Note;
+        return Math.Abs(note.Alter) < 2 ? note.Name(naming) : $"{note.Name(naming)} (= {KeyName.Display(note.Pitch, flatSixth, naming)})";
+    }
+
+    /// <summary>Wie ein Akkordton auf Knöpfen ohne Doppelvorzeichen heißt.</summary>
+    public SpelledNote SimpleTone(int index, bool flatSixth)
+    {
+        var note = Tones[index].Note;
+        return Math.Abs(note.Alter) < 2 ? note : SpelledNote.Key(note.Pitch, flatSixth);
     }
 }

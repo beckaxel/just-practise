@@ -22,6 +22,8 @@
     <DataTemplate x:DataType="pr:ScalePractice"><pr:ScalePracticeView /></DataTemplate>
     <DataTemplate x:DataType="pr:IntervalSetup"><pr:IntervalSetupView /></DataTemplate>
     <DataTemplate x:DataType="pr:IntervalPractice"><pr:IntervalPracticeView /></DataTemplate>
+    <DataTemplate x:DataType="pr:ChordSetup"><pr:ChordSetupView /></DataTemplate>
+    <DataTemplate x:DataType="pr:ChordPractice"><pr:ChordPracticeView /></DataTemplate>
   </UserControl.DataTemplates>
 
   <Panel>

@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.ChordSetupView"
+             x:DataType="pr:ChordSetup">
+  <UserControl.Styles>
+    <StyleInclude Source="/Practice/SetupStyles.axaml" />
+    <Style Selector="Button.choice">
+      <Setter Property="Height" Value="38" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <!-- Ein Akkord zum An- und Abwählen: das Symbol, darunter klein sein Name -->
+    <Style Selector="ItemsControl.chords">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6" />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="tr:Choice">
+          <ToggleButton Classes="option" MinHeight="52" Padding="2,4" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Description}"
+                        AutomationProperties.Name="{Binding Description}">
+            <StackPanel Spacing="1">
+              <TextBlock Text="{Binding Label}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+            </StackPanel>
+          </ToggleButton>
+        </DataTemplate>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="16">
+    <TextBlock Classes="explain" Text="{l:Tr practice.chords.hint}" />
+    <c:ColumnsPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{l:Tr exercises.root}" />
+        <pr:KeySelectionView DataContext="{Binding Roots}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Oben die Schnellwahlen, darunter Drei- und Vierklänge -->
+      <StackPanel Spacing="12" DataContext="{Binding Chords}" x:DataType="pr:ChordSelection">
+        <TextBlock Classes="section" Text="{l:Tr practice.chords.chords}" />
+        <UniformGrid Columns="2" ColumnSpacing="4" RowSpacing="4">
+          <Button x:Name="MajorMinor" Classes="choice" Classes.accent="{Binding IsMajorMinor}" Content="{l:Tr practice.chords.majorMinor}" Command="{Binding SelectMajorMinorCommand}" />
+          <Button x:Name="BasicSevenths" Classes="choice" Classes.accent="{Binding IsBasicSevenths}" Content="{l:Tr practice.chords.basicSevenths}" Command="{Binding SelectBasicSeventhsCommand}" />
+          <Button x:Name="AllChords" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+          <Button x:Name="NoChords" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+        </UniformGrid>
+        <TextBlock Text="{l:Tr practice.chords.triads}" FontSize="15" Opacity="0.8" />
+        <ItemsControl x:Name="Triads" Classes="chords" ItemsSource="{Binding Triads}" />
+        <TextBlock Text="{l:Tr practice.chords.sevenths}" FontSize="15" Opacity="0.8" Margin="0,4,0,0" />
+        <ItemsControl x:Name="Sevenths" Classes="chords" ItemsSource="{Binding Sevenths}" />
+      </StackPanel>
+    </c:ColumnsPanel>
+  </StackPanel>
+</UserControl>

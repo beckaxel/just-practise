@@ -365,6 +365,20 @@
       "natural": "Ohne Vorzeichen",
       "sharp": "♯ vor die nächste Note"
     },
+    "chords": {
+      "title": "Akkorde",
+      "description": "Akkordsymbol: alle Töne spielen, zusammen oder nacheinander",
+      "hint": "Jeder Grundton kommt mit jedem gewählten Akkord einmal dran. Ein Akkord mit einem falschen Ton kommt am Ende noch einmal.",
+      "chords": "Akkorde",
+      "triads": "Dreiklänge",
+      "sevenths": "Vierklänge",
+      "majorMinor": "Dur und Moll",
+      "basicSevenths": "maj7, 7, m7",
+      "noChord": "Wähle mindestens einen Akkord.",
+      "chordCount": "{count} Akkorde",
+      "example": "{chord}: {notes}",
+      "again": "Alle Töne da · der Akkord kommt am Ende noch einmal"
+    },
     "intervals": {
       "title": "Intervalle",
       "description": "Vom Grundton aus den richtigen Ton spielen",

@@ -1,0 +1,173 @@
+using System.Globalization;
+using JustPractise.App.Exercises;
+using JustPractise.App.Instruments;
+using JustPractise.App.Keys;
+using JustPractise.App.Localization;
+using JustPractise.App.Practice;
+using JustPractise.App.Tests.Exercises;
+using JustPractise.App.Tests.Tuner;
+using JustPractise.Audio.Tuner;
+using JustPractise.Core.DataFiles;
+using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
+
+namespace JustPractise.App.Tests.Practice;
+
+public sealed class ChordPracticeTests : IAsyncDisposable
+{
+    private readonly TemporaryDirectory _directory = new();
+    private readonly InstrumentScope _scope = new();
+    private readonly ToneInput _microphone = new();
+    private readonly SteppedTime _time = new();
+    private readonly FakeTones _tones = new();
+    private readonly FakeMidi _midi = new();
+    private readonly DataFileKeeper<DeviceMemory> _memory;
+    private readonly DataFileKeeper<AppSettings> _settings;
+
+    public ChordPracticeTests()
+    {
+        _settings = new(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
+        _memory = new(new DataFileStore<DeviceMemory>(_directory.File("device.json"), AppDataFiles.Device));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _settings.FlushAsync();
+        await _memory.FlushAsync();
+        _directory.Dispose();
+    }
+
+    private (PracticeViewModel Practice, ChordSetup Setup, ChordPractice Chords) Create()
+    {
+        var translator = new Translator(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("en-US"));
+        var store = new ExerciseStore(_settings, _scope);
+        var cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
+        var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
+        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
+        var setup = new ChordSetup(store, translator, cards);
+        var chords = new ChordPractice(store, setup, translator, cards, sound, input, new Random(2));
+        var practice = new PracticeViewModel(translator, store, _memory, input, [chords]);
+        practice.SetShown(true);
+        return (practice, setup, chords);
+    }
+
+    /// <summary>Nur Grundton C und nur diesen Akkord.</summary>
+    private static void Choose(ChordSetup setup, ChordKind chord)
+    {
+        setup.Roots.SelectNoneCommand.Execute(null);
+        setup.Roots.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null);
+        setup.Chords.SelectNoneCommand.Execute(null);
+        setup.Chords.Triads.Concat(setup.Chords.Sevenths).Single(choice => (ChordKind)choice.Value == chord).IsSelected = true;
+    }
+
+    private static void Tap(ChordPractice chords, int letter, int alter)
+    {
+        var note = new SpelledNote(letter, alter);
+        chords.Pads.Names.All.Single(key => key.Note == note).TapCommand.Execute(note);
+    }
+
+    [Fact]
+    public void SetsUpRootsAndChordsWithQuickChoices()
+    {
+        var (_, setup, _) = Create();
+        Assert.Equal(5, setup.Chords.Triads.Count);
+        Assert.Equal(8, setup.Chords.Sevenths.Count);
+
+        setup.Chords.SelectMajorMinorCommand.Execute(null);
+        Assert.True(setup.Chords.IsMajorMinor);
+        Assert.Equal(24, setup.TaskCount);
+        setup.Chords.SelectBasicSeventhsCommand.Execute(null);
+        Assert.Equal((false, true), (setup.Chords.IsMajorMinor, setup.Chords.IsBasicSevenths));
+        setup.Chords.SelectNoneCommand.Execute(null);
+        Assert.False(setup.IsComplete);
+        Assert.Equal("Wähle mindestens einen Akkord.", setup.MissingText);
+
+        Choose(setup, ChordKind.MinorSeventh);
+        Assert.Equal("Cm7: C E♭ G B", setup.ExampleText);
+        Assert.Equal([ChordKind.MinorSeventh], Create().Setup.Chords.Selected);
+    }
+
+    [Fact]
+    public void AllNotesWithoutAMistakeSolveTheChord()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        practice.StartCommand.Execute(null);
+        Assert.Equal("Cm", chords.TaskText);
+        Assert.Equal(["1", "♭3", "5"], chords.Fields.Select(field => field.Degree));
+
+        chords.Pads.PlayKeyCommand.Execute(19); // G in der zweiten Oktave
+        Assert.Equal([false, false, true], chords.Fields.Select(field => field.IsFound));
+        Assert.Equal("G", chords.Fields[2].Name);
+        Assert.True(chords.IsWaiting);
+
+        Tap(chords, 2, -1);
+        Tap(chords, 0, 0);
+        Assert.True(chords.IsCorrect);
+        Assert.True(chords.IsSolved);
+        Assert.Equal("Richtig", chords.ResultText);
+        Assert.Equal([7, 3, 0], chords.Pads.CorrectKeys!.Order().Reverse());
+        Assert.Equal(3, chords.Pads.Names.All.Count(key => key.IsCorrect));
+    }
+
+    [Fact]
+    public void AWrongNoteIsMarkedAndTheChordComesAgain()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Roots.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null); // dazu G: zwei Aufgaben
+        practice.StartCommand.Execute(null);
+        var first = chords.TaskText;
+        var minorThird = first == "Cm" ? (2, -1) : (6, -1); // E♭ bzw. B (H♭)
+
+        Tap(chords, minorThird.Item1 - 1, 1); // D♯ bzw. A♯: klingt gleich, ist aber falsch geschrieben
+        Assert.True(chords.IsWrong);
+        Assert.Contains("gehört nicht dazu", chords.ResultText, StringComparison.Ordinal);
+        Assert.Single(chords.Pads.Names.All, key => key.IsWrong);
+
+        Tap(chords, minorThird.Item1, minorThird.Item2); // der nächste Tipp nimmt die Markierung weg
+        Assert.DoesNotContain(chords.Pads.Names.All, key => key.IsWrong);
+        Assert.True(chords.IsWaiting);
+
+        foreach (var tone in IntervalNotes(first))
+        {
+            Tap(chords, tone.Letter, tone.Alter);
+        }
+
+        Assert.True(chords.IsWrong);
+        Assert.False(chords.IsSolved);
+        Assert.Contains("noch einmal", chords.ResultText, StringComparison.Ordinal);
+
+        practice.NextCommand.Execute(null);
+        Assert.NotEqual(first, chords.TaskText);
+        practice.NextCommand.Execute(null);
+        Assert.Equal(first, chords.TaskText); // am Ende noch einmal
+    }
+
+    [Fact]
+    public void TheStaffStacksTheChordAndKeepsAWrongNoteUntilTheNextTap()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Sus4); // C F G
+        practice.StartCommand.Execute(null);
+        var staff = chords.Pads.Staff;
+
+        staff.TapCommand.Execute(28 + 3); // F4
+        staff.TapCommand.Execute(28 + 1); // D4: falsch
+        Assert.Equal([new StaffNote(new WrittenNote(31, 0), NoteMark.Correct), new StaffNote(new WrittenNote(29, 0), NoteMark.Wrong)], staff.Notes);
+
+        staff.TapCommand.Execute(28 + 4); // G4, eine Sekunde über dem F
+        Assert.Equal([new StaffNote(new WrittenNote(31, 0), NoteMark.Correct), new StaffNote(new WrittenNote(32, 0), NoteMark.Correct)], staff.Notes);
+        Assert.True(staff.IsOpen);
+
+        staff.TapCommand.Execute(35); // C5
+        Assert.Equal(3, staff.Notes.Count);
+        Assert.False(staff.IsOpen);
+        Assert.False(chords.IsSolved);
+        Assert.Equal(4, _tones.Played.Count); // jede Note klingt
+    }
+
+    private static IEnumerable<SpelledNote> IntervalNotes(string chord) =>
+        ChordTask.Create(chord == "Cm" ? 0 : 7, ChordKind.Minor, false).Tones.Select(tone => tone.Note);
+}

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using JustPractise.Core.Exercises;
 using JustPractise.Core.Tuner;
 
@@ -5,6 +6,8 @@ namespace JustPractise.Core.Tests.Exercises;
 
 public sealed class ChordExerciseTests
 {
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
     [Theory]
     [InlineData(0, ChordKind.Major, "C", "C E G")]
     [InlineData(6, ChordKind.HalfDiminished, "F♯m7♭5", "F♯ A C E")]
@@ -40,6 +43,41 @@ public sealed class ChordExerciseTests
         }
 
         Assert.Equal(-1, ChordTask.Create(0, ChordKind.Major, false).IndexOf(61));
+    }
+
+    [Fact]
+    public void AWrittenChordToneMustBeSpelledRight()
+    {
+        var minor = ChordTask.Create(0, ChordKind.Minor, flatSixth: false); // C E♭ G
+
+        Assert.Equal(1, minor.IndexOf(new SpelledNote(2, -1)));
+        Assert.Equal(-1, minor.IndexOf(new SpelledNote(1, 1))); // D♯ klingt gleich
+        Assert.Equal(0, minor.IndexOf(new SpelledNote(0, 0)));
+
+        var diminished = ChordTask.Create(0, ChordKind.DiminishedSeventh, flatSixth: false); // C E♭ G♭ H♭♭
+        Assert.Equal(3, diminished.IndexOf(new SpelledNote(5, 0))); // A für H♭♭
+        Assert.Equal(new SpelledNote(5, 0), diminished.SimpleTone(3, false));
+        Assert.Equal("B♭♭ (= A)", diminished.ToneName(3, NoteNaming.English, false));
+    }
+
+    [Fact]
+    public void RemembersRunAndInputAndReadsTasksBack()
+    {
+        var settings = ChordExerciseSettings.Default.WithInput(ScreenInput.Staff);
+        var read = JsonSerializer.Deserialize<ChordExerciseSettings>(JsonSerializer.Serialize(settings, Web), Web)!;
+
+        Assert.Equal(ScreenInput.Staff, read.EffectiveInput);
+        Assert.True(read.WithInput(ScreenInput.None).IsDefault);
+        Assert.Equal(ScreenInput.Keyboard, (ChordExerciseSettings.Default with { Keyboard = true }).EffectiveInput);
+
+        var tasks = ChordTask.All(ChordExerciseSettings.Default);
+        Assert.Equal(12 * 5, tasks.Count);
+        Assert.Contains("Eb minorSeventh", tasks);
+        Assert.Equal("E♭m7", ChordTask.FromFile("Eb minorSeventh", false)!.Symbol(NoteNaming.English));
+        Assert.Null(ChordTask.FromFile("Eb nonsense", false));
+
+        var fixedRoot = ChordExerciseSettings.Default.WithRoots(roots => roots.WithFixedRoot(3, false)).ForPractice();
+        Assert.Equal([3], fixedRoot.Roots.EffectiveKeys);
     }
 
     [Fact]

@@ -23,8 +23,17 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
     /// <summary>Die Klaviertastatur unter der Aufgabe; ohne Angabe aus.</summary>
     public bool? Keyboard { get; init; }
 
-    /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
+    /// <summary>
+    /// Was in der neuen Oberfläche statt der Klaviertastatur unter der Aufgabe steht: <c>noteNames</c> oder
+    /// <c>staff</c>; ohne Angabe gilt <see cref="Keyboard"/>.
+    /// </summary>
+    public string? Entry { get; init; }
+
+    /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht. Nur die bisherige Oberfläche.</summary>
     public bool? PlayRoot { get; init; }
+
+    /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
+    public PracticeRun Run { get; init; } = PracticeRun.None;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -54,14 +63,27 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
     IReadOnlyList<ChordKind> ITaskSettings<ChordExerciseSettings, ChordKind>.Kinds => EffectiveChords;
 
     [JsonIgnore]
-    public bool ShowsKeyboard => Keyboard ?? false;
+    public bool ShowsKeyboard => EffectiveInput == ScreenInput.Keyboard;
+
+    /// <summary>Was unter der Aufgabe steht.</summary>
+    [JsonIgnore]
+    public ScreenInput EffectiveInput => ScreenInputs.Read(Entry, Keyboard);
 
     [JsonIgnore]
     public bool PlaysRoot => PlayRoot ?? false;
 
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && PlayRoot is null && Unknown is not { Count: > 0 };
+        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null
+        && Run.IsDefault && Unknown is not { Count: > 0 };
+
+    /// <summary>
+    /// Wie die neue Oberfläche sie liest: Grundtöne sind immer eine Auswahl aus einem oder mehreren, wie bei
+    /// <see cref="IntervalExerciseSettings.ForPractice"/>.
+    /// </summary>
+    public ChordExerciseSettings ForPractice() => Roots.FixedRoot is { } root
+        ? WithRoots(roots => roots.WithKeys([root]).WithRandomRoot())
+        : this with { Root = null };
 
     public ChordExerciseSettings WithRoots(Func<RootSelection, RootSelection> change)
     {
@@ -93,7 +115,13 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
 
     public ChordExerciseSettings WithLevel(int level) => WithChords(Exercises.Chords.ForLevel(level));
 
-    public ChordExerciseSettings WithKeyboard(bool shown) => this with { Keyboard = shown ? true : null };
+    public ChordExerciseSettings WithKeyboard(bool shown) => WithInput(shown ? ScreenInput.Keyboard : ScreenInput.None);
+
+    public ChordExerciseSettings WithInput(ScreenInput input)
+    {
+        var (keyboard, entry) = ScreenInputs.Write(input);
+        return this with { Keyboard = keyboard, Entry = entry };
+    }
 
     public ChordExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 }

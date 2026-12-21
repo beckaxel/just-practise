@@ -365,6 +365,20 @@
       "natural": "No accidental",
       "sharp": "♯ before the next note"
     },
+    "chords": {
+      "title": "Chords",
+      "description": "Chord symbol: play all notes, together or one by one",
+      "hint": "Every root comes up once with every chosen chord. A chord with a wrong note comes up again at the end.",
+      "chords": "Chords",
+      "triads": "Triads",
+      "sevenths": "Seventh chords",
+      "majorMinor": "Major and minor",
+      "basicSevenths": "maj7, 7, m7",
+      "noChord": "Choose at least one chord.",
+      "chordCount": "{count} chords",
+      "example": "{chord}: {notes}",
+      "again": "All notes there · the chord comes up again at the end"
+    },
     "intervals": {
       "title": "Intervals",
       "description": "Play the right note above the root",
