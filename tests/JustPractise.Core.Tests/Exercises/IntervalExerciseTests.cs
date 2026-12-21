@@ -48,6 +48,54 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
+    public void AWrittenAnswerMustBeSpelledRight()
+    {
+        var task = IntervalTask.Create(0, IntervalKind.SharpFourth, false);
+
+        Assert.Equal(IntervalAnswer.Correct, task.Check(new SpelledNote(3, 1))); // F♯
+        Assert.Equal(IntervalAnswer.Wrong, task.Check(new SpelledNote(4, -1))); // G♭ klingt gleich
+        Assert.Equal(IntervalAnswer.Root, task.Check(new SpelledNote(0, 0)));
+        Assert.Equal(IntervalAnswer.Wrong, task.Check(new SpelledNote(6, 1))); // H♯ klingt wie der Grundton
+    }
+
+    [Fact]
+    public void ADoubleAccidentalCountsAsAnyNoteThatSoundsTheSame()
+    {
+        var task = IntervalTask.Create(0, IntervalKind.DoubleFlatSeventh, false); // H♭♭
+
+        Assert.Equal(IntervalAnswer.Correct, task.Check(new SpelledNote(5, 0)));
+        Assert.Equal(new SpelledNote(5, 0), task.SimpleTarget(false));
+        Assert.Equal(IntervalAnswer.Wrong, task.Check(new SpelledNote(5, -1)));
+
+        // ♯7 von C ist H♯: Nur so geschrieben ist es richtig, C ist dann falsch und nicht der Grundton.
+        var seventh = IntervalTask.Create(0, IntervalKind.SharpSeventh, false);
+        Assert.Equal(IntervalAnswer.Correct, seventh.Check(new SpelledNote(6, 1)));
+        Assert.Equal(IntervalAnswer.Wrong, seventh.Check(new SpelledNote(0, 0)));
+
+        // ♭♭2 von C klingt wie C: Hier zählt C.
+        Assert.Equal(IntervalAnswer.Correct, IntervalTask.Create(0, IntervalKind.DoubleFlatSecond, false).Check(new SpelledNote(0, 0)));
+    }
+
+    [Fact]
+    public void RemembersWhatStandsBelowTheTask()
+    {
+        var settings = IntervalExerciseSettings.Default;
+
+        Assert.Equal(ScreenInput.None, settings.EffectiveInput);
+        Assert.Equal(ScreenInput.Keyboard, (settings with { Keyboard = true }).EffectiveInput);
+        foreach (var input in Enum.GetValues<ScreenInput>())
+        {
+            var json = JsonSerializer.Serialize(settings.WithInput(input), Web);
+            Assert.Equal(input, JsonSerializer.Deserialize<IntervalExerciseSettings>(json, Web)!.EffectiveInput);
+        }
+
+        Assert.Contains("\"entry\":\"noteNames\"", JsonSerializer.Serialize(settings.WithInput(ScreenInput.NoteNames), Web), StringComparison.Ordinal);
+        Assert.True(settings.WithInput(ScreenInput.Staff).WithInput(ScreenInput.None).IsDefault);
+        Assert.False(settings.WithInput(ScreenInput.Staff).ShowsKeyboard);
+        Assert.Equal(ScreenInput.None, (settings with { Entry = "drums" }).EffectiveInput);
+    }
+
+    [Fact]
     public void EachLevelAddsToThePrevious()
     {
         Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fifth], Intervals.ForLevel(1));

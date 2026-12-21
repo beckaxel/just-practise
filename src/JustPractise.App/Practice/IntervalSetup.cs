@@ -10,7 +10,7 @@ namespace JustPractise.App.Practice;
 
 /// <summary>
 /// Die Einstellungen der Intervallübung: Grundtöne und Intervalle (je eines oder mehrere, jede Kombination ist eine
-/// Aufgabe), dazu ob der Grundton von selbst klingt und die Klaviertastatur zu sehen ist.
+/// Aufgabe), dazu ob der Grundton von selbst klingt und was unter der Aufgabe zum Antippen steht.
 /// </summary>
 public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 {
@@ -58,9 +58,31 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     [ObservableProperty]
     public partial bool PlaysRoot { get; set; }
 
-    /// <summary>Unter der Aufgabe steht eine Klaviertastatur zum Antippen; umgeschaltet wird das in der Übung selbst.</summary>
+    /// <summary>Was unter der Aufgabe zum Antippen steht; umgeschaltet wird das in der Übung selbst.</summary>
     [ObservableProperty]
-    public partial bool ShowsKeyboard { get; set; }
+    [NotifyPropertyChangedFor(nameof(ShowsKeyboard), nameof(ShowsNoteNames), nameof(ShowsStaff))]
+    public partial ScreenInput ScreenInput { get; set; }
+
+    /// <summary>Die Klaviertastatur steht da; aus heißt, es steht nichts da.</summary>
+    public bool ShowsKeyboard
+    {
+        get => ScreenInput == ScreenInput.Keyboard;
+        set => Show(ScreenInput.Keyboard, value);
+    }
+
+    /// <summary>Die Tonnamen stehen da; aus heißt, es steht nichts da.</summary>
+    public bool ShowsNoteNames
+    {
+        get => ScreenInput == ScreenInput.NoteNames;
+        set => Show(ScreenInput.NoteNames, value);
+    }
+
+    /// <summary>Das Notensystem steht da; aus heißt, es steht nichts da.</summary>
+    public bool ShowsStaff
+    {
+        get => ScreenInput == ScreenInput.Staff;
+        set => Show(ScreenInput.Staff, value);
+    }
 
     [ObservableProperty]
     public partial bool IsComplete { get; private set; }
@@ -88,7 +110,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Roots.Show(settings.Roots.EffectiveKeys);
         Intervals.Show(settings.EffectiveIntervals);
         PlaysRoot = settings.PlaysRoot;
-        ShowsKeyboard = settings.ShowsKeyboard;
+        ScreenInput = settings.EffectiveInput;
         _applying = false;
         Show();
     }
@@ -103,7 +125,20 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 
     partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));
 
-    partial void OnShowsKeyboardChanged(bool value) => Change(settings => settings.WithKeyboard(value));
+    partial void OnScreenInputChanged(ScreenInput value) => Change(settings => settings.WithInput(value));
+
+    /// <summary>Blendet eine Eingabe ein, die andere aus; ausgeblendet steht nichts da.</summary>
+    private void Show(ScreenInput input, bool shown)
+    {
+        if (shown)
+        {
+            ScreenInput = input;
+        }
+        else if (ScreenInput == input)
+        {
+            ScreenInput = ScreenInput.None;
+        }
+    }
 
     private void Change(Func<IntervalExerciseSettings, IntervalExerciseSettings> change)
     {

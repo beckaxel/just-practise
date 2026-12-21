@@ -92,4 +92,21 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
             : played == Root.Pitch ? IntervalAnswer.Root
             : IntervalAnswer.Wrong;
     }
+
+    /// <summary>
+    /// Prüft einen geschriebenen Ton, z. B. von den Tonnamen oder aus dem Notensystem: Hier zählt die Schreibweise,
+    /// G♭ ist als ♯4 von C falsch. Hat der Zielton ein Doppelvorzeichen, zählt jeder Ton, der gleich klingt, denn
+    /// dafür gibt es keine Knöpfe. Der Grundton, so geschrieben wie in der Aufgabe, zählt nicht, außer er klingt wie der
+    /// Zielton.
+    /// </summary>
+    public IntervalAnswer Check(SpelledNote written) =>
+        written == Target || (Math.Abs(Target.Alter) > 1 && written.Pitch == Target.Pitch) ? IntervalAnswer.Correct
+        : written == Root && Root.Pitch != Target.Pitch ? IntervalAnswer.Root
+        : IntervalAnswer.Wrong;
+
+    /// <summary>
+    /// Wie der Zielton auf Knöpfen ohne Doppelvorzeichen heißt: er selbst oder, bei einem Doppelvorzeichen, so wie ihn
+    /// <see cref="TargetName"/> in Klammern nennt.
+    /// </summary>
+    public SpelledNote SimpleTarget(bool flatSixth) => Math.Abs(Target.Alter) < 2 ? Target : SpelledNote.Key(Target.Pitch, flatSixth);
 }

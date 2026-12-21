@@ -73,6 +73,12 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     /// <summary>Die Klaviertastatur unter der Aufgabe; ohne Angabe aus.</summary>
     public bool? Keyboard { get; init; }
 
+    /// <summary>
+    /// Was in der neuen Oberfläche statt der Klaviertastatur unter der Aufgabe steht: <c>noteNames</c> oder
+    /// <c>staff</c>; ohne Angabe gilt <see cref="Keyboard"/>.
+    /// </summary>
+    public string? Entry { get; init; }
+
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
@@ -116,7 +122,14 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     IReadOnlyList<IntervalKind> ITaskSettings<IntervalExerciseSettings, IntervalKind>.Kinds => EffectiveIntervals;
 
     [JsonIgnore]
-    public bool ShowsKeyboard => Keyboard ?? false;
+    public bool ShowsKeyboard => EffectiveInput == ScreenInput.Keyboard;
+
+    /// <summary>Was unter der Aufgabe steht; ein unbekannter Wert (z. B. aus einer neueren Version) zählt als nichts.</summary>
+    [JsonIgnore]
+    public ScreenInput EffectiveInput =>
+        Entry is null ? (Keyboard ?? false ? ScreenInput.Keyboard : ScreenInput.None)
+        : Enum.TryParse<ScreenInput>(Entry, ignoreCase: true, out var input) && input is ScreenInput.NoteNames or ScreenInput.Staff ? input
+        : ScreenInput.None;
 
     [JsonIgnore]
     public bool PlaysRoot => PlayRoot ?? false;
@@ -126,7 +139,7 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && PlayRoot is null && Range is null
+        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Range is null
         && VolumeDb is null && KeyboardSound is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
@@ -170,7 +183,13 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     public IntervalExerciseSettings WithLevel(int level) => WithIntervals(Exercises.Intervals.ForLevel(level));
 
-    public IntervalExerciseSettings WithKeyboard(bool shown) => this with { Keyboard = shown ? true : null };
+    public IntervalExerciseSettings WithKeyboard(bool shown) => WithInput(shown ? ScreenInput.Keyboard : ScreenInput.None);
+
+    public IntervalExerciseSettings WithInput(ScreenInput input) => this with
+    {
+        Keyboard = input == ScreenInput.Keyboard ? true : null,
+        Entry = input is ScreenInput.NoteNames or ScreenInput.Staff ? JsonNamingPolicy.CamelCase.ConvertName(input.ToString()) : null,
+    };
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 }

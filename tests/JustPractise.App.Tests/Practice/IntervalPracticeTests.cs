@@ -296,4 +296,80 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.Equal((true, target, -1), (intervals.IsCorrect, intervals.CorrectKey, intervals.WrongKey));
         Assert.Equal((true, true), (Create().Setup.PlaysRoot, Create().Setup.ShowsKeyboard));
     }
+
+    [Fact]
+    public void OnlyOneInputStandsBelowTheTask()
+    {
+        var (_, setup, _) = Create();
+        setup.ShowsKeyboard = true;
+        setup.ShowsNoteNames = true;
+        Assert.Equal((false, true, false), (setup.ShowsKeyboard, setup.ShowsNoteNames, setup.ShowsStaff));
+
+        setup.ShowsKeyboard = false; // was nicht dasteht, blendet nichts aus
+        Assert.Equal(ScreenInput.NoteNames, setup.ScreenInput);
+        setup.ShowsStaff = true;
+        setup.ShowsStaff = false;
+        Assert.Equal(ScreenInput.None, setup.ScreenInput);
+
+        setup.ShowsStaff = true;
+        Assert.Equal(ScreenInput.Staff, Create().Setup.ScreenInput);
+    }
+
+    [Fact]
+    public void ANoteNameCountsOnlyWhenSpelledRight()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.FlatSeventh);
+        practice.StartCommand.Execute(null);
+        var task = Current(intervals);
+        var target = task.Target;
+
+        Tap(intervals, task.Root);
+        Assert.True(intervals.IsWaiting);
+        Assert.Single(_tones.Played); // der Grundton klingt, zählt aber nicht
+
+        var alike = intervals.Names.All.First(key => key.Note.Pitch == target.Pitch && key.Note != target).Note;
+        Tap(intervals, alike);
+        Assert.True(intervals.IsWrong);
+        Assert.Contains("klingt gleich", intervals.ResultText, StringComparison.Ordinal);
+        Assert.True(intervals.Names.All.Single(key => key.Note == target).IsCorrect);
+        Assert.True(intervals.Names.All.Single(key => key.Note == alike).IsWrong);
+
+        Tap(intervals, target); // nach der Antwort nur noch zum Ausprobieren
+        Assert.True(intervals.IsWrong);
+        Assert.Equal(3, _tones.Played.Count);
+
+        practice.NextCommand.Execute(null);
+        Assert.DoesNotContain(intervals.Names.All, key => key.IsCorrect || key.IsWrong);
+        Tap(intervals, Current(intervals).Target);
+        Assert.True(intervals.IsCorrect);
+    }
+
+    [Fact]
+    public void ANoteInTheStaffCountsInAnyOctaveAndShowsTheRightOneBesideIt()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        var target = Current(intervals).Target; // D oder G
+        var staff = intervals.Staff;
+
+        staff.ChooseCommand.Execute(1);
+        staff.TapCommand.Execute((7 * 5) + target.Letter); // eine Oktave höher, aber mit ♯
+        Assert.True(intervals.IsWrong);
+        Assert.Equal(new WrittenNote((7 * 5) + target.Letter, 1), staff.Placed);
+        Assert.Equal(new WrittenNote((7 * 5) + target.Letter, 0), staff.Solution);
+        Assert.True(staff.IsWrong);
+
+        practice.NextCommand.Execute(null);
+        Assert.Equal((null, null, 0), (staff.Placed, staff.Solution, staff.Accidental));
+        var next = Current(intervals).Target;
+        staff.TapCommand.Execute((7 * 4) + next.Letter);
+        Assert.True(intervals.IsCorrect);
+        Assert.Equal((true, null), (staff.IsCorrect, staff.Solution));
+        Assert.Equal(2, _tones.Played.Count); // jede Note klingt
+    }
+
+    private static void Tap(IntervalPractice intervals, SpelledNote note) =>
+        intervals.Names.All.Single(key => key.Note == note).TapCommand.Execute(note);
 }
