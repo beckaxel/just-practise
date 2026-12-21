@@ -5,6 +5,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 using JustPractise.Core.Exercises;
+using JustPractise.App.Practice;
 using static JustPractise.App.Exercises.Staff;
 
 namespace JustPractise.App.Exercises;
@@ -12,25 +13,19 @@ namespace JustPractise.App.Exercises;
 /// <summary>
 /// Ein leeres Notensystem im Violinschlüssel zum Eintragen, mit Platz für zwei Hilfslinien unten und oben. Ein Tipp
 /// schickt die Stufe (<see cref="WrittenNote.Step"/>) an <see cref="Command"/>; mit der Maus zeigt vorher eine blasse
-/// Note mit dem gewählten Vorzeichen, wohin sie kommt, bis zur Antwort. Die gesetzte Note und die
-/// richtige stehen nebeneinander.
+/// Note mit dem gewählten Vorzeichen, wohin sie kommt, solange die Aufgabe Noten annimmt. Die Noten stehen in Spalten,
+/// jede wie ein Akkord: links die gesetzten, rechts daneben, wenn nötig, die richtige.
 /// </summary>
 public sealed class StaffInput : Control
 {
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<StaffInput, ICommand?>(nameof(Command));
 
-    public static readonly StyledProperty<WrittenNote?> PlacedProperty =
-        AvaloniaProperty.Register<StaffInput, WrittenNote?>(nameof(Placed));
+    public static readonly StyledProperty<IReadOnlyList<StaffNote>?> NotesProperty =
+        AvaloniaProperty.Register<StaffInput, IReadOnlyList<StaffNote>?>(nameof(Notes));
 
-    public static readonly StyledProperty<WrittenNote?> SolutionProperty =
-        AvaloniaProperty.Register<StaffInput, WrittenNote?>(nameof(Solution));
-
-    public static readonly StyledProperty<bool> IsCorrectProperty =
-        AvaloniaProperty.Register<StaffInput, bool>(nameof(IsCorrect));
-
-    public static readonly StyledProperty<bool> IsWrongProperty =
-        AvaloniaProperty.Register<StaffInput, bool>(nameof(IsWrong));
+    public static readonly StyledProperty<bool> IsOpenProperty =
+        AvaloniaProperty.Register<StaffInput, bool>(nameof(IsOpen), true);
 
     public static readonly StyledProperty<int> AccidentalProperty =
         AvaloniaProperty.Register<StaffInput, int>(nameof(Accidental));
@@ -53,16 +48,18 @@ public sealed class StaffInput : Control
     private const double SpacesWide = 22;
     private const double MaxSpace = 18;
 
-    /// <summary>Wo die gesetzte Note und die richtige stehen, in Zwischenräumen ab dem linken Rand.</summary>
-    private const double PlacedX = 9.5;
-    private const double SolutionX = 14.5;
+    /// <summary>Wo die Spalten stehen, in Zwischenräumen ab dem linken Rand: links Platz für versetzte Vorzeichen.</summary>
+    private static readonly double[] ColumnX = [10.5, 15.5];
+
+    /// <summary>So breit ist eine Spalte versetzter Vorzeichen.</summary>
+    private const double AccidentalColumn = 1.2;
 
     private int? _hover;
 
     static StaffInput()
     {
         AffectsRender<StaffInput>(
-            PlacedProperty, SolutionProperty, IsCorrectProperty, IsWrongProperty, AccidentalProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
+            NotesProperty, IsOpenProperty, AccidentalProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<StaffInput>(false);
     }
 
@@ -72,28 +69,18 @@ public sealed class StaffInput : Control
         set => SetValue(CommandProperty, value);
     }
 
-    public WrittenNote? Placed
+    /// <summary>Die Noten, die dastehen; die einer Spalte übereinander wie ein Akkord.</summary>
+    public IReadOnlyList<StaffNote>? Notes
     {
-        get => GetValue(PlacedProperty);
-        set => SetValue(PlacedProperty, value);
+        get => GetValue(NotesProperty);
+        set => SetValue(NotesProperty, value);
     }
 
-    public WrittenNote? Solution
+    /// <summary>Die Aufgabe nimmt noch Noten an: So lange zeigt die Maus, wohin die nächste kommt.</summary>
+    public bool IsOpen
     {
-        get => GetValue(SolutionProperty);
-        set => SetValue(SolutionProperty, value);
-    }
-
-    public bool IsCorrect
-    {
-        get => GetValue(IsCorrectProperty);
-        set => SetValue(IsCorrectProperty, value);
-    }
-
-    public bool IsWrong
-    {
-        get => GetValue(IsWrongProperty);
-        set => SetValue(IsWrongProperty, value);
+        get => GetValue(IsOpenProperty);
+        set => SetValue(IsOpenProperty, value);
     }
 
     /// <summary>Das Vorzeichen der nächsten Note, für die blasse Vorschau.</summary>
@@ -164,46 +151,89 @@ public sealed class StaffInput : Control
 
         paint.Glyph(GClef, 0.6, 32);
 
-        // Die Vorschau nur bis zur Antwort; danach spielt ein Tipp nur noch den Ton.
-        if (_hover is { } hover && !IsCorrect && !IsWrong && hover != Placed?.Step)
+        var notes = Notes ?? [];
+
+        // Die Vorschau nur, solange die Aufgabe Noten annimmt, und nicht auf einer Note, die schon dasteht.
+        if (_hover is { } hover && IsOpen && !notes.Any(item => item.Column == 0 && item.Note.Step == hover))
         {
             using (context.PushOpacity(0.35))
             {
-                DrawNote(paint, new WrittenNote(hover, Accidental), PlacedX);
+                DrawChord(context, brush, [new StaffNote(new WrittenNote(hover, Accidental), NoteMark.Plain)], ColumnX[0]);
             }
         }
 
-        if (Placed is { } note)
+        foreach (var column in notes.GroupBy(item => item.Column))
         {
-            var color = IsCorrect ? CorrectBrush : IsWrong ? WrongBrush : null;
-            DrawNote(new StaffPainter(context, color ?? brush, Sp, Middle), note, PlacedX);
-        }
-
-        if (Solution is { } solution)
-        {
-            DrawNote(new StaffPainter(context, CorrectBrush ?? brush, Sp, Middle), solution, SolutionX);
+            DrawChord(context, brush, [.. column], ColumnX[Math.Clamp(column.Key, 0, ColumnX.Length - 1)]);
         }
     }
 
-    /// <summary>Eine ganze Note mit Vorzeichen und Hilfslinien; die Linien in der Farbe der Note.</summary>
-    private static void DrawNote(StaffPainter paint, WrittenNote note, double x)
+    /// <summary>
+    /// Noten übereinander wie ein Akkord: Bei einer Sekunde steht die obere Note rechts neben der unteren, die
+    /// Vorzeichen stehen von oben nach unten versetzt, wo sie sich sonst berührten.
+    /// </summary>
+    private void DrawChord(DrawingContext context, IBrush lines, IReadOnlyList<StaffNote> chord, double x)
     {
-        if (note.Alter != 0)
+        var sorted = chord.OrderBy(item => item.Note.Step).ToList();
+        var shifted = new bool[sorted.Count];
+        for (var i = 1; i < sorted.Count; i++)
         {
-            paint.Glyph(AccidentalGlyph(note.Alter), x - (Math.Abs(note.Alter) > 1 ? 1.65 : 1.0) - 0.35, note.Step);
+            shifted[i] = sorted[i].Note.Step - sorted[i - 1].Note.Step <= 1 && !shifted[i - 1];
         }
 
-        paint.Glyph(NoteheadWhole, x, note.Step);
-        for (var s = BottomLine - 2; s >= note.Step; s -= 2)
+        // Vorzeichen von oben nach unten in die erste Spalte, in der keines näher als sechs Stufen steht.
+        var columns = new List<List<int>>();
+        var accidentalX = new double[sorted.Count];
+        for (var i = sorted.Count - 1; i >= 0; i--)
         {
-            paint.Ledger(x, WholeWidth, s);
+            if (sorted[i].Note.Alter == 0)
+            {
+                continue;
+            }
+
+            var step = sorted[i].Note.Step;
+            var index = columns.FindIndex(steps => steps.TrueForAll(other => Math.Abs(other - step) >= 6));
+            if (index < 0)
+            {
+                columns.Add([]);
+                index = columns.Count - 1;
+            }
+
+            columns[index].Add(step);
+            accidentalX[i] = x - 0.35 - AccidentalWidth(sorted[i].Note.Alter) - (index * AccidentalColumn);
         }
 
-        for (var s = TopLine + 2; s <= note.Step; s += 2)
+        for (var i = 0; i < sorted.Count; i++)
         {
-            paint.Ledger(x, WholeWidth, s);
+            var (note, mark, _) = sorted[i];
+            var paint = new StaffPainter(context, Brush(mark) ?? lines, Sp, Middle);
+            if (note.Alter != 0)
+            {
+                paint.Glyph(AccidentalGlyph(note.Alter), accidentalX[i], note.Step);
+            }
+
+            var head = shifted[i] ? x + WholeWidth - 0.1 : x;
+            paint.Glyph(NoteheadWhole, head, note.Step);
+            for (var s = BottomLine - 2; s >= note.Step; s -= 2)
+            {
+                paint.Ledger(head, WholeWidth, s);
+            }
+
+            for (var s = TopLine + 2; s <= note.Step; s += 2)
+            {
+                paint.Ledger(head, WholeWidth, s);
+            }
         }
     }
+
+    private IBrush? Brush(NoteMark mark) => mark switch
+    {
+        NoteMark.Correct => CorrectBrush,
+        NoteMark.Wrong => WrongBrush,
+        _ => null,
+    };
+
+    private static double AccidentalWidth(int alter) => Math.Abs(alter) > 1 ? 1.65 : alter == 0 ? 0.68 : 1.0;
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {

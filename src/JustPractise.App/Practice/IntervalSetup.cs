@@ -34,6 +34,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Roots = new KeySelection(OnChosen);
 
         Intervals = new IntervalSelection(OnChosen);
+        Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
@@ -59,30 +60,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     public partial bool PlaysRoot { get; set; }
 
     /// <summary>Was unter der Aufgabe zum Antippen steht; umgeschaltet wird das in der Übung selbst.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsKeyboard), nameof(ShowsNoteNames), nameof(ShowsStaff))]
-    public partial ScreenInput ScreenInput { get; set; }
-
-    /// <summary>Die Klaviertastatur steht da; aus heißt, es steht nichts da.</summary>
-    public bool ShowsKeyboard
-    {
-        get => ScreenInput == ScreenInput.Keyboard;
-        set => Show(ScreenInput.Keyboard, value);
-    }
-
-    /// <summary>Die Tonnamen stehen da; aus heißt, es steht nichts da.</summary>
-    public bool ShowsNoteNames
-    {
-        get => ScreenInput == ScreenInput.NoteNames;
-        set => Show(ScreenInput.NoteNames, value);
-    }
-
-    /// <summary>Das Notensystem steht da; aus heißt, es steht nichts da.</summary>
-    public bool ShowsStaff
-    {
-        get => ScreenInput == ScreenInput.Staff;
-        set => Show(ScreenInput.Staff, value);
-    }
+    public InputChoice Input { get; }
 
     [ObservableProperty]
     public partial bool IsComplete { get; private set; }
@@ -110,7 +88,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Roots.Show(settings.Roots.EffectiveKeys);
         Intervals.Show(settings.EffectiveIntervals);
         PlaysRoot = settings.PlaysRoot;
-        ScreenInput = settings.EffectiveInput;
+        Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
     }
@@ -124,21 +102,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     }
 
     partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));
-
-    partial void OnScreenInputChanged(ScreenInput value) => Change(settings => settings.WithInput(value));
-
-    /// <summary>Blendet eine Eingabe ein, die andere aus; ausgeblendet steht nichts da.</summary>
-    private void Show(ScreenInput input, bool shown)
-    {
-        if (shown)
-        {
-            ScreenInput = input;
-        }
-        else if (ScreenInput == input)
-        {
-            ScreenInput = ScreenInput.None;
-        }
-    }
 
     private void Change(Func<IntervalExerciseSettings, IntervalExerciseSettings> change)
     {

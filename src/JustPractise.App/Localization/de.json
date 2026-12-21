@@ -354,6 +354,17 @@
         "5": "Synkopen kommen oft vor, auch direkt nach einer Pause."
       }
     },
+    "input": {
+      "keyboard": "Klaviatur",
+      "keyboardTip": "Klaviatur zum Antippen ein- oder ausblenden",
+      "noteNames": "Tonnamen",
+      "noteNamesTip": "Tonnamen zum Antippen ein- oder ausblenden",
+      "staff": "Noten",
+      "staffTip": "Notensystem zum Eintragen ein- oder ausblenden",
+      "flat": "♭ vor die nächste Note",
+      "natural": "Ohne Vorzeichen",
+      "sharp": "♯ vor die nächste Note"
+    },
     "intervals": {
       "title": "Intervalle",
       "description": "Vom Grundton aus den richtigen Ton spielen",
@@ -362,17 +373,8 @@
       "sevenths": "Vierklangstöne",
       "octave": "bis zur Oktave",
       "extended": "mit Optionen",
-      "keyboard": "Klaviatur",
       "autoRoot": "Auto",
       "autoRootTip": "Grundton zu Beginn jeder Aufgabe von selbst spielen",
-      "keyboardTip": "Klaviatur zum Antippen ein- oder ausblenden",
-      "noteNames": "Tonnamen",
-      "noteNamesTip": "Tonnamen zum Antippen ein- oder ausblenden",
-      "staff": "Noten",
-      "staffTip": "Notensystem zum Eintragen ein- oder ausblenden",
-      "flat": "♭ vor die nächste Note",
-      "natural": "Ohne Vorzeichen",
-      "sharp": "♯ vor die nächste Note",
       "soundsAlike": "{played} klingt gleich · richtig ist {note}",
       "noRoot": "Wähle mindestens einen Grundton.",
       "noInterval": "Wähle mindestens ein Intervall.",

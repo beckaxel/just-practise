@@ -126,10 +126,7 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     /// <summary>Was unter der Aufgabe steht; ein unbekannter Wert (z. B. aus einer neueren Version) zählt als nichts.</summary>
     [JsonIgnore]
-    public ScreenInput EffectiveInput =>
-        Entry is null ? (Keyboard ?? false ? ScreenInput.Keyboard : ScreenInput.None)
-        : Enum.TryParse<ScreenInput>(Entry, ignoreCase: true, out var input) && input is ScreenInput.NoteNames or ScreenInput.Staff ? input
-        : ScreenInput.None;
+    public ScreenInput EffectiveInput => ScreenInputs.Read(Entry, Keyboard);
 
     [JsonIgnore]
     public bool PlaysRoot => PlayRoot ?? false;
@@ -185,11 +182,11 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     public IntervalExerciseSettings WithKeyboard(bool shown) => WithInput(shown ? ScreenInput.Keyboard : ScreenInput.None);
 
-    public IntervalExerciseSettings WithInput(ScreenInput input) => this with
+    public IntervalExerciseSettings WithInput(ScreenInput input)
     {
-        Keyboard = input == ScreenInput.Keyboard ? true : null,
-        Entry = input is ScreenInput.NoteNames or ScreenInput.Staff ? JsonNamingPolicy.CamelCase.ConvertName(input.ToString()) : null,
-    };
+        var (keyboard, entry) = ScreenInputs.Write(input);
+        return this with { Keyboard = keyboard, Entry = entry };
+    }
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 }

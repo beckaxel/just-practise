@@ -354,6 +354,17 @@
         "5": "Syncopations are frequent, also right after a rest."
       }
     },
+    "input": {
+      "keyboard": "Keyboard",
+      "keyboardTip": "Show or hide a keyboard to tap on",
+      "noteNames": "Note names",
+      "noteNamesTip": "Show or hide note names to tap",
+      "staff": "Notation",
+      "staffTip": "Show or hide a staff to write in",
+      "flat": "♭ before the next note",
+      "natural": "No accidental",
+      "sharp": "♯ before the next note"
+    },
     "intervals": {
       "title": "Intervals",
       "description": "Play the right note above the root",
@@ -362,17 +373,8 @@
       "sevenths": "seventh chords",
       "octave": "up to the octave",
       "extended": "with extensions",
-      "keyboard": "Keyboard",
       "autoRoot": "Auto",
       "autoRootTip": "Play the root by itself at the start of every task",
-      "keyboardTip": "Show or hide a keyboard to tap on",
-      "noteNames": "Note names",
-      "noteNamesTip": "Show or hide note names to tap",
-      "staff": "Notation",
-      "staffTip": "Show or hide a staff to write in",
-      "flat": "♭ before the next note",
-      "natural": "No accidental",
-      "sharp": "♯ before the next note",
       "soundsAlike": "{played} sounds the same · right is {note}",
       "noRoot": "Choose at least one root.",
       "noInterval": "Choose at least one interval.",

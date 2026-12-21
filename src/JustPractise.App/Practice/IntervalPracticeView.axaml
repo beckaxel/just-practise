@@ -46,27 +46,7 @@
             <TextBlock Text="{l:Tr exercises.intervals.playTarget}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <!-- Höchstens eine Eingabe steht unter der Aufgabe; ein Tipp auf die gewählte blendet sie aus -->
-        <StackPanel Orientation="Horizontal" Spacing="2">
-          <ToggleButton x:Name="KeyboardSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding Options.ShowsKeyboard}" ToolTip.Tip="{l:Tr practice.intervals.keyboardTip}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{StaticResource PianoIcon}" Width="20" Height="20" />
-              <TextBlock Text="{l:Tr practice.intervals.keyboard}" VerticalAlignment="Center" />
-            </StackPanel>
-          </ToggleButton>
-          <ToggleButton x:Name="NoteNamesSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding Options.ShowsNoteNames}" ToolTip.Tip="{l:Tr practice.intervals.noteNamesTip}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="C♯" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <TextBlock Text="{l:Tr practice.intervals.noteNames}" VerticalAlignment="Center" />
-            </StackPanel>
-          </ToggleButton>
-          <ToggleButton x:Name="StaffSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding Options.ShowsStaff}" ToolTip.Tip="{l:Tr practice.intervals.staffTip}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{StaticResource NotesIcon}" Width="20" Height="20" />
-              <TextBlock Text="{l:Tr practice.intervals.staff}" VerticalAlignment="Center" />
-            </StackPanel>
-          </ToggleButton>
-        </StackPanel>
+        <pr:InputChoiceView DataContext="{Binding Options.Input}" />
       </WrapPanel>
       <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,10,0,0" MinHeight="24">
         <TextBlock Text="{Binding TranspositionText}" FontSize="17" Opacity="0.65" IsVisible="{Binding Input.IsListening}" />
@@ -84,46 +64,7 @@
         </Border>
       </Panel>
 
-      <tr:PianoKeyboard x:Name="Piano" Height="200" HorizontalAlignment="Center" IsVisible="{Binding Options.ShowsKeyboard}"
-                        Command="{Binding PlayKeyCommand}" CorrectKey="{Binding CorrectKey}" WrongKey="{Binding WrongKey}" HeldKeys="{Binding Input.HeldKeys}"
-                        CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
-
-      <!-- Tonnamen: oben mit ♯, in der Mitte die Stammtöne, unten mit ♭ -->
-      <ItemsControl x:Name="NoteNames" ItemsSource="{Binding Names.All}" MaxWidth="600" HorizontalAlignment="Stretch" IsVisible="{Binding Options.ShowsNoteNames}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><UniformGrid Columns="7" Rows="3" /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="pr:NoteNameKey">
-            <Button Classes="noteName" Margin="3" Content="{Binding Label}" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
-                    Command="{Binding TapCommand}" CommandParameter="{Binding Note}" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- Notensystem: links das System, rechts das Vorzeichen der nächsten Note -->
-      <StackPanel x:Name="StaffArea" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" IsVisible="{Binding Options.ShowsStaff}">
-        <tr:StaffInput x:Name="Staff" Height="200" Command="{Binding Staff.TapCommand}" Placed="{Binding Staff.Placed}" Solution="{Binding Staff.Solution}"
-                       IsCorrect="{Binding Staff.IsCorrect}" IsWrong="{Binding Staff.IsWrong}" Accidental="{Binding Staff.Accidental}"
-                       CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
-        <StackPanel Spacing="4" VerticalAlignment="Center">
-          <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.intervals.sharp}" ToolTip.Tip="{l:Tr practice.intervals.sharp}">
-            <Button.CommandParameter><x:Int32>1</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="1" />
-          </Button>
-          <Button x:Name="NaturalButton" Classes="accidental" Classes.accent="{Binding Staff.IsNatural}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.intervals.natural}" ToolTip.Tip="{l:Tr practice.intervals.natural}">
-            <Button.CommandParameter><x:Int32>0</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="0" />
-          </Button>
-          <Button x:Name="FlatButton" Classes="accidental" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.intervals.flat}" ToolTip.Tip="{l:Tr practice.intervals.flat}">
-            <Button.CommandParameter><x:Int32>-1</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="-1" />
-          </Button>
-        </StackPanel>
-      </StackPanel>
+      <pr:AnswerPadsView DataContext="{Binding Pads}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

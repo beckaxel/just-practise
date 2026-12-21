@@ -50,9 +50,8 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
-        Names = new NoteNamePad(AnswerName);
-        Staff = new StaffPad(AnswerStaff);
-        Names.Label(translator.NoteNaming);
+        Pads = new AnswerPads(setup.Input, sound, input, Answer, note => _ = AnswerWritten(note), AnswerStaff);
+        Pads.Names.Label(translator.NoteNaming);
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
@@ -75,11 +74,8 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     /// <summary>Mikrofon und MIDI.</summary>
     public ExerciseInput Input { get; }
 
-    /// <summary>Die Tonnamen zum Antippen.</summary>
-    public NoteNamePad Names { get; }
-
-    /// <summary>Das Notensystem zum Eintragen.</summary>
-    public StaffPad Staff { get; }
+    /// <summary>Klaviertastatur, Tonnamen und Notensystem zum Antippen.</summary>
+    public AnswerPads Pads { get; }
 
     /// <summary>Die Aufgabe groß, z. B. „♭7 von C“.</summary>
     [ObservableProperty]
@@ -102,14 +98,6 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     /// <summary>Nach der Antwort, z. B. „Richtig: B♭“ oder „Gespielt A · richtig ist B♭“.</summary>
     [ObservableProperty]
     public partial string ResultText { get; private set; } = "";
-
-    /// <summary>Die Taste des Zieltons nach der Antwort als Tonklasse; sonst −1.</summary>
-    [ObservableProperty]
-    public partial int CorrectKey { get; private set; } = -1;
-
-    /// <summary>Die falsch gespielte Taste als Tonklasse; sonst −1.</summary>
-    [ObservableProperty]
-    public partial int WrongKey { get; private set; } = -1;
 
     /// <summary>Bei transponierender Stimmung, z. B. „in E♭“: so hört das Mikrofon. Sonst leer.</summary>
     [ObservableProperty]
@@ -171,7 +159,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         _task = task;
         _answer = null;
         _written = null;
-        Staff.Clear();
+        Pads.Clear();
         Input.Restart();
         Show();
         if (_setup.PlaysRoot)
@@ -180,30 +168,24 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         }
     }
 
-    /// <summary>Eine Taste der Klaviertastatur, in Halbtönen über ihrem untersten C.</summary>
-    [RelayCommand]
-    private void PlayKey(int key)
-    {
-        Sound.PlayKey(key);
-        Answer(key);
-    }
-
-    /// <summary>Ein Tonname: spielt ihn wie eine Taste und ist die Antwort, so wie er geschrieben ist.</summary>
-    private void AnswerName(SpelledNote note)
-    {
-        Sound.PlayKey(note.Pitch);
-        _ = AnswerWritten(note);
-    }
-
-    /// <summary>Eine Note im System: spielt sie in ihrer Lage und ist die Antwort, so wie sie geschrieben ist.</summary>
+    /// <summary>
+    /// Eine Note im System ist die Antwort, so wie sie geschrieben ist. Bei einer falschen steht die richtige daneben;
+    /// der Grundton steht nur da und zählt nicht.
+    /// </summary>
     private void AnswerStaff(WrittenNote note)
     {
-        // Die Taste über dem untersten C der Klaviertastatur; das eingestrichene C (C4) ist dieses C.
-        Sound.PlayKey(note.Midi - 60);
-        if (_answer is null && _task is { } task && AnswerWritten(note.Spelled) is var answer)
+        if (_answer is not null || _task is not { } task || AnswerWritten(note.Spelled) is not { } answer)
         {
-            Staff.Show(note, answer == IntervalAnswer.Root ? null : answer == IntervalAnswer.Correct, task.Target);
+            return;
         }
+
+        StaffNote[] notes = answer switch
+        {
+            IntervalAnswer.Correct => [new(note, NoteMark.Correct)],
+            IntervalAnswer.Wrong => [new(note, NoteMark.Wrong), new(StaffPad.Near(note.Step, task.Target), NoteMark.Correct, 1)],
+            _ => [new(note, NoteMark.Plain)],
+        };
+        Pads.Staff.Show(notes, open: answer == IntervalAnswer.Root);
     }
 
     /// <summary>Wie <see cref="Answer"/>, aber die Schreibweise zählt; gibt zurück, wie der Ton zur Aufgabe passt.</summary>
@@ -271,10 +253,12 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
                 }),
             _ => "",
         };
-        CorrectKey = _answer is null ? -1 : task.Target.Pitch;
-        WrongKey = IsWrong ? _played : -1;
-        Names.Label(_translator.NoteNaming);
-        Names.Mark(_answer is null ? null : task.SimpleTarget(_rootGenerator.FlatSixth), IsWrong ? _written : null);
+        Pads.Names.Label(_translator.NoteNaming);
+        Pads.Mark(
+            _answer is null ? [] : [task.Target.Pitch],
+            _answer is null ? [] : [task.SimpleTarget(_rootGenerator.FlatSixth)],
+            IsWrong ? _played : null,
+            IsWrong ? _written : null);
     }
 
     private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)

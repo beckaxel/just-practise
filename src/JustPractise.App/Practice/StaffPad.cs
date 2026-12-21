@@ -4,9 +4,21 @@ using JustPractise.Core.Exercises;
 
 namespace JustPractise.App.Practice;
 
+/// <summary>Wie eine Note im Notensystem aussieht: in der Farbe der Linien, richtig (grün) oder falsch (bernsteinfarben).</summary>
+public enum NoteMark
+{
+    Plain,
+    Correct,
+    Wrong,
+}
+
+/// <summary>Eine Note im Notensystem; Noten derselben Spalte stehen übereinander wie ein Akkord.</summary>
+/// <param name="Column">0 für die gesetzten Noten, 1 für die richtige daneben</param>
+public readonly record struct StaffNote(WrittenNote Note, NoteMark Mark, int Column = 0);
+
 /// <summary>
-/// Ein leeres Notensystem zum Eintragen: Ein Tipp auf eine Stufe setzt dort eine Note mit dem gewählten Vorzeichen und
-/// gibt sie an die Übung. Nach der Antwort steht sie da, bei einer falschen daneben die richtige.
+/// Ein leeres Notensystem zum Eintragen: Ein Tipp auf eine Stufe gibt eine Note mit dem gewählten Vorzeichen an die
+/// Übung. Was dasteht, bestimmt die Übung (<see cref="Show"/>).
 /// </summary>
 public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObject
 {
@@ -15,21 +27,13 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsNatural), nameof(IsSharp))]
     public partial int Accidental { get; set; }
 
-    /// <summary>Die gesetzte Note, solange die Aufgabe läuft; sonst <c>null</c>.</summary>
+    /// <summary>Die Noten, die dastehen.</summary>
     [ObservableProperty]
-    public partial WrittenNote? Placed { get; private set; }
+    public partial IReadOnlyList<StaffNote> Notes { get; private set; } = [];
 
-    /// <summary>Nach einer falschen Antwort die richtige Note neben der gesetzten; sonst <c>null</c>.</summary>
+    /// <summary>Die Aufgabe nimmt noch Noten an; so lange zeigt die Maus eine blasse Vorschau.</summary>
     [ObservableProperty]
-    public partial WrittenNote? Solution { get; private set; }
-
-    /// <summary>Die gesetzte Note war richtig.</summary>
-    [ObservableProperty]
-    public partial bool IsCorrect { get; private set; }
-
-    /// <summary>Die gesetzte Note war falsch.</summary>
-    [ObservableProperty]
-    public partial bool IsWrong { get; private set; }
+    public partial bool IsOpen { get; private set; } = true;
 
     public bool IsFlat => Accidental < 0;
 
@@ -48,30 +52,21 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     /// <summary>Eine neue Aufgabe: leer, und das Vorzeichen wieder ♮.</summary>
     public void Clear()
     {
-        Placed = null;
-        Solution = null;
-        IsCorrect = false;
-        IsWrong = false;
+        Notes = [];
+        IsOpen = true;
         Accidental = 0;
     }
 
-    /// <summary>
-    /// Zeigt die gesetzte Note: nach einer Antwort grün oder bernsteinfarben und bei einer falschen daneben den Zielton
-    /// in ihrer Nähe, so geschrieben, wie er heißt; ohne Antwort (<paramref name="correct"/> ist <c>null</c>, z. B. beim
-    /// Grundton) in der Farbe der Linien.
-    /// </summary>
-    public void Show(WrittenNote placed, bool? correct, SpelledNote target)
+    public void Show(IReadOnlyList<StaffNote> notes, bool open)
     {
-        Placed = placed;
-        IsCorrect = correct == true;
-        IsWrong = correct == false;
-        Solution = IsWrong ? Near(placed.Step, target) : null;
+        Notes = notes;
+        IsOpen = open;
     }
 
-    /// <summary>Der Zielton auf der Stufe mit seinem Stammton, die der gesetzten Note am nächsten liegt.</summary>
-    private static WrittenNote Near(int step, SpelledNote target)
+    /// <summary>Der Ton auf der Stufe mit seinem Stammton, die <paramref name="step"/> am nächsten liegt.</summary>
+    public static WrittenNote Near(int step, SpelledNote note)
     {
-        var offset = (((target.Letter - step) % 7) + 7) % 7;
-        return new WrittenNote(offset > 3 ? step + offset - 7 : step + offset, target.Alter);
+        var offset = (((note.Letter - step) % 7) + 7) % 7;
+        return new WrittenNote(offset > 3 ? step + offset - 7 : step + offset, note.Alter);
     }
 }

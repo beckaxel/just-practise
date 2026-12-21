@@ -57,12 +57,13 @@ public sealed class NoteNamePad
         }
     }
 
-    /// <summary>Nach einer Antwort: der richtige Knopf grün, ein falsch getippter bernsteinfarben; ohne Antwort keiner.</summary>
-    public void Mark(SpelledNote? correct, SpelledNote? wrong)
+    /// <summary>Die richtigen Knöpfe grün, ein falsch getippter bernsteinfarben.</summary>
+    public void Mark(IReadOnlyCollection<SpelledNote> correct, SpelledNote? wrong)
     {
+        ArgumentNullException.ThrowIfNull(correct);
         foreach (var key in All)
         {
-            key.IsCorrect = key.Note == correct;
+            key.IsCorrect = correct.Contains(key.Note);
             key.IsWrong = key.Note == wrong;
         }
     }

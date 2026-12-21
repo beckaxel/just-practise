@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.InputChoiceView"
+             x:DataType="pr:InputChoice">
+  <!-- Höchstens eine Eingabe steht unter der Aufgabe; ein Tipp auf die gewählte blendet sie aus -->
+  <StackPanel Orientation="Horizontal" Spacing="2">
+    <ToggleButton x:Name="KeyboardSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding ShowsKeyboard}" ToolTip.Tip="{l:Tr practice.input.keyboardTip}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <PathIcon Data="{StaticResource PianoIcon}" Width="20" Height="20" />
+        <TextBlock Text="{l:Tr practice.input.keyboard}" VerticalAlignment="Center" />
+      </StackPanel>
+    </ToggleButton>
+    <ToggleButton x:Name="NoteNamesSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding ShowsNoteNames}" ToolTip.Tip="{l:Tr practice.input.noteNamesTip}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="C♯" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="{l:Tr practice.input.noteNames}" VerticalAlignment="Center" />
+      </StackPanel>
+    </ToggleButton>
+    <ToggleButton x:Name="StaffSwitch" Height="48" Padding="10,0" FontSize="17" IsChecked="{Binding ShowsStaff}" ToolTip.Tip="{l:Tr practice.input.staffTip}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <PathIcon Data="{StaticResource NotesIcon}" Width="20" Height="20" />
+        <TextBlock Text="{l:Tr practice.input.staff}" VerticalAlignment="Center" />
+      </StackPanel>
+    </ToggleButton>
+  </StackPanel>
+</UserControl>

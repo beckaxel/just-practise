@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.AnswerPadsView"
+             x:DataType="pr:AnswerPads">
+  <!-- Unter der Aufgabe höchstens eines: Klaviertastatur, Tonnamen oder Notensystem -->
+  <StackPanel>
+    <tr:PianoKeyboard x:Name="Piano" Height="200" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsKeyboard}"
+                      Command="{Binding PlayKeyCommand}" CorrectKeys="{Binding CorrectKeys}" WrongKey="{Binding WrongKey}" HeldKeys="{Binding Input.HeldKeys}"
+                      CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
+
+    <!-- Tonnamen: oben mit ♯, in der Mitte die Stammtöne, unten mit ♭ -->
+    <ItemsControl x:Name="NoteNames" ItemsSource="{Binding Names.All}" MaxWidth="600" HorizontalAlignment="Stretch" IsVisible="{Binding Choice.ShowsNoteNames}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Columns="7" Rows="3" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="pr:NoteNameKey">
+          <Button Classes="noteName" Margin="3" Content="{Binding Label}" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
+                  Command="{Binding TapCommand}" CommandParameter="{Binding Note}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Notensystem: links das System, rechts das Vorzeichen der nächsten Note -->
+    <StackPanel x:Name="StaffArea" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
+      <tr:StaffInput x:Name="Staff" Height="200" Command="{Binding Staff.TapCommand}" Notes="{Binding Staff.Notes}"
+                     IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}"
+                     CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
+                AutomationProperties.Name="{l:Tr practice.input.sharp}" ToolTip.Tip="{l:Tr practice.input.sharp}">
+          <Button.CommandParameter><x:Int32>1</x:Int32></Button.CommandParameter>
+          <tr:AccidentalIcon Accidental="1" />
+        </Button>
+        <Button x:Name="NaturalButton" Classes="accidental" Classes.accent="{Binding Staff.IsNatural}" Command="{Binding Staff.ChooseCommand}"
+                AutomationProperties.Name="{l:Tr practice.input.natural}" ToolTip.Tip="{l:Tr practice.input.natural}">
+          <Button.CommandParameter><x:Int32>0</x:Int32></Button.CommandParameter>
+          <tr:AccidentalIcon Accidental="0" />
+        </Button>
+        <Button x:Name="FlatButton" Classes="accidental" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
+                AutomationProperties.Name="{l:Tr practice.input.flat}" ToolTip.Tip="{l:Tr practice.input.flat}">
+          <Button.CommandParameter><x:Int32>-1</x:Int32></Button.CommandParameter>
+          <tr:AccidentalIcon Accidental="-1" />
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
