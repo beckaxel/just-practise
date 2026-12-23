@@ -116,7 +116,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         var chords = Chords.Selected;
         Roots.Label(_rootGenerator.FlatSixth, _translator.NoteNaming);
         IsComplete = roots.Count > 0 && chords.Count > 0;
-        MissingText = roots.Count == 0 ? _translator.Get("practice.intervals.noRoot")
+        MissingText = roots.Count == 0 ? _translator.Get("practice.roots.none")
             : chords.Count == 0 ? _translator.Get("practice.chords.noChord")
             : "";
         Summary = MakeSummary(roots, chords);
@@ -135,8 +135,8 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     {
         string[] parts =
         [
-            roots.Count == KeyDeck.Circle.Count ? _translator.Get("practice.intervals.allRoots")
-                : roots.Count > NamesInSummary ? Count("practice.intervals.rootCount", roots.Count)
+            roots.Count == KeyDeck.Circle.Count ? _translator.Get("practice.roots.all")
+                : roots.Count > NamesInSummary ? Count("practice.roots.count", roots.Count)
                 : string.Join(", ", roots.Select(root => KeyName.Display(root, _rootGenerator.FlatSixth, _translator.NoteNaming))),
             chords.Count > NamesInSummary ? Count("practice.chords.chordCount", chords.Count)
                 : string.Join(", ", chords.Select(kind => kind == ChordKind.Major ? _translator.Get("exercises.chords.major") : Core.Exercises.Chords.Symbol(kind))),

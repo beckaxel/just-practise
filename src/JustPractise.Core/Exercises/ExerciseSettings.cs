@@ -82,6 +82,15 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
+    /// <summary>
+    /// In der neuen Oberfläche: die Grundtöne aus <see cref="Keys"/>, im Quintenzirkel gewählt; ohne Angabe der Ton aus
+    /// dem Grundton-Generator.
+    /// </summary>
+    public bool? OwnRoots { get; init; }
+
+    /// <summary>In der neuen Oberfläche: alle Intervalle zur Wahl; ohne Angabe nur die einfachen.</summary>
+    public bool? Expert { get; init; }
+
     /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
     public PracticeRun Run { get; init; } = PracticeRun.None;
 
@@ -137,12 +146,12 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     [JsonIgnore]
     public bool IsDefault =>
         Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Range is null
-        && VolumeDb is null && KeyboardSound is null
+        && VolumeDb is null && KeyboardSound is null && OwnRoots is null && Expert is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
     /// <summary>
-    /// Wie die neue Oberfläche sie liest: Grundtöne sind immer eine Auswahl aus einem oder mehreren. Ein fester ist der
-    /// einzige darin, den Ton aus dem Grundton-Generator gibt es nicht mehr.
+    /// Wie die neue Oberfläche sie liest: Die eigenen Grundtöne sind immer eine Auswahl aus einem oder mehreren, ein
+    /// fester ist der einzige darin. Ob sie gelten oder der Grundton-Generator, sagt <see cref="OwnRoots"/>.
     /// </summary>
     public IntervalExerciseSettings ForPractice() => Roots.FixedRoot is { } root
         ? WithRoots(roots => roots.WithKeys([root]).WithRandomRoot())
@@ -187,6 +196,10 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
         var (keyboard, entry) = ScreenInputs.Write(input);
         return this with { Keyboard = keyboard, Entry = entry };
     }
+
+    public IntervalExerciseSettings WithOwnRoots(bool own) => this with { OwnRoots = own ? true : null };
+
+    public IntervalExerciseSettings WithExpert(bool expert) => this with { Expert = expert ? true : null };
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 }

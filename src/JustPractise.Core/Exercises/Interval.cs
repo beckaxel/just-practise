@@ -25,13 +25,21 @@ public enum IntervalKind
     FlatSeventh,
     Seventh,
     SharpSeventh,
+    Octave,
     DoubleFlatNinth,
     FlatNinth,
     Ninth,
     SharpNinth,
+    DoubleFlatTenth,
+    FlatTenth,
+    Tenth,
+    SharpTenth,
     FlatEleventh,
     Eleventh,
     SharpEleventh,
+    FlatTwelfth,
+    Twelfth,
+    SharpTwelfth,
     DoubleFlatThirteenth,
     FlatThirteenth,
     Thirteenth,
@@ -47,6 +55,13 @@ public static class Intervals
 
     /// <summary>Alle Intervalle in der Reihenfolge der Einstellungen.</summary>
     public static IReadOnlyList<IntervalKind> All { get; } = Enum.GetValues<IntervalKind>();
+
+    /// <summary>Was die einfache Auswahl zeigt: die großen, kleinen und reinen Intervalle bis zur Oktave.</summary>
+    public static IReadOnlyList<IntervalKind> Simple { get; } =
+    [
+        IntervalKind.FlatSecond, IntervalKind.Second, IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fourth, IntervalKind.Fifth,
+        IntervalKind.FlatSixth, IntervalKind.Sixth, IntervalKind.FlatSeventh, IntervalKind.Seventh, IntervalKind.Octave,
+    ];
 
     /// <summary>
     /// Stammtöne und Halbtöne über dem Grundton. Die Stammtöne sorgen für die richtige Schreibweise: ♯4 von C ist F♯,
@@ -76,13 +91,21 @@ public static class Intervals
         IntervalKind.FlatSeventh => (6, 10),
         IntervalKind.Seventh => (6, 11),
         IntervalKind.SharpSeventh => (6, 12),
+        IntervalKind.Octave => (7, 12),
         IntervalKind.DoubleFlatNinth => (8, 12),
         IntervalKind.FlatNinth => (8, 13),
         IntervalKind.Ninth => (8, 14),
         IntervalKind.SharpNinth => (8, 15),
+        IntervalKind.DoubleFlatTenth => (9, 14),
+        IntervalKind.FlatTenth => (9, 15),
+        IntervalKind.Tenth => (9, 16),
+        IntervalKind.SharpTenth => (9, 17),
         IntervalKind.FlatEleventh => (10, 16),
         IntervalKind.Eleventh => (10, 17),
         IntervalKind.SharpEleventh => (10, 18),
+        IntervalKind.FlatTwelfth => (11, 18),
+        IntervalKind.Twelfth => (11, 19),
+        IntervalKind.SharpTwelfth => (11, 20),
         IntervalKind.DoubleFlatThirteenth => (12, 19),
         IntervalKind.FlatThirteenth => (12, 20),
         IntervalKind.Thirteenth => (12, 21),
@@ -115,13 +138,21 @@ public static class Intervals
         IntervalKind.FlatSeventh => "♭7",
         IntervalKind.Seventh => "7",
         IntervalKind.SharpSeventh => "♯7",
+        IntervalKind.Octave => "8",
         IntervalKind.DoubleFlatNinth => "♭♭9",
         IntervalKind.FlatNinth => "♭9",
         IntervalKind.Ninth => "9",
         IntervalKind.SharpNinth => "♯9",
+        IntervalKind.DoubleFlatTenth => "♭♭10",
+        IntervalKind.FlatTenth => "♭10",
+        IntervalKind.Tenth => "10",
+        IntervalKind.SharpTenth => "♯10",
         IntervalKind.FlatEleventh => "♭11",
         IntervalKind.Eleventh => "11",
         IntervalKind.SharpEleventh => "♯11",
+        IntervalKind.FlatTwelfth => "♭12",
+        IntervalKind.Twelfth => "12",
+        IntervalKind.SharpTwelfth => "♯12",
         IntervalKind.DoubleFlatThirteenth => "♭♭13",
         IntervalKind.FlatThirteenth => "♭13",
         IntervalKind.Thirteenth => "13",
@@ -132,7 +163,7 @@ public static class Intervals
     /// <summary>
     /// Die Intervalle einer Stufe, jede schließt die vorigen ein: 1 Dreiklangstöne, 2 dazu die Töne der Vierklänge,
     /// 3 die übrigen gebräuchlichen bis zur Oktave, 4 dazu 9, 11 und 13, 5 dazu die alterierten Optionen. Seltene wie
-    /// ♭♭3 oder ♯6 gehören zu keiner Stufe.
+    /// ♭♭3 oder ♯6 und die Oktave, Dezime und Duodezime gehören zu keiner Stufe.
     /// </summary>
     public static IReadOnlyList<IntervalKind> ForLevel(int level)
     {

@@ -102,7 +102,7 @@ public sealed class IntervalExerciseTests
         Assert.Equal(6, Intervals.ForLevel(2).Count);
         Assert.Equal(13, Intervals.ForLevel(3).Count);
         Assert.Equal(16, Intervals.ForLevel(4).Count);
-        Assert.Equal((20, 33), (Intervals.ForLevel(5).Count, Intervals.All.Count)); // seltene gehören zu keiner Stufe
+        Assert.Equal((20, 41), (Intervals.ForLevel(5).Count, Intervals.All.Count)); // seltene gehören zu keiner Stufe
         for (var level = Intervals.MinLevel; level <= Intervals.MaxLevel; level++)
         {
             Assert.Equal(level, Intervals.LevelOf([.. Intervals.ForLevel(level)]));
@@ -126,6 +126,9 @@ public sealed class IntervalExerciseTests
         Assert.True(settings.WithKeyboard(true).WithKeyboard(false).IsDefault);
         Assert.True(settings.WithPlayRoot(true).PlaysRoot);
         Assert.True(settings.WithPlayRoot(true).WithPlayRoot(false).IsDefault);
+        Assert.False(settings.WithOwnRoots(true).IsDefault);
+        Assert.False(settings.WithExpert(true).IsDefault);
+        Assert.True(settings.WithOwnRoots(true).WithExpert(true).WithOwnRoots(false).WithExpert(false).IsDefault);
     }
 
     [Fact]

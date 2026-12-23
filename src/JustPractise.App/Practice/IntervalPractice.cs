@@ -111,9 +111,9 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public PracticeRun Run => _store.Value.Intervals.Run;
 
-    public bool CanResume => _setup.IsComplete && Run.CanResume(IntervalTask.All(_setup.Value));
+    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
-    public void Begin() => Go(PracticeRun.Shuffle(IntervalTask.All(_setup.Value), _random));
+    public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
 
     public void GoOn() => Go(Run);
 

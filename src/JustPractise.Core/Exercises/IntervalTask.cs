@@ -36,10 +36,11 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
         : $"{Target.Name(naming)} (= {KeyName.Display(Target.Pitch, flatSixth, naming)})";
 
     /// <summary>Jeder gewählte Grundton mit jedem gewählten Intervall, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
-    public static IReadOnlyList<string> All(IntervalExerciseSettings settings)
+    public static IReadOnlyList<string> All(IReadOnlyList<int> roots, IReadOnlyList<IntervalKind> intervals)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        return [.. settings.Roots.EffectiveKeys.SelectMany(root => settings.EffectiveIntervals.Select(interval => Create(root, interval, flatSixth: false).ToFile()))];
+        ArgumentNullException.ThrowIfNull(roots);
+        ArgumentNullException.ThrowIfNull(intervals);
+        return [.. roots.SelectMany(root => intervals.Select(interval => Create(root, interval, flatSixth: false).ToFile()))];
     }
 
     /// <summary>Der Name in <c>settings.json</c>, z. B. <c>Eb flatSeventh</c>; immer gleich, auch wenn F♯ gerade G♭ heißt.</summary>
@@ -83,7 +84,7 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
 
     /// <summary>
     /// Prüft einen gespielten Ton als Tonklasse (0 = C), so wie das Instrument ihn liest. Klingt der Zielton wie der
-    /// Grundton (♭♭2, ♯7, ♭♭9), ist der die richtige Antwort.
+    /// Grundton (♭♭2, ♯7, 8, ♭♭9), ist der die richtige Antwort.
     /// </summary>
     public IntervalAnswer Check(int pitch)
     {

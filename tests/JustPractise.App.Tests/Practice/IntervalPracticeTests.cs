@@ -41,11 +41,13 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         _directory.Dispose();
     }
 
+    private RootGeneratorViewModel _cards = null!;
+
     private (PracticeViewModel Practice, IntervalSetup Setup, IntervalPractice Intervals) Create()
     {
         var translator = new Translator(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("en-US"));
         var store = new ExerciseStore(_settings, _scope);
-        var cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
+        var cards = _cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
         var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var scaleSetup = new ScaleSetup(store, translator, cards, _memory, _scope);
@@ -58,11 +60,13 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         return (practice, setup, intervals);
     }
 
-    /// <summary>Grundtöne C und G, dazu nur diese Intervalle.</summary>
+    /// <summary>Selbst gewählte Grundtöne C und G, dazu nur diese Intervalle.</summary>
     private static void Choose(IntervalSetup setup, params IntervalKind[] intervals)
     {
-        setup.Roots.SelectNoneCommand.Execute(null);
-        foreach (var root in setup.Roots.Keys.Where(root => root.Key is 0 or 7))
+        setup.Roots.UsesRootGenerator = false;
+        setup.Intervals.UseExpertCommand.Execute(null);
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        foreach (var root in setup.Roots.Circle.Keys.Where(root => root.Key is 0 or 7))
         {
             root.ToggleCommand.Execute(null);
         }
@@ -86,15 +90,17 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     public async Task SetsUpRootsAndIntervalsInGroups()
     {
         var (practice, setup, _) = Create();
+        await _settings.FlushAsync();
+        Assert.False(File.Exists(_directory.File("settings.json"))); // nur ansehen speichert nichts
+        setup.Roots.UsesRootGenerator = false;
+        practice.NextStepCommand.Execute(null);
         Assert.Equal("72 Aufgaben", practice.CountText);
         Assert.Equal("alle Grundtöne · 6 Intervalle", setup.Summary);
         Assert.Equal(
-            ["♯2,2,♭2,♭♭2", "♯3,3,♭3,♭♭3", "♯4,4,♭4", "♯5,5,♭5", "♯6,6,♭6,♭♭6", "♯7,7,♭7,♭♭7", "♯9,9,♭9,♭♭9", "♯11,11,♭11", "♯13,13,♭13,♭♭13"],
+            ["♯2,2,♭2,♭♭2", "♯3,3,♭3,♭♭3", "♯4,4,♭4", "♯5,5,♭5", "♯6,6,♭6,♭♭6", "♯7,7,♭7,♭♭7", "8", "♯9,9,♭9,♭♭9", "♯10,10,♭10,♭♭10", "♯11,11,♭11", "♯12,12,♭12", "♯13,13,♭13,♭♭13"],
             setup.Intervals.Simple.Concat(setup.Intervals.Extensions).Select(column => string.Join(",", column.Choices.Select(choice => choice.Label))));
         Assert.Equal("kleine Terz", setup.Intervals.Simple[1].Minor!.Description);
         Assert.True(setup.Intervals.IsSevenths);
-        await _settings.FlushAsync();
-        Assert.False(File.Exists(_directory.File("settings.json")));
 
         Choose(setup, IntervalKind.FlatSeventh);
         Assert.Equal(("C, G · ♭7", "♭7 von C ist B", "2 Aufgaben"), (setup.Summary, setup.ExampleText, practice.CountText));
@@ -124,7 +130,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         practice.ChangeSetupCommand.Execute(null);
         setup.Intervals.SelectAllCommand.Execute(null);
-        setup.Roots.SelectAllCommand.Execute(null);
+        setup.Roots.Circle.SelectAllCommand.Execute(null);
         practice.PlayRoot();
         intervals.OnTranspositionChanged();
         Assert.Equal(2, _tones.Played.Count);
@@ -134,18 +140,101 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     public void QuickChoicesSelectSensibleGroups()
     {
         var setup = Create().Setup.Intervals;
+        setup.UseExpertCommand.Execute(null);
         setup.SelectTriadsCommand.Execute(null);
         Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fifth], setup.Selected);
         Assert.Equal((true, false), (setup.IsTriads, setup.IsSevenths));
         setup.Simple[0].Major!.IsSelected = true;
         Assert.False(setup.IsTriads); // eigene Auswahl
         setup.SelectOctaveCommand.Execute(null);
-        Assert.Equal((13, true), (setup.Selected.Count, setup.IsOctave));
+        Assert.Equal((14, true), (setup.Selected.Count, setup.IsOctave));
         setup.SelectExtendedCommand.Execute(null);
-        Assert.Equal((20, true), (setup.Selected.Count, setup.IsExtended));
+        Assert.Equal((21, true), (setup.Selected.Count, setup.IsExtended));
         setup.SelectAllCommand.Execute(null);
-        Assert.Equal((33, true, false), (setup.Selected.Count, setup.IsAll, setup.IsExtended));
-        Assert.Equal(33, Create().Setup.Intervals.Selected.Count);
+        Assert.Equal((41, true, false), (setup.Selected.Count, setup.IsAll, setup.IsExtended));
+        Assert.Equal(41, Create().Setup.Intervals.Selected.Count);
+    }
+
+    [Fact]
+    public void TheSetupAsksFirstForTheRootAndThenForTheIntervals()
+    {
+        var (practice, setup, intervals) = Create();
+
+        // Noch keine Karte gezogen: Erst eine ziehen oder selbst wählen.
+        Assert.Equal((true, true, false), (setup.Roots.UsesRootGenerator, setup.IsRootStep, practice.IsLastStep));
+        Assert.Equal(("Schritt 1 von 2", "Im Grundton-Generator liegt keine Karte offen."), (practice.StepText, practice.CountText));
+        Assert.Equal((false, false), (practice.NextStepCommand.CanExecute(null), practice.PreviousStepCommand.CanExecute(null)));
+        setup.Roots.DrawCardCommand.Execute(null);
+        var card = _cards.CardText;
+        Assert.Equal((card, ""), (setup.Roots.CardText, practice.CountText));
+
+        practice.NextStepCommand.Execute(null);
+        Assert.Equal(("Schritt 2 von 2", "6 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
+        practice.PreviousStepCommand.Execute(null);
+        setup.Roots.UsesRootGenerator = false;
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.NextStepCommand.CanExecute(null), practice.CountText));
+        setup.Roots.UsesRootGenerator = true;
+
+        // Während die Übung läuft, gilt der Ton vom Anfang; danach der neue.
+        practice.NextStepCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        _cards.Draw();
+        practice.Next();
+        Assert.StartsWith(card + " · ", setup.Summary, StringComparison.Ordinal);
+        Assert.Equal(_cards.Deck.Drawn[^1], Current(intervals).Root.Pitch);
+        practice.ChangeSetupCommand.Execute(null);
+        Assert.Equal((_cards.CardText, false), (setup.Roots.CardText, practice.CanResume));
+
+        practice.SelectCommand.Execute(practice.Items[1]);
+        Assert.True(setup.IsRootStep);
+        practice.SelectCommand.Execute(practice.Items[0]);
+        Assert.Equal(("", true), (practice.StepText, practice.ShowsStart)); // Tonleitern haben nur einen Schritt
+    }
+
+    [Fact]
+    public void AnInterruptedRunCanGoOnFromTheFirstStep()
+    {
+        var (practice, setup, _) = Create();
+        setup.Roots.DrawCardCommand.Execute(null);
+        practice.NextStepCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        practice.Next();
+
+        (practice, _, _) = Create();
+
+        Assert.Equal((true, false, false), (practice.CanResume, practice.ShowsNextStep, practice.IsLastStep));
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal("Aufgabe 2 von 6", practice.ProgressText);
+    }
+
+    [Fact]
+    public void TheSimpleModeOffersOnlyMajorMinorAndPerfectUpToTheOctave()
+    {
+        var setup = Create().Setup.Intervals;
+        Assert.False(setup.IsExpert);
+        setup.SelectAllCommand.Execute(null);
+        Assert.Equal(["♭2", "2", "♭3", "3", "4", "5", "♭6", "6", "♭7", "7", "8"], setup.Selected.Select(Intervals.Symbol));
+        Assert.Equal((true, "Oktave"), (setup.IsAll, setup.Simple[^1].Title));
+
+        // Was nur Experten sehen, zählt einfach nicht mit, ist beim Zurückwechseln aber noch da, auch nach einem Neustart.
+        setup.UseExpertCommand.Execute(null);
+        Assert.False(setup.IsAll);
+        setup.Simple[2].Augmented!.IsSelected = true;
+        setup.UseSimpleCommand.Execute(null);
+        setup.SelectTriadsCommand.Execute(null);
+        Assert.Equal((3, true), (setup.Selected.Count, setup.IsTriads));
+        setup = Create().Setup.Intervals;
+        Assert.Equal((false, 3), (setup.IsExpert, setup.Selected.Count));
+        setup.UseExpertCommand.Execute(null);
+        Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.SharpFourth, IntervalKind.Fifth], setup.Selected);
+
+        // Bliebe einfach nichts übrig, sind es die Töne der Vierklänge.
+        setup.SelectNoneCommand.Execute(null);
+        setup.Extensions[0].Major!.IsSelected = true;
+        setup.UseSimpleCommand.Execute(null);
+        Assert.True(setup.IsSevenths);
+        Assert.True(Create().Setup.Intervals.IsSevenths);
     }
 
     [Fact]

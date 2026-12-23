@@ -50,9 +50,7 @@ public sealed class PracticeRunTests
     [Fact]
     public void IntervalTasksCombineEveryRootWithEveryInterval()
     {
-        var settings = IntervalExerciseSettings.Default.WithRoots(roots => roots.WithKeys([0, 6])).WithIntervals([IntervalKind.Third, IntervalKind.FlatSeventh]);
-
-        Assert.Equal(["C third", "C flatSeventh", "F# third", "F# flatSeventh"], IntervalTask.All(settings).OrderBy(name => name[0]));
+        Assert.Equal(["C third", "C flatSeventh", "F# third", "F# flatSeventh"], IntervalTask.All([0, 6], [IntervalKind.Third, IntervalKind.FlatSeventh]).OrderBy(name => name[0]));
         Assert.Equal("G♭", IntervalTask.FromFile("F# third", flatSixth: true)!.Root.Name(Core.Tuner.NoteNaming.English));
         Assert.Equal("F# third", IntervalTask.FromFile("F# third", flatSixth: true)!.ToFile());
         Assert.Null(IntervalTask.FromFile("F# tritone", flatSixth: true));

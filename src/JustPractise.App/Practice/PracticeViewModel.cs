@@ -64,6 +64,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         {
             foreach (var exercise in _exercises)
             {
+                exercise.Setup.StepIndex = 0;
                 exercise.Setup.Load();
             }
 
@@ -95,8 +96,25 @@ public sealed partial class PracticeViewModel : ObservableObject
     [ObservableProperty]
     public partial string CountText { get; private set; } = "";
 
+    /// <summary>Welcher Schritt der Einstellungen zu sehen ist, z. B. „Schritt 1 von 2“; leer, wenn es nur einen gibt.</summary>
+    [ObservableProperty]
+    public partial string StepText { get; private set; } = "";
+
+    /// <summary>Der letzte Schritt der Einstellungen, oder der einzige: Hier steht „Los“, vorher „Weiter“.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsNextStep))]
+    public partial bool IsLastStep { get; private set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsFirstStep { get; private set; } = true;
+
+    public bool ShowsStart => IsLastStep && !CanResume;
+
+    public bool ShowsNextStep => !IsLastStep && !CanResume;
+
     /// <summary>Ein unterbrochener Durchlauf lässt sich fortsetzen.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsNextStep))]
     public partial bool CanResume { get; private set; }
 
     /// <summary>Die wievielte Aufgabe gerade dran ist, z. B. „Aufgabe 5 von 48“.</summary>
@@ -115,6 +133,7 @@ public sealed partial class PracticeViewModel : ObservableObject
     private void Select(ExerciseItem item)
     {
         Current = _exercises.Single(exercise => exercise.Kind == item.Kind);
+        Current.Setup.StepIndex = 0;
         _memory.Update(memory =>
         {
             var layout = memory.Layout with { Exercise = Current == _exercises[0] ? null : Name(Current.Kind) };
@@ -124,11 +143,32 @@ public sealed partial class PracticeViewModel : ObservableObject
         ShowTexts();
     }
 
+    /// <summary>Weiter zum nächsten Schritt der Einstellungen.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoToNextStep))]
+    private void NextStep()
+    {
+        Current.Setup.StepIndex++;
+        ShowState();
+    }
+
+    private bool CanGoToNextStep() => Current.Setup.StepIndex < Current.Setup.StepCount - 1 && Current.Setup.IsStepComplete;
+
+    /// <summary>Zurück zum vorigen Schritt der Einstellungen.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoToPreviousStep))]
+    private void PreviousStep()
+    {
+        Current.Setup.StepIndex--;
+        ShowState();
+    }
+
+    private bool CanGoToPreviousStep() => Current.Setup.StepIndex > 0;
+
     /// <summary>Ein neuer Durchlauf, auch gleich nach dem Ende des letzten; ein unterbrochener ist damit verworfen.</summary>
     [RelayCommand(CanExecute = nameof(CanStart))]
     private void Start()
     {
         Current.Begin();
+        Current.Setup.SetRunning(true);
         IsRunning = true;
         IsFinished = false;
         Listen();
@@ -141,6 +181,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         if (CanResume)
         {
             Current.GoOn();
+            Current.Setup.SetRunning(true);
             IsRunning = true;
             Listen();
             ShowState();
@@ -183,6 +224,11 @@ public sealed partial class PracticeViewModel : ObservableObject
     {
         IsRunning = false;
         IsFinished = false;
+        foreach (var exercise in _exercises)
+        {
+            exercise.Setup.SetRunning(false);
+        }
+
         Listen();
         ShowState();
     }
@@ -253,7 +299,12 @@ public sealed partial class PracticeViewModel : ObservableObject
     private void ShowState()
     {
         var setup = Current.Setup;
-        CountText = !setup.IsComplete ? setup.MissingText
+        IsFirstStep = setup.StepIndex == 0;
+        IsLastStep = setup.StepIndex == setup.StepCount - 1;
+        StepText = setup.StepCount == 1 ? "" : _translator.Format(
+            "practice.step", new Dictionary<string, object?> { ["step"] = setup.StepIndex + 1, ["count"] = setup.StepCount });
+        CountText = !IsLastStep ? (setup.IsStepComplete ? "" : setup.MissingText)
+            : !setup.IsComplete ? setup.MissingText
             : setup.TaskCount > MaxShownCount ? _translator.Format("practice.manyTasks", new Dictionary<string, object?> { ["count"] = MaxShownCount })
             : Tasks(setup.TaskCount);
         CanResume = Current.CanResume;
@@ -268,6 +319,8 @@ public sealed partial class PracticeViewModel : ObservableObject
         }
 
         StartCommand.NotifyCanExecuteChanged();
+        NextStepCommand.NotifyCanExecuteChanged();
+        PreviousStepCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
     }
 

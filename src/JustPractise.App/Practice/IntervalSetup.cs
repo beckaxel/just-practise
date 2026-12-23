@@ -1,16 +1,15 @@
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.App.Exercises;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
-using JustPractise.Core.Keys;
 
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Intervallübung: Grundtöne und Intervalle (je eines oder mehrere, jede Kombination ist eine
-/// Aufgabe), dazu ob der Grundton von selbst klingt und was unter der Aufgabe zum Antippen steht.
+/// Die Einstellungen der Intervallübung in zwei Schritten: erst der Grundton, aus dem Grundton-Generator oder selbst
+/// gewählt, dann die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe) und ob der Grundton von selbst
+/// klingt. Dazu kommt, was unter der Aufgabe zum Antippen steht.
 /// </summary>
 public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 {
@@ -22,7 +21,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
-    /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
+    /// <param name="rootGenerator">seine offene Karte ist der voreingestellte Grundton; er sagt auch, ob es F♯ oder G♭ heißt</param>
     public IntervalSetup(ExerciseStore store, Translator translator, RootGeneratorViewModel rootGenerator)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -31,19 +30,18 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         _store = store;
         _translator = translator;
         _rootGenerator = rootGenerator;
-        Roots = new KeySelection(OnChosen);
-
+        Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Intervals = new IntervalSelection(OnChosen);
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
             {
+                Roots.Describe();
                 Intervals.Describe(translator);
                 Show();
             }
         };
-        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         Intervals.Describe(translator);
         Load();
     }
@@ -51,7 +49,18 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     /// <summary>Was gilt, in der Form der neuen Oberfläche.</summary>
     public IntervalExerciseSettings Value => _store.Value.Intervals.ForPractice();
 
-    public KeySelection Roots { get; }
+    public int StepCount => 2;
+
+    /// <summary>0: der Grundton, 1: die Intervalle.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRootStep))]
+    public partial int StepIndex { get; set; }
+
+    public bool IsRootStep => StepIndex == 0;
+
+    public bool IsStepComplete => IsRootStep ? Roots.Selected.Count > 0 : IsComplete;
+
+    public RootChoice Roots { get; }
 
     public IntervalSelection Intervals { get; }
 
@@ -77,6 +86,9 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     [ObservableProperty]
     public partial string ExampleText { get; private set; } = "";
 
+    /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
+    public IReadOnlyList<string> Tasks => IntervalTask.All(Roots.Selected, Intervals.Selected);
+
     public int TaskCount => Roots.Selected.Count * Intervals.Selected.Count;
 
     public event EventHandler? Changed;
@@ -85,20 +97,21 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     {
         var settings = Value;
         _applying = true;
-        Roots.Show(settings.Roots.EffectiveKeys);
-        Intervals.Show(settings.EffectiveIntervals);
+        Roots.Load(settings.Roots, settings.OwnRoots ?? false);
+        Intervals.Show(settings.EffectiveIntervals, settings.Expert ?? false);
         PlaysRoot = settings.PlaysRoot;
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
     }
 
+    public void SetRunning(bool running) => Roots.SetRunning(running);
+
     /// <summary>Grundtöne oder Intervalle wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>
     private void OnChosen()
     {
-        var roots = Roots.Selected;
-        var intervals = Intervals.Selected;
-        Change(value => (roots.Count > 0 ? value.WithRoots(selection => selection.WithKeys(roots)) : value).WithIntervals(intervals));
+        var intervals = Intervals.Selected.Count > 0 ? Intervals.Stored : [];
+        Change(value => value.WithRoots(Roots.Store).WithOwnRoots(!Roots.UsesRootGenerator).WithIntervals(intervals).WithExpert(Intervals.IsExpert));
     }
 
     partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));
@@ -122,12 +135,11 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     {
         var roots = Roots.Selected;
         var intervals = Intervals.Selected;
-        Roots.Label(_rootGenerator.FlatSixth, _translator.NoteNaming);
         IsComplete = roots.Count > 0 && intervals.Count > 0;
-        MissingText = roots.Count == 0 ? _translator.Get("practice.intervals.noRoot")
+        MissingText = roots.Count == 0 ? Roots.MissingText
             : intervals.Count == 0 ? _translator.Get("practice.intervals.noInterval")
             : "";
-        Summary = MakeSummary(roots, intervals);
+        Summary = MakeSummary(intervals);
 
         // Eine Aufgabe aus dieser Wahl mit ihrer Lösung; ohne Wahl eine, die jeder kennt.
         var example = IntervalTask.Create(
@@ -141,13 +153,11 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private string MakeSummary(IReadOnlyList<int> roots, IReadOnlyList<IntervalKind> intervals)
+    private string MakeSummary(IReadOnlyList<IntervalKind> intervals)
     {
         string[] parts =
         [
-            roots.Count == KeyDeck.Circle.Count ? _translator.Get("practice.intervals.allRoots")
-                : roots.Count > NamesInSummary ? Count("practice.intervals.rootCount", roots.Count)
-                : string.Join(", ", roots.Select(root => KeyName.Display(root, _rootGenerator.FlatSixth, _translator.NoteNaming))),
+            Roots.Summary,
             intervals.Count > NamesInSummary ? Count("practice.intervals.intervalCount", intervals.Count)
                 : string.Join(", ", intervals.Select(Core.Exercises.Intervals.Symbol)),
         ];
@@ -156,12 +166,4 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 
     private string Count(string key, int count) =>
         _translator.Format(key, new Dictionary<string, object?> { ["count"] = count });
-
-    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
-        {
-            Show();
-        }
-    }
 }

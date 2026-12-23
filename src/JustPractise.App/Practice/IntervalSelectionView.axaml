@@ -43,19 +43,79 @@
       </Setter>
     </Style>
   </UserControl.Styles>
-  <!-- Oben die Schnellwahlen, darunter die Zeile der Intervalle; die Optionen über der Oktave stehen etwas abgesetzt -->
-  <StackPanel Spacing="12">
-    <UniformGrid Columns="3" ColumnSpacing="4" RowSpacing="4">
-      <Button x:Name="Triads" Classes="choice" Classes.accent="{Binding IsTriads}" Content="{l:Tr practice.intervals.triads}" Command="{Binding SelectTriadsCommand}" />
-      <Button x:Name="Sevenths" Classes="choice" Classes.accent="{Binding IsSevenths}" Content="{l:Tr practice.intervals.sevenths}" Command="{Binding SelectSeventhsCommand}" />
-      <Button x:Name="Octave" Classes="choice" Classes.accent="{Binding IsOctave}" Content="{l:Tr practice.intervals.octave}" Command="{Binding SelectOctaveCommand}" />
-      <Button x:Name="Extended" Classes="choice" Classes.accent="{Binding IsExtended}" Content="{l:Tr practice.intervals.extended}" Command="{Binding SelectExtendedCommand}" />
-      <Button x:Name="AllIntervals" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
-      <Button x:Name="NoIntervals" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
-    </UniformGrid>
-    <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
-      <ItemsControl x:Name="Simple" Classes="columns" ItemsSource="{Binding Simple}" />
-      <ItemsControl x:Name="Extensions" Grid.Column="1" Classes="columns" ItemsSource="{Binding Extensions}" />
-    </Grid>
-  </StackPanel>
+  <!-- Schnellwahlen und Intervalle, einfach oder für Experten; umgeschaltet wird das neben der Überschrift -->
+  <Panel>
+    <StackPanel x:Name="SimpleMode" Spacing="8" IsVisible="{Binding !IsExpert}">
+      <UniformGrid Columns="4" ColumnSpacing="4">
+        <Button x:Name="SimpleTriads" Classes="choice" Classes.accent="{Binding IsTriads}" Content="{l:Tr practice.intervals.triads}" Command="{Binding SelectTriadsCommand}" />
+        <Button x:Name="SimpleSevenths" Classes="choice" Classes.accent="{Binding IsSevenths}" Content="{l:Tr practice.intervals.sevenths}" Command="{Binding SelectSeventhsCommand}" />
+        <Button x:Name="SimpleAll" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+        <Button x:Name="SimpleNone" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+      </UniformGrid>
+      <!-- Eine Zeile je Stufe mit ihrem Namen: klein und groß nebeneinander oder rein über die ganze Breite -->
+      <ItemsControl x:Name="Rows" ItemsSource="{Binding Simple}">
+        <ItemsControl.Styles>
+          <Style Selector="ContentControl.named">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="IsVisible" Value="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Style>
+        </ItemsControl.Styles>
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="pr:IntervalColumn">
+            <Grid ColumnDefinitions="100,*,*" ColumnSpacing="6">
+              <TextBlock Text="{Binding Title}" FontSize="16" VerticalAlignment="Center" />
+              <ContentControl Grid.Column="1" Classes="named" Content="{Binding Minor}">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="tr:Choice">
+                    <ToggleButton Classes="option" Height="40" MinHeight="0" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Description}">
+                      <TextBlock><Run Text="{l:Tr practice.intervals.minor}" /><Run Text="  " /><Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                    </ToggleButton>
+                  </DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+              <ContentControl Grid.Column="2" Classes="named" Content="{Binding Major}">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="tr:Choice">
+                    <ToggleButton Classes="option" Height="40" MinHeight="0" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Description}">
+                      <TextBlock><Run Text="{l:Tr practice.intervals.major}" /><Run Text="  " /><Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                    </ToggleButton>
+                  </DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+              <ContentControl Grid.Column="1" Grid.ColumnSpan="2" Classes="named" Content="{Binding Perfect}">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="tr:Choice">
+                    <ToggleButton Classes="option" Height="40" MinHeight="0" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Description}">
+                      <TextBlock><Run Text="{l:Tr practice.intervals.perfect}" /><Run Text="  " /><Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                    </ToggleButton>
+                  </DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- Die Optionen über der Oktave stehen etwas abgesetzt -->
+    <StackPanel x:Name="ExpertMode" Spacing="12" IsVisible="{Binding IsExpert}">
+      <UniformGrid Columns="3" ColumnSpacing="4" RowSpacing="4">
+        <Button x:Name="Triads" Classes="choice" Classes.accent="{Binding IsTriads}" Content="{l:Tr practice.intervals.triads}" Command="{Binding SelectTriadsCommand}" />
+        <Button x:Name="Sevenths" Classes="choice" Classes.accent="{Binding IsSevenths}" Content="{l:Tr practice.intervals.sevenths}" Command="{Binding SelectSeventhsCommand}" />
+        <Button x:Name="Octave" Classes="choice" Classes.accent="{Binding IsOctave}" Content="{l:Tr practice.intervals.octave}" Command="{Binding SelectOctaveCommand}" />
+        <Button x:Name="Extended" Classes="choice" Classes.accent="{Binding IsExtended}" Content="{l:Tr practice.intervals.extended}" Command="{Binding SelectExtendedCommand}" />
+        <Button x:Name="AllIntervals" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+        <Button x:Name="NoIntervals" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+      </UniformGrid>
+      <Grid ColumnDefinitions="7*,5*" ColumnSpacing="14">
+        <ItemsControl x:Name="Simple" Classes="columns" ItemsSource="{Binding Simple}" />
+        <ItemsControl x:Name="Extensions" Grid.Column="1" Classes="columns" ItemsSource="{Binding Extensions}" />
+      </Grid>
+    </StackPanel>
+  </Panel>
 </UserControl>

@@ -34,13 +34,14 @@
         <TextBlock x:Name="SummaryText" IsVisible="{Binding IsRunning}" FontSize="15" Opacity="0.7" TextWrapping="Wrap">
           <Run Text="{Binding ProgressText, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Current.Setup.Summary, Mode=OneWay}" />
         </TextBlock>
+        <TextBlock x:Name="StepText" Text="{Binding StepText}" IsVisible="{Binding !IsRunning}" FontSize="15" Opacity="0.7" />
       </StackPanel>
       <Button x:Name="ChangeSetup" Grid.Column="1" Classes="choice" VerticalAlignment="Top" IsVisible="{Binding IsRunning}"
               Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}" />
     </Grid>
 
     <Panel DockPanel.Dock="Bottom">
-      <!-- In der Mitte ein Beispiel, rechts „Los“, darunter die Zahl der Aufgaben. Das Beispiel bleibt immer zentriert; wird es eng, zeigt es nur einen Takt. Die Höhe bleibt gleich, damit nichts springt. -->
+      <!-- In der Mitte ein Beispiel, rechts „Los“, darunter die Zahl der Aufgaben. Haben die Einstellungen mehrere Schritte, steht links „Zurück“ und statt „Los“ erst „Weiter“, noch ohne Beispiel. Das Beispiel bleibt immer zentriert; wird es eng, zeigt es nur einen Takt. Die Höhe bleibt gleich, damit nichts springt. -->
       <StackPanel Spacing="6" IsVisible="{Binding !IsRunning}">
         <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="-24,0,-24,10" />
         <Grid Height="106">
@@ -49,8 +50,17 @@
             <ColumnDefinition Width="1000*" MaxWidth="464" />
             <ColumnDefinition Width="*" MinWidth="160" />
           </Grid.ColumnDefinitions>
+          <Button x:Name="PreviousStep" Classes="next" MinWidth="130" Height="56" Padding="6,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Command="{Binding PreviousStepCommand}" IsVisible="{Binding !IsFirstStep}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Width="16" Height="16" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center">
+                <PathIcon.RenderTransform><RotateTransform Angle="180" /></PathIcon.RenderTransform>
+              </PathIcon>
+              <TextBlock Text="{l:Tr practice.back}" FontSize="18" />
+            </StackPanel>
+          </Button>
           <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier -->
-          <Border x:Name="Example" Grid.Column="1" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0">
+          <Border x:Name="Example" Grid.Column="1" IsVisible="{Binding IsLastStep}" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0">
             <Panel>
               <TextBlock Text="{l:Tr practice.example}" FontSize="12" Foreground="#1A1A1A" Opacity="0.7" Margin="2,5,0,0" />
               <TextBlock x:Name="ExampleText" Text="{Binding Current.Setup.ExampleText}" FontSize="24" FontWeight="SemiBold" Foreground="#1A1A1A"
@@ -64,9 +74,15 @@
             </Panel>
           </Border>
           <Panel Grid.Column="2" Width="150" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <Button x:Name="Start" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" IsVisible="{Binding !CanResume}">
+            <Button x:Name="Start" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" IsVisible="{Binding ShowsStart}">
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <TextBlock Text="{l:Tr practice.start}" />
+                <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="NextStep" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding NextStepCommand}" IsVisible="{Binding ShowsNextStep}">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="{l:Tr practice.next}" />
                 <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -81,8 +97,12 @@
                   <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button x:Name="Restart" Classes="next" MinWidth="150" Padding="6,0" Height="44" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}">
+              <Button x:Name="Restart" Classes="next" MinWidth="150" Padding="6,0" Height="44" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}"
+                      IsVisible="{Binding IsLastStep}">
                 <TextBlock Text="{l:Tr practice.restart}" FontSize="16" />
+              </Button>
+              <Button x:Name="NextStepInstead" Classes="next" MinWidth="150" Padding="6,0" Height="44" Command="{Binding NextStepCommand}" IsVisible="{Binding !IsLastStep}">
+                <TextBlock Text="{l:Tr practice.next}" FontSize="16" />
               </Button>
             </StackPanel>
           </Panel>

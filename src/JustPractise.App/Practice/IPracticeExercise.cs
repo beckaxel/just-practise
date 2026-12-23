@@ -25,6 +25,27 @@ public interface IPracticeSetup : INotifyPropertyChanged
     /// <summary>Statt Noten eine Beispielaufgabe mit ihrer Lösung, z. B. „♭7 von C ist B“; sonst leer.</summary>
     string ExampleText { get; }
 
+    /// <summary>Auf wie viele Schritte sich die Einstellungen verteilen; „Los“ steht erst beim letzten.</summary>
+    int StepCount => 1;
+
+    /// <summary>Der Schritt, der zu sehen ist, ab 0.</summary>
+    int StepIndex
+    {
+        get => 0;
+        set { }
+    }
+
+    /// <summary>Was der jetzige Schritt braucht, ist gewählt; erst dann geht es zum nächsten.</summary>
+    bool IsStepComplete => IsComplete;
+
+    /// <summary>
+    /// Die Übung läuft oder ist zu Ende. Bis dahin bleibt gewählt, womit sie begonnen hat, auch wenn sich anderswo etwas
+    /// ändert, z. B. im Grundton-Generator.
+    /// </summary>
+    void SetRunning(bool running)
+    {
+    }
+
     /// <summary>Etwas an den Einstellungen ist anders; alles oben ist schon aktuell.</summary>
     event EventHandler? Changed;
 
