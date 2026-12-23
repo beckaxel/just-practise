@@ -70,7 +70,7 @@ public sealed class ChordExerciseTests
         Assert.True(read.WithInput(ScreenInput.None).IsDefault);
         Assert.Equal(ScreenInput.Keyboard, (ChordExerciseSettings.Default with { Keyboard = true }).EffectiveInput);
 
-        var tasks = ChordTask.All(ChordExerciseSettings.Default);
+        var tasks = ChordTask.All(ChordExerciseSettings.Default.Roots.EffectiveKeys, ChordExerciseSettings.Default.EffectiveChords);
         Assert.Equal(12 * 5, tasks.Count);
         Assert.Contains("Eb minorSeventh", tasks);
         Assert.Equal("E♭m7", ChordTask.FromFile("Eb minorSeventh", false)!.Symbol(NoteNaming.English));

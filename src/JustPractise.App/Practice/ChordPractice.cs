@@ -128,9 +128,9 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public PracticeRun Run => _store.Value.Chords.Run;
 
-    public bool CanResume => _setup.IsComplete && Run.CanResume(ChordTask.All(_setup.Value));
+    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
-    public void Begin() => Go(PracticeRun.Shuffle(ChordTask.All(_setup.Value), _random));
+    public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
 
     public void GoOn() => Go(Run);
 

@@ -45,10 +45,11 @@ public sealed record ChordTask(SpelledNote Root, ChordKind Kind, IReadOnlyList<C
     }
 
     /// <summary>Jeder gewählte Grundton mit jedem gewählten Akkord, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
-    public static IReadOnlyList<string> All(ChordExerciseSettings settings)
+    public static IReadOnlyList<string> All(IReadOnlyList<int> roots, IReadOnlyList<ChordKind> chords)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        return [.. settings.Roots.EffectiveKeys.SelectMany(root => settings.EffectiveChords.Select(kind => Create(root, kind, flatSixth: false).ToFile()))];
+        ArgumentNullException.ThrowIfNull(roots);
+        ArgumentNullException.ThrowIfNull(chords);
+        return [.. roots.SelectMany(root => chords.Select(kind => Create(root, kind, flatSixth: false).ToFile()))];
     }
 
     /// <summary>Der Name in <c>settings.json</c>, z. B. <c>Eb minorSeventh</c>; immer gleich, auch wenn F♯ gerade G♭ heißt.</summary>

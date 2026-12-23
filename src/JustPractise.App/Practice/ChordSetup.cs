@@ -1,16 +1,14 @@
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.App.Exercises;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
-using JustPractise.Core.Keys;
 
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Akkordübung: Grundtöne und Akkorde (je einer oder mehrere, jede Kombination ist eine Aufgabe),
-/// dazu was unter der Aufgabe zum Antippen steht.
+/// Die Einstellungen der Akkordübung in zwei Schritten wie bei den Intervallen: erst der Grundton, dann die Akkorde (je
+/// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was unter der Aufgabe zum Antippen steht.
 /// </summary>
 public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 {
@@ -22,7 +20,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
-    /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
+    /// <param name="rootGenerator">seine offene Karte ist der voreingestellte Grundton; er sagt auch, ob es F♯ oder G♭ heißt</param>
     public ChordSetup(ExerciseStore store, Translator translator, RootGeneratorViewModel rootGenerator)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -31,18 +29,18 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         _store = store;
         _translator = translator;
         _rootGenerator = rootGenerator;
-        Roots = new KeySelection(OnChosen);
+        Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Chords = new ChordSelection(OnChosen);
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
             {
+                Roots.Describe();
                 Chords.Describe(translator);
                 Show();
             }
         };
-        rootGenerator.PropertyChanged += OnRootGeneratorChanged;
         Chords.Describe(translator);
         Load();
     }
@@ -50,7 +48,18 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     /// <summary>Was gilt, in der Form der neuen Oberfläche.</summary>
     public ChordExerciseSettings Value => _store.Value.Chords.ForPractice();
 
-    public KeySelection Roots { get; }
+    public int StepCount => 2;
+
+    /// <summary>0: der Grundton, 1: die Akkorde.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRootStep))]
+    public partial int StepIndex { get; set; }
+
+    public bool IsRootStep => StepIndex == 0;
+
+    public bool IsStepComplete => IsRootStep ? Roots.Selected.Count > 0 : IsComplete;
+
+    public RootChoice Roots { get; }
 
     public ChordSelection Chords { get; }
 
@@ -72,6 +81,9 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     [ObservableProperty]
     public partial string ExampleText { get; private set; } = "";
 
+    /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
+    public IReadOnlyList<string> Tasks => ChordTask.All(Roots.Selected, Chords.Selected);
+
     public int TaskCount => Roots.Selected.Count * Chords.Selected.Count;
 
     public event EventHandler? Changed;
@@ -80,19 +92,20 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     {
         var settings = Value;
         _applying = true;
-        Roots.Show(settings.Roots.EffectiveKeys);
+        Roots.Load(settings.Roots, settings.OwnRoots ?? false);
         Chords.Show(settings.EffectiveChords);
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
     }
 
+    public void SetRunning(bool running) => Roots.SetRunning(running);
+
     /// <summary>Grundtöne oder Akkorde wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>
     private void OnChosen()
     {
-        var roots = Roots.Selected;
         var chords = Chords.Selected;
-        Change(value => (roots.Count > 0 ? value.WithRoots(selection => selection.WithKeys(roots)) : value).WithChords(chords));
+        Change(value => value.WithRoots(Roots.Store).WithOwnRoots(!Roots.UsesRootGenerator).WithChords(chords));
     }
 
     private void Change(Func<ChordExerciseSettings, ChordExerciseSettings> change)
@@ -114,12 +127,11 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     {
         var roots = Roots.Selected;
         var chords = Chords.Selected;
-        Roots.Label(_rootGenerator.FlatSixth, _translator.NoteNaming);
         IsComplete = roots.Count > 0 && chords.Count > 0;
-        MissingText = roots.Count == 0 ? _translator.Get("practice.roots.none")
+        MissingText = roots.Count == 0 ? Roots.MissingText
             : chords.Count == 0 ? _translator.Get("practice.chords.noChord")
             : "";
-        Summary = MakeSummary(roots, chords);
+        Summary = MakeSummary(chords);
 
         // Eine Aufgabe aus dieser Wahl mit ihrer Lösung; ohne Wahl eine, die jeder kennt.
         var example = ChordTask.Create(roots.Count > 0 ? roots[0] : 0, chords.Count > 0 ? chords[0] : ChordKind.Major, _rootGenerator.FlatSixth);
@@ -131,13 +143,11 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private string MakeSummary(IReadOnlyList<int> roots, IReadOnlyList<ChordKind> chords)
+    private string MakeSummary(IReadOnlyList<ChordKind> chords)
     {
         string[] parts =
         [
-            roots.Count == KeyDeck.Circle.Count ? _translator.Get("practice.roots.all")
-                : roots.Count > NamesInSummary ? Count("practice.roots.count", roots.Count)
-                : string.Join(", ", roots.Select(root => KeyName.Display(root, _rootGenerator.FlatSixth, _translator.NoteNaming))),
+            Roots.Summary,
             chords.Count > NamesInSummary ? Count("practice.chords.chordCount", chords.Count)
                 : string.Join(", ", chords.Select(kind => kind == ChordKind.Major ? _translator.Get("exercises.chords.major") : Core.Exercises.Chords.Symbol(kind))),
         ];
@@ -146,12 +156,4 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 
     private string Count(string key, int count) =>
         _translator.Format(key, new Dictionary<string, object?> { ["count"] = count });
-
-    private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
-        {
-            Show();
-        }
-    }
 }

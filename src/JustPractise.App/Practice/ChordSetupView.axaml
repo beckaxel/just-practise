@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pr="using:JustPractise.App.Practice"
              xmlns:tr="using:JustPractise.App.Exercises"
-             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Practice.ChordSetupView"
              x:DataType="pr:ChordSetup">
@@ -19,7 +18,7 @@
     <Style Selector="ItemsControl.chords">
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
-          <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6" />
+          <UniformGrid Columns="4" ColumnSpacing="6" RowSpacing="6" />
         </ItemsPanelTemplate>
       </Setter>
       <Setter Property="ItemTemplate">
@@ -35,28 +34,26 @@
       </Setter>
     </Style>
   </UserControl.Styles>
-  <StackPanel Spacing="16">
-    <TextBlock Classes="explain" Text="{l:Tr practice.chords.hint}" />
-    <c:ColumnsPanel>
-      <StackPanel Spacing="8">
-        <TextBlock Classes="section" Text="{l:Tr exercises.root}" />
-        <pr:KeySelectionView DataContext="{Binding Roots}" HorizontalAlignment="Center" />
-      </StackPanel>
+  <!-- Zwei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
+  <Panel MaxWidth="640">
+    <Panel IsVisible="{Binding IsRootStep}"><pr:RootChoiceView DataContext="{Binding Roots}" /></Panel>
 
-      <!-- Oben die Schnellwahlen, darunter Drei- und Vierklänge -->
-      <StackPanel Spacing="12" DataContext="{Binding Chords}" x:DataType="pr:ChordSelection">
-        <TextBlock Classes="section" Text="{l:Tr practice.chords.chords}" />
-        <UniformGrid Columns="2" ColumnSpacing="4" RowSpacing="4">
-          <Button x:Name="MajorMinor" Classes="choice" Classes.accent="{Binding IsMajorMinor}" Content="{l:Tr practice.chords.majorMinor}" Command="{Binding SelectMajorMinorCommand}" />
-          <Button x:Name="BasicSevenths" Classes="choice" Classes.accent="{Binding IsBasicSevenths}" Content="{l:Tr practice.chords.basicSevenths}" Command="{Binding SelectBasicSeventhsCommand}" />
-          <Button x:Name="AllChords" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
-          <Button x:Name="NoChords" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
-        </UniformGrid>
-        <TextBlock Text="{l:Tr practice.chords.triads}" FontSize="15" Opacity="0.8" />
-        <ItemsControl x:Name="Triads" Classes="chords" ItemsSource="{Binding Triads}" />
-        <TextBlock Text="{l:Tr practice.chords.sevenths}" FontSize="15" Opacity="0.8" Margin="0,4,0,0" />
-        <ItemsControl x:Name="Sevenths" Classes="chords" ItemsSource="{Binding Sevenths}" />
-      </StackPanel>
-    </c:ColumnsPanel>
-  </StackPanel>
+    <Panel IsVisible="{Binding !IsRootStep}">
+    <!-- Oben die Schnellwahlen, darunter Drei- und Vierklänge -->
+    <StackPanel x:Name="ChordStep" Spacing="10" DataContext="{Binding Chords}" x:DataType="pr:ChordSelection">
+      <TextBlock Classes="section" Text="{l:Tr practice.chords.chords}" />
+      <TextBlock Classes="explain" Text="{l:Tr practice.chords.hint}" />
+      <UniformGrid Columns="4" ColumnSpacing="4" RowSpacing="4">
+        <Button x:Name="MajorMinor" Classes="choice" Classes.accent="{Binding IsMajorMinor}" Content="{l:Tr practice.chords.majorMinor}" Command="{Binding SelectMajorMinorCommand}" />
+        <Button x:Name="BasicSevenths" Classes="choice" Classes.accent="{Binding IsBasicSevenths}" Content="{l:Tr practice.chords.basicSevenths}" Command="{Binding SelectBasicSeventhsCommand}" />
+        <Button x:Name="AllChords" Classes="choice" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+        <Button x:Name="NoChords" Classes="choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+      </UniformGrid>
+      <TextBlock Text="{l:Tr practice.chords.triads}" FontSize="15" Opacity="0.8" />
+      <ItemsControl x:Name="Triads" Classes="chords" ItemsSource="{Binding Triads}" />
+      <TextBlock Text="{l:Tr practice.chords.sevenths}" FontSize="15" Opacity="0.8" Margin="0,4,0,0" />
+      <ItemsControl x:Name="Sevenths" Classes="chords" ItemsSource="{Binding Sevenths}" />
+    </StackPanel>
+    </Panel>
+  </Panel>
 </UserControl>
