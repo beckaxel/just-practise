@@ -36,7 +36,7 @@ Die Entscheidung steht unter dem Vorbehalt der [Prüfpunkte für den Prototyp](#
 
 ### Bewusste Einschränkungen
 
-- **Kein Mobil:** Mobile Geräte sind kein Ziel. Avalonia könnte Android und iOS grundsätzlich bedienen, der Dateibrowser setzt aber freien Ordnerzugriff voraus.
+- **Vorerst kein Mobil:** Die App entsteht für den Desktop. Android ist eine Idee für die Zeit nach 0.1.0 (siehe [Offene Punkte](#offene-punkte)). iOS ist nicht geplant: Der App Store kostet jährlich Geld, und zum Entwickeln fehlt ein Mac.
 - **Installation bzw. Paket pro Plattform:** Anders als eine Webseite muss die App heruntergeladen werden. Updates brauchen einen eingebauten Updater (siehe [Auslieferung](#auslieferung)).
 - **Signierung:** Unsignierte Apps lösen unter macOS und Windows Warnungen aus. Die Signierung unter macOS kostet Geld (Apple Developer Program) und entfällt deshalb. Siehe [Signierung](#signierung).
 
@@ -563,3 +563,9 @@ Der Prototyp entsteht unter Debian und wird danach unter Windows geprüft. Unter
 Vorschläge für später, noch nicht entschieden:
 
 - **Audio-Thread unter Windows bei MMCSS anmelden:** SoundFlow reicht die WASAPI-Einstellung `Usage` von miniaudio durch (`Default`, `Games`, `ProAudio`). Bisher nutzt die App `Default`, der Audio-Thread läuft mit normaler Priorität. Mit `ProAudio` teilt Windows ihm bevorzugt Rechenzeit zu, auch unter Last, wie bei DAWs. Am Klang, an der Latenz und an den Audioverbesserungen ändert das nichts. Vor dem Umstellen unter Windows mit dem Zähler für verspätete Callbacks (Entwickler-Modus) messen, ob es unter Last etwas bringt (siehe Prüfpunkte 1 und 2), und im Quelltext von miniaudio nachsehen, wann es den Thread anmeldet.
+- **Android (Idee für die Zeit nach 0.1.0):** Avalonia und SoundFlow unterstützen Android, und die Logik in `JustPractise.Core` ist weitgehend plattformunabhängig. Zu klären wäre:
+  - Dateizugriff: Android gibt freigegebene Ordner als `content://`-Adressen heraus, nicht als Pfade. Das betrifft Bibliothek, Sidecar-Dateien und die Überwachung der Ordner.
+  - Oberfläche: eine einzige Ansicht statt eigener Fenster für Einstellungen, Instrumente und Dialoge, dazu ein eigenes Layout für das Handy
+  - Audio: Latenz, Rechte für das Mikrofon, Wiedergabe bei gesperrtem Bildschirm, Unterbrechung durch Anrufe
+  - FFmpeg und signalsmith-stretch für Android bauen, eigene Anbindung für MIDI
+  - Verteilung ohne Kosten: F-Droid oder APK auf GitHub (der Play Store kostet einmalig Geld); vorher prüfen, welche Regeln Google dann für Apps außerhalb des Play Stores hat

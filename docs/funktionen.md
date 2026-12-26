@@ -157,7 +157,8 @@ Beim Üben gibt es oft lange keine Eingabe, obwohl man auf die App schaut, z. B.
 ## Zielplattformen
 
 - **Desktop:** Linux, Windows und macOS als native App. Die Begründung steht in [technologie.md](technologie.md).
-- **Nicht geplant:** Mobile (Android/iOS). Der Dateibrowser setzt freien Zugriff auf Ordner voraus, den es dort nicht gibt.
+- **Idee für später:** Android, zuerst auf dem Tablet (siehe [Roadmap](roadmap.md#später)).
+- **Nicht geplant:** iOS. Der App Store kostet jährlich Geld, und zum Entwickeln fehlt ein Mac.
 
 ## Roadmap
 

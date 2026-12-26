@@ -65,6 +65,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 - Pakete für arm64 und macOS: Die CI baut und testet die nativen Bibliotheken dort schon (Prüfpunkt 10); ob die App startet und spielt, prüft mangels Gerät die Community.
 - Schnellerer Start unter Windows: das Audiogerät im Hintergrund öffnen. WASAPI braucht dafür rund 400 ms auf dem UI-Thread, unter Linux sind es 80 ms (Prüfpunkt 9).
 - Audio-Thread unter Windows bei MMCSS anmelden, erst nach einer Messung (siehe [Offene Punkte](technologie.md#offene-punkte))
+- **Idee: Android** (Tablet, dann Handy), frühestens nach 0.1.0. Es beginnt mit einem kleinen Prototyp aus Metronom, Stimmgerät und einer Übung, weil diese Teile ohne Ordnerzugriff auskommen; ein Handy und ein älteres Tablet zum Testen sind vorhanden. Erst wenn das überzeugt, geht es um Player und Bibliothek. Was dafür zu klären ist, steht unter [Offene Punkte](technologie.md#offene-punkte).
 
 Touch ist mit der ersten Version erledigt (Prüfpunkt 6). Der Stift wird erst mit der [Notenanzeige](funktionen.md#zukünftige-funktion-notenanzeige) gebraucht, für Anmerkungen.
 
