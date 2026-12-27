@@ -49,12 +49,12 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var store = new ExerciseStore(_settings, _scope);
         var cards = _cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
-        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
+        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var scaleSetup = new ScaleSetup(store, translator, cards, _memory, _scope);
         var setup = new IntervalSetup(store, _settings, translator, cards, _memory);
         var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new Random(2));
         var practice = new PracticeViewModel(
-            translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals]);
+            translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals], _settings, _time);
         practice.SetShown(true);
         practice.SelectCommand.Execute(practice.Items[1]);
         return (practice, setup, intervals);
@@ -117,7 +117,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     public void TheSetupPageIsSilentEvenWhenTheRootIsToBePlayed()
     {
         var (practice, setup, intervals) = Create();
-        setup.PlaysRoot = true;
+        setup.Sound.IsAutomatic = true;
         Choose(setup, IntervalKind.Fifth);
         practice.PlayRoot();
         practice.PlayTarget();
@@ -314,11 +314,9 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         practice.StartCommand.Execute(null);
         Assert.Equal(("Aufgabe 1 von 4", true), (practice.ProgressText, intervals.IsWaiting));
 
-        // 1: erst der Grundton, der nicht zählt, dann falsch; danach zählt nichts mehr.
+        // 1: der Grundton ist falsch; danach zählt nichts mehr.
         var wrong = Current(intervals);
         Play(practice, 60 + wrong.Root.Pitch);
-        Assert.True(intervals.IsWaiting);
-        Play(practice, 60 + wrong.Target.Pitch + 1);
         Assert.True(intervals.IsWrong);
         Play(practice, 60 + wrong.Target.Pitch);
         Assert.True(intervals.IsWrong);
@@ -326,7 +324,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         // 2: übersprungen, 3 und 4: richtig.
         var skipped = Current(intervals);
-        Assert.True(intervals.IsWaiting);
+        Assert.Equal((true, "Weiter"), (intervals.IsWaiting, practice.NextText));
         practice.Next();
         for (var i = 3; i <= 4; i++)
         {
@@ -336,6 +334,12 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
             practice.Next();
         }
 
+        // Die Runde ist um: erst das Ergebnis, dann die Wiederholung.
+        Assert.Equal((true, false, "2 Aufgaben kommen noch einmal."), (practice.IsRoundOver, practice.IsFinished, practice.AgainText));
+        Assert.Equal(("2 richtig", "1 falsch", "1 übersprungen"), (practice.RightText, practice.WrongText, practice.SkippedText));
+        Assert.False(practice.LookBackCommand.CanExecute(null));
+        practice.Next();
+        Assert.Equal((false, "0 richtig", "0 falsch", "0 übersprungen"), (practice.IsRoundOver, practice.RightText, practice.WrongText, practice.SkippedText));
         Assert.Equal((false, "Wiederholung: Aufgabe 1 von 2"), (practice.IsFinished, practice.ProgressText));
         var again = new List<IntervalTask> { Current(intervals) };
         Play(practice, 60 + again[0].Target.Pitch);
@@ -358,7 +362,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var (practice, setup, intervals) = Create();
         Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
         practice.StartCommand.Execute(null);
-        intervals.Input.ToggleListeningCommand.Execute(null);
+        setup.Input.Choose(ScreenInput.Microphone);
         var first = intervals.Run.Tasks;
         while (!practice.IsFinished)
         {
@@ -374,13 +378,13 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.NotEqual(first, intervals.Run.Tasks); // neu gemischt
         Assert.True(_microphone.IsOpen);
 
-        // „Auto“ lässt sich mitten in der Übung umschalten und gilt ab der nächsten Aufgabe.
+        // Das Vorspielen lässt sich mitten in der Übung umschalten und gilt ab der nächsten Aufgabe.
         _tones.Played.Clear();
-        setup.PlaysRoot = true;
+        setup.Sound.IsAutomatic = true;
         Assert.Empty(_tones.Played);
         practice.Next();
         Assert.Single(_tones.Played);
-        setup.PlaysRoot = false;
+        setup.Sound.IsAutomatic = false;
         practice.Next();
         Assert.Single(_tones.Played);
         Assert.Equal("Aufgabe 3 von 4", practice.ProgressText);
@@ -394,6 +398,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         practice.StartCommand.Execute(null);
         practice.Next();
         practice.Next();
+        practice.Next(); // der Hinweis am Ende der Runde
         Assert.Equal("Wiederholung: Aufgabe 1 von 2", practice.ProgressText);
         var task = Current(intervals);
         await _settings.FlushAsync();
@@ -401,6 +406,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         _settings = Open();
         (practice, _, intervals) = Create();
         Assert.Equal((true, "Wiederholung: Aufgabe 1 von 2"), (practice.CanResume, practice.ProgressText));
+        Assert.Equal("Aufgabe 1 von 2", practice.ResumeText);
         practice.ResumeCommand.Execute(null);
         Assert.Equal((task, true), (Current(intervals), intervals.IsWaiting));
     }
@@ -412,8 +418,8 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Choose(setup, IntervalKind.Third);
         Assert.False(_midi.IsRunning);
         practice.StartCommand.Execute(null);
-        Assert.Equal((true, false), (_midi.IsRunning, _microphone.IsOpen)); // das Mikrofon öffnet nur auf Knopfdruck
-        intervals.Input.ToggleListeningCommand.Execute(null);
+        Assert.Equal((true, false), (_midi.IsRunning, _microphone.IsOpen)); // das Mikrofon öffnet nur, wenn man es wählt
+        setup.Input.Choose(ScreenInput.Microphone);
         Assert.True(_microphone.IsOpen);
         practice.Next();
         Assert.True(_microphone.IsOpen);
@@ -421,14 +427,19 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         practice.SetShown(false);
         Assert.Equal((false, false), (_midi.IsRunning, _microphone.IsOpen));
         practice.SetShown(true);
+        Assert.Equal((true, true), (_midi.IsRunning, _microphone.IsOpen));
+        setup.Input.Choose(ScreenInput.Staff);
         Assert.Equal((true, false), (_midi.IsRunning, _microphone.IsOpen));
-        intervals.Input.ToggleListeningCommand.Execute(null);
+        setup.Input.Choose(ScreenInput.Microphone);
         practice.ChangeSetupCommand.Execute(null);
         Assert.Equal((false, false), (_midi.IsRunning, _microphone.IsOpen));
+        practice.StartCommand.Execute(null); // die Wahl gilt weiter
+        Assert.True(_microphone.IsOpen);
+        intervals.Input.StopListening();
 
         practice.SelectCommand.Execute(practice.Items[0]);
         practice.StartCommand.Execute(null);
-        Assert.False(_midi.IsRunning); // Tonleitern hören nicht zu
+        Assert.Equal((false, false), (_midi.IsRunning, _microphone.IsOpen)); // Tonleitern hören nicht zu
     }
 
     [Fact]
@@ -445,33 +456,402 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.Equal(1.498, _tones.Played[1] / _tones.Played[0], 3);
 
         practice.ChangeSetupCommand.Execute(null);
-        setup.PlaysRoot = true;
-        setup.Input.ShowsKeyboard = true;
+        setup.Sound.IsAutomatic = true;
+        setup.Input.Choose(ScreenInput.Keyboard);
         practice.StartCommand.Execute(null);
         Assert.Equal(3, _tones.Played.Count);
         var target = Current(intervals).Target.Pitch;
         intervals.Pads.PlayKeyCommand.Execute(target);
         Assert.Equal((true, -1), (intervals.IsCorrect, intervals.Pads.WrongKey));
         Assert.Equal([target], intervals.Pads.CorrectKeys);
-        Assert.Equal((true, true), (Create().Setup.PlaysRoot, Create().Setup.Input.ShowsKeyboard));
+        Assert.Equal((true, true), (Create().Setup.Sound.IsAutomatic, Create().Setup.Input.ShowsKeyboard));
     }
 
     [Fact]
-    public void OnlyOneInputStandsBelowTheTask()
+    public void ThePlayButtonAndTheStartOfATaskPlayTheChosenSound()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth);
+        Assert.Equal(
+            ["Nur Grundton", "Nur Zielton", "Grund- und Zielton nacheinander", "Grund- und Zielton gleichzeitig"],
+            setup.Sound.Modes.Options.Select(option => option.Title));
+        Assert.Equal((false, "Grund- und Zielton nacheinander"), (setup.Sound.IsAutomatic, setup.Sound.Modes.CurrentText));
+        practice.StartCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+
+        // Umschalten klingt nicht, erst der Knopf.
+        setup.Sound.Modes.Options[3].SelectCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+        intervals.PlaySoundCommand.Execute(null);
+        Assert.Equal(2, _tones.Played.Count);
+        Assert.Equal(1.498, _tones.Played[1] / _tones.Played[0], 3);
+        practice.Next();
+        Assert.Equal(2, _tones.Played.Count);
+
+        setup.Sound.IsAutomatic = true;
+        practice.Next();
+        Assert.Equal((true, 2), (practice.IsRoundOver, _tones.Played.Count)); // unter dem Hinweis klingt noch nichts
+        practice.Next();
+        Assert.Equal(4, _tones.Played.Count);
+        var again = Create().Setup.Sound;
+        Assert.Equal((IntervalSound.Together, true), (again.Value, again.IsAutomatic));
+
+        // Ausgeschaltet bleibt die Wahl gemerkt.
+        setup.Sound.IsAutomatic = false;
+        Assert.Equal((IntervalSound.Together, false), (Create().Setup.Sound.Value, Create().Setup.Sound.IsAutomatic));
+    }
+
+    /// <summary>Vorgespieltes und Eingabe klingen gleich hoch, auch beim Altsax (9) und der B-Klarinette (2).</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, false)]
+    [InlineData(9, false)]
+    [InlineData(9, true)]
+    public void WhatIsPlayedSoundsAsHighAsTheInput(int transposition, bool low)
+    {
+        _settings.Update(settings => settings with { Tuner = settings.Tuner.WithTransposeSemitones(transposition) });
+        var (practice, setup, intervals) = Create();
+        Pick(setup.Intervals, "Alle");
+        if (low)
+        {
+            intervals.Sound.UseLowCommand.Execute(null);
+        }
+
+        practice.StartCommand.Execute(null);
+        while (!practice.IsFinished)
+        {
+            var task = Current(intervals);
+            var semitones = Intervals.Step(task.Interval).Semitones;
+            _tones.Played.Clear();
+            practice.PlayTarget();
+            Tap(intervals, task.SimpleTarget(false));
+            intervals.Pads.PlayKeyCommand.Execute(task.Root.Pitch + semitones);
+            practice.PlayRoot();
+            intervals.Pads.PlayKeyCommand.Execute(task.Root.Pitch);
+
+            Assert.Equal(_tones.Played[0], _tones.Played[1], 6);
+            Assert.Equal(_tones.Played[0], _tones.Played[2], 6);
+            Assert.Equal(_tones.Played[3], _tones.Played[4], 6);
+            Assert.True(intervals.IsCorrect);
+            practice.Next();
+        }
+    }
+
+    [Fact]
+    public void InSequenceTheTargetFollowsTheRoot()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth);
+        setup.Sound.Modes.Choose((int)IntervalSound.InSequence);
+        setup.Sound.IsAutomatic = true;
+        practice.StartCommand.Execute(null);
+        practice.Tick();
+        Assert.Single(_tones.Played);
+
+        // Das Mikrofon hört vom ersten bis nach dem zweiten Ton durchgehend weg.
+        for (var i = 0; i < 40; i++)
+        {
+            _time.Advance(TimeSpan.FromMilliseconds(33));
+            practice.Tick();
+            Assert.True(intervals.Sound.IsSounding);
+        }
+
+        Assert.Equal(2, _tones.Played.Count);
+        Assert.Equal(1.498, _tones.Played[1] / _tones.Played[0], 3);
+        _time.Advance(TimeSpan.FromSeconds(5));
+        practice.Tick();
+        Assert.Equal(2, _tones.Played.Count);
+    }
+
+    [Fact]
+    public void TheSecondToneNeverComesLate()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+
+        setup.Sound.Modes.Choose((int)IntervalSound.InSequence);
+
+        // Die nächste Aufgabe, ein anderer Ton oder das Verlassen der Übung kommen ihm zuvor.
+        intervals.PlaySoundCommand.Execute(null);
+        practice.Next();
+        Wait();
+        Assert.Single(_tones.Played);
+        intervals.PlaySoundCommand.Execute(null);
+        practice.PlayRoot();
+        Wait();
+        Assert.Equal(3, _tones.Played.Count);
+        intervals.PlaySoundCommand.Execute(null);
+        practice.ChangeSetupCommand.Execute(null);
+        practice.ResumeCommand.Execute(null);
+        Wait();
+        Assert.Equal(4, _tones.Played.Count);
+        intervals.PlaySoundCommand.Execute(null);
+        practice.SetShown(false);
+        practice.SetShown(true);
+        Wait();
+        Assert.Equal(5, _tones.Played.Count);
+
+        void Wait()
+        {
+            _time.Advance(TimeSpan.FromSeconds(2));
+            practice.Tick();
+        }
+    }
+
+    [Fact]
+    public void TheRootIsAnAnswerLikeAnyOther()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Root.Pitch);
+        Assert.True(intervals.IsWrong);
+        practice.Next();
+        Tap(intervals, Current(intervals).Root);
+        Assert.True(intervals.IsWrong);
+        practice.ChangeSetupCommand.Execute(null);
+
+        // Nur wo er der Zielton ist, ist er richtig.
+        Choose(setup, IntervalKind.Prime);
+        practice.StartCommand.Execute(null);
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Root.Pitch);
+        Assert.True(intervals.IsCorrect);
+    }
+
+    [Fact]
+    public void OnlyTheAnswerIsMarkedAndItsOctaveIsKept()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
+        practice.StartCommand.Execute(null);
+        var target = Current(intervals).Target.Pitch;
+        Assert.Null(intervals.Pads.AnswerKey);
+        intervals.Pads.PlayKeyCommand.Execute(target + 12);
+        Assert.Equal((target + 12, -1), (intervals.Pads.AnswerKey, intervals.Pads.WrongKey));
+
+        practice.Next();
+        Assert.Null(intervals.Pads.AnswerKey);
+        var wrong = Current(intervals).Target.Pitch + 1;
+        Play(practice, 60 + wrong); // auf dem MIDI-Keyboard dieselbe Taste
+        Assert.Equal((wrong, wrong % 12), (intervals.Pads.AnswerKey, intervals.Pads.WrongKey));
+        Assert.Equal([Current(intervals).Target.Pitch], intervals.Pads.CorrectKeys);
+    }
+
+    [Fact]
+    public void TheAnswerShowsOnEveryInput()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Fifth); // D oder G
+        practice.StartCommand.Execute(null);
+        var pads = intervals.Pads;
+
+        // Hoch gespielt: Tonname ohne Oktave, Note in ihrer Lage.
+        var target = Current(intervals).Target;
+        pads.PlayKeyCommand.Execute(target.Pitch + 12);
+        Assert.Equal(target, Assert.Single(pads.Names.All, key => key.IsCorrect).Note);
+        Assert.Equal([new StaffNote(new WrittenNote((7 * 5) + target.Letter, 0), NoteMark.Correct)], pads.Staff.Notes);
+        practice.Next();
+        Assert.Empty(pads.Staff.Notes);
+
+        // Falsch: der Grundton, weit außerhalb des Notensystems.
+        var task = Current(intervals);
+        Play(practice, 60 + 36 + task.Root.Pitch);
+        Assert.Equal(task.Root, Assert.Single(pads.Names.All, key => key.IsWrong).Note);
+        Assert.Equal((task.Root, NoteMark.Wrong), (pads.Staff.Notes[0].Note.Spelled, pads.Staff.Notes[0].Mark));
+        Assert.InRange(pads.Staff.Notes[0].Note.Step, StaffInput.LowestStep, StaffInput.HighestStep);
+        Assert.Equal((task.Target, NoteMark.Correct), (pads.Staff.Notes[1].Note.Spelled, pads.Staff.Notes[1].Mark));
+        practice.Next();
+        practice.Next(); // der Hinweis am Ende der Runde
+
+        // Ein Tonname steht auf Klaviatur und im Notensystem in mittlerer Lage.
+        target = Current(intervals).Target;
+        Tap(intervals, target);
+        var note = Assert.Single(pads.Staff.Notes).Note;
+        Assert.InRange(note.Step, StaffPad.MiddleStep - 3, StaffPad.MiddleStep + 3);
+        Assert.Equal(note.Midi - 60, pads.AnswerKey);
+    }
+
+    [Fact]
+    public void ANoteSetWithTheFingerCountsOnlyAfterOk()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.FlatSeventh);
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null); // B♭
+        practice.StartCommand.Execute(null);
+        var staff = intervals.Pads.Staff;
+        Assert.False(staff.ConfirmCommand.CanExecute(null));
+
+        staff.TouchCommand.Execute(32); // daneben: G4
+        staff.MoveUpCommand.Execute(null);
+        staff.MoveUpCommand.Execute(null);
+        staff.MoveUpCommand.Execute(null);
+        staff.MoveDownCommand.Execute(null);
+        staff.ChooseCommand.Execute(-1);
+        Assert.Equal((new WrittenNote(34, -1), true), (staff.Draft, intervals.IsWaiting));
+        Assert.Empty(_tones.Played);
+        staff.ConfirmCommand.Execute(null);
+        Assert.Equal((true, false), (intervals.IsCorrect, staff.HasDraft));
+        Assert.Single(_tones.Played);
+
+        // Nach der Antwort nur noch zum Ausprobieren; nicht über den Rand hinaus.
+        staff.TouchCommand.Execute(30);
+        Assert.False(staff.HasDraft);
+        practice.StartCommand.Execute(null);
+        staff.TouchCommand.Execute(StaffInput.HighestStep);
+        Assert.Equal((false, true), (staff.MoveUpCommand.CanExecute(null), staff.MoveDownCommand.CanExecute(null)));
+
+        // Anders beantwortet oder mit der Maus gesetzt: Der Entwurf ist weg.
+        Play(practice, 60);
+        Assert.False(staff.HasDraft);
+        practice.StartCommand.Execute(null);
+        staff.TouchCommand.Execute(30);
+        staff.TapCommand.Execute(34);
+        Assert.Equal((false, false), (staff.HasDraft, intervals.IsWaiting));
+    }
+
+    [Fact]
+    public void TheRootIsNamedAsInTheTask()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.FlatSeventh);
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 8).ToggleCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        intervals.Pads.PlayKeyCommand.Execute(8);
+        Assert.Equal("Gespielt A♭ · richtig ist G♭", intervals.ResultText);
+    }
+
+    [Fact]
+    public void AfterTheChosenTimeItGoesOnByItself()
+    {
+        _settings.Update(settings => settings.WithAnswerTime(TimeSpan.FromSeconds(3)));
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
+        practice.StartCommand.Execute(null);
+        Wait(10);
+        Assert.Equal("Aufgabe 1 von 2", practice.ProgressText); // ohne Antwort wartet sie
+
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        Wait(2.9);
+        Assert.True(intervals.IsCorrect);
+        intervals.PlaySoundCommand.Execute(null); // was noch klingt, wird nicht abgeschnitten
+        Wait(0.2);
+        Assert.True(intervals.IsCorrect);
+        Wait(1);
+        Assert.Equal(("Aufgabe 1 von 2", true), (practice.ProgressText, intervals.IsCorrect));
+        Wait(2);
+        Assert.Equal(("Aufgabe 2 von 2", true), (practice.ProgressText, intervals.IsWaiting));
+
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        practice.SetShown(false);
+        Wait(10);
+        practice.SetShown(true);
+        Wait(1);
+        Assert.False(practice.IsFinished);
+        Wait(2.1);
+        Assert.True(practice.IsFinished);
+        Wait(10);
+        Assert.True(practice.IsFinished);
+
+        void Wait(double seconds)
+        {
+            _time.Advance(TimeSpan.FromSeconds(seconds));
+            practice.Tick();
+        }
+    }
+
+    [Fact]
+    public void TheTallySurvivesABreakAndNothingCountsBelowTheRoundNotice()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third); // zwei Aufgaben
+        practice.StartCommand.Execute(null);
+        Assert.True(practice.ShowsTally);
+        Play(practice, 60 + Current(intervals).Root.Pitch);
+        Assert.Equal("1 falsch", practice.WrongText); // gleich, nicht erst nach „Weiter“
+        practice.Next();
+        practice.ChangeSetupCommand.Execute(null);
+        Assert.False(practice.ShowsTally);
+
+        (practice, _, intervals) = Create();
+        practice.SetShown(true);
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal(("0 richtig", "1 falsch", "0 übersprungen"), (practice.RightText, practice.WrongText, practice.SkippedText));
+        practice.Next(); // die letzte übersprungen
+        Assert.True(practice.IsRoundOver);
+        Play(practice, 60 + Current(intervals).Target.Pitch);
+        _time.Advance(TimeSpan.FromSeconds(10));
+        practice.Tick();
+        Assert.Equal((true, true, "1 übersprungen"), (practice.IsRoundOver, intervals.IsWaiting, practice.SkippedText));
+
+        practice.ChangeSetupCommand.Execute(null);
+        Assert.Equal((false, false, true), (practice.IsRoundOver, practice.IsRunning, practice.CanResume));
+    }
+
+    [Fact]
+    public void LooksBackAtEarlierAnswersWithoutChangingThem()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        Assert.False(practice.LookBackCommand.CanExecute(null));
+        var first = intervals.TaskText;
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Root.Pitch);
+        var result = intervals.ResultText;
+        practice.Next();
+        practice.Next(); // übersprungen: nichts zum Nachsehen
+        var third = intervals.TaskText;
+
+        practice.LookBackCommand.Execute(null);
+        Assert.Equal((first, result, "Rückblick", "Weiter"), (intervals.TaskText, intervals.ResultText, practice.ProgressText, practice.NextText));
+        Assert.False(practice.LookBackCommand.CanExecute(null));
+        Play(practice, 60); // zählt hier nicht
+        _time.Advance(TimeSpan.FromSeconds(10));
+        practice.Tick();
+        Assert.Equal((first, result), (intervals.TaskText, intervals.ResultText));
+
+        practice.Next();
+        Assert.Equal((third, true, "Aufgabe 3 von 4"), (intervals.TaskText, intervals.IsWaiting, practice.ProgressText));
+
+        // Von einer beantworteten zurück und wieder vor: Die Zeit beginnt neu.
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        practice.LookBackCommand.Execute(null);
+        practice.Next();
+        Assert.True(intervals.IsCorrect);
+        _time.Advance(TimeSpan.FromSeconds(3.1));
+        practice.Tick();
+        Assert.Equal("Aufgabe 4 von 4", practice.ProgressText);
+    }
+
+    [Fact]
+    public void ThePromptFitsTheInput()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
+        practice.StartCommand.Execute(null);
+        Assert.Equal("Spiel den Ton.", intervals.PromptText);
+        setup.Input.Choose(ScreenInput.NoteNames);
+        Assert.Equal("Wähle den Ton.", intervals.PromptText);
+        setup.Input.Choose(ScreenInput.Staff);
+        Assert.Equal("Zeichne die Note.", intervals.PromptText);
+        setup.Input.Choose(ScreenInput.Microphone);
+        Assert.Equal("Spiel den Ton.", intervals.PromptText);
+    }
+
+    [Fact]
+    public void ExactlyOneInputIsChosen()
     {
         var input = Create().Setup.Input;
-        input.ShowsKeyboard = true;
-        input.ShowsNoteNames = true;
-        Assert.Equal((false, true, false), (input.ShowsKeyboard, input.ShowsNoteNames, input.ShowsStaff));
+        Assert.Equal(["Mikrofon", "Bildschirmklaviatur", "Tonnamen", "Noten"], input.Options.Options.Select(option => option.Title));
+        Assert.Equal(ScreenInput.Keyboard, input.Value); // ohne eigene Wahl; das Mikrofon geht nie ungefragt an
 
-        input.ShowsKeyboard = false; // was nicht dasteht, blendet nichts aus
-        Assert.Equal(ScreenInput.NoteNames, input.Value);
-        input.ShowsStaff = true;
-        input.ShowsStaff = false;
-        Assert.Equal(ScreenInput.None, input.Value);
-
-        input.ShowsStaff = true;
-        Assert.Equal(ScreenInput.Staff, Create().Setup.Input.Value);
+        input.Options.Options[2].SelectCommand.Execute(null);
+        Assert.Equal((false, true, false, false), (input.ShowsKeyboard, input.ShowsNoteNames, input.ShowsStaff, input.UsesMicrophone));
+        input.Choose(ScreenInput.Microphone);
+        Assert.Equal((false, false, false, true), (input.ShowsKeyboard, input.ShowsNoteNames, input.ShowsStaff, input.UsesMicrophone));
+        Assert.Equal(ScreenInput.Microphone, Create().Setup.Input.Value);
     }
 
     [Fact]
@@ -480,12 +860,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var (practice, setup, intervals) = Create();
         Choose(setup, IntervalKind.FlatSeventh);
         practice.StartCommand.Execute(null);
-        var task = Current(intervals);
-        var target = task.Target;
-
-        Tap(intervals, task.Root);
-        Assert.True(intervals.IsWaiting);
-        Assert.Single(_tones.Played); // der Grundton klingt, zählt aber nicht
+        var target = Current(intervals).Target;
 
         var alike = intervals.Pads.Names.All.First(key => key.Note.Pitch == target.Pitch && key.Note != target).Note;
         Tap(intervals, alike);
@@ -496,7 +871,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         Tap(intervals, target); // nach der Antwort nur noch zum Ausprobieren
         Assert.True(intervals.IsWrong);
-        Assert.Equal(3, _tones.Played.Count);
+        Assert.Equal(2, _tones.Played.Count);
 
         practice.NextCommand.Execute(null);
         Assert.DoesNotContain(intervals.Pads.Names.All, key => key.IsCorrect || key.IsWrong);

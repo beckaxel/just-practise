@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustPractise.App.Exercises;
 using JustPractise.App.Localization;
+using JustPractise.Core.Exercises;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 
@@ -22,22 +23,32 @@ public sealed partial class PracticeViewModel : ObservableObject
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly ExerciseInput _input;
     private readonly IReadOnlyList<IPracticeExercise> _exercises;
+    private readonly DataFileKeeper<AppSettings> _settings;
+    private readonly TimeProvider _time;
     private bool _isShown;
+    private long? _advanceAt;
 
     /// <param name="memory">merkt sich die gewählte Übung</param>
+    /// <param name="settings">sagt, wie lange die Antwort stehen bleibt</param>
     /// <param name="input">Mikrofon und MIDI; offen nur, solange eine Übung läuft, die zuhört</param>
     public PracticeViewModel(
         Translator translator,
         ExerciseStore store,
         DataFileKeeper<DeviceMemory> memory,
         ExerciseInput input,
-        IReadOnlyList<IPracticeExercise> exercises)
+        IReadOnlyList<IPracticeExercise> exercises,
+        DataFileKeeper<AppSettings> settings,
+        TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(exercises);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(time);
+        _settings = settings;
+        _time = time;
         _translator = translator;
         _memory = memory;
         _input = input;
@@ -46,8 +57,21 @@ public sealed partial class PracticeViewModel : ObservableObject
         Current = exercises.FirstOrDefault(exercise => Name(exercise.Kind) == memory.Value.Layout.Exercise) ?? exercises[0];
         foreach (var exercise in exercises)
         {
-            exercise.Setup.Changed += (_, _) => ShowState();
-            exercise.Answered += (_, _) => ShowState();
+            exercise.Setup.Changed += (_, _) =>
+            {
+                // Mitten in der Übung lässt sich die Eingabe umschalten, auch auf das Mikrofon.
+                if (IsRunning)
+                {
+                    Listen();
+                }
+
+                ShowState();
+            };
+            exercise.Answered += (_, _) =>
+            {
+                PlanAdvance();
+                ShowState();
+            };
         }
 
         translator.PropertyChanged += (_, e) =>
@@ -62,13 +86,12 @@ public sealed partial class PracticeViewModel : ObservableObject
         // Ein anderes Instrument hat eigene Einstellungen; die soll man sehen, bevor es weitergeht.
         store.Switched += (_, _) =>
         {
+            Stop(); // zuerst, damit die neuen Einstellungen kein Mikrofon öffnen
             foreach (var exercise in _exercises)
             {
                 exercise.Setup.StepIndex = 0;
                 exercise.Setup.Load();
             }
-
-            Stop();
         };
         ShowTexts();
         ShowState();
@@ -87,6 +110,27 @@ public sealed partial class PracticeViewModel : ObservableObject
     /// <summary>Der Durchlauf ist zu Ende; der Hinweis darauf steht offen.</summary>
     [ObservableProperty]
     public partial bool IsFinished { get; private set; }
+
+    /// <summary>Eine Runde ist um, und es kommt noch einmal etwas dran; der Hinweis darauf steht offen.</summary>
+    [ObservableProperty]
+    public partial bool IsRoundOver { get; private set; }
+
+    /// <summary>Wie viele Aufgaben noch einmal drankommen, im Hinweis am Ende einer Runde.</summary>
+    [ObservableProperty]
+    public partial string AgainText { get; private set; } = "";
+
+    /// <summary>Die Übung prüft und läuft: Es steht da, wie die Aufgaben dieser Runde ausgegangen sind.</summary>
+    [ObservableProperty]
+    public partial bool ShowsTally { get; private set; }
+
+    [ObservableProperty]
+    public partial string RightText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string WrongText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string SkippedText { get; private set; } = "";
 
     /// <summary>Wie viele Aufgaben es waren, im Hinweis am Ende.</summary>
     [ObservableProperty]
@@ -120,6 +164,10 @@ public sealed partial class PracticeViewModel : ObservableObject
     /// <summary>Die wievielte Aufgabe gerade dran ist, z. B. „Aufgabe 5 von 48“.</summary>
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = "";
+
+    /// <summary>Wo es mit „Fortsetzen“ weitergeht, auch in einer Wiederholung kurz „Aufgabe 5 von 48“: Es steht im Knopf.</summary>
+    [ObservableProperty]
+    public partial string ResumeText { get; private set; } = "";
 
     /// <summary>Was der große Knopf während der Übung tut: „Weiter“, bei der letzten Aufgabe „Fertig“.</summary>
     [ObservableProperty]
@@ -170,6 +218,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         Current.Begin();
         IsRunning = true;
         IsFinished = false;
+        IsRoundOver = false;
         Listen();
         ShowState();
     }
@@ -201,8 +250,29 @@ public sealed partial class PracticeViewModel : ObservableObject
             return;
         }
 
+        if (Current.IsLookingBack)
+        {
+            Current.LookForward();
+            PlanAdvance();
+            ShowState();
+            return;
+        }
+
         var run = Current.Run;
-        if (!Current.MoveNext())
+        if (Current.IsChecked && run.IsLast && !IsRoundOver && (run.Missed.Count > 0 || !Current.IsSolved))
+        {
+            // Erst zeigen, wie die Runde ausging; der nächste Schritt beginnt die Wiederholung.
+            IsRoundOver = true;
+            Current.Pause();
+            PlanAdvance();
+            ShowState();
+            return;
+        }
+
+        IsRoundOver = false;
+        var goesOn = Current.MoveNext();
+        PlanAdvance();
+        if (!goesOn)
         {
             var text = !Current.IsChecked ? "practice.finished" : run.OnceCount == run.TaskCount ? "practice.allSolved" : "practice.solved";
             FinishedText = _translator.Format(text, new Dictionary<string, object?> { ["tasks"] = Tasks(run.TaskCount), ["once"] = run.OnceCount });
@@ -211,6 +281,23 @@ public sealed partial class PracticeViewModel : ObservableObject
 
         ShowState();
     }
+
+    /// <summary>Zurück zur vorigen Antwort, nur zum Nachsehen; dann geht nichts von selbst weiter.</summary>
+    [RelayCommand(CanExecute = nameof(CanLookBack))]
+    private void LookBack()
+    {
+        Current.LookBack();
+        PlanAdvance();
+        ShowState();
+    }
+
+    private bool CanLookBack() => CanGoOn() && !IsRoundOver && Current.CanLookBack;
+
+    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe; sonst keine.</summary>
+    private void PlanAdvance() =>
+        _advanceAt = IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
+            ? _time.GetTimestamp() + (long)(_settings.Value.EffectiveAnswerTime.TotalSeconds * _time.TimestampFrequency)
+            : null;
 
     private bool CanGoOn() => IsRunning && !IsFinished;
 
@@ -222,6 +309,7 @@ public sealed partial class PracticeViewModel : ObservableObject
     {
         IsRunning = false;
         IsFinished = false;
+        IsRoundOver = false;
         Listen();
         ShowState();
     }
@@ -236,9 +324,17 @@ public sealed partial class PracticeViewModel : ObservableObject
     /// <summary>Wertet aus, was gespielt wurde; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
     public void Tick()
     {
-        if (IsListening)
+        if (IsListening && IsRoundOver)
+        {
+            _input.Read(_ => { }); // Unter dem Hinweis zählt nichts, was man spielt.
+        }
+        else if (IsListening)
         {
             Current.Tick();
+            if (_advanceAt is { } at && _time.GetTimestamp() >= at && !Current.IsSounding)
+            {
+                Next();
+            }
         }
     }
 
@@ -263,17 +359,30 @@ public sealed partial class PracticeViewModel : ObservableObject
     private bool IsListening => _isShown && IsRunning && Current.IsChecked;
 
     /// <summary>
-    /// MIDI hört zu, solange eine solche Übung läuft; danach schließt auch das Mikrofon. Am Ende eines Durchlaufs bleibt
+    /// MIDI hört zu, solange eine solche Übung läuft, das Mikrofon, wenn es als Eingabe gewählt ist. Am Ende eines Durchlaufs bleibt
     /// es offen, falls man gleich noch einmal von vorne beginnt.
     /// </summary>
     private void Listen()
     {
-        if (!IsListening)
+        if (IsListening && Current.UsesMicrophone)
+        {
+            _input.StartListening();
+        }
+        else
         {
             _input.StopListening();
         }
 
+        if (!IsListening)
+        {
+            foreach (var exercise in _exercises)
+            {
+                exercise.Pause();
+            }
+        }
+
         _input.SetShown(IsListening);
+        PlanAdvance();
     }
 
     /// <summary>Die Stimmung hat sich geändert: Die Übungen schreiben darin.</summary>
@@ -308,14 +417,44 @@ public sealed partial class PracticeViewModel : ObservableObject
             ProgressText = _translator.Format(
                 run.IsRepeat ? "practice.repeat" : "practice.progress",
                 new Dictionary<string, object?> { ["position"] = run.RoundPosition + 1, ["count"] = run.RoundCount });
-            NextText = _translator.Get(run.IsLast && run.Missed.Count == 0 && Current.IsSolved ? "practice.finish" : "practice.next");
+            ResumeText = _translator.Format(
+                "practice.progress", new Dictionary<string, object?> { ["position"] = run.RoundPosition + 1, ["count"] = run.RoundCount });
+            if (Current.IsLookingBack)
+            {
+                ProgressText = _translator.Get("practice.lookingBack");
+            }
+
+            NextText = _translator.Get(!Current.IsLookingBack && run.IsLast && run.Missed.Count == 0 && Current.IsSolved ? "practice.finish" : "practice.next");
+            ShowTally(run);
         }
 
+        ShowsTally = IsRunning && Current.IsChecked;
         StartCommand.NotifyCanExecuteChanged();
         NextStepCommand.NotifyCanExecuteChanged();
         PreviousStepCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
+        LookBackCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>Die Zahlen der Runde; die Aufgabe, die dran ist, zählt mit, sobald sie beantwortet oder die Runde um ist.</summary>
+    private void ShowTally(PracticeRun run)
+    {
+        var tally = run.Tally;
+        if (Current.IsAnswered || IsRoundOver)
+        {
+            tally = Current.IsSolved ? tally with { Right = tally.Right + 1 }
+                : Current.IsSkipped ? tally with { Skipped = tally.Skipped + 1 }
+                : tally with { Wrong = tally.Wrong + 1 };
+        }
+
+        RightText = Count("practice.right", tally.Right);
+        WrongText = Count("practice.wrong", tally.Wrong);
+        SkippedText = Count("practice.skipped", tally.Skipped);
+        AgainText = tally.Again == 1 ? _translator.Get("practice.oneAgain") : Count("practice.tasksAgain", tally.Again);
+    }
+
+    private string Count(string text, int count) =>
+        _translator.Format(text, new Dictionary<string, object?> { ["count"] = count });
 
     private static string Name(ExerciseKind kind) => kind.ToString().ToLowerInvariant();
 

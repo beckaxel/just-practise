@@ -4,6 +4,7 @@
         xmlns:t="using:JustPractise.App.Timer"
         xmlns:m="using:JustPractise.App.Metronome"
         xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:pr="using:JustPractise.App.Practice"
         xmlns:tr="using:JustPractise.App.Exercises"
         xmlns:k="using:JustPractise.App.Keys"
         xmlns:c="using:JustPractise.App.Controls"
@@ -264,6 +265,23 @@
 
           <shell:SettingsSection Group="Exercises" Title="{l:Tr settings.exercises}" Icon="{StaticResource ExerciseIcon}">
             <TextBlock Classes="toolTitle" Text="{l:Tr settings.exercises}" />
+            <!-- Nur die Übungen der neuen Oberfläche gehen von selbst weiter -->
+            <shell:SettingItem Title="{l:Tr settings.answerTime}" Keywords="{l:Tr settings.words.answerTime}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr settings.answerTime}" />
+                <ItemsControl x:Name="AnswerTimes" ItemsSource="{Binding AnswerTime.Times.Options}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pr:OptionChoice">
+                      <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Title}" Command="{Binding SelectCommand}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.tones}">
               <StackPanel Spacing="6">
                 <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />

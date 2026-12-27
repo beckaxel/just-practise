@@ -24,6 +24,12 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>So lange nach dem Ende eines Tons hört das Mikrofon noch weg: Nachhall im Raum und im Lautsprecher.</summary>
     private static readonly TimeSpan Echo = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>
+    /// So lange nach dem ersten Ton kommt beim Nacheinander der zweite: wenn der erste ausklingt, damit man zwei Töne
+    /// hört und keinen Zweiklang. Kürzer als ein Ton, damit das Mikrofon dazwischen nicht zuhört.
+    /// </summary>
+    private static readonly TimeSpan Gap = TimeSpan.FromSeconds(1.15);
+
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly ExerciseStore _store;
     private readonly DataFileKeeper<DeviceMemory> _memory;
@@ -34,6 +40,8 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private bool _ready;
     private readonly IMidi _midi;
     private long _quietUntil = long.MinValue;
+    private int? _following;
+    private long _followsAt;
 
     public ExerciseSound(
         DataFileKeeper<AppSettings> settings,
@@ -106,6 +114,9 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>Ein Ton klingt oder hallt noch nach: Das Mikrofon würde ihn hören.</summary>
     public bool IsSounding => _time.GetTimestamp() < _quietUntil;
 
+    /// <summary>Welche Note eines MIDI-Keyboards dem untersten C der Klaviertastatur entspricht.</summary>
+    public int LowestKey => Saved.SoundingKey(0, 0);
+
     private ToneSettings Saved => _store.Value.EffectiveTones;
 
     private int Transposition => _settings.Value.Tuner.EffectiveTransposeSemitones;
@@ -155,6 +166,30 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         PlayMidi([.. semitones.Select(step => root + step)]);
     }
 
+    /// <summary>
+    /// Spielt den Grundton und danach den Ton <paramref name="semitones"/> Halbtöne darüber. Den zweiten bringt
+    /// <see cref="Tick"/>; jeder andere Ton und <see cref="CancelFollowing"/> kommen ihm zuvor.
+    /// </summary>
+    public void PlayInSequence(int writtenRoot, int semitones)
+    {
+        var root = Saved.SoundingRoot(writtenRoot, Transposition);
+        PlayMidi([root]);
+        _following = root + semitones;
+        _followsAt = _time.GetTimestamp() + (long)(Gap.TotalSeconds * _time.TimestampFrequency);
+    }
+
+    /// <summary>Der zweite Ton von <see cref="PlayInSequence"/> kommt nicht mehr, z. B. weil die nächste Aufgabe dran ist.</summary>
+    public void CancelFollowing() => _following = null;
+
+    /// <summary>Spielt den zweiten Ton, wenn es so weit ist; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
+    public void Tick()
+    {
+        if (_following is { } note && _time.GetTimestamp() >= _followsAt)
+        {
+            PlayMidi([note]);
+        }
+    }
+
     /// <summary>Spielt eine Taste der Klaviertastatur, wenn sie nicht stumm ist.</summary>
     public void PlayKey(int key)
     {
@@ -166,6 +201,8 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
 
     private void PlayMidi(IReadOnlyList<int> notes)
     {
+        CancelFollowing();
+
         // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
         if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, notes, VolumeDb))
         {

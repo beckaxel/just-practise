@@ -5,6 +5,7 @@ using JustPractise.App.FileBrowser;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.App.Metronome;
+using JustPractise.App.Practice;
 using JustPractise.App.Timer;
 using JustPractise.App.Tuner;
 using JustPractise.App.Updates;
@@ -57,6 +58,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Tones = tones;
         RootGenerator = rootGenerator;
         Strips = strips;
+        AnswerTime = new AnswerTimeChoice(settings, translator);
         Languages = [new LanguageChoice(null, ""), .. translator.Languages.Select(option => new LanguageChoice(option.Code, option.Name))];
         var saved = settings.Value.Language.Ui;
         Language = Languages.FirstOrDefault(choice => choice.Code == saved) ?? Languages[0];
@@ -90,6 +92,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ExerciseSound Tones { get; }
 
     public RootGeneratorViewModel RootGenerator { get; }
+
+    /// <summary>Wie lange in den Übungen die Antwort stehen bleibt.</summary>
+    public AnswerTimeChoice AnswerTime { get; }
 
     /// <summary>Bei dieser Gruppe öffnet sich das Fenster; <c>null</c> heißt ganz oben.</summary>
     public SettingsGroup? StartGroup { get; set; }

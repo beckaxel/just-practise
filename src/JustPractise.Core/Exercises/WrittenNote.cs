@@ -22,6 +22,13 @@ public readonly record struct WrittenNote(int Step, int Alter)
 
     public SpelledNote Spelled => new(Letter, Alter);
 
+    /// <summary>Der geschriebene Ton in der Oktave, in der er der MIDI-Nummer <paramref name="midi"/> am nächsten liegt.</summary>
+    public static WrittenNote At(int midi, SpelledNote note)
+    {
+        var lowest = new WrittenNote(note.Letter, note.Alter);
+        return lowest with { Step = note.Letter + (7 * (int)Math.Round((midi - lowest.Midi) / 12.0)) };
+    }
+
     /// <summary>Ein Ton ohne Vorzeichen, wenn es geht, sonst mit einem ♯ oder ♭.</summary>
     public static WrittenNote Simple(int midi, bool flat)
     {

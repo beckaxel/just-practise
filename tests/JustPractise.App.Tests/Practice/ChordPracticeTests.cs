@@ -44,10 +44,10 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         var store = new ExerciseStore(_settings, _scope);
         var cards = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
-        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
+        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var setup = new ChordSetup(store, translator, cards);
         var chords = new ChordPractice(store, setup, translator, cards, sound, input, new Random(2));
-        var practice = new PracticeViewModel(translator, store, _memory, input, [chords]);
+        var practice = new PracticeViewModel(translator, store, _memory, input, [chords], _settings, _time);
         practice.SetShown(true);
         return (practice, setup, chords);
     }
@@ -162,6 +162,9 @@ public sealed class ChordPracticeTests : IAsyncDisposable
 
         practice.NextCommand.Execute(null);
         Assert.NotEqual(first, chords.TaskText);
+        Assert.Equal(("0 richtig", "1 falsch"), (practice.RightText, practice.WrongText));
+        practice.NextCommand.Execute(null);
+        Assert.Equal((true, "1 falsch", "1 übersprungen"), (practice.IsRoundOver, practice.WrongText, practice.SkippedText));
         practice.NextCommand.Execute(null);
         Assert.Equal(first, chords.TaskText); // am Ende noch einmal
     }
@@ -187,6 +190,49 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Assert.False(staff.IsOpen);
         Assert.False(chords.IsSolved);
         Assert.Equal(4, _tones.Played.Count); // jede Note klingt
+    }
+
+    [Fact]
+    public void GoesOnByItselfOnceAllNotesAreThere()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null); // zwei Aufgaben
+        practice.StartCommand.Execute(null);
+        var notes = IntervalNotes(chords.TaskText).ToList();
+        Tap(chords, notes[0].Letter, notes[0].Alter);
+        Tap(chords, notes[1].Letter, notes[1].Alter);
+        Wait(10);
+        Assert.Equal("Aufgabe 1 von 2", practice.ProgressText); // noch fehlt einer
+        Tap(chords, notes[2].Letter, notes[2].Alter);
+        Wait(1.9);
+        Assert.True(chords.IsCorrect);
+        Wait(0.2);
+        Assert.Equal("Aufgabe 2 von 2", practice.ProgressText);
+
+        void Wait(double seconds)
+        {
+            _time.Advance(TimeSpan.FromSeconds(seconds));
+            practice.Tick();
+        }
+    }
+
+    [Fact]
+    public void NoteNamesSoundAsHighAsInThePlayedChord()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        practice.PlayTarget();
+        foreach (var tone in IntervalNotes("Gm"))
+        {
+            Tap(chords, tone.Letter, tone.Alter);
+        }
+
+        Assert.Equal(6, _tones.Played.Count);
+        Assert.Equal(_tones.Played.Take(3), _tones.Played.Skip(3));
     }
 
     private static IEnumerable<SpelledNote> IntervalNotes(string chord) =>

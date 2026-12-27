@@ -11,7 +11,7 @@ namespace JustPractise.App.Practice;
 /// <summary>
 /// Die Intervallübung: Sie nennt einen Grundton und ein Intervall aufwärts, man spielt den Zielton, über das Mikrofon,
 /// ein MIDI-Gerät oder die Klaviertastatur, oder man tippt ihn als Tonnamen oder Note an; dann zählt auch, wie er
-/// geschrieben ist. Der erste Ton außer dem Grundton zählt; bei einem falschen steht die richtige Antwort daneben. Was
+/// geschrieben ist. Der erste Ton zählt, auch der Grundton; bei einem falschen steht die richtige Antwort daneben. Was
 /// nicht gelöst ist, kommt später noch einmal dran.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
@@ -22,10 +22,20 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     private readonly Translator _translator;
     private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Random _random;
-    private IntervalTask? _task;
-    private IntervalAnswer? _answer;
-    private int _played;
-    private SpelledNote? _written;
+    private readonly List<Entry> _entries = [];
+    private int _shown;
+
+    /// <summary>
+    /// Eine Aufgabe und, sobald es sie gibt, ihre Antwort. Mikrofon, MIDI und Klaviatur geben nur <paramref name="Key"/>
+    /// an, ein Tonname nur <paramref name="Name"/>, eine Note beides.
+    /// </summary>
+    /// <param name="Key">der Ton in Halbtönen über dem untersten C der Klaviertastatur</param>
+    /// <param name="Name">wie der Ton geschrieben wurde</param>
+    private sealed record Entry(IntervalTask Task, IntervalAnswer? Answer = null, int? Key = null, SpelledNote? Name = null);
+
+    /// <summary>Die Aufgabe, die zu sehen ist; beim Nachsehen eine frühere.</summary>
+    private Entry? Shown => _entries.Count > 0 ? _entries[_shown] : null;
+
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
     public IntervalPractice(
@@ -50,11 +60,18 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
-        Pads = new AnswerPads(setup.Input, sound, input, Answer, note => _ = AnswerWritten(note), AnswerStaff);
+        Pads = new AnswerPads(setup.Input, sound, input, AnswerKey, note => AnswerWritten(note, null), note => AnswerWritten(note.Spelled, note.Midi - 60), KeyOf);
         Pads.Names.Label(translator.NoteNaming);
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
+            {
+                Show();
+            }
+        };
+        setup.Input.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(InputChoice.Value))
             {
                 Show();
             }
@@ -105,7 +122,23 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public bool IsChecked => true;
 
-    public bool IsSolved => IsCorrect;
+    /// <summary>Was zu tun ist, passend zur Eingabe, z. B. „Wähle den Ton.“.</summary>
+    [ObservableProperty]
+    public partial string PromptText { get; private set; } = "";
+
+    public bool UsesMicrophone => _setup.Input.UsesMicrophone;
+
+    public bool IsSolved => _entries is [.., { Answer: IntervalAnswer.Correct }];
+
+    public bool IsAnswered => _entries is [.., { Answer: not null }];
+
+    public bool IsSkipped => !IsAnswered;
+
+    public bool IsSounding => Sound.IsSounding;
+
+    public bool CanLookBack => _shown > 0;
+
+    public bool IsLookingBack => _shown < _entries.Count - 1;
 
     public event EventHandler? Answered;
 
@@ -113,124 +146,163 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
-    public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
+    public void Begin()
+    {
+        _entries.Clear();
+        Go(PracticeRun.Shuffle(_setup.Tasks, _random));
+    }
 
-    public void GoOn() => Go(Run);
+    public void GoOn()
+    {
+        _entries.Clear();
+        Go(Run);
+    }
+
+    public void LookBack() => Look(_shown - 1);
+
+    public void LookForward() => Look(_shown + 1);
+
+    private void Look(int index)
+    {
+        if (index >= 0 && index < _entries.Count)
+        {
+            Sound.CancelFollowing();
+            _shown = index;
+            Input.Restart();
+            Show();
+        }
+    }
 
     public bool MoveNext()
     {
-        Go(Run.Next(IsSolved, _random));
+        Go(Run.Next(IsSolved, _random, IsSkipped));
         return Run.IsOpen;
     }
 
     /// <summary>Spielt den Grundton, klingend in der gewählten Lage.</summary>
     [RelayCommand]
-    public void PlayRoot()
-    {
-        if (_task is { } task)
-        {
-            Sound.Play(task.Root.Pitch, 0);
-        }
-    }
+    public void PlayRoot() => Play(IntervalSound.Root);
 
     /// <summary>Spielt den Zielton im gefragten Abstand über dem Grundton, auch schon vor der Antwort.</summary>
     [RelayCommand]
-    public void PlayTarget()
+    public void PlayTarget() => Play(IntervalSound.Target);
+
+    /// <summary>Spielt, was im Dropdown neben dem Knopf gewählt ist.</summary>
+    [RelayCommand]
+    private void PlaySound() => Play(_setup.Sound.Value);
+
+    private void Play(IntervalSound sound)
     {
-        if (_task is { } task)
+        if (Shown?.Task is not { } task)
         {
-            Sound.Play(task.Root.Pitch, Intervals.Step(task.Interval).Semitones);
+            return;
+        }
+
+        var semitones = Intervals.Step(task.Interval).Semitones;
+        switch (sound)
+        {
+            case IntervalSound.Root:
+                Sound.Play(task.Root.Pitch, 0);
+                break;
+            case IntervalSound.Target:
+                Sound.Play(task.Root.Pitch, semitones);
+                break;
+            case IntervalSound.Together:
+                Sound.Play(task.Root.Pitch, new[] { 0, semitones }.Distinct());
+                break;
+            case IntervalSound.InSequence:
+                Sound.PlayInSequence(task.Root.Pitch, semitones);
+                break;
         }
     }
 
-    public void Tick() => Input.Read(Answer);
+    /// <summary>
+    /// Ein Tonname hat keine Oktave: Er klingt über dem Grundton in der Oktave des Zieltons, der richtige also genau
+    /// so hoch wie vorgespielt.
+    /// </summary>
+    private int KeyOf(SpelledNote note)
+    {
+        if (Shown?.Task is not { } task)
+        {
+            return note.Pitch;
+        }
+
+        var root = task.Root.Pitch;
+        var target = Intervals.Step(task.Interval).Semitones;
+        var above = (note.Pitch - root + 12) % 12;
+        return above == target % 12 ? root + target
+            : above == 0 ? root
+            : root + above + (Math.Max(0, target - 1) / 12 * 12);
+    }
+
+    public void Tick()
+    {
+        Sound.Tick(); // vor dem Mikrofon, damit es den zweiten Ton nicht hört
+        Input.Read(AnswerPlayed);
+    }
+
+    public void Pause() => Sound.CancelFollowing();
 
     public void OnTranspositionChanged() => Show();
 
     /// <summary>Merkt sich den Durchlauf und stellt die Aufgabe, die dran ist; nach der letzten bleibt sie stehen.</summary>
     private void Go(PracticeRun run)
     {
+        Sound.CancelFollowing();
         _store.Update(all => all.Intervals.Run == run ? all : all with { Intervals = all.Intervals with { Run = run } });
         if (!run.IsOpen || IntervalTask.FromFile(run.Current, _rootGenerator.FlatSixth) is not { } task)
         {
             return;
         }
 
-        _task = task;
-        _answer = null;
-        _written = null;
+        // Übersprungene haben keine Antwort zum Nachsehen.
+        if (_entries.Count > 0 && !IsAnswered)
+        {
+            _entries.RemoveAt(_entries.Count - 1);
+        }
+
+        _entries.Add(new Entry(task));
+        _shown = _entries.Count - 1;
         Pads.Clear();
         Input.Restart();
         Show();
-        if (_setup.PlaysRoot)
+        if (_setup.Sound.IsAutomatic)
         {
-            PlayRoot();
+            PlaySound();
         }
     }
+
+    /// <summary>Ein Tonname oder eine Note (dann mit <paramref name="key"/>): Die Schreibweise zählt.</summary>
+    private void AnswerWritten(SpelledNote note, int? key) => Answer(task => new Entry(task, task.Check(note), key, note));
+
+    /// <summary>Ein gespielter Ton als MIDI-Zahl, vom Mikrofon oder einem MIDI-Gerät.</summary>
+    private void AnswerPlayed(int note) => AnswerKey(note - Sound.LowestKey);
+
+    /// <summary>Eine Taste, in Halbtönen über dem untersten C der Klaviertastatur: Nur die Tonhöhe zählt.</summary>
+    private void AnswerKey(int key) => Answer(task => new Entry(task, task.Check(key), key));
 
     /// <summary>
-    /// Eine Note im System ist die Antwort, so wie sie geschrieben ist. Bei einer falschen steht die richtige daneben;
-    /// der Grundton steht nur da und zählt nicht.
+    /// Der erste Ton ist die Antwort, danach zählt nichts mehr bis zur nächsten Aufgabe. Auch der Grundton ist falsch,
+    /// wenn er nicht der Zielton ist.
     /// </summary>
-    private void AnswerStaff(WrittenNote note)
+    private void Answer(Func<IntervalTask, Entry> answer)
     {
-        if (_answer is not null || _task is not { } task || AnswerWritten(note.Spelled) is not { } answer)
+        if (Shown is { Answer: null } entry && !IsLookingBack)
         {
-            return;
+            _entries[_shown] = answer(entry.Task);
+            Show();
+            Answered?.Invoke(this, EventArgs.Empty);
         }
-
-        StaffNote[] notes = answer switch
-        {
-            IntervalAnswer.Correct => [new(note, NoteMark.Correct)],
-            IntervalAnswer.Wrong => [new(note, NoteMark.Wrong), new(StaffPad.Near(note.Step, task.Target), NoteMark.Correct, 1)],
-            _ => [new(note, NoteMark.Plain)],
-        };
-        Pads.Staff.Show(notes, open: answer == IntervalAnswer.Root);
-    }
-
-    /// <summary>Wie <see cref="Answer"/>, aber die Schreibweise zählt; gibt zurück, wie der Ton zur Aufgabe passt.</summary>
-    private IntervalAnswer? AnswerWritten(SpelledNote note)
-    {
-        if (_answer is not null || _task is not { } task)
-        {
-            return null;
-        }
-
-        var answer = task.Check(note);
-        if (answer != IntervalAnswer.Root)
-        {
-            _written = note;
-            Answer(answer, note.Pitch);
-        }
-
-        return answer;
-    }
-
-    /// <summary>Der erste Ton außer dem Grundton ist die Antwort; danach zählt nichts mehr bis zur nächsten Aufgabe.</summary>
-    private void Answer(int pitch)
-    {
-        if (_answer is null && _task is { } task && task.Check(pitch) is var answer && answer != IntervalAnswer.Root)
-        {
-            Answer(answer, pitch);
-        }
-    }
-
-    private void Answer(IntervalAnswer answer, int pitch)
-    {
-        _answer = answer;
-        _played = ((pitch % 12) + 12) % 12;
-        Show();
-        Answered?.Invoke(this, EventArgs.Empty);
     }
 
     private void Show()
     {
-        if (_task is not { } task)
+        if (Shown is not { } entry)
         {
             return;
         }
 
-        var target = task.TargetName(_translator.NoteNaming, _rootGenerator.FlatSixth);
+        var task = entry.Task;
         TaskText = _translator.Format("exercises.intervals.task", new Dictionary<string, object?>
         {
             ["interval"] = Intervals.Symbol(task.Interval),
@@ -238,34 +310,71 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         });
         IntervalName = IntervalSelection.Name(task.Interval, _translator);
         TranspositionText = Input.TranspositionText;
-        IsWaiting = _answer is null;
-        IsCorrect = _answer == IntervalAnswer.Correct;
-        IsWrong = _answer == IntervalAnswer.Wrong;
-        ResultText = _answer switch
+        IsWaiting = entry.Answer is null;
+        IsCorrect = entry.Answer == IntervalAnswer.Correct;
+        IsWrong = !IsWaiting && !IsCorrect;
+        PromptText = _setup.Input.Prompt("intervals", _translator);
+        Pads.Names.Label(_translator.NoteNaming);
+        if (IsWaiting)
         {
-            IntervalAnswer.Correct => _translator.Format("exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = target }),
-            IntervalAnswer.Wrong => _translator.Format(
-                _written is { } written && written.Pitch == task.Target.Pitch ? "practice.intervals.soundsAlike" : "exercises.intervals.wrong",
+            ResultText = "";
+            Pads.Mark([], [], null, null);
+            Pads.Staff.Show([], open: true);
+        }
+        else
+        {
+            ShowAnswer(entry);
+        }
+    }
+
+    /// <summary>
+    /// Zeigt die Antwort auf Klaviatur, Tonnamen und im Notensystem, gleich womit sie kam. Ein Tonname hat keine Oktave
+    /// und steht auf den anderen in mittlerer Lage.
+    /// </summary>
+    private void ShowAnswer(Entry entry)
+    {
+        var task = entry.Task;
+        var pitch = entry.Name?.Pitch ?? (((entry.Key!.Value % 12) + 12) % 12);
+        var name = entry.Name
+            ?? (IsCorrect ? task.Target
+                : pitch == task.Root.Pitch ? task.Root
+                : Input.Spell(pitch));
+        var note = StaffPad.Fit(entry.Key is { } key ? WrittenNote.At(60 + key, name) : StaffPad.Near(StaffPad.MiddleStep, name));
+
+        var target = task.TargetName(_translator.NoteNaming, _rootGenerator.FlatSixth);
+        ResultText = IsCorrect
+            ? _translator.Format("exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = target })
+            : _translator.Format(
+                pitch == task.Target.Pitch ? "practice.intervals.soundsAlike" : "exercises.intervals.wrong",
                 new Dictionary<string, object?>
                 {
-                    ["played"] = _written is { } name ? name.Name(_translator.NoteNaming) : Input.PitchName(_played),
+                    // Der Grundton heißt wie in der Aufgabe, andere gespielte Töne wie am Stimmgerät.
+                    ["played"] = entry.Name is null && pitch != task.Root.Pitch ? Input.PitchName(pitch) : name.Name(_translator.NoteNaming),
                     ["note"] = target,
-                }),
-            _ => "",
-        };
-        Pads.Names.Label(_translator.NoteNaming);
+                });
+
         Pads.Mark(
-            _answer is null ? [] : [task.Target.Pitch],
-            _answer is null ? [] : [task.SimpleTarget(_rootGenerator.FlatSixth)],
-            IsWrong ? _played : null,
-            IsWrong ? _written : null);
+            [task.Target.Pitch],
+            [IsCorrect && entry.Name is { } right ? right : task.SimpleTarget(_rootGenerator.FlatSixth)],
+            IsWrong ? pitch : null,
+            IsWrong ? name : null,
+            entry.Key ?? (note.Midi - 60));
+        Pads.Staff.Show(
+            IsCorrect ? [new(note, NoteMark.Correct)]
+                : [new(note, NoteMark.Wrong), new(StaffPad.Fit(StaffPad.Near(note.Step, task.Target)), NoteMark.Correct, 1)],
+            open: false);
     }
 
     private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth) && _task is { } task)
+        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
-            _task = IntervalTask.Create(task.Root.Pitch, task.Interval, _rootGenerator.FlatSixth);
+            for (var i = 0; i < _entries.Count; i++)
+            {
+                var (root, interval) = (_entries[i].Task.Root.Pitch, _entries[i].Task.Interval);
+                _entries[i] = _entries[i] with { Task = IntervalTask.Create(root, interval, _rootGenerator.FlatSixth) };
+            }
+
             Show();
         }
     }

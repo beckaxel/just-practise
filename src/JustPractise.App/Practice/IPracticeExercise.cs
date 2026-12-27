@@ -73,8 +73,36 @@ public interface IPracticeExercise
     /// </summary>
     bool IsChecked => false;
 
+    /// <summary>Als Eingabe ist das Mikrofon gewählt: Es ist offen, solange die Übung läuft.</summary>
+    bool UsesMicrophone => false;
+
     /// <summary>Die jetzige Aufgabe ist erledigt; ohne Kontrolle immer.</summary>
     bool IsSolved => true;
+
+    /// <summary>Die Antwort steht fest; nach kurzer Zeit geht es von selbst weiter.</summary>
+    bool IsAnswered => false;
+
+    /// <summary>Auf die jetzige Aufgabe gab es noch gar keine Antwort; Weitergehen überspringt sie.</summary>
+    bool IsSkipped => false;
+
+    /// <summary>Gerade klingt noch etwas; so lange geht es nicht von selbst weiter.</summary>
+    bool IsSounding => false;
+
+    /// <summary>Vor der gezeigten Aufgabe gibt es eine beantwortete zum Nachsehen.</summary>
+    bool CanLookBack => false;
+
+    /// <summary>Zu sehen ist eine frühere Aufgabe mit ihrer Antwort, nicht die, die dran ist.</summary>
+    bool IsLookingBack => false;
+
+    /// <summary>Zeigt die vorige beantwortete Aufgabe.</summary>
+    void LookBack()
+    {
+    }
+
+    /// <summary>Beim Nachsehen eine Aufgabe vor, zuletzt wieder zu der, die dran ist.</summary>
+    void LookForward()
+    {
+    }
 
     /// <summary>Der Übende hat geantwortet, richtig oder falsch.</summary>
     event EventHandler? Answered
@@ -85,6 +113,11 @@ public interface IPracticeExercise
 
     /// <summary>Wertet aus, was gespielt wurde, etwa 30-mal pro Sekunde.</summary>
     void Tick()
+    {
+    }
+
+    /// <summary>Die Übung ist nicht mehr zu sehen oder unterbrochen: Es soll nichts mehr von selbst klingen.</summary>
+    void Pause()
     {
     }
 

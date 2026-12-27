@@ -187,11 +187,13 @@
     "search": "Search",
     "clearSearch": "Clear search",
     "nothingFound": "No setting matches.",
-    "exercises": "Exercise tones",
+    "exercises": "Exercises",
+    "answerTime": "Next task after the answer",
     "developerOn": "Show information for troubleshooting",
     "instrumentsHint": "Your instruments with their tuning and range have a window of their own.",
     "foldersHint": "They belong to the instrument that is selected at the moment.",
     "words": {
+      "answerTime": "seconds automatic advance time pause exercises intervals chords",
       "language": "German English interface translation note names",
       "theme": "appearance colours colors dark mode light",
       "instruments": "tuning range transposing instrument add remove",
@@ -272,6 +274,8 @@
     "nextTip": "Next (N)",
     "back": "Back",
     "step": "Step {step} of {count}",
+    "lookingBack": "Looking back",
+    "lookBackTip": "Look at the previous answer again",
     "finish": "Finish",
     "resume": "Continue",
     "restart": "Start over",
@@ -281,11 +285,16 @@
     "manyTasks": "> {count} tasks",
     "progress": "Task {position} of {count}",
     "repeat": "Repeat: task {position} of {count}",
+    "right": "{count} right",
+    "wrong": "{count} wrong",
+    "skipped": "{count} skipped",
+    "roundOverTitle": "End of the round",
+    "oneAgain": "1 task comes up again.",
+    "tasksAgain": "{count} tasks come up again.",
     "finishedTitle": "Well done!",
     "finished": "You have played everything once: {tasks}.",
     "solved": "All solved: {tasks}, {once} of them at the first try.",
     "allSolved": "All solved at the first try: {tasks}.",
-    "microphone": "Microphone",
     "again": "Play it again",
     "toSetup": "To the settings",
     "change": "Change settings",
@@ -358,17 +367,23 @@
       }
     },
     "input": {
-      "keyboard": "Keyboard",
-      "keyboardTip": "Show or hide a keyboard to tap on",
+      "label": "Input:",
+      "microphone": "Microphone",
+      "keyboard": "On-screen keyboard",
       "noteNames": "Note names",
-      "noteNamesTip": "Show or hide note names to tap",
       "staff": "Notation",
-      "staffTip": "Show or hide a staff to write in",
+      "listening": "listening",
+      "unavailable": "No microphone found: try again",
+      "up": "Move the note up one step",
+      "down": "Move the note down one step",
+      "confirm": "Submit the note",
       "flat": "♭ before the next note",
       "natural": "No accidental",
       "sharp": "♯ before the next note"
     },
     "chords": {
+      "choose": "Choose all the notes.",
+      "draw": "Draw all the notes.",
       "title": "Chords",
       "description": "Chord symbol: play all notes, together or one by one",
       "hint": "Every root comes up once with every chosen chord. A chord with a wrong note comes up again at the end.",
@@ -389,6 +404,8 @@
       "count": "{count} roots"
     },
     "intervals": {
+      "choose": "Choose the note.",
+      "draw": "Draw the note.",
       "title": "Intervals",
       "description": "Play the right note above the root",
       "hint": "Every root comes up once with every chosen interval. What does not work out comes up again at the end.",
@@ -428,14 +445,19 @@
         "remove": "Delete preset",
         "confirmRemove": "Delete?"
       },
-      "autoRoot": "Auto",
-      "autoRootTip": "Play the root by itself at the start of every task",
       "soundsAlike": "{played} sounds the same · right is {note}",
       "noInterval": "Choose at least one interval.",
       "intervalCount": "{count} intervals",
       "example": "{interval} of {root} is {note}",
-      "playRoot": "Play the root",
-      "playRootText": "It sounds at the start of every task."
+      "sound": {
+        "title": "Play automatically",
+        "text": "At the start of every task.",
+        "play": "Play",
+        "root": "Root only",
+        "target": "Target only",
+        "inSequence": "Root and target in sequence",
+        "together": "Root and target together"
+      }
     }
   },
   "exercises": {

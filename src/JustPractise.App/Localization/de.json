@@ -187,11 +187,13 @@
     "search": "Suchen",
     "clearSearch": "Suche leeren",
     "nothingFound": "Dazu gibt es keine Einstellung.",
-    "exercises": "Töne der Übungen",
+    "exercises": "Übungen",
+    "answerTime": "Nächste Aufgabe nach der Antwort",
     "developerOn": "Angaben für die Fehlersuche zeigen",
     "instrumentsHint": "Deine Instrumente mit Stimmung und Tonumfang haben ihr eigenes Fenster.",
     "foldersHint": "Sie gelten für das Instrument, das gerade gewählt ist.",
     "words": {
+      "answerTime": "Sekunden automatisch weiter Zeit Pause Übungen Intervalle Akkorde",
       "language": "Deutsch Englisch Oberfläche Übersetzung Tonnamen",
       "theme": "Aussehen Farben Theme Dunkelmodus",
       "instruments": "Stimmung Tonumfang transponierend Instrument hinzufügen entfernen",
@@ -272,6 +274,8 @@
     "nextTip": "Weiter (N)",
     "back": "Zurück",
     "step": "Schritt {step} von {count}",
+    "lookingBack": "Rückblick",
+    "lookBackTip": "Die vorige Antwort noch einmal ansehen",
     "finish": "Fertig",
     "resume": "Fortsetzen",
     "restart": "Neu starten",
@@ -281,11 +285,16 @@
     "manyTasks": "> {count} Aufgaben",
     "progress": "Aufgabe {position} von {count}",
     "repeat": "Wiederholung: Aufgabe {position} von {count}",
+    "right": "{count} richtig",
+    "wrong": "{count} falsch",
+    "skipped": "{count} übersprungen",
+    "roundOverTitle": "Runde beendet",
+    "oneAgain": "1 Aufgabe kommt noch einmal.",
+    "tasksAgain": "{count} Aufgaben kommen noch einmal.",
     "finishedTitle": "Geschafft!",
     "finished": "Du hast alles einmal gespielt: {tasks}.",
     "solved": "Alles gelöst: {tasks}, davon {once} gleich beim ersten Mal.",
     "allSolved": "Alles gleich beim ersten Mal gelöst: {tasks}.",
-    "microphone": "Mikrofon",
     "again": "Nochmal von vorne",
     "toSetup": "Zu den Einstellungen",
     "change": "Einstellungen ändern",
@@ -358,17 +367,23 @@
       }
     },
     "input": {
-      "keyboard": "Klaviatur",
-      "keyboardTip": "Klaviatur zum Antippen ein- oder ausblenden",
+      "label": "Eingabe:",
+      "microphone": "Mikrofon",
+      "keyboard": "Bildschirmklaviatur",
       "noteNames": "Tonnamen",
-      "noteNamesTip": "Tonnamen zum Antippen ein- oder ausblenden",
       "staff": "Noten",
-      "staffTip": "Notensystem zum Eintragen ein- oder ausblenden",
+      "listening": "hört zu",
+      "unavailable": "Kein Mikrofon gefunden: noch einmal versuchen",
+      "up": "Note eine Stufe höher",
+      "down": "Note eine Stufe tiefer",
+      "confirm": "Note abgeben",
       "flat": "♭ vor die nächste Note",
       "natural": "Ohne Vorzeichen",
       "sharp": "♯ vor die nächste Note"
     },
     "chords": {
+      "choose": "Wähle alle Töne.",
+      "draw": "Zeichne alle Noten.",
       "title": "Akkorde",
       "description": "Akkordsymbol: alle Töne spielen, zusammen oder nacheinander",
       "hint": "Jeder Grundton kommt mit jedem gewählten Akkord einmal dran. Ein Akkord mit einem falschen Ton kommt am Ende noch einmal.",
@@ -389,6 +404,8 @@
       "count": "{count} Grundtöne"
     },
     "intervals": {
+      "choose": "Wähle den Ton.",
+      "draw": "Zeichne die Note.",
       "title": "Intervalle",
       "description": "Vom Grundton aus den richtigen Ton spielen",
       "hint": "Jeder Grundton kommt mit jedem gewählten Intervall einmal dran. Was nicht klappt, kommt am Ende noch einmal.",
@@ -428,14 +445,19 @@
         "remove": "Vorlage löschen",
         "confirmRemove": "Löschen?"
       },
-      "autoRoot": "Auto",
-      "autoRootTip": "Grundton zu Beginn jeder Aufgabe von selbst spielen",
       "soundsAlike": "{played} klingt gleich · richtig ist {note}",
       "noInterval": "Wähle mindestens ein Intervall.",
       "intervalCount": "{count} Intervalle",
       "example": "{interval} von {root} ist {note}",
-      "playRoot": "Grundton vorspielen",
-      "playRootText": "Er klingt zu Beginn jeder Aufgabe."
+      "sound": {
+        "title": "Automatisch vorspielen",
+        "text": "Zu Beginn jeder Aufgabe.",
+        "play": "Vorspielen",
+        "root": "Nur Grundton",
+        "target": "Nur Zielton",
+        "inSequence": "Grund- und Zielton nacheinander",
+        "together": "Grund- und Zielton gleichzeitig"
+      }
     }
   },
   "exercises": {

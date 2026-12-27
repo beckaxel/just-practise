@@ -18,13 +18,15 @@ public sealed partial class AnswerPads : ObservableObject
     /// <param name="keyed">eine Taste der Klaviertastatur: zählt nur die Tonhöhe, wie gespielt</param>
     /// <param name="named">ein Tonname: die Schreibweise zählt</param>
     /// <param name="written">eine Note im System: die Schreibweise zählt</param>
+    /// <param name="keyOf">die Taste, wie die ein Tonname klingt, in Halbtönen über dem untersten C</param>
     public AnswerPads(
         InputChoice choice,
         ExerciseSound sound,
         ExerciseInput input,
         Action<int> keyed,
         Action<SpelledNote> named,
-        Action<WrittenNote> written)
+        Action<WrittenNote> written,
+        Func<SpelledNote, int> keyOf)
     {
         ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(sound);
@@ -32,13 +34,14 @@ public sealed partial class AnswerPads : ObservableObject
         ArgumentNullException.ThrowIfNull(keyed);
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(written);
+        ArgumentNullException.ThrowIfNull(keyOf);
         Choice = choice;
         Input = input;
         _sound = sound;
         _keyed = keyed;
         Names = new NoteNamePad(note =>
         {
-            sound.PlayKey(note.Pitch);
+            sound.PlayKey(keyOf(note));
             named(note);
         });
 
@@ -68,6 +71,10 @@ public sealed partial class AnswerPads : ObservableObject
     [ObservableProperty]
     public partial int WrongKey { get; private set; } = -1;
 
+    /// <summary>Nur diese Taste leuchtet als Antwort (<see cref="PianoKeyboard.AnswerKey"/>); <c>null</c>: in jeder Oktave.</summary>
+    [ObservableProperty]
+    public partial int? AnswerKey { get; private set; }
+
     /// <summary>Eine Taste der Klaviertastatur, in Halbtönen über ihrem untersten C.</summary>
     [RelayCommand]
     private void PlayKey(int key)
@@ -88,12 +95,14 @@ public sealed partial class AnswerPads : ObservableObject
     /// selbst.
     /// </summary>
     /// <param name="correctNames">die richtigen Tonnamen, wie sie auf den Knöpfen heißen</param>
-    public void Mark(IReadOnlyList<int> correctKeys, IReadOnlyList<SpelledNote> correctNames, int? wrongKey, SpelledNote? wrongName)
+    /// <param name="answerKey">die Taste der Antwort, wenn nur sie leuchten soll und nicht jede Oktave</param>
+    public void Mark(IReadOnlyList<int> correctKeys, IReadOnlyList<SpelledNote> correctNames, int? wrongKey, SpelledNote? wrongName, int? answerKey = null)
     {
         ArgumentNullException.ThrowIfNull(correctKeys);
         ArgumentNullException.ThrowIfNull(correctNames);
         CorrectKeys = correctKeys.Count == 0 ? null : correctKeys;
         WrongKey = wrongKey ?? -1;
+        AnswerKey = answerKey;
         Names.Mark(correctNames, wrongName);
     }
 }

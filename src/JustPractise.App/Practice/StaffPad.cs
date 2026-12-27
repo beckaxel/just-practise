@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustPractise.App.Exercises;
 using JustPractise.Core.Exercises;
 
 namespace JustPractise.App.Practice;
@@ -10,6 +11,9 @@ public enum NoteMark
     Plain,
     Correct,
     Wrong,
+
+    /// <summary>Mit dem Finger gesetzt und noch nicht mit „OK“ abgegeben.</summary>
+    Draft,
 }
 
 /// <summary>Eine Note im Notensystem; Noten derselben Spalte stehen übereinander wie ein Akkord.</summary>
@@ -18,7 +22,9 @@ public readonly record struct StaffNote(WrittenNote Note, NoteMark Mark, int Col
 
 /// <summary>
 /// Ein leeres Notensystem zum Eintragen: Ein Tipp auf eine Stufe gibt eine Note mit dem gewählten Vorzeichen an die
-/// Übung. Was dasteht, bestimmt die Übung (<see cref="Show"/>).
+/// Übung. Mit dem Finger trifft man eine Stufe nicht genau: Dann steht die Note erst als Entwurf da
+/// (<see cref="Draft"/>), lässt sich verschieben und geht mit „OK“ an die Übung. Was sonst dasteht, bestimmt die Übung
+/// (<see cref="Show"/>).
 /// </summary>
 public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObject
 {
@@ -26,6 +32,14 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsNatural), nameof(IsSharp))]
     public partial int Accidental { get; set; }
+
+    /// <summary>Die Note, die mit dem Finger gesetzt, aber noch nicht abgegeben ist.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDraft))]
+    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(ConfirmCommand))]
+    public partial WrittenNote? Draft { get; private set; }
+
+    public bool HasDraft => Draft is not null;
 
     /// <summary>Die Noten, die dastehen.</summary>
     [ObservableProperty]
@@ -47,11 +61,67 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
 
     /// <summary>Ein Tipp auf eine Stufe (<see cref="WrittenNote.Step"/>).</summary>
     [RelayCommand]
-    private void Tap(int step) => tapped(new WrittenNote(step, Accidental));
+    private void Tap(int step)
+    {
+        Draft = null;
+        tapped(new WrittenNote(step, Accidental));
+    }
+
+    /// <summary>Ein Tipp mit dem Finger: Nimmt die Aufgabe noch Noten an, ist es erst ein Entwurf, der noch nicht klingt.</summary>
+    [RelayCommand]
+    private void Touch(int step)
+    {
+        if (IsOpen)
+        {
+            Draft = new WrittenNote(step, Accidental);
+        }
+        else
+        {
+            Tap(step);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMoveUp))]
+    private void MoveUp() => Move(1);
+
+    private bool CanMoveUp() => Draft is { } draft && draft.Step < StaffInput.HighestStep;
+
+    [RelayCommand(CanExecute = nameof(CanMoveDown))]
+    private void MoveDown() => Move(-1);
+
+    private bool CanMoveDown() => Draft is { } draft && draft.Step > StaffInput.LowestStep;
+
+    private void Move(int steps)
+    {
+        if (Draft is { } draft)
+        {
+            Draft = draft with { Step = draft.Step + steps };
+        }
+    }
+
+    /// <summary>„OK“: Der Entwurf ist fertig und geht an die Übung.</summary>
+    [RelayCommand(CanExecute = nameof(HasDraft))]
+    private void Confirm()
+    {
+        if (Draft is { } draft)
+        {
+            Draft = null;
+            tapped(draft);
+        }
+    }
+
+    partial void OnAccidentalChanged(int value)
+    {
+        if (Draft is { } draft)
+        {
+            Draft = draft with { Alter = value };
+        }
+    }
 
     /// <summary>Eine neue Aufgabe: leer, und das Vorzeichen wieder ♮.</summary>
     public void Clear()
     {
+        Draft = null;
         Notes = [];
         IsOpen = true;
         Accidental = 0;
@@ -61,6 +131,30 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     {
         Notes = notes;
         IsOpen = open;
+        if (!open)
+        {
+            Draft = null; // inzwischen anders beantwortet, z. B. über MIDI
+        }
+    }
+
+    /// <summary>Die mittlere Linie; Noten ohne eigene Oktave stehen um sie herum.</summary>
+    public const int MiddleStep = 34;
+
+    /// <summary>Dieselbe Note, wenn nötig um Oktaven versetzt, damit sie ins Notensystem passt.</summary>
+    public static WrittenNote Fit(WrittenNote note)
+    {
+        var step = note.Step;
+        while (step < StaffInput.LowestStep)
+        {
+            step += 7;
+        }
+
+        while (step > StaffInput.HighestStep)
+        {
+            step -= 7;
+        }
+
+        return note with { Step = step };
     }
 
     /// <summary>Der Ton auf der Stufe mit seinem Stammton, die <paramref name="step"/> am nächsten liegt.</summary>

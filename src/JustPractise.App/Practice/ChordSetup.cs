@@ -8,7 +8,7 @@ namespace JustPractise.App.Practice;
 
 /// <summary>
 /// Die Einstellungen der Akkordübung in zwei Schritten wie bei den Intervallen: erst der Grundton, dann die Akkorde (je
-/// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was unter der Aufgabe zum Antippen steht.
+/// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, womit man antwortet.
 /// </summary>
 public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 {
@@ -38,10 +38,12 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
             {
                 Roots.Describe();
                 Chords.Describe(translator);
+                Input.Describe(translator);
                 Show();
             }
         };
         Chords.Describe(translator);
+        Input.Describe(translator);
         Load();
     }
 
@@ -63,7 +65,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 
     public ChordSelection Chords { get; }
 
-    /// <summary>Was unter der Aufgabe zum Antippen steht; umgeschaltet wird das in der Übung selbst.</summary>
+    /// <summary>Womit man antwortet; umgeschaltet wird das in der Übung selbst.</summary>
     public InputChoice Input { get; }
 
     [ObservableProperty]

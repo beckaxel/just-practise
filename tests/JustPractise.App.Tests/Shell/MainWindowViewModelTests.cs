@@ -47,7 +47,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var rootGenerator = new RootGeneratorViewModel(_settings, translator, new Random(1));
         var store = new ExerciseStore(_settings, new InstrumentScope());
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, TimeProvider.System);
-        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
+        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new NoInput(), TimeProvider.System), _midi, sound);
         var player = new PlayerViewModel(_player, new KeyTempoViewModel(translator, _settings, TimeProvider.System), new AnalysisCache(new AppDataLocation(_directory.Path).Analysis()), new InstrumentScope());
         var metronome = new MetronomeViewModel(_metronome, _settings, TimeProvider.System, translator, new Metronome.FakeClickFilePicker(), new InstrumentScope());
         var timer = new TimerViewModel(TimeProvider.System, _settings);

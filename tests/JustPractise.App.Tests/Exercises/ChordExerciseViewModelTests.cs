@@ -51,7 +51,7 @@ public sealed class ChordExerciseViewModelTests : IAsyncDisposable
         });
         var store = new ExerciseStore(_settings, _scope);
         var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, _midi, _time);
-        var input = new ExerciseInput(_settings, store, _memory, _translator, _tracker, _midi, sound);
+        var input = new ExerciseInput(_settings, _memory, _translator, _tracker, _midi, sound);
         return new ChordExerciseViewModel(
             store, _translator, new RootGeneratorViewModel(_settings, _translator, new Random(1)), sound, input, _time, new Random(2))
         {

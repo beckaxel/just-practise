@@ -23,6 +23,13 @@ public sealed partial class PracticeView : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        Classes.Set("narrow", Bounds.Width < NarrowWidth);
+        var narrow = Bounds.Width < NarrowWidth;
+        Classes.Set("narrow", narrow);
+
+        // Beide Ränder gleich breit, damit das Beispiel in der Mitte bleibt; schmal braucht es den Platz selbst.
+        var side = narrow ? 160 : 206;
+        StartRow.ColumnDefinitions[0].MinWidth = side;
+        StartRow.ColumnDefinitions[2].MinWidth = side;
+        ResumePanel.Width = side - 10;
     }
 }

@@ -48,8 +48,8 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         var setup = new ScaleSetup(store, translator, cards, _memory, _scope);
         var scales = new ScalePractice(_settings, store, setup, translator, cards, _scope, new Random(2));
         var sound = new ExerciseSound(_settings, store, _memory, translator, new FakeTones(), _midi, _time);
-        var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(new ToneInput(), _time), _midi, sound);
-        return (new PracticeViewModel(translator, store, _memory, input, [scales]), setup, scales, cards);
+        var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(new ToneInput(), _time), _midi, sound);
+        return (new PracticeViewModel(translator, store, _memory, input, [scales], _settings, _time), setup, scales, cards);
     }
 
     /// <summary>Selbst gewählte Grundtöne und alle Tonleitern zur Wahl.</summary>

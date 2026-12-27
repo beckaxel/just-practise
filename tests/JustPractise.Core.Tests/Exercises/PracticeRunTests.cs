@@ -96,4 +96,17 @@ public sealed class PracticeRunTests
         Assert.Equal(12, IntervalExerciseSettings.Default.WithRoots(roots => roots.WithRootGeneratorRoot()).ForPractice().Roots.EffectiveKeys.Count);
         Assert.True(IntervalExerciseSettings.Default.ForPractice().IsDefault);
     }
+
+    [Fact]
+    public void CountsHowTheTasksOfARoundWent()
+    {
+        var random = new Random(1);
+        var run = PracticeRun.Shuffle(["a", "b", "c", "d"], random);
+        Assert.Equal(default, run.Tally);
+        run = run.Next(true, random).Next(false, random).Next(false, random, skipped: true);
+        Assert.Equal(new PracticeTally(1, 1, 1), run.Tally);
+        Assert.Equal(2, run.Tally.Again);
+        run = run.Next(true, random);
+        Assert.Equal((2, default(PracticeTally)), (run.RoundCount, run.Tally)); // die Wiederholung zählt neu
+    }
 }

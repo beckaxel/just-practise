@@ -128,7 +128,9 @@ public static class CompositionRoot
             sp.GetRequiredService<ExerciseStore>(),
             sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
             sp.GetRequiredService<ExerciseInput>(),
-            [sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()]));
+            [sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()],
+            sp.GetRequiredService<DataFileKeeper<AppSettings>>(),
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp =>
         {
             // Vor allem anderen: Sobald InstrumentsViewModel entsteht, wechselt das Instrument, und die bisherigen

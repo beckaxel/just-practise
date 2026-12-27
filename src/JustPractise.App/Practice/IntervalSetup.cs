@@ -9,9 +9,9 @@ using JustPractise.Storage;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Intervallübung in zwei Schritten: erst die Grundtöne und ob der Grundton von selbst klingt, dann
-/// die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was unter der Aufgabe zum
-/// Antippen steht.
+/// Die Einstellungen der Intervallübung in zwei Schritten: erst die Grundtöne und was vorgespielt wird, dann
+/// die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, womit man
+/// antwortet.
 /// </summary>
 public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 {
@@ -41,6 +41,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         _rootGenerator = rootGenerator;
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Intervals = new IntervalSelection(settings, memory, translator, OnChosen);
+        Sound = new SoundChoice((sound, automatic) => Change(settings => settings.WithSound(sound).WithPlayRoot(automatic)));
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {
@@ -48,10 +49,14 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
             {
                 Roots.Describe();
                 Intervals.Describe(translator);
+                Input.Describe(translator);
+                Sound.Describe(translator);
                 Show();
             }
         };
         Intervals.Describe(translator);
+        Input.Describe(translator);
+        Sound.Describe(translator);
         Load();
     }
 
@@ -73,11 +78,10 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 
     public IntervalSelection Intervals { get; }
 
-    /// <summary>Der Grundton klingt bei jeder neuen Aufgabe von selbst.</summary>
-    [ObservableProperty]
-    public partial bool PlaysRoot { get; set; }
+    /// <summary>Was vorgespielt wird und ob das von selbst geschieht; die Übung zeigt dieselbe Wahl.</summary>
+    public SoundChoice Sound { get; }
 
-    /// <summary>Was unter der Aufgabe zum Antippen steht; umgeschaltet wird das in der Übung selbst.</summary>
+    /// <summary>Womit man antwortet; umgeschaltet wird das in der Übung selbst.</summary>
     public InputChoice Input { get; }
 
     [ObservableProperty]
@@ -108,7 +112,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         _applying = true;
         Roots.Load(settings.Roots);
         Intervals.Show(settings.EffectiveIntervals);
-        PlaysRoot = settings.PlaysRoot;
+        Sound.Load(settings.EffectiveSound, settings.PlaysRoot);
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
@@ -120,8 +124,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         var intervals = Intervals.Selected.Count > 0 ? Intervals.Remembered : [];
         Change(value => value.WithRoots(Roots.Store).WithIntervals(intervals));
     }
-
-    partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));
 
     private void Change(Func<IntervalExerciseSettings, IntervalExerciseSettings> change)
     {

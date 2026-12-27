@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.MicrophoneHintView"
+             x:DataType="pr:AnswerPads"
+             IsVisible="{Binding Choice.UsesMicrophone}">
+  <!-- Was man beim Mikrofon wissen muss: ob es hört, stumm ist oder fehlt; ein Tipp gibt es frei bzw. versucht es neu -->
+  <Panel>
+    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding Input.IsHearing}">
+      <PathIcon Data="{StaticResource MicrophoneIcon}" Width="18" Height="18" />
+      <TextBlock Text="{l:Tr practice.input.listening}" FontSize="17" Opacity="0.65" />
+    </StackPanel>
+    <Button x:Name="Unmute" Classes="flat" MinHeight="44" Padding="10,0" FontSize="17" Command="{Binding Input.ToggleListeningCommand}" IsVisible="{Binding Input.IsMuted}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <PathIcon Data="{StaticResource MicrophoneMutedIcon}" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+        <TextBlock Text="{l:Tr tuner.unmute}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button x:Name="Retry" Classes="flat" MinHeight="44" Padding="10,0" FontSize="17" Command="{Binding Input.ToggleListeningCommand}" IsVisible="{Binding Input.IsMicrophoneUnavailable}">
+      <TextBlock Text="{l:Tr practice.input.unavailable}" />
+    </Button>
+  </Panel>
+</UserControl>

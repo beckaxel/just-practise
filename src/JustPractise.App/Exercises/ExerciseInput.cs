@@ -22,7 +22,6 @@ namespace JustPractise.App.Exercises;
 /// </remarks>
 public sealed partial class ExerciseInput(
     DataFileKeeper<AppSettings> settings,
-    ExerciseStore store,
     DataFileKeeper<DeviceMemory> memory,
     Translator translator,
     PitchTracker tracker,
@@ -79,6 +78,12 @@ public sealed partial class ExerciseInput(
     /// <summary>Der Name eines gespielten Tons ohne Oktave, mit ♯ oder ♭ wie beim Stimmgerät eingestellt.</summary>
     public string PitchName(int note) => new TunedNote(note, 0).Name(Naming, settings.Value.Language.EffectiveAccidentals);
 
+    /// <summary>
+    /// Wie ein gespielter Ton geschrieben wird, mit ♯ oder ♭ wie beim Stimmgerät eingestellt; stehen dort beide Namen,
+    /// mit ♯.
+    /// </summary>
+    public SpelledNote Spell(int note) => WrittenNote.Simple(note, settings.Value.Language.EffectiveAccidentals == Accidentals.Flat).Spelled;
+
     /// <summary>Schaltet das Mikrofon ein oder aus. Ist es stumm, gibt der Knopf es frei, und es hört weiter oder geht an.</summary>
     [RelayCommand]
     private void ToggleListening()
@@ -97,6 +102,17 @@ public sealed partial class ExerciseInput(
         if (IsListening)
         {
             StopListening();
+            return;
+        }
+
+        StartListening();
+    }
+
+    /// <summary>Öffnet das Mikrofon, wenn es nicht schon offen ist; ein stummes bleibt stumm.</summary>
+    public void StartListening()
+    {
+        if (IsListening)
+        {
             return;
         }
 
@@ -200,7 +216,7 @@ public sealed partial class ExerciseInput(
         if (changed || _heldLow != sound.IsLow)
         {
             _heldLow = sound.IsLow;
-            HeldKeys = [.. _held.Select(note => note - store.Value.EffectiveTones.SoundingKey(0, 0))];
+            HeldKeys = [.. _held.Select(note => note - sound.LowestKey)];
         }
 
         CheckMicrophone();

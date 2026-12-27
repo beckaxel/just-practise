@@ -6,7 +6,7 @@
              x:Class="JustPractise.App.Practice.ChordPracticeView"
              x:DataType="pr:ChordPractice">
   <!--
-    Groß das Akkordsymbol, darunter Mikrofon, Töne zum Anhören und die Wahl der Eingabe, dann das Ergebnis, je Akkordton
+    Groß das Akkordsymbol, darunter Töne zum Anhören und die Wahl der Eingabe, dann das Ergebnis, je Akkordton
     ein Feld und, wenn eine gewählt ist, Klaviertastatur, Tonnamen oder Notensystem
   -->
   <UserControl.Styles>
@@ -41,21 +41,6 @@
       <TextBlock x:Name="TaskText" Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       <TextBlock Text="{Binding ChordName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       <WrapPanel ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0">
-        <Button x:Name="Microphone" Classes="choice" Padding="10,0" AutomationProperties.Name="{l:Tr practice.microphone}" Classes.accent="{Binding Input.IsHearing}" Command="{Binding Input.ToggleListeningCommand}">
-          <ToolTip.Tip>
-            <Panel>
-              <StackPanel IsVisible="{Binding !Input.IsMuted}">
-                <TextBlock Text="{l:Tr exercises.intervals.microphone}" IsVisible="{Binding !Input.IsMicrophoneUnavailable}" />
-                <TextBlock Text="{l:Tr tuner.unavailable}" IsVisible="{Binding Input.IsMicrophoneUnavailable}" />
-              </StackPanel>
-              <TextBlock Text="{l:Tr tuner.unmute}" IsVisible="{Binding Input.IsMuted}" />
-            </Panel>
-          </ToolTip.Tip>
-          <Panel>
-            <PathIcon Data="{StaticResource MicrophoneIcon}" Width="20" Height="20" IsVisible="{Binding !Input.IsMuted}" />
-            <PathIcon Data="{StaticResource MicrophoneMutedIcon}" Width="20" Height="20" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding Input.IsMuted}" />
-          </Panel>
-        </Button>
         <Button x:Name="PlayRoot" Classes="choice" Padding="10,0" Command="{Binding PlayRootCommand}" ToolTip.Tip="{l:Tr exercises.intervals.playRootTip}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
@@ -68,11 +53,12 @@
             <TextBlock Text="{l:Tr exercises.chords.playChord}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <pr:InputChoiceView DataContext="{Binding Options.Input}" />
+        <pr:OptionDropdownView x:Name="InputDropdown" Label="{l:Tr practice.input.label}" DataContext="{Binding Options.Input.Options}" />
       </WrapPanel>
-      <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,10,0,0" MinHeight="24">
-        <TextBlock Text="{Binding TranspositionText}" FontSize="17" Opacity="0.65" IsVisible="{Binding Input.IsListening}" />
-        <TextBlock FontSize="17" Opacity="0.65" IsVisible="{Binding Input.HasHeard}">
+      <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,4,0,0" MinHeight="44">
+        <pr:MicrophoneHintView DataContext="{Binding Pads}" />
+        <TextBlock Text="{Binding TranspositionText}" VerticalAlignment="Center" FontSize="17" Opacity="0.65" IsVisible="{Binding Input.IsListening}" />
+        <TextBlock FontSize="17" VerticalAlignment="Center" Opacity="0.65" IsVisible="{Binding Input.HasHeard}">
           <Run Text="{l:Tr exercises.intervals.heard}" />
           <Run Text="{Binding Input.HeardText}" FontWeight="SemiBold" />
         </TextBlock>
@@ -80,7 +66,7 @@
 
       <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Die Zeile hat ihre Höhe immer, damit nichts springt. -->
       <Panel MinHeight="64" Margin="0,8,0,16">
-        <TextBlock Text="{l:Tr exercises.chords.play}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
+        <TextBlock x:Name="Prompt" Text="{Binding PromptText}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
         <Border x:Name="Result" Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}" IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
           <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />
         </Border>

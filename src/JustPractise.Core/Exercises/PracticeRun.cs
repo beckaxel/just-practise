@@ -27,11 +27,14 @@ public sealed record PracticeRun : IDataSection
     /// <summary>Was in dieser Runde nicht gelöst wurde und in der nächsten wieder drankommt.</summary>
     public IReadOnlyList<string> Missed { get; init; } = [];
 
+    /// <summary>Wie viele von <see cref="Missed"/> ohne Antwort übersprungen wurden; die übrigen waren falsch.</summary>
+    public int Skipped { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => Tasks.Count == 0 && Position == 0 && RoundStart == 0 && Missed.Count == 0 && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tasks.Count == 0 && Position == 0 && RoundStart == 0 && Missed.Count == 0 && Skipped == 0 && Unknown is not { Count: > 0 };
 
     /// <summary>Es gibt eine Aufgabe, die dran ist.</summary>
     [JsonIgnore]
@@ -58,6 +61,17 @@ public sealed record PracticeRun : IDataSection
     [JsonIgnore]
     public int OnceCount => Tasks.GroupBy(task => task).Count(task => task.Count() == 1);
 
+    /// <summary>Wie die Aufgaben dieser Runde ausgegangen sind, bis vor die, die gerade dran ist.</summary>
+    [JsonIgnore]
+    public PracticeTally Tally
+    {
+        get
+        {
+            var skipped = Math.Clamp(Skipped, 0, Missed.Count);
+            return new PracticeTally(Math.Max(0, RoundPosition - Missed.Count), Missed.Count - skipped, skipped);
+        }
+    }
+
     [JsonIgnore]
     public string Current => Tasks[Position];
 
@@ -78,7 +92,8 @@ public sealed record PracticeRun : IDataSection
     /// Die nächste Aufgabe einer Übung, die prüft. Nach der letzten der Runde kommt neu gemischt wieder, was nicht
     /// gelöst ist; ist alles gelöst, <see cref="None"/>.
     /// </summary>
-    public PracticeRun Next(bool solved, Random random)
+    /// <param name="skipped">nicht gelöst, weil es keine Antwort gab</param>
+    public PracticeRun Next(bool solved, Random random, bool skipped = false)
     {
         ArgumentNullException.ThrowIfNull(random);
         if (!IsOpen)
@@ -89,7 +104,7 @@ public sealed record PracticeRun : IDataSection
         IReadOnlyList<string> missed = solved ? Missed : [.. Missed, Current];
         if (!IsLast || missed.Count == 0)
         {
-            return IsLast ? None : this with { Position = Position + 1, Missed = missed };
+            return IsLast ? None : this with { Position = Position + 1, Missed = missed, Skipped = Skipped + (skipped && !solved ? 1 : 0) };
         }
 
         var again = missed.ToArray();
@@ -99,7 +114,7 @@ public sealed record PracticeRun : IDataSection
             (again[0], again[^1]) = (again[^1], again[0]); // nicht dieselbe gleich noch einmal
         }
 
-        return this with { Tasks = [.. Tasks, .. again], Position = Tasks.Count, RoundStart = Tasks.Count, Missed = [] };
+        return this with { Tasks = [.. Tasks, .. again], Position = Tasks.Count, RoundStart = Tasks.Count, Missed = [], Skipped = 0 };
     }
 
     /// <summary>

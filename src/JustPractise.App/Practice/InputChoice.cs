@@ -1,64 +1,80 @@
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
 
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Was unter der Aufgabe zum Antippen steht: Klaviatur, Tonnamen, Noten oder nichts. Drei Schalter, von denen höchstens
-/// einer an ist; ausschalten heißt, es steht nichts da.
+/// Womit man antwortet: Mikrofon, Klaviatur, Tonnamen oder Noten, immer genau eines. MIDI hört unabhängig davon mit.
 /// </summary>
-/// <param name="changed">Der Übende hat umgeschaltet; die Übung speichert es.</param>
-public sealed partial class InputChoice(Action<ScreenInput> changed) : ObservableObject
+public sealed class InputChoice : ObservableObject
 {
-    private bool _applying;
+    private readonly Action<ScreenInput> _changed;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsKeyboard), nameof(ShowsNoteNames), nameof(ShowsStaff))]
-    public partial ScreenInput Value { get; set; }
-
-    public bool ShowsKeyboard
+    /// <param name="changed">Der Übende hat umgeschaltet; die Übung speichert es.</param>
+    public InputChoice(Action<ScreenInput> changed)
     {
-        get => Value == ScreenInput.Keyboard;
-        set => Show(ScreenInput.Keyboard, value);
+        ArgumentNullException.ThrowIfNull(changed);
+        _changed = changed;
+        Options = new OptionList(
+            [(int)ScreenInput.Microphone, (int)ScreenInput.Keyboard, (int)ScreenInput.NoteNames, (int)ScreenInput.Staff],
+            _ =>
+            {
+                Notify();
+                _changed(Value);
+            });
     }
 
-    public bool ShowsNoteNames
-    {
-        get => Value == ScreenInput.NoteNames;
-        set => Show(ScreenInput.NoteNames, value);
-    }
+    public OptionList Options { get; }
 
-    public bool ShowsStaff
-    {
-        get => Value == ScreenInput.Staff;
-        set => Show(ScreenInput.Staff, value);
-    }
+    public ScreenInput Value => (ScreenInput)Options.Value;
 
-    /// <summary>Zeigt, was gespeichert ist, ohne es als Änderung zu melden.</summary>
+    public bool UsesMicrophone => Value == ScreenInput.Microphone;
+
+    public bool ShowsKeyboard => Value == ScreenInput.Keyboard;
+
+    public bool ShowsNoteNames => Value == ScreenInput.NoteNames;
+
+    public bool ShowsStaff => Value == ScreenInput.Staff;
+
+    public void Choose(ScreenInput input) => Options.Choose((int)input);
+
+    /// <summary>
+    /// Zeigt, was gespeichert ist, ohne es als Änderung zu melden. Wer noch nichts gewählt hat, bekommt die Klaviatur:
+    /// Das Mikrofon geht nur an, wenn man es selbst gewählt hat.
+    /// </summary>
     public void Load(ScreenInput value)
     {
-        _applying = true;
-        Value = value;
-        _applying = false;
+        Options.Load((int)(value == ScreenInput.None ? ScreenInput.Keyboard : value));
+        Notify();
     }
 
-    partial void OnValueChanged(ScreenInput value)
+    public void Describe(Translator translator)
     {
-        if (!_applying)
-        {
-            changed(value);
-        }
+        ArgumentNullException.ThrowIfNull(translator);
+        Options.Describe(value => translator.Get($"practice.input.{JsonNamingPolicy.CamelCase.ConvertName(((ScreenInput)value).ToString())}"));
     }
 
-    private void Show(ScreenInput input, bool shown)
+    /// <summary>Was bei dieser Eingabe zu tun ist: spielen, wählen oder zeichnen.</summary>
+    /// <param name="exercise">der Abschnitt der Übung in den Übersetzungen, z. B. <c>intervals</c></param>
+    public string Prompt(string exercise, Translator translator)
     {
-        if (shown)
+        ArgumentNullException.ThrowIfNull(translator);
+        return translator.Get(Value switch
         {
-            Value = input;
-        }
-        else if (Value == input)
-        {
-            Value = ScreenInput.None;
-        }
+            ScreenInput.NoteNames => $"practice.{exercise}.choose",
+            ScreenInput.Staff => $"practice.{exercise}.draw",
+            _ => $"exercises.{exercise}.play",
+        });
+    }
+
+    private void Notify()
+    {
+        OnPropertyChanged(nameof(Value));
+        OnPropertyChanged(nameof(UsesMicrophone));
+        OnPropertyChanged(nameof(ShowsKeyboard));
+        OnPropertyChanged(nameof(ShowsNoteNames));
+        OnPropertyChanged(nameof(ShowsStaff));
     }
 }

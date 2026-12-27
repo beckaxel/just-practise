@@ -59,10 +59,17 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
-        Pads = new AnswerPads(setup.Input, sound, input, Answer, AnswerName, AnswerStaff);
+        Pads = new AnswerPads(setup.Input, sound, input, Answer, AnswerName, AnswerStaff, KeyOf);
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
+            {
+                Show();
+            }
+        };
+        setup.Input.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(InputChoice.Value))
             {
                 Show();
             }
@@ -119,10 +126,23 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool IsChecked => true;
 
+    /// <summary>Was zu tun ist, passend zur Eingabe, z. B. „Wähle den Ton.“.</summary>
+    [ObservableProperty]
+    public partial string PromptText { get; private set; } = "";
+
+    public bool UsesMicrophone => _setup.Input.UsesMicrophone;
+
     /// <summary>Alle Töne sind da, ob mit oder ohne Fehler.</summary>
     private bool IsComplete => _found.Length > 0 && Array.TrueForAll(_found, found => found);
 
     public bool IsSolved => IsComplete && !_hadWrong;
+
+    public bool IsAnswered => IsComplete;
+
+    /// <summary>War schon ein Ton falsch, zählt die Aufgabe als falsch, auch wenn noch welche fehlen.</summary>
+    public bool IsSkipped => !IsComplete && !_hadWrong;
+
+    public bool IsSounding => Sound.IsSounding;
 
     public event EventHandler? Answered;
 
@@ -136,7 +156,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool MoveNext()
     {
-        Go(Run.Next(IsSolved, _random));
+        Go(Run.Next(IsSolved, _random, IsSkipped));
         return Run.IsOpen;
     }
 
@@ -159,6 +179,10 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             Sound.Play(task.Root.Pitch, Chords.Steps(task.Kind).Select(step => step.Semitones));
         }
     }
+
+    /// <summary>Ein Tonname hat keine Oktave: Er klingt über dem Grundton, so hoch wie im vorgespielten Akkord.</summary>
+    private int KeyOf(SpelledNote note) =>
+        _task is { } task && note.Pitch < task.Root.Pitch ? note.Pitch + 12 : note.Pitch;
 
     public void Tick() => Input.Read(Answer);
 
@@ -254,6 +278,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
         var naming = _translator.NoteNaming;
         var flatSixth = _rootGenerator.FlatSixth;
+        PromptText = _setup.Input.Prompt("chords", _translator);
         TaskText = task.Symbol(naming);
         ChordName = _translator.Get(ChordSelection.NamePrefix + JsonNamingPolicy.CamelCase.ConvertName(task.Kind.ToString()));
         Fields = [.. task.Tones.Select((tone, index) => new ChordToneField(tone.Degree, _found[index] ? task.ToneName(index, naming, flatSixth) : "", _found[index]))];

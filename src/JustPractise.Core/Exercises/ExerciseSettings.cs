@@ -82,6 +82,12 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
+    /// <summary>
+    /// Was in der neuen Oberfläche vorgespielt wird: <c>root</c>, <c>target</c>, <c>inSequence</c> oder
+    /// <c>together</c>; gelesen über <see cref="EffectiveSound"/>. Ob es von selbst klingt, sagt <see cref="PlayRoot"/>.
+    /// </summary>
+    public string? Play { get; init; }
+
     /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
     public PracticeRun Run { get; init; } = PracticeRun.None;
 
@@ -126,12 +132,16 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     [JsonIgnore]
     public bool PlaysRoot => PlayRoot ?? false;
 
+    /// <summary>Was vorgespielt wird, auf Knopfdruck oder, wenn <see cref="PlaysRoot"/>, von selbst.</summary>
+    [JsonIgnore]
+    public IntervalSound EffectiveSound => IntervalSounds.Read(Play, PlayRoot);
+
     [JsonIgnore]
     internal ToneSettings OldTones => new() { Range = Range, VolumeDb = VolumeDb, KeyboardSound = KeyboardSound };
 
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Range is null
+        Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Play is null && Range is null
         && VolumeDb is null && KeyboardSound is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
@@ -184,6 +194,8 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     }
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
+
+    public IntervalExerciseSettings WithSound(IntervalSound sound) => this with { Play = IntervalSounds.Write(sound) };
 }
 
 /// <summary>

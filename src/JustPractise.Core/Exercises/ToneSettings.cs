@@ -44,16 +44,16 @@ public sealed record ToneSettings : IDataSection
     public bool IsDefault => VolumeDb is null && Range is null && KeyboardSound is null && Unknown is not { Count: > 0 };
 
     /// <summary>
-    /// Der klingende Grundton als MIDI-Zahl in der gewählten Lage: hoch zwischen C4 (60) und H4, tief zwischen C3 und
-    /// H3. Ein E♭-Instrument liest „A“, es klingt ein C; <paramref name="transposition"/> ist dafür 9.
+    /// Der klingende Grundton als MIDI-Zahl: so hoch wie seine Taste in der unteren Oktave der Klaviertastatur, damit
+    /// Vorgespieltes und Eingabe zusammenpassen. In C liegt er hoch zwischen C4 (60) und H4, tief zwischen C3 und H3; bei
+    /// transponierenden Instrumenten entsprechend tiefer.
     /// </summary>
-    public int SoundingRoot(int writtenRoot, int transposition) =>
-        (IsLow ? 48 : 60) + ((((writtenRoot - transposition) % 12) + 12) % 12);
+    public int SoundingRoot(int writtenRoot, int transposition) => SoundingKey(((writtenRoot % 12) + 12) % 12, transposition);
 
     /// <summary>
     /// Der klingende Ton einer Taste der Klaviertastatur als MIDI-Zahl; <paramref name="key"/> zählt die Halbtöne über
     /// ihrem untersten C. Sie ist beschriftet, wie das Instrument liest, und klingt deshalb transponiert wie die Töne
-    /// der Aufgabe. Das unterste C liegt so, dass zwei Oktaven jeden Grundton in seiner Lage enthalten.
+    /// der Aufgabe.
     /// </summary>
     public int SoundingKey(int key, int transposition) =>
         (IsLow ? 48 : 60) - (((transposition % 12) + 12) % 12) + key;

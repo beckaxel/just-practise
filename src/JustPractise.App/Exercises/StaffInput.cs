@@ -12,7 +12,7 @@ namespace JustPractise.App.Exercises;
 
 /// <summary>
 /// Ein leeres Notensystem im Violinschlüssel zum Eintragen, mit Platz für zwei Hilfslinien unten und oben. Ein Tipp
-/// schickt die Stufe (<see cref="WrittenNote.Step"/>) an <see cref="Command"/>; mit der Maus zeigt vorher eine blasse
+/// schickt die Stufe (<see cref="WrittenNote.Step"/>) an <see cref="Command"/>, einer mit dem Finger an <see cref="TouchCommand"/>; mit der Maus zeigt vorher eine blasse
 /// Note mit dem gewählten Vorzeichen, wohin sie kommt, solange die Aufgabe Noten annimmt. Die Noten stehen in Spalten,
 /// jede wie ein Akkord: links die gesetzten, rechts daneben, wenn nötig, die richtige.
 /// </summary>
@@ -20,6 +20,15 @@ public sealed class StaffInput : Control
 {
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<StaffInput, ICommand?>(nameof(Command));
+
+    public static readonly StyledProperty<ICommand?> TouchCommandProperty =
+        AvaloniaProperty.Register<StaffInput, ICommand?>(nameof(TouchCommand));
+
+    public static readonly StyledProperty<WrittenNote?> DraftProperty =
+        AvaloniaProperty.Register<StaffInput, WrittenNote?>(nameof(Draft));
+
+    public static readonly StyledProperty<IBrush?> DraftBrushProperty =
+        AvaloniaProperty.Register<StaffInput, IBrush?>(nameof(DraftBrush));
 
     public static readonly StyledProperty<IReadOnlyList<StaffNote>?> NotesProperty =
         AvaloniaProperty.Register<StaffInput, IReadOnlyList<StaffNote>?>(nameof(Notes));
@@ -59,7 +68,7 @@ public sealed class StaffInput : Control
     static StaffInput()
     {
         AffectsRender<StaffInput>(
-            NotesProperty, IsOpenProperty, AccidentalProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
+            NotesProperty, DraftProperty, DraftBrushProperty, IsOpenProperty, AccidentalProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<StaffInput>(false);
     }
 
@@ -67,6 +76,26 @@ public sealed class StaffInput : Control
     {
         get => GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
+    }
+
+    /// <summary>Ein Tipp mit dem Finger; mit ihm trifft man nicht so genau wie mit Maus oder Stift.</summary>
+    public ICommand? TouchCommand
+    {
+        get => GetValue(TouchCommandProperty);
+        set => SetValue(TouchCommandProperty, value);
+    }
+
+    /// <summary>Eine gesetzte, noch nicht abgegebene Note; sie steht bei den gesetzten Noten.</summary>
+    public WrittenNote? Draft
+    {
+        get => GetValue(DraftProperty);
+        set => SetValue(DraftProperty, value);
+    }
+
+    public IBrush? DraftBrush
+    {
+        get => GetValue(DraftBrushProperty);
+        set => SetValue(DraftBrushProperty, value);
     }
 
     /// <summary>Die Noten, die dastehen; die einer Spalte übereinander wie ein Akkord.</summary>
@@ -151,7 +180,11 @@ public sealed class StaffInput : Control
 
         paint.Glyph(GClef, 0.6, 32);
 
-        var notes = Notes ?? [];
+        IReadOnlyList<StaffNote> notes = Notes ?? [];
+        if (Draft is { } draft)
+        {
+            notes = [.. notes, new StaffNote(draft, NoteMark.Draft)];
+        }
 
         // Die Vorschau nur, solange die Aufgabe Noten annimmt, und nicht auf einer Note, die schon dasteht.
         if (_hover is { } hover && IsOpen && !notes.Any(item => item.Column == 0 && item.Note.Step == hover))
@@ -230,6 +263,7 @@ public sealed class StaffInput : Control
     {
         NoteMark.Correct => CorrectBrush,
         NoteMark.Wrong => WrongBrush,
+        NoteMark.Draft => DraftBrush,
         _ => null,
     };
 
@@ -240,7 +274,7 @@ public sealed class StaffInput : Control
         base.OnPointerPressed(e);
         var step = StepAt(e.GetPosition(this).Y);
         e.Handled = true;
-        if (Command is { } command && command.CanExecute(step))
+        if ((e.Pointer.Type == PointerType.Touch ? TouchCommand : Command) is { } command && command.CanExecute(step))
         {
             command.Execute(step);
         }

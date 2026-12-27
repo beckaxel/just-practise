@@ -39,6 +39,12 @@ public sealed record AppSettings
     public IReadOnlyList<IntervalPreset> IntervalPresets { get; init; } = [];
 
     /// <summary>
+    /// Nach so vielen Sekunden kommt in den Übungen nach der Antwort von selbst die nächste Aufgabe, für alle Übungen
+    /// und Instrumente; ohne Angabe 2. Gelesen über <see cref="EffectiveAnswerTime"/>.
+    /// </summary>
+    public double? AnswerSeconds { get; init; }
+
+    /// <summary>
     /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
     /// <c>tuner</c>; ohne Angabe die Grundeinstellung.
     /// </summary>
@@ -46,6 +52,19 @@ public sealed record AppSettings
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Die Werte, die für <see cref="AnswerSeconds"/> zur Wahl stehen.</summary>
+    public static IReadOnlyList<TimeSpan> AnswerTimes { get; } =
+        [.. new[] { 1.5, 2, 2.5, 3, 4, 5 }.Select(TimeSpan.FromSeconds)];
+
+    private static readonly TimeSpan DefaultAnswerTime = TimeSpan.FromSeconds(2);
+
+    /// <summary>Die Zeit bis zur nächsten Aufgabe; was nicht zur Wahl steht, zählt als keine Angabe.</summary>
+    [JsonIgnore]
+    public TimeSpan EffectiveAnswerTime => AnswerTimes.FirstOrDefault(time => time.TotalSeconds == AnswerSeconds, DefaultAnswerTime);
+
+    public AppSettings WithAnswerTime(TimeSpan time) =>
+        this with { AnswerSeconds = time == DefaultAnswerTime ? null : time.TotalSeconds };
 
     /// <summary>Speichert eine Vorlage; heißt schon eine so, wird sie an ihrer Stelle ersetzt.</summary>
     public AppSettings WithIntervalPreset(IntervalPreset preset)

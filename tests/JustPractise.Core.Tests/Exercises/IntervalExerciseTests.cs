@@ -129,6 +129,20 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
+    public void StoresWhatIsPlayedApartFromWhetherItPlaysByItself()
+    {
+        var settings = IntervalExerciseSettings.Default;
+
+        Assert.All(Enum.GetValues<IntervalSound>(), sound => Assert.Equal(sound, settings.WithSound(sound).EffectiveSound));
+        Assert.Equal("inSequence", settings.WithSound(IntervalSound.InSequence).Play);
+        Assert.Equal(IntervalSound.InSequence, settings.EffectiveSound);
+        Assert.Equal(IntervalSound.Root, (settings with { PlayRoot = true }).EffectiveSound); // wie bisher gespeichert
+        Assert.False(settings.WithSound(IntervalSound.Together).PlaysRoot);
+        Assert.Equal(IntervalSound.Together, settings.WithSound(IntervalSound.Together).WithPlayRoot(true).WithPlayRoot(false).EffectiveSound);
+        Assert.Equal(IntervalSound.InSequence, (settings with { Play = "backwards" }).EffectiveSound);
+    }
+
+    [Fact]
     public void PlaysTheSoundingRootInTheChosenRange()
     {
         var high = ToneSettings.Default;
@@ -138,7 +152,8 @@ public sealed class IntervalExerciseTests
         Assert.Equal(71, high.SoundingRoot(11, 0));
         Assert.Equal(48, low.SoundingRoot(0, 0));
         Assert.Equal(60, high.SoundingRoot(9, 9)); // „A“ fürs Altsax klingt als C
-        Assert.Equal(58, low.SoundingRoot(0, 2)); // „C“ für die B-Klarinette klingt als B♭3
+        Assert.Equal(51, high.SoundingRoot(0, 9)); // „C“ fürs Altsax klingt als E♭3, wie seine Taste
+        Assert.Equal(46, low.SoundingRoot(0, 2)); // „C“ für die B-Klarinette klingt als B♭2
         Assert.True(low.WithLow(false).IsDefault);
     }
 
@@ -154,14 +169,14 @@ public sealed class IntervalExerciseTests
     }
 
     [Fact]
-    public void TwoOctavesOfKeysContainEveryRootAtItsPitch()
+    public void EveryRootSoundsLikeItsKeyInTheLowerOctave()
     {
         foreach (var settings in new[] { ToneSettings.Default, ToneSettings.Default.WithLow(true) })
         {
             for (var transposition = 0; transposition < 12; transposition++)
             {
-                var keys = Enumerable.Range(0, 25).Select(key => (key % 12, settings.SoundingKey(key, transposition))).ToHashSet();
-                Assert.All(Enumerable.Range(0, 12), root => Assert.Contains((root, settings.SoundingRoot(root, transposition)), keys));
+                Assert.All(Enumerable.Range(0, 12), root =>
+                    Assert.Equal(settings.SoundingKey(root, transposition), settings.SoundingRoot(root, transposition)));
             }
         }
     }

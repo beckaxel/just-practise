@@ -26,6 +26,9 @@ public sealed class PianoKeyboard : Control
     public static readonly StyledProperty<int> WrongKeyProperty =
         AvaloniaProperty.Register<PianoKeyboard, int>(nameof(WrongKey), -1);
 
+    public static readonly StyledProperty<int?> AnswerKeyProperty =
+        AvaloniaProperty.Register<PianoKeyboard, int?>(nameof(AnswerKey));
+
     public static readonly StyledProperty<IReadOnlyList<int>?> HeldKeysProperty =
         AvaloniaProperty.Register<PianoKeyboard, IReadOnlyList<int>?>(nameof(HeldKeys));
 
@@ -58,7 +61,7 @@ public sealed class PianoKeyboard : Control
 
     static PianoKeyboard()
     {
-        AffectsRender<PianoKeyboard>(CorrectKeyProperty, CorrectKeysProperty, WrongKeyProperty, HeldKeysProperty, CorrectBrushProperty, WrongBrushProperty);
+        AffectsRender<PianoKeyboard>(CorrectKeyProperty, CorrectKeysProperty, WrongKeyProperty, AnswerKeyProperty, HeldKeysProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<PianoKeyboard>(false);
     }
 
@@ -94,6 +97,16 @@ public sealed class PianoKeyboard : Control
     {
         get => GetValue(WrongKeyProperty);
         set => SetValue(WrongKeyProperty, value);
+    }
+
+    /// <summary>
+    /// Die Taste, mit der geantwortet wurde, in Halbtönen über dem untersten C: Dann leuchtet nur sie, nicht derselbe
+    /// Ton in jeder Oktave. War sie falsch, leuchten die richtigen trotzdem in jeder. Ohne Angabe leuchtet alles überall.
+    /// </summary>
+    public int? AnswerKey
+    {
+        get => GetValue(AnswerKeyProperty);
+        set => SetValue(AnswerKeyProperty, value);
     }
 
     /// <summary>
@@ -271,7 +284,14 @@ public sealed class PianoKeyboard : Control
 
     /// <summary>Die Farbe nach einer Antwort; sonst <c>null</c>.</summary>
     private IBrush? Lit(int key) =>
-        (key % 12 == CorrectKey || CorrectKeys?.Contains(key % 12) == true) && CorrectBrush is { } correct ? correct
-        : key % 12 == WrongKey && WrongBrush is { } wrong ? wrong
+        IsMarkedCorrect(key) && CorrectBrush is { } correct ? correct
+        : IsMarkedWrong(key) && WrongBrush is { } wrong ? wrong
         : null;
+
+    public bool IsMarkedCorrect(int key) =>
+        (key % 12 == CorrectKey || CorrectKeys?.Contains(key % 12) == true) && (WrongKey >= 0 || IsAnswer(key));
+
+    public bool IsMarkedWrong(int key) => key % 12 == WrongKey && IsAnswer(key);
+
+    private bool IsAnswer(int key) => AnswerKey is not { } answer || VisibleKey(answer) == key;
 }

@@ -214,7 +214,7 @@ public sealed class StatusBarConnectionsTests : IAsyncDisposable
     {
         var store = new ExerciseStore(_settings, new InstrumentScope());
         var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, _midi, TimeProvider.System);
-        input = new ExerciseInput(_settings, store, _memory, _translator, tracker, _midi, sound);
+        input = new ExerciseInput(_settings, _memory, _translator, tracker, _midi, sound);
         var tuner = new TunerViewModel(tracker, _settings, _memory, _translator, TimeProvider.System);
         return new ConnectionsViewModel(_device, tracker, tuner, _midi, devices, sound, input, _memory, _translator);
     }

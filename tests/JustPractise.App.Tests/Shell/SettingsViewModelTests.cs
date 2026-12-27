@@ -65,6 +65,21 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void TheTimeToTheNextTaskHasFixedChoices()
+    {
+        var times = Create().AnswerTime.Times;
+        Assert.Equal([1500, 2000, 2500, 3000, 4000, 5000], times.Options.Select(option => option.Value));
+        Assert.Equal((2000, "2 s"), (times.Value, times.CurrentText));
+
+        times.Options[2].SelectCommand.Execute(null);
+        Assert.Equal(TimeSpan.FromSeconds(2.5), _settings.Value.EffectiveAnswerTime);
+        Assert.Equal(2500, Create().AnswerTime.Times.Value);
+        times.Options[1].SelectCommand.Execute(null);
+        Assert.Null(_settings.Value.AnswerSeconds);
+        Assert.Equal(TimeSpan.FromSeconds(2), (_settings.Value with { AnswerSeconds = 7 }).EffectiveAnswerTime);
+    }
+
+    [Fact]
     public async Task TurnsTheDeveloperModeOnAndOffAndSavesItForThisComputer()
     {
         var settings = Create();
