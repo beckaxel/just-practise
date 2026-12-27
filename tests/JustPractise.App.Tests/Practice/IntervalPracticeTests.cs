@@ -63,7 +63,6 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     /// <summary>Selbst gewählte Grundtöne C und G, dazu nur diese Intervalle.</summary>
     private static void Choose(IntervalSetup setup, params IntervalKind[] intervals)
     {
-        setup.Roots.UsesRootGenerator = false;
         setup.Intervals.UseExpertCommand.Execute(null);
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
         foreach (var root in setup.Roots.Circle.Keys.Where(root => root.Key is 0 or 7))
@@ -92,7 +91,6 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var (practice, setup, _) = Create();
         await _settings.FlushAsync();
         Assert.False(File.Exists(_directory.File("settings.json"))); // nur ansehen speichert nichts
-        setup.Roots.UsesRootGenerator = false;
         practice.NextStepCommand.Execute(null);
         Assert.Equal("72 Aufgaben", practice.CountText);
         Assert.Equal("alle Grundtöne · 6 Intervalle", setup.Summary);
@@ -160,43 +158,33 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     {
         var (practice, setup, intervals) = Create();
 
-        // Noch keine Karte gezogen: Erst eine ziehen oder selbst wählen.
-        Assert.Equal((true, true, false), (setup.Roots.UsesRootGenerator, setup.IsRootStep, practice.IsLastStep));
-        Assert.Equal(("Schritt 1 von 2", "Im Grundton-Generator liegt keine Karte offen."), (practice.StepText, practice.CountText));
-        Assert.Equal((false, false), (practice.NextStepCommand.CanExecute(null), practice.PreviousStepCommand.CanExecute(null)));
-        setup.Roots.DrawCardCommand.Execute(null);
-        var card = _cards.CardText;
-        Assert.Equal((card, ""), (setup.Roots.CardText, practice.CountText));
+        Assert.Equal((true, false, "Schritt 1 von 2"), (setup.IsRootStep, practice.IsLastStep, practice.StepText));
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.NextStepCommand.CanExecute(null), practice.CountText));
+        Assert.False(practice.PreviousStepCommand.CanExecute(null));
+        setup.Roots.Circle.Keys.Single(root => root.Key == 3).ToggleCommand.Execute(null);
+        Assert.Equal("", practice.CountText);
 
         practice.NextStepCommand.Execute(null);
         Assert.Equal(("Schritt 2 von 2", "6 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
-        practice.PreviousStepCommand.Execute(null);
-        setup.Roots.UsesRootGenerator = false;
-        setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.NextStepCommand.CanExecute(null), practice.CountText));
-        setup.Roots.UsesRootGenerator = true;
-
-        // Während die Übung läuft, gilt der Ton vom Anfang; danach der neue.
-        practice.NextStepCommand.Execute(null);
         practice.StartCommand.Execute(null);
+        Assert.Equal(3, Current(intervals).Root.Pitch);
         _cards.Draw();
-        practice.Next();
-        Assert.StartsWith(card + " · ", setup.Summary, StringComparison.Ordinal);
-        Assert.Equal(_cards.Deck.Drawn[^1], Current(intervals).Root.Pitch);
         practice.ChangeSetupCommand.Execute(null);
-        Assert.Equal((_cards.CardText, false), (setup.Roots.CardText, practice.CanResume));
+        Assert.StartsWith("E♭ · ", setup.Summary, StringComparison.Ordinal); // der Grundton-Generator spielt keine Rolle
 
         practice.SelectCommand.Execute(practice.Items[1]);
         Assert.True(setup.IsRootStep);
         practice.SelectCommand.Execute(practice.Items[0]);
-        Assert.Equal(("", true), (practice.StepText, practice.ShowsStart)); // Tonleitern haben nur einen Schritt
+        Assert.Equal(("Schritt 1 von 3", false), (practice.StepText, practice.ShowsStart)); // Tonleitern haben drei Schritte
     }
 
     [Fact]
     public void AnInterruptedRunCanGoOnFromTheFirstStep()
     {
         var (practice, setup, _) = Create();
-        setup.Roots.DrawCardCommand.Execute(null);
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null);
         practice.NextStepCommand.Execute(null);
         practice.StartCommand.Execute(null);
         practice.Next();

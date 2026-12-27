@@ -38,14 +38,6 @@ public interface IPracticeSetup : INotifyPropertyChanged
     /// <summary>Was der jetzige Schritt braucht, ist gewählt; erst dann geht es zum nächsten.</summary>
     bool IsStepComplete => IsComplete;
 
-    /// <summary>
-    /// Die Übung läuft oder ist zu Ende. Bis dahin bleibt gewählt, womit sie begonnen hat, auch wenn sich anderswo etwas
-    /// ändert, z. B. im Grundton-Generator.
-    /// </summary>
-    void SetRunning(bool running)
-    {
-    }
-
     /// <summary>Etwas an den Einstellungen ist anders; alles oben ist schon aktuell.</summary>
     event EventHandler? Changed;
 

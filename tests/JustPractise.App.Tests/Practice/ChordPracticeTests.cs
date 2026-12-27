@@ -55,7 +55,6 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     /// <summary>Nur Grundton C und nur diesen Akkord.</summary>
     private static void Choose(ChordSetup setup, ChordKind chord)
     {
-        setup.Roots.UsesRootGenerator = false;
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
         setup.Roots.Circle.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null);
         setup.Chords.SelectNoneCommand.Execute(null);
@@ -72,7 +71,6 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     public void SetsUpRootsAndChordsWithQuickChoices()
     {
         var (_, setup, _) = Create();
-        setup.Roots.UsesRootGenerator = false;
         Assert.Equal(5, setup.Chords.Triads.Count);
         Assert.Equal(8, setup.Chords.Sevenths.Count);
 
@@ -94,20 +92,21 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     public void TheSetupAsksFirstForTheRootAndThenForTheChords()
     {
         var (practice, setup, chords) = Create();
-        Assert.Equal((true, "Schritt 1 von 2", "Im Grundton-Generator liegt keine Karte offen."), (setup.IsRootStep, practice.StepText, practice.CountText));
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        Assert.Equal((true, "Schritt 1 von 2", "Wähle mindestens einen Grundton."), (setup.IsRootStep, practice.StepText, practice.CountText));
         Assert.False(practice.NextStepCommand.CanExecute(null));
 
-        setup.Roots.DrawCardCommand.Execute(null);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 2).ToggleCommand.Execute(null);
         practice.NextStepCommand.Execute(null);
         Assert.Equal((false, "5 Aufgaben"), (setup.IsRootStep, practice.CountText));
         practice.StartCommand.Execute(null);
-        Assert.StartsWith(setup.Roots.CardText, chords.TaskText, StringComparison.Ordinal);
+        Assert.StartsWith("D", chords.TaskText, StringComparison.Ordinal);
 
         // Die eigene Wahl bleibt gemerkt.
         practice.ChangeSetupCommand.Execute(null);
         Choose(setup, ChordKind.Minor);
         var again = Create().Setup;
-        Assert.Equal((false, "Cm"), (again.Roots.UsesRootGenerator, again.Summary.Replace(" · ", "", StringComparison.Ordinal)));
+        Assert.Equal("C · m", again.Summary);
     }
 
     [Fact]

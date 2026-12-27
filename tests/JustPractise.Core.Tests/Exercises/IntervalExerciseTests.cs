@@ -126,9 +126,8 @@ public sealed class IntervalExerciseTests
         Assert.True(settings.WithKeyboard(true).WithKeyboard(false).IsDefault);
         Assert.True(settings.WithPlayRoot(true).PlaysRoot);
         Assert.True(settings.WithPlayRoot(true).WithPlayRoot(false).IsDefault);
-        Assert.False(settings.WithOwnRoots(true).IsDefault);
         Assert.False(settings.WithExpert(true).IsDefault);
-        Assert.True(settings.WithOwnRoots(true).WithExpert(true).WithOwnRoots(false).WithExpert(false).IsDefault);
+        Assert.True(settings.WithExpert(true).WithExpert(false).IsDefault);
     }
 
     [Fact]

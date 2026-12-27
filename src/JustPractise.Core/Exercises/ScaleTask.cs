@@ -7,11 +7,12 @@ namespace JustPractise.Core.Exercises;
 /// <param name="Root">der notierte Grundton als Tonklasse, 0 = C</param>
 public readonly record struct ScaleTask(int Root, ScaleKind Kind)
 {
-    /// <summary>Jede gewählte Tonart mit jeder gewählten Tonleiter, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
-    public static IReadOnlyList<string> All(ScaleExerciseSettings settings)
+    /// <summary>Jeder gewählte Grundton mit jeder gewählten Tonleiter, wie sie in einem <see cref="PracticeRun"/> heißen.</summary>
+    public static IReadOnlyList<string> All(IReadOnlyList<int> roots, IReadOnlyList<ScaleKind> kinds)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        return [.. settings.EffectiveKeys.SelectMany(key => settings.EffectiveScales.Select(kind => new ScaleTask(key, kind).ToFile()))];
+        ArgumentNullException.ThrowIfNull(roots);
+        ArgumentNullException.ThrowIfNull(kinds);
+        return [.. roots.SelectMany(root => kinds.Select(kind => new ScaleTask(root, kind).ToFile()))];
     }
 
     /// <summary>Der Name in <c>settings.json</c>, z. B. <c>Eb dorian</c>.</summary>

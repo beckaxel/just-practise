@@ -291,13 +291,12 @@
     "example": "Beispiel",
     "all": "alle",
     "none": "keine",
-    "keys": "Tonart",
-    "allKeys": "alle Tonarten",
-    "keyCount": "{count} Tonarten",
+    "simple": "Einfach",
+    "expert": "Experte",
     "scales": {
       "title": "Tonleitern",
       "description": "In Noten, jede mit neuem Rhythmus",
-      "hint": "Jede Tonart kommt mit jeder gewählten Tonleiter einmal dran, in zufälliger Reihenfolge.",
+      "hint": "Jeder Grundton kommt mit jeder gewählten Tonleiter einmal dran, in zufälliger Reihenfolge.",
       "group": {
         "majorAndMinor": "Dur und Moll",
         "pentatonicAndBlues": "Pentatonik und Blues",
@@ -308,7 +307,6 @@
         "ionian": "Ionisch (= Dur)",
         "aeolian": "Äolisch (= Moll)"
       },
-      "noKey": "Wähle mindestens eine Tonart.",
       "noScale": "Wähle mindestens eine Tonleiter.",
       "scaleCount": "{count} Tonleitern",
       "motionTitle": "Bewegung",
@@ -382,12 +380,7 @@
       "again": "Alle Töne da · der Akkord kommt am Ende noch einmal"
     },
     "roots": {
-      "fromGenerator": "Aus dem Grundton-Generator",
-      "fromGeneratorText": "Der Ton der offenen Karte",
-      "own": "Selbst auswählen",
-      "ownText": "Einer oder mehrere im Quintenzirkel",
-      "noCard": "Im Grundton-Generator liegt keine Karte offen.",
-      "drawCard": "Karte ziehen",
+      "hint": "Wähle einen oder mehrere im Quintenzirkel.",
       "none": "Wähle mindestens einen Grundton.",
       "all": "alle Grundtöne",
       "count": "{count} Grundtöne"
@@ -396,8 +389,6 @@
       "title": "Intervalle",
       "description": "Vom Grundton aus den richtigen Ton spielen",
       "hint": "Jeder Grundton kommt mit jedem gewählten Intervall einmal dran. Was nicht klappt, kommt am Ende noch einmal.",
-      "simple": "Einfach",
-      "expert": "Experte",
       "minor": "klein",
       "major": "groß",
       "perfect": "rein",

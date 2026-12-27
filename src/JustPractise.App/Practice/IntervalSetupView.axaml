@@ -9,25 +9,28 @@
   </UserControl.Styles>
   <!-- Zwei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
   <Panel MaxWidth="640">
-    <Panel IsVisible="{Binding IsRootStep}"><pr:RootChoiceView DataContext="{Binding Roots}" /></Panel>
+    <StackPanel Spacing="16" IsVisible="{Binding IsRootStep}">
+      <pr:RootChoiceView DataContext="{Binding Roots}" />
+      <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <CheckBox x:Name="PlaysRoot" MinHeight="44" IsChecked="{Binding PlaysRoot}">
+        <StackPanel Spacing="1">
+          <TextBlock Text="{l:Tr practice.intervals.playRoot}" FontSize="16" />
+          <TextBlock Classes="explain" Text="{l:Tr practice.intervals.playRootText}" />
+        </StackPanel>
+      </CheckBox>
+    </StackPanel>
 
     <StackPanel x:Name="IntervalStep" Spacing="10" IsVisible="{Binding !IsRootStep}">
       <!-- Einfach oder Experte: Danach richtet sich, was darunter zur Wahl steht -->
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="section" Text="{l:Tr exercises.intervals.intervals}" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" DataContext="{Binding Intervals}">
-          <Button x:Name="UseSimple" Classes="choice" Height="38" Classes.accent="{Binding !IsExpert}" Content="{l:Tr practice.intervals.simple}" Command="{Binding UseSimpleCommand}" />
-          <Button x:Name="UseExpert" Classes="choice" Height="38" Classes.accent="{Binding IsExpert}" Content="{l:Tr practice.intervals.expert}" Command="{Binding UseExpertCommand}" />
+          <Button x:Name="UseSimple" Classes="choice" Height="38" Classes.accent="{Binding !IsExpert}" Content="{l:Tr practice.simple}" Command="{Binding UseSimpleCommand}" />
+          <Button x:Name="UseExpert" Classes="choice" Height="38" Classes.accent="{Binding IsExpert}" Content="{l:Tr practice.expert}" Command="{Binding UseExpertCommand}" />
         </StackPanel>
       </Grid>
       <TextBlock Classes="explain" Text="{l:Tr practice.intervals.hint}" />
       <pr:IntervalSelectionView DataContext="{Binding Intervals}" />
-      <ToggleButton x:Name="PlaysRoot" Classes="described" IsChecked="{Binding PlaysRoot}" Margin="0,8,0,0">
-        <StackPanel Spacing="1">
-          <TextBlock Text="{l:Tr practice.intervals.playRoot}" FontSize="16" FontWeight="SemiBold" />
-          <TextBlock Text="{l:Tr practice.intervals.playRootText}" FontSize="14" Opacity="0.85" TextWrapping="Wrap" />
-        </StackPanel>
-      </ToggleButton>
     </StackPanel>
   </Panel>
 </UserControl>

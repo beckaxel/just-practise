@@ -1,4 +1,5 @@
 using System.Text.Json;
+using JustPractise.Core.Keys;
 using JustPractise.Core.Exercises;
 using JustPractise.Core.Instruments;
 using JustPractise.Core.Tuner;
@@ -141,7 +142,7 @@ public sealed class ScaleExerciseTests
     {
         foreach (var range in new NoteRange[] { new(58, 89), new(60, 96), new(52, 91), new(55, 100), new(65, 91) })
         {
-            foreach (var task in ScaleTask.All(ScaleExerciseSettings.Default.WithScales(ScaleKinds.All)).Select(text => ScaleTask.FromFile(text)!.Value))
+            foreach (var task in ScaleTask.All(KeyDeck.Circle, ScaleKinds.All).Select(text => ScaleTask.FromFile(text)!.Value))
             {
                 foreach (var motion in Enum.GetValues<ScaleMotion>())
                 {

@@ -32,9 +32,6 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht. Nur die bisherige Oberfläche.</summary>
     public bool? PlayRoot { get; init; }
 
-    /// <inheritdoc cref="IntervalExerciseSettings.OwnRoots"/>
-    public bool? OwnRoots { get; init; }
-
     /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
     public PracticeRun Run { get; init; } = PracticeRun.None;
 
@@ -77,7 +74,7 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
 
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && OwnRoots is null
+        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
     /// <summary>
@@ -126,7 +123,6 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
         return this with { Keyboard = keyboard, Entry = entry };
     }
 
-    public ChordExerciseSettings WithOwnRoots(bool own) => this with { OwnRoots = own ? true : null };
 
     public ChordExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 }

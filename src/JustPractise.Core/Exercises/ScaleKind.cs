@@ -85,6 +85,9 @@ public static class ScaleKinds
     public static IReadOnlyList<ScaleKind> PentatonicAndBlues { get; } =
         [ScaleKind.MajorPentatonic, ScaleKind.MinorPentatonic, ScaleKind.Blues];
 
+    /// <summary>Die einfachen, mit denen man anfängt: Dur, Moll, Pentatonik und Blues.</summary>
+    public static IReadOnlyList<ScaleKind> Simple { get; } = [.. MajorAndMinor, .. PentatonicAndBlues];
+
     /// <summary>Alle sieben Kirchentonleitern; Ionisch ist dasselbe wie Dur, Äolisch dasselbe wie Moll (natürlich).</summary>
     public static IReadOnlyList<ScaleKind> Modes { get; } =
     [

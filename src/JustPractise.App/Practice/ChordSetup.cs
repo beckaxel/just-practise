@@ -20,7 +20,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
-    /// <param name="rootGenerator">seine offene Karte ist der voreingestellte Grundton; er sagt auch, ob es F♯ oder G♭ heißt</param>
+    /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
     public ChordSetup(ExerciseStore store, Translator translator, RootGeneratorViewModel rootGenerator)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -92,20 +92,18 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     {
         var settings = Value;
         _applying = true;
-        Roots.Load(settings.Roots, settings.OwnRoots ?? false);
+        Roots.Load(settings.Roots);
         Chords.Show(settings.EffectiveChords);
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
     }
 
-    public void SetRunning(bool running) => Roots.SetRunning(running);
-
     /// <summary>Grundtöne oder Akkorde wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>
     private void OnChosen()
     {
         var chords = Chords.Selected;
-        Change(value => value.WithRoots(Roots.Store).WithOwnRoots(!Roots.UsesRootGenerator).WithChords(chords));
+        Change(value => value.WithRoots(Roots.Store).WithChords(chords));
     }
 
     private void Change(Func<ChordExerciseSettings, ChordExerciseSettings> change)

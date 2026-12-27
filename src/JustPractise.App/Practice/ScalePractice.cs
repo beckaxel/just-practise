@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.App.Exercises;
 using JustPractise.App.Instruments;
@@ -13,7 +12,7 @@ using JustPractise.Storage;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Tonleiterübung: Jede Kombination aus gewählter Tonart und Tonleiter kommt einmal dran, ausgeschrieben in einem
+/// Die Tonleiterübung: Jede Kombination aus Grundton und Tonleiter kommt einmal dran, ausgeschrieben in einem
 /// neuen zufälligen Rhythmus. Sie prüft nichts, das Tempo kommt vom Metronom.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
@@ -29,7 +28,7 @@ public sealed partial class ScalePractice : ObservableObject, IPracticeExercise
     private ScaleExercise? _exercise;
 
     /// <param name="scope">die Tonleiter bleibt im Tonumfang des Instruments, wenn sie hineinpasst</param>
-    /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
+    /// <param name="rootGenerator">sagt hier nur, ob es F♯ oder G♭ heißt; den Grundton kennen die Einstellungen</param>
     public ScalePractice(
         DataFileKeeper<AppSettings> settings,
         ExerciseStore store,
@@ -90,9 +89,9 @@ public sealed partial class ScalePractice : ObservableObject, IPracticeExercise
 
     public PracticeRun Run => _store.Value.Scales.Run;
 
-    public bool CanResume => _setup.IsComplete && Run.CanResume(ScaleTask.All(_setup.Value));
+    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
-    public void Begin() => Go(PracticeRun.Shuffle(ScaleTask.All(_setup.Value), _random));
+    public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
 
     public void GoOn() => Go(Run);
 
@@ -140,7 +139,7 @@ public sealed partial class ScalePractice : ObservableObject, IPracticeExercise
         }
 
         var naming = _translator.NoteNaming;
-        var kind = _translator.Get(ScaleSetup.ScalePrefix + JsonNamingPolicy.CamelCase.ConvertName(exercise.Kind.ToString()));
+        var kind = ScaleSelection.Name(exercise.Kind, _translator);
         TitleText = $"{exercise.WrittenRoot.Name(naming)} {kind}";
         TranspositionText = exercise.Transposition == 0 ? "" : _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
         {

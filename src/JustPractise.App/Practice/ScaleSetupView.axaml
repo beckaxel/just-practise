@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pr="using:JustPractise.App.Practice"
              xmlns:tr="using:JustPractise.App.Exercises"
-             xmlns:k="using:JustPractise.App.Keys"
              xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Practice.ScaleSetupView"
@@ -10,29 +9,61 @@
   <UserControl.Styles>
     <StyleInclude Source="/Practice/SetupStyles.axaml" />
   </UserControl.Styles>
-  <StackPanel Spacing="16">
-    <TextBlock Classes="explain" Text="{l:Tr practice.scales.hint}" />
-    <c:ColumnsPanel>
-      <StackPanel Spacing="8">
-        <TextBlock Classes="section" Text="{l:Tr practice.keys}" />
-        <pr:KeySelectionView DataContext="{Binding Keys}" HorizontalAlignment="Center" />
-      </StackPanel>
+  <!-- Drei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
+  <Panel>
+    <Panel MaxWidth="640" IsVisible="{Binding IsRootStep}"><pr:RootChoiceView DataContext="{Binding Roots}" /></Panel>
 
-      <StackPanel Spacing="8">
+    <StackPanel x:Name="ScaleStep" MaxWidth="640" Spacing="10" IsVisible="{Binding IsScaleStep}">
+      <StackPanel Spacing="10" DataContext="{Binding Scales}" x:DataType="pr:ScaleSelection">
+        <!-- Einfach oder Experte: Danach richtet sich, was darunter zur Wahl steht -->
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="section" Text="{l:Tr exercises.scaleKinds}" />
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,-12,0,-8">
-            <Button Classes="flat choice" Content="{l:Tr practice.all}" Command="{Binding SelectAllScalesCommand}" />
-            <Button x:Name="NoScales" Classes="flat choice" Content="{l:Tr practice.none}" Command="{Binding SelectNoScalesCommand}" />
+          <TextBlock Classes="section" Text="{l:Tr exercises.scaleKinds}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+            <Button x:Name="UseSimple" Classes="choice" Height="38" Classes.accent="{Binding !IsExpert}" Content="{l:Tr practice.simple}" Command="{Binding UseSimpleCommand}" />
+            <Button x:Name="UseExpert" Classes="choice" Height="38" Classes.accent="{Binding IsExpert}" Content="{l:Tr practice.expert}" Command="{Binding UseExpertCommand}" />
           </StackPanel>
         </Grid>
-        <ItemsControl x:Name="ScaleGroups" Classes="groups" ItemsSource="{Binding ScaleGroups}" />
-        <StackPanel Spacing="6" IsVisible="{Binding ShowsMelodicMinorDown}">
-          <TextBlock Classes="label" Text="{l:Tr exercises.melodicMinorDown}" />
-          <ItemsControl Classes="row" ItemsSource="{Binding MelodicMinorDowns}" />
-        </StackPanel>
+        <TextBlock Classes="explain" Text="{l:Tr practice.scales.hint}" />
+        <UniformGrid Columns="2" ColumnSpacing="6">
+          <Button x:Name="AllScales" Classes="choice" Height="38" HorizontalAlignment="Stretch" Classes.accent="{Binding IsAll}" Content="{l:Tr practice.all}" Command="{Binding SelectAllCommand}" />
+          <Button x:Name="NoScales" Classes="choice" Height="38" HorizontalAlignment="Stretch" Content="{l:Tr practice.none}" Command="{Binding SelectNoneCommand}" />
+        </UniformGrid>
+        <!-- Einfach stehen die wenigen Gruppen immer offen da -->
+        <ItemsControl x:Name="SimpleGroups" ItemsSource="{Binding SimpleGroups}" IsVisible="{Binding !IsExpert}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pr:ChoiceGroup">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Header.Title}" FontSize="15" Opacity="0.8" />
+                <ItemsControl ItemsSource="{Binding Choices}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="tr:Choice">
+                      <ToggleButton Classes="option" MinHeight="44" Content="{Binding Label}" IsChecked="{Binding IsSelected}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl x:Name="ScaleGroups" Classes="groups" ItemsSource="{Binding Groups}" IsVisible="{Binding IsExpert}" />
       </StackPanel>
+      <StackPanel Spacing="6" IsVisible="{Binding ShowsMelodicMinorDown}" Margin="0,8,0,0">
+        <TextBlock Classes="label" Text="{l:Tr exercises.melodicMinorDown}" />
+        <ItemsControl Classes="row" ItemsSource="{Binding MelodicMinorDowns}" />
+      </StackPanel>
+    </StackPanel>
 
+    <c:ColumnsPanel x:Name="MotionStep" IsVisible="{Binding IsMotionStep}">
       <StackPanel Spacing="8">
         <TextBlock Classes="section" Text="{l:Tr practice.scales.motionTitle}" />
         <ItemsControl x:Name="MotionGroups" ItemsSource="{Binding MotionGroups}">
@@ -61,5 +92,5 @@
         <ItemsControl x:Name="LevelOptions" Classes="options" ItemsSource="{Binding Levels}" />
       </StackPanel>
     </c:ColumnsPanel>
-  </StackPanel>
+  </Panel>
 </UserControl>

@@ -82,12 +82,6 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
 
-    /// <summary>
-    /// In der neuen Oberfläche: die Grundtöne aus <see cref="Keys"/>, im Quintenzirkel gewählt; ohne Angabe der Ton aus
-    /// dem Grundton-Generator.
-    /// </summary>
-    public bool? OwnRoots { get; init; }
-
     /// <summary>In der neuen Oberfläche: alle Intervalle zur Wahl; ohne Angabe nur die einfachen.</summary>
     public bool? Expert { get; init; }
 
@@ -146,12 +140,12 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
     [JsonIgnore]
     public bool IsDefault =>
         Root is null && Keys.Count == 0 && Intervals.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Range is null
-        && VolumeDb is null && KeyboardSound is null && OwnRoots is null && Expert is null
+        && VolumeDb is null && KeyboardSound is null && Expert is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
     /// <summary>
     /// Wie die neue Oberfläche sie liest: Die eigenen Grundtöne sind immer eine Auswahl aus einem oder mehreren, ein
-    /// fester ist der einzige darin. Ob sie gelten oder der Grundton-Generator, sagt <see cref="OwnRoots"/>.
+    /// fester ist der einzige darin; den Ton aus dem Grundton-Generator gibt es nicht mehr.
     /// </summary>
     public IntervalExerciseSettings ForPractice() => Roots.FixedRoot is { } root
         ? WithRoots(roots => roots.WithKeys([root]).WithRandomRoot())
@@ -196,8 +190,6 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
         var (keyboard, entry) = ScreenInputs.Write(input);
         return this with { Keyboard = keyboard, Entry = entry };
     }
-
-    public IntervalExerciseSettings WithOwnRoots(bool own) => this with { OwnRoots = own ? true : null };
 
     public IntervalExerciseSettings WithExpert(bool expert) => this with { Expert = expert ? true : null };
 
@@ -248,11 +240,17 @@ public sealed record ScaleExerciseSettings : IDataSection
     /// <summary>Vorzeichen vor den Noten statt als Vorzeichnung; ohne Angabe die Vorzeichnung.</summary>
     public bool? AccidentalsAtNotes { get; init; }
 
+    /// <summary>In der neuen Oberfläche: alle Tonleitern zur Wahl; ohne Angabe nur die einfachen.</summary>
+    public bool? Expert { get; init; }
+
     /// <summary>Der unterbrochene Durchlauf der neuen Oberfläche; ohne Angabe keiner.</summary>
     public PracticeRun Run { get; init; } = PracticeRun.None;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    [JsonIgnore]
+    public RootSelection Roots => new(Root, Keys);
 
     [JsonIgnore]
     public bool UsesRootGenerator => Root == RootGeneratorRoot;
@@ -303,7 +301,8 @@ public sealed record ScaleExerciseSettings : IDataSection
     [JsonIgnore]
     public bool IsDefault =>
         Root is null && Keys.Count == 0 && Scale is null && Scales.Count == 0 && Octaves is null && Motion is null && Level is null
-        && Elements.Count == 0 && MelodicMinorDown is null && AccidentalsAtNotes is null && Run.IsDefault && Unknown is not { Count: > 0 };
+        && Elements.Count == 0 && MelodicMinorDown is null && AccidentalsAtNotes is null && Expert is null
+        && Run.IsDefault && Unknown is not { Count: > 0 };
 
     public static bool IsNoteValue(RhythmElement element) =>
         element is RhythmElement.Half or RhythmElement.Quarter or RhythmElement.Eighth;
@@ -359,6 +358,15 @@ public sealed record ScaleExerciseSettings : IDataSection
 
     public ScaleExerciseSettings WithMelodicMinorDown(MelodicMinorDown down) =>
         this with { MelodicMinorDown = down == Exercises.MelodicMinorDown.Natural ? null : JsonNamingPolicy.CamelCase.ConvertName(down.ToString()) };
+
+    public ScaleExerciseSettings WithRoots(Func<RootSelection, RootSelection> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var roots = change(Roots);
+        return this with { Root = roots.Root, Keys = roots.Keys };
+    }
+
+    public ScaleExerciseSettings WithExpert(bool expert) => this with { Expert = expert ? true : null };
 
     public ScaleExerciseSettings WithAccidentalsAtNotes(bool atNotes) => this with { AccidentalsAtNotes = atNotes ? true : null };
 

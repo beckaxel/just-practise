@@ -168,7 +168,6 @@ public sealed partial class PracticeViewModel : ObservableObject
     private void Start()
     {
         Current.Begin();
-        Current.Setup.SetRunning(true);
         IsRunning = true;
         IsFinished = false;
         Listen();
@@ -181,7 +180,6 @@ public sealed partial class PracticeViewModel : ObservableObject
         if (CanResume)
         {
             Current.GoOn();
-            Current.Setup.SetRunning(true);
             IsRunning = true;
             Listen();
             ShowState();
@@ -224,11 +222,6 @@ public sealed partial class PracticeViewModel : ObservableObject
     {
         IsRunning = false;
         IsFinished = false;
-        foreach (var exercise in _exercises)
-        {
-            exercise.Setup.SetRunning(false);
-        }
-
         Listen();
         ShowState();
     }

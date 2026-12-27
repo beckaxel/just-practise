@@ -291,13 +291,12 @@
     "example": "Example",
     "all": "all",
     "none": "none",
-    "keys": "Key",
-    "allKeys": "all keys",
-    "keyCount": "{count} keys",
+    "simple": "Simple",
+    "expert": "Expert",
     "scales": {
       "title": "Scales",
       "description": "Written out in notes, each with a new rhythm",
-      "hint": "Every key comes up once with every chosen scale, in random order.",
+      "hint": "Every root comes up once with every chosen scale, in random order.",
       "group": {
         "majorAndMinor": "Major and minor",
         "pentatonicAndBlues": "Pentatonic and blues",
@@ -308,7 +307,6 @@
         "ionian": "Ionian (= major)",
         "aeolian": "Aeolian (= minor)"
       },
-      "noKey": "Choose at least one key.",
       "noScale": "Choose at least one scale.",
       "scaleCount": "{count} scales",
       "motionTitle": "Pattern",
@@ -382,12 +380,7 @@
       "again": "All notes there · the chord comes up again at the end"
     },
     "roots": {
-      "fromGenerator": "From the root note generator",
-      "fromGeneratorText": "The note on the open card",
-      "own": "Choose yourself",
-      "ownText": "One or more on the circle of fifths",
-      "noCard": "No card is open in the root note generator.",
-      "drawCard": "Draw a card",
+      "hint": "Choose one or more on the circle of fifths.",
       "none": "Choose at least one root.",
       "all": "all roots",
       "count": "{count} roots"
@@ -396,8 +389,6 @@
       "title": "Intervals",
       "description": "Play the right note above the root",
       "hint": "Every root comes up once with every chosen interval. What does not work out comes up again at the end.",
-      "simple": "Simple",
-      "expert": "Expert",
       "minor": "minor",
       "major": "major",
       "perfect": "perfect",

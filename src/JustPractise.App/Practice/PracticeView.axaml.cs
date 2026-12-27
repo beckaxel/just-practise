@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Interactivity;
 using JustPractise.Core.Exercises;
 
 namespace JustPractise.App.Practice;
@@ -15,6 +16,9 @@ public sealed partial class PracticeView : UserControl
     /// <summary>Nur der erste Takt, für schmale Fenster.</summary>
     public static IValueConverter FirstBar { get; } =
         new FuncValueConverter<ScaleScore?, ScaleScore?>(score => score is null ? null : new ScaleScore(score.Fifths, [score.Bars[0]], 1));
+
+    /// <summary>Ein anderer Schritt der Einstellungen beginnt oben, auch wenn der vorige gescrollt war.</summary>
+    private void OnStepClick(object? sender, RoutedEventArgs e) => SetupScroll.Offset = default;
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {

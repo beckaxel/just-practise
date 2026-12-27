@@ -7,9 +7,9 @@ using JustPractise.Core.Exercises;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Intervallübung in zwei Schritten: erst der Grundton, aus dem Grundton-Generator oder selbst
-/// gewählt, dann die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe) und ob der Grundton von selbst
-/// klingt. Dazu kommt, was unter der Aufgabe zum Antippen steht.
+/// Die Einstellungen der Intervallübung in zwei Schritten: erst die Grundtöne und ob der Grundton von selbst klingt, dann
+/// die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was unter der Aufgabe zum
+/// Antippen steht.
 /// </summary>
 public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 {
@@ -21,7 +21,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
-    /// <param name="rootGenerator">seine offene Karte ist der voreingestellte Grundton; er sagt auch, ob es F♯ oder G♭ heißt</param>
+    /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
     public IntervalSetup(ExerciseStore store, Translator translator, RootGeneratorViewModel rootGenerator)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -97,7 +97,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     {
         var settings = Value;
         _applying = true;
-        Roots.Load(settings.Roots, settings.OwnRoots ?? false);
+        Roots.Load(settings.Roots);
         Intervals.Show(settings.EffectiveIntervals, settings.Expert ?? false);
         PlaysRoot = settings.PlaysRoot;
         Input.Load(settings.EffectiveInput);
@@ -105,13 +105,11 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Show();
     }
 
-    public void SetRunning(bool running) => Roots.SetRunning(running);
-
     /// <summary>Grundtöne oder Intervalle wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>
     private void OnChosen()
     {
         var intervals = Intervals.Selected.Count > 0 ? Intervals.Stored : [];
-        Change(value => value.WithRoots(Roots.Store).WithOwnRoots(!Roots.UsesRootGenerator).WithIntervals(intervals).WithExpert(Intervals.IsExpert));
+        Change(value => value.WithRoots(Roots.Store).WithIntervals(intervals).WithExpert(Intervals.IsExpert));
     }
 
     partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));

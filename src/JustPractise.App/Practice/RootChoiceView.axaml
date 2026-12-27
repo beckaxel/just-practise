@@ -7,24 +7,9 @@
   <UserControl.Styles>
     <StyleInclude Source="/Practice/SetupStyles.axaml" />
   </UserControl.Styles>
-  <!-- Oben, woher der Grundton kommt, darunter die offene Karte oder der Quintenzirkel -->
-  <StackPanel Spacing="16">
+  <StackPanel Spacing="10">
     <TextBlock Classes="section" Text="{l:Tr exercises.root}" />
-    <ItemsControl x:Name="RootSources" Classes="options" ItemsSource="{Binding Sources}">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate>
-          <UniformGrid Rows="1" ColumnSpacing="6" />
-        </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-    </ItemsControl>
-    <Panel>
-      <StackPanel IsVisible="{Binding UsesRootGenerator}" HorizontalAlignment="Center">
-        <TextBlock x:Name="CardText" Text="{Binding CardText}" IsVisible="{Binding HasCard}" FontSize="88" FontWeight="SemiBold" HorizontalAlignment="Center" />
-        <Button x:Name="DrawCard" Classes="choice" Padding="16,0" IsVisible="{Binding !HasCard}" Content="{l:Tr practice.roots.drawCard}" Command="{Binding DrawCardCommand}" />
-      </StackPanel>
-      <Panel IsVisible="{Binding !UsesRootGenerator}" HorizontalAlignment="Center">
-        <pr:KeySelectionView DataContext="{Binding Circle}" />
-      </Panel>
-    </Panel>
+    <TextBlock Classes="explain" Text="{l:Tr practice.roots.hint}" />
+    <pr:KeySelectionView DataContext="{Binding Circle}" HorizontalAlignment="Center" Margin="0,6,0,0" />
   </StackPanel>
 </UserControl>
