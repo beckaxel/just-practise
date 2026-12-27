@@ -193,6 +193,43 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     }
 
     [Fact]
+    public void LooksBackAtChordsAndShowsThemOnEveryInput()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null); // zwei Aufgaben
+        practice.StartCommand.Execute(null);
+        var first = chords.TaskText;
+        var root = first == "Cm" ? 0 : 7;
+        chords.Pads.PlayKeyCommand.Execute(root + 1); // falsch
+        Assert.Equal(NoteMark.Wrong, Assert.Single(chords.Pads.Staff.Notes).Mark);
+        Assert.Single(chords.Pads.Names.All, key => key.IsWrong);
+        foreach (var key in new[] { root + 7, root, root + 3 })
+        {
+            chords.Pads.PlayKeyCommand.Execute(key);
+        }
+
+        // Auf der Klaviatur gespielt, im Notensystem als Akkord übereinander.
+        var notes = chords.Pads.Staff.Notes;
+        Assert.Equal(IntervalNotes(first), notes.Select(item => item.Note.Spelled));
+        Assert.Equal([0, 2, 4], notes.Select(item => item.Note.Step - notes[0].Note.Step));
+        practice.Next();
+        Assert.Empty(chords.Pads.Staff.Notes);
+        Tap(chords, 4, 0); // G gehört zu beiden
+
+        practice.LookBackCommand.Execute(null);
+        Assert.Equal((first, true, "Rückblick"), (chords.TaskText, chords.IsWrong, practice.ProgressText));
+        Assert.Equal(notes, chords.Pads.Staff.Notes);
+        Tap(chords, 4, 0);
+        Assert.Equal(("0 richtig", "1 falsch"), (practice.RightText, practice.WrongText));
+
+        practice.Next(); // die angefangene Aufgabe ist noch, wie sie war
+        Assert.NotEqual(first, chords.TaskText);
+        Assert.Single(chords.Fields, field => field.IsFound);
+        Assert.Equal("Aufgabe 2 von 2", practice.ProgressText);
+    }
+
+    [Fact]
     public void GoesOnByItselfOnceAllNotesAreThere()
     {
         var (practice, setup, chords) = Create();

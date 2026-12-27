@@ -47,7 +47,8 @@ public interface IPracticeSetup : INotifyPropertyChanged
 
 /// <summary>
 /// Eine Übung im Modus „Üben“. Den Rahmen (Einstellungen, „Los“, „weiter“) stellt <see cref="PracticeViewModel"/>; die
-/// Übung bringt nur ihre Einstellungen und ihren Inhalt mit.
+/// Übung bringt nur ihre Einstellungen und ihren Inhalt mit. Weiter, zurück, überspringen und Wiedervorlage gehen so bei
+/// allen gleich, die prüfen; die Antworten zum Nachsehen merkt sich <see cref="PracticeHistory{T}"/>.
 /// </summary>
 public interface IPracticeExercise
 {

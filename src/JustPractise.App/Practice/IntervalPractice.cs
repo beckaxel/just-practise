@@ -22,8 +22,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     private readonly Translator _translator;
     private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Random _random;
-    private readonly List<Entry> _entries = [];
-    private int _shown;
+    private readonly PracticeHistory<Entry> _history = new();
 
     /// <summary>
     /// Eine Aufgabe und, sobald es sie gibt, ihre Antwort. Mikrofon, MIDI und Klaviatur geben nur <paramref name="Key"/>
@@ -34,8 +33,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     private sealed record Entry(IntervalTask Task, IntervalAnswer? Answer = null, int? Key = null, SpelledNote? Name = null);
 
     /// <summary>Die Aufgabe, die zu sehen ist; beim Nachsehen eine frühere.</summary>
-    private Entry? Shown => _entries.Count > 0 ? _entries[_shown] : null;
-
+    private Entry? Shown => _history.Shown;
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
     public IntervalPractice(
@@ -128,17 +126,17 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public bool UsesMicrophone => _setup.Input.UsesMicrophone;
 
-    public bool IsSolved => _entries is [.., { Answer: IntervalAnswer.Correct }];
+    public bool IsSolved => _history.Current is { Answer: IntervalAnswer.Correct };
 
-    public bool IsAnswered => _entries is [.., { Answer: not null }];
+    public bool IsAnswered => _history.Current is { Answer: not null };
 
     public bool IsSkipped => !IsAnswered;
 
     public bool IsSounding => Sound.IsSounding;
 
-    public bool CanLookBack => _shown > 0;
+    public bool CanLookBack => _history.CanLookBack;
 
-    public bool IsLookingBack => _shown < _entries.Count - 1;
+    public bool IsLookingBack => _history.IsLookingBack;
 
     public event EventHandler? Answered;
 
@@ -148,26 +146,25 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public void Begin()
     {
-        _entries.Clear();
+        _history.Clear();
         Go(PracticeRun.Shuffle(_setup.Tasks, _random));
     }
 
     public void GoOn()
     {
-        _entries.Clear();
+        _history.Clear();
         Go(Run);
     }
 
-    public void LookBack() => Look(_shown - 1);
+    public void LookBack() => Look(-1);
 
-    public void LookForward() => Look(_shown + 1);
+    public void LookForward() => Look(1);
 
-    private void Look(int index)
+    private void Look(int direction)
     {
-        if (index >= 0 && index < _entries.Count)
+        if (_history.Look(direction))
         {
             Sound.CancelFollowing();
-            _shown = index;
             Input.Restart();
             Show();
         }
@@ -255,14 +252,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             return;
         }
 
-        // Übersprungene haben keine Antwort zum Nachsehen.
-        if (_entries.Count > 0 && !IsAnswered)
-        {
-            _entries.RemoveAt(_entries.Count - 1);
-        }
-
-        _entries.Add(new Entry(task));
-        _shown = _entries.Count - 1;
+        _history.Add(new Entry(task), keepsLast: IsAnswered);
         Pads.Clear();
         Input.Restart();
         Show();
@@ -289,7 +279,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     {
         if (Shown is { Answer: null } entry && !IsLookingBack)
         {
-            _entries[_shown] = answer(entry.Task);
+            _history.Replace(answer(entry.Task));
             Show();
             Answered?.Invoke(this, EventArgs.Empty);
         }
@@ -369,12 +359,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     {
         if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
-            for (var i = 0; i < _entries.Count; i++)
-            {
-                var (root, interval) = (_entries[i].Task.Root.Pitch, _entries[i].Task.Interval);
-                _entries[i] = _entries[i] with { Task = IntervalTask.Create(root, interval, _rootGenerator.FlatSixth) };
-            }
-
+            _history.Change(entry => entry with { Task = IntervalTask.Create(entry.Task.Root.Pitch, entry.Task.Interval, _rootGenerator.FlatSixth) });
             Show();
         }
     }

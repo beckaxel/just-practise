@@ -28,13 +28,24 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     private readonly Translator _translator;
     private readonly RootGeneratorViewModel _rootGenerator;
     private readonly Random _random;
-    private readonly List<WrittenNote> _written = [];
-    private ChordTask? _task;
-    private bool[] _found = [];
-    private bool _hadWrong;
-    private int? _wrongPitch;
-    private SpelledNote? _wrongName;
-    private WrittenNote? _wrongNote;
+    private readonly PracticeHistory<Entry> _history = new();
+
+    /// <summary>Eine Aufgabe und was dazu schon gespielt ist.</summary>
+    /// <param name="Found">je Akkordton, ob er da ist</param>
+    /// <param name="Written">die richtigen Noten, die im System gesetzt wurden, dort, wo sie stehen</param>
+    /// <param name="HadWrong">Irgendwann war ein Ton falsch; die Aufgabe kommt noch einmal.</param>
+    /// <param name="Wrong">der falsche Ton, der gerade dasteht, bis zum nächsten</param>
+    private sealed record Entry(ChordTask Task, IReadOnlyList<bool> Found, IReadOnlyList<WrittenNote> Written, bool HadWrong = false, WrongTone? Wrong = null)
+    {
+        /// <summary>Alle Töne sind da, ob mit oder ohne Fehler.</summary>
+        public bool IsComplete => Found.All(found => found);
+    }
+
+    /// <summary>Ein falscher Ton: gespielt nur die Tonhöhe, als Tonname auch die Schreibweise, als Note auch die Lage.</summary>
+    private sealed record WrongTone(int Pitch, SpelledNote? Name = null, WrittenNote? Note = null);
+
+    /// <summary>Die Aufgabe, die zu sehen ist; beim Nachsehen eine frühere.</summary>
+    private Entry? Shown => _history.Shown;
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
     public ChordPractice(
@@ -132,17 +143,18 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool UsesMicrophone => _setup.Input.UsesMicrophone;
 
-    /// <summary>Alle Töne sind da, ob mit oder ohne Fehler.</summary>
-    private bool IsComplete => _found.Length > 0 && Array.TrueForAll(_found, found => found);
+    public bool IsSolved => _history.Current is { IsComplete: true, HadWrong: false };
 
-    public bool IsSolved => IsComplete && !_hadWrong;
-
-    public bool IsAnswered => IsComplete;
+    public bool IsAnswered => _history.Current is { IsComplete: true };
 
     /// <summary>War schon ein Ton falsch, zählt die Aufgabe als falsch, auch wenn noch welche fehlen.</summary>
-    public bool IsSkipped => !IsComplete && !_hadWrong;
+    public bool IsSkipped => _history.Current is not { IsComplete: true } and not { HadWrong: true };
 
     public bool IsSounding => Sound.IsSounding;
+
+    public bool CanLookBack => _history.CanLookBack;
+
+    public bool IsLookingBack => _history.IsLookingBack;
 
     public event EventHandler? Answered;
 
@@ -150,9 +162,30 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
-    public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
+    public void Begin()
+    {
+        _history.Clear();
+        Go(PracticeRun.Shuffle(_setup.Tasks, _random));
+    }
 
-    public void GoOn() => Go(Run);
+    public void GoOn()
+    {
+        _history.Clear();
+        Go(Run);
+    }
+
+    public void LookBack() => Look(-1);
+
+    public void LookForward() => Look(1);
+
+    private void Look(int direction)
+    {
+        if (_history.Look(direction))
+        {
+            Input.Restart();
+            Show();
+        }
+    }
 
     public bool MoveNext()
     {
@@ -164,7 +197,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     [RelayCommand]
     public void PlayRoot()
     {
-        if (_task is { } task)
+        if (Shown?.Task is { } task)
         {
             Sound.Play(task.Root.Pitch, 0);
         }
@@ -174,7 +207,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     [RelayCommand]
     public void PlayTarget()
     {
-        if (_task is { } task)
+        if (Shown?.Task is { } task)
         {
             Sound.Play(task.Root.Pitch, Chords.Steps(task.Kind).Select(step => step.Semitones));
         }
@@ -182,7 +215,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     /// <summary>Ein Tonname hat keine Oktave: Er klingt über dem Grundton, so hoch wie im vorgespielten Akkord.</summary>
     private int KeyOf(SpelledNote note) =>
-        _task is { } task && note.Pitch < task.Root.Pitch ? note.Pitch + 12 : note.Pitch;
+        Shown?.Task is { } task && note.Pitch < task.Root.Pitch ? note.Pitch + 12 : note.Pitch;
 
     public void Tick() => Input.Read(Answer);
 
@@ -197,122 +230,107 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             return;
         }
 
-        _task = task;
-        _found = new bool[task.Tones.Count];
-        _hadWrong = false;
-        _written.Clear();
-        ClearWrong();
+        _history.Add(new Entry(task, new bool[task.Tones.Count], []), keepsLast: IsAnswered);
         Pads.Clear();
         Input.Restart();
         Show();
     }
 
     /// <summary>Ein gespielter Ton oder eine Taste: zählt nur die Tonhöhe, in jeder Oktave.</summary>
-    private void Answer(int pitch)
-    {
-        if (_task is { } task && !IsComplete)
-        {
-            ClearWrong();
-            Take(task.IndexOf(pitch), () => _wrongPitch = ((pitch % 12) + 12) % 12);
-        }
-    }
+    private void Answer(int pitch) => Take(task => task.IndexOf(pitch), new WrongTone(((pitch % 12) + 12) % 12));
 
     /// <summary>Ein Tonname: Die Schreibweise zählt.</summary>
-    private void AnswerName(SpelledNote note)
-    {
-        if (_task is { } task && !IsComplete)
-        {
-            ClearWrong();
-            Take(task.IndexOf(note), () => (_wrongPitch, _wrongName) = (note.Pitch, note));
-        }
-    }
+    private void AnswerName(SpelledNote note) => Take(task => task.IndexOf(note), new WrongTone(note.Pitch, note));
 
     /// <summary>Eine Note im System: Die Schreibweise zählt; richtige bleiben stehen, eine falsche bis zur nächsten.</summary>
-    private void AnswerStaff(WrittenNote note)
+    private void AnswerStaff(WrittenNote note) => Take(task => task.IndexOf(note.Spelled), new WrongTone(note.Spelled.Pitch, note.Spelled, note), note);
+
+    /// <summary>Ein Ton ist da: ein Akkordton, oder (Stelle −1) ein falscher. Beim Nachsehen und nach dem letzten zählt nichts mehr.</summary>
+    private void Take(Func<ChordTask, int> indexOf, WrongTone wrong, WrittenNote? written = null)
     {
-        if (_task is not { } task || IsComplete)
+        if (Shown is not { IsComplete: false } entry || IsLookingBack)
         {
             return;
         }
 
-        ClearWrong();
-        var index = task.IndexOf(note.Spelled);
-        if (index >= 0 && !_written.Exists(other => other.Step == note.Step))
-        {
-            _written.Add(note);
-        }
-
-        Take(index, () => (_wrongPitch, _wrongName, _wrongNote) = (note.Spelled.Pitch, note.Spelled, note));
-    }
-
-    /// <summary>Ein Akkordton ist gefunden, oder (bei −1) ein falscher Ton ist da.</summary>
-    private void Take(int index, Action wrong)
-    {
-        if (index < 0)
-        {
-            wrong();
-            _hadWrong = true;
-        }
-        else
-        {
-            _found[index] = true;
-        }
-
+        var index = indexOf(entry.Task);
+        _history.Replace(index < 0
+            ? entry with { HadWrong = true, Wrong = wrong }
+            : entry with
+            {
+                Found = [.. entry.Found.Select((found, i) => found || i == index)],
+                Written = written is { } note && !entry.Written.Any(other => other.Step == note.Step) ? [.. entry.Written, note] : entry.Written,
+                Wrong = null,
+            });
         Show();
         Answered?.Invoke(this, EventArgs.Empty);
     }
 
-    private void ClearWrong()
-    {
-        _wrongPitch = null;
-        _wrongName = null;
-        _wrongNote = null;
-    }
-
     private void Show()
     {
-        if (_task is not { } task)
+        if (Shown is not { } entry)
         {
             return;
         }
 
+        var task = entry.Task;
         var naming = _translator.NoteNaming;
         var flatSixth = _rootGenerator.FlatSixth;
         PromptText = _setup.Input.Prompt("chords", _translator);
         TaskText = task.Symbol(naming);
         ChordName = _translator.Get(ChordSelection.NamePrefix + JsonNamingPolicy.CamelCase.ConvertName(task.Kind.ToString()));
-        Fields = [.. task.Tones.Select((tone, index) => new ChordToneField(tone.Degree, _found[index] ? task.ToneName(index, naming, flatSixth) : "", _found[index]))];
+        Fields = [.. task.Tones.Select((tone, index) => new ChordToneField(tone.Degree, entry.Found[index] ? task.ToneName(index, naming, flatSixth) : "", entry.Found[index]))];
         TranspositionText = Input.TranspositionText;
 
-        var complete = IsComplete;
-        IsCorrect = complete && !_hadWrong;
-        IsWrong = _wrongPitch is not null || (complete && _hadWrong);
+        var complete = entry.IsComplete;
+        IsCorrect = complete && !entry.HadWrong;
+        IsWrong = entry.Wrong is not null || (complete && entry.HadWrong);
         IsWaiting = !IsCorrect && !IsWrong;
-        ResultText = _wrongPitch is { } wrong
-            ? _translator.Format("exercises.chords.wrong", new Dictionary<string, object?> { ["note"] = _wrongName?.Name(naming) ?? Input.PitchName(wrong) })
-            : complete ? _translator.Get(_hadWrong ? "practice.chords.again" : "exercises.chords.solved")
+        ResultText = entry.Wrong is { } wrong
+            ? _translator.Format("exercises.chords.wrong", new Dictionary<string, object?> { ["note"] = wrong.Name?.Name(naming) ?? Input.PitchName(wrong.Pitch) })
+            : complete ? _translator.Get(entry.HadWrong ? "practice.chords.again" : "exercises.chords.solved")
             : "";
 
-        var found = Enumerable.Range(0, task.Tones.Count).Where(index => _found[index]).ToList();
+        var found = Enumerable.Range(0, task.Tones.Count).Where(index => entry.Found[index]).ToList();
+        SpelledNote? wrongName = entry.Wrong is { } tone ? tone.Name ?? Input.Spell(tone.Pitch) : null;
         Pads.Names.Label(naming);
         Pads.Mark(
             [.. found.Select(index => task.Tones[index].Note.Pitch)],
             [.. found.Select(index => task.SimpleTone(index, flatSixth))],
-            _wrongPitch,
-            _wrongName);
+            entry.Wrong?.Pitch,
+            wrongName);
         Pads.Staff.Show(
             [
-                .. _written.Select(note => new StaffNote(note, NoteMark.Correct)),
-                .. _wrongNote is { } wrongNote ? [new StaffNote(wrongNote, NoteMark.Wrong)] : Array.Empty<StaffNote>(),
+                .. found.Select(index => new StaffNote(NoteOf(entry, index), NoteMark.Correct)),
+                .. wrongName is { } name ? [new StaffNote(entry.Wrong?.Note ?? StaffPad.Near(StaffPad.MiddleStep, name), NoteMark.Wrong)] : Array.Empty<StaffNote>(),
             ],
             open: !complete);
     }
 
+    /// <summary>
+    /// Wo ein gefundener Ton im System steht: wo er gesetzt wurde, sonst, z. B. auf der Klaviatur gespielt, in mittlerer
+    /// Lage über dem Grundton.
+    /// </summary>
+    private static WrittenNote NoteOf(Entry entry, int index)
+    {
+        var note = entry.Task.Tones[index].Note;
+        foreach (var written in entry.Written)
+        {
+            if (written.Spelled.Pitch == note.Pitch)
+            {
+                return written;
+            }
+        }
+
+        var root = StaffPad.Near(StaffPad.MiddleStep, entry.Task.Root);
+        return new WrittenNote(root.Step + ((note.Letter - root.Letter + 7) % 7), note.Alter);
+    }
+
     private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth) && _task is { } task)
+        if (e.PropertyName == nameof(RootGeneratorViewModel.FlatSixth))
         {
-            _task = ChordTask.Create(task.Root.Pitch, task.Kind, _rootGenerator.FlatSixth);
+            _history.Change(entry => entry with { Task = ChordTask.Create(entry.Task.Root.Pitch, entry.Task.Kind, _rootGenerator.FlatSixth) });
             Show();
         }
     }
