@@ -23,6 +23,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 - **Vorher, erledigt:** den Code aufräumen, wo es der neuen Oberfläche hilft (Modularität, Wiederverwendbarkeit).
 - **Mit der Oberfläche kommen:** Suche, Gruppierung von Hand korrigieren und Markierung nicht erreichbarer Ordner in der Bibliothek, Namen für Übeabschnitte, die größere Ansicht und eigene Instrumente im Stimmgerät, benannte Einstellungen und die Betonung pro Schlag im Metronom.
+- **Noch zu besprechen:** wie Grundton-Generator und Tonleitern zusammenkommen. Beide sind in der neuen Oberfläche vorerst ausgeblendet: Der Generator passt nicht recht in die Kopfzeile, und die Tonleitern passen nicht wirklich zu den anderen Übungen.
 - **Noch zu besprechen:** ob es die Überwachung der Ordner (Prüfpunkt 8) wirklich braucht oder ob es einfacher geht.
 
 ## Nach der neuen Oberfläche: Weitere Übungen

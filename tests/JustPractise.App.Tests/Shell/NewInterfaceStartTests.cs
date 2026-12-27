@@ -12,6 +12,7 @@ using JustPractise.Audio.Tuner;
 using JustPractise.Core.Exercises;
 using JustPractise.Core.Instruments;
 using JustPractise.Core.Settings;
+using JustPractise.Core.Tools;
 using JustPractise.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,6 +56,8 @@ public sealed class NewInterfaceStartTests
         model.Shell.Tick();
 
         Assert.True(model.Shell.LibraryPane.IsExercises);
+        Assert.Equal([ExerciseKind.Intervals, ExerciseKind.Chords], model.Practice.Items.Select(item => item.Kind)); // Tonleitern vorerst nicht
+        Assert.False(model.Strips.IsShown(ToolKind.RootGenerator));
         Assert.Equal(ExerciseKind.Intervals, model.Practice.Current.Kind);
         Assert.False(model.Practice.IsRunning);
         Assert.Empty(tones.Played);

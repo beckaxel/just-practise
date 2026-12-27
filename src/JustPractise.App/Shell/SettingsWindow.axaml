@@ -273,14 +273,21 @@
             <shell:SettingItem Title="{l:Tr exercises.intervals.range}" Keywords="{l:Tr settings.words.tones}">
               <tr:ToneSettingsView DataContext="{Binding Tones}" TryCommand="{Binding $parent[Window].((shell:SettingsViewModel)DataContext).TryToneCommand}" />
             </shell:SettingItem>
+            <!-- Die neue Oberfläche zeigt den Grundton-Generator nicht, bei dem das sonst steht -->
+            <shell:SettingItem Title="{l:Tr rootGenerator.sixth}" Keywords="{l:Tr settings.words.sixth}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr rootGenerator.sixth}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding RootGenerator}">
+                  <Button x:Name="SharpSixth" Classes="choice" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
+                  <Button x:Name="FlatSixth" Classes="choice" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
           </shell:SettingsSection>
 
-          <shell:SettingsSection Group="RootGenerator" Title="{l:Tr rootGenerator.title}" Icon="{StaticResource CardsIcon}">
+          <shell:SettingsSection Group="RootGenerator" Title="{l:Tr rootGenerator.title}" Icon="{StaticResource CardsIcon}" IsAvailable="{Binding !IsNewInterface}">
             <TextBlock Classes="toolTitle" Text="{l:Tr rootGenerator.title}" />
-            <shell:SettingItem Title="{l:Tr strips.showInHeader}" Keywords="{l:Tr settings.words.position}"
-                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
-              <CheckBox Content="{l:Tr strips.showInHeader}" IsChecked="{Binding Strips.RootGenerator.IsShown}" />
-            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr rootGenerator.keys}" Keywords="{l:Tr settings.words.rootGenerator}">
               <k:RootGeneratorView DataContext="{Binding RootGenerator}" HorizontalAlignment="Left" />
             </shell:SettingItem>

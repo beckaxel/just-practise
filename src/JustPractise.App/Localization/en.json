@@ -202,6 +202,7 @@
       "tuner": "tuning hertz Hz 440 442 microphone input device accidentals sharp flat note names sounding written transposing",
       "tones": "intervals chords piano range high low MIDI keyboard speaker output volume",
       "rootGenerator": "deck cards roots circle of fifths F sharp G flat",
+      "sixth": "F sharp G flat root spelling accidentals circle of fifths",
       "updates": "version new about info licences licenses",
       "developer": "debug troubleshooting status bar callbacks",
       "position": "position placement top bottom show layout strip bar"

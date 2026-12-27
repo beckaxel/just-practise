@@ -58,7 +58,7 @@ public sealed class NewMainWindowViewModel
 
     public ThemeChoice Theme { get; }
 
-    /// <summary>Stimmgerät, Metronom, Grundton-Generator und Übetimer zum Ein- und Ausblenden.</summary>
+    /// <summary>Stimmgerät, Metronom und Übetimer zum Ein- und Ausblenden.</summary>
     public ToolStrips Strips { get; }
 
     /// <summary>Mikrofon und MIDI in der Statusleiste.</summary>

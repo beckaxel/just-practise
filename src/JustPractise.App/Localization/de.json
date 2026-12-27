@@ -202,6 +202,7 @@
       "tuner": "Stimmen Hertz Hz 440 442 Mikrofon Eingabegerät Vorzeichen Kreuz B Tonnamen klingend notiert transponierend",
       "tones": "Intervalle Akkorde Klavier Lage hoch tief MIDI Keyboard Lautsprecher Ausgabe Lautstärke Klaviertastatur",
       "rootGenerator": "Stapel Karten Grundtöne Quintenzirkel Fis Ges",
+      "sixth": "Fis Ges Grundton Schreibweise Vorzeichen Quintenzirkel",
       "updates": "Version Aktualisierung neu Info Über Lizenzen",
       "developer": "Debug Fehlersuche Statusleiste Callbacks",
       "position": "Position Lage oben unten anzeigen Anordnung Streifen Leiste"

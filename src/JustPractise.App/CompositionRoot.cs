@@ -122,12 +122,13 @@ public static class CompositionRoot
         services.AddSingleton<IntervalPractice>();
         services.AddSingleton<ChordSetup>();
         services.AddSingleton<ChordPractice>();
+        // Die Tonleitern (ScalePractice) sind vorerst ausgeblendet; sie sollen mit dem Grundton-Generator zusammenwachsen.
         services.AddSingleton(sp => new PracticeViewModel(
             sp.GetRequiredService<Translator>(),
             sp.GetRequiredService<ExerciseStore>(),
             sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
             sp.GetRequiredService<ExerciseInput>(),
-            [sp.GetRequiredService<ScalePractice>(), sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()]));
+            [sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()]));
         services.AddSingleton(sp =>
         {
             // Vor allem anderen: Sobald InstrumentsViewModel entsteht, wechselt das Instrument, und die bisherigen
