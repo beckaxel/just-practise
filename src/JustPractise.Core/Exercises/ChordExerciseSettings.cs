@@ -29,8 +29,11 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
     /// </summary>
     public string? Entry { get; init; }
 
-    /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht. Nur die bisherige Oberfläche.</summary>
+    /// <summary>Den Grundton bei jeder neuen Aufgabe von selbst spielen; ohne Angabe nicht.</summary>
     public bool? PlayRoot { get; init; }
+
+    /// <summary>Wie <see cref="IntervalExerciseSettings.Play"/>, nur ohne <c>target</c>; gelesen über <see cref="EffectiveSound"/>.</summary>
+    public string? Play { get; init; }
 
     /// <summary>Der Durchlauf in der neuen Oberfläche, der läuft oder unterbrochen ist.</summary>
     public PracticeRun Run { get; init; } = PracticeRun.None;
@@ -72,9 +75,13 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
     [JsonIgnore]
     public bool PlaysRoot => PlayRoot ?? false;
 
+    /// <summary>Was vorgespielt wird, auf Knopfdruck oder, wenn <see cref="PlaysRoot"/>, von selbst.</summary>
+    [JsonIgnore]
+    public TaskSound EffectiveSound => TaskSounds.Read(Play, PlayRoot) is var sound and not TaskSound.Target ? sound : TaskSound.InSequence;
+
     [JsonIgnore]
     public bool IsDefault =>
-        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null
+        Root is null && Keys.Count == 0 && Chords.Count == 0 && Keyboard is null && Entry is null && PlayRoot is null && Play is null
         && Run.IsDefault && Unknown is not { Count: > 0 };
 
     /// <summary>
@@ -123,6 +130,7 @@ public sealed record ChordExerciseSettings : IDataSection, ITaskSettings<ChordEx
         return this with { Keyboard = keyboard, Entry = entry };
     }
 
-
     public ChordExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
+
+    public ChordExerciseSettings WithSound(TaskSound sound) => this with { Play = TaskSounds.Write(sound) };
 }

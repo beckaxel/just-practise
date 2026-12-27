@@ -30,6 +30,9 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// </summary>
     private static readonly TimeSpan Gap = TimeSpan.FromSeconds(1.15);
 
+    /// <summary>So schnell folgen die Töne eines Akkords aufeinander; bei drei oder vier dauerte es sonst zu lange.</summary>
+    private static readonly TimeSpan ChordGap = TimeSpan.FromSeconds(0.6);
+
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly ExerciseStore _store;
     private readonly DataFileKeeper<DeviceMemory> _memory;
@@ -40,7 +43,8 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private bool _ready;
     private readonly IMidi _midi;
     private long _quietUntil = long.MinValue;
-    private int? _following;
+    private readonly Queue<int> _following = [];
+    private TimeSpan _gap;
     private long _followsAt;
 
     public ExerciseSound(
@@ -167,26 +171,37 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Spielt den Grundton und danach den Ton <paramref name="semitones"/> Halbtöne darüber. Den zweiten bringt
-    /// <see cref="Tick"/>; jeder andere Ton und <see cref="CancelFollowing"/> kommen ihm zuvor.
+    /// Spielt Töne nacheinander, als Halbtöne über dem Grundton. Den ersten sofort, die übrigen bringt
+    /// <see cref="Tick"/>; jeder andere Ton und <see cref="CancelFollowing"/> kommen ihnen zuvor.
     /// </summary>
-    public void PlayInSequence(int writtenRoot, int semitones)
+    public void PlayInSequence(int writtenRoot, params IReadOnlyList<int> semitones)
     {
         var root = Saved.SoundingRoot(writtenRoot, Transposition);
-        PlayMidi([root]);
-        _following = root + semitones;
-        _followsAt = _time.GetTimestamp() + (long)(Gap.TotalSeconds * _time.TimestampFrequency);
+        CancelFollowing();
+        foreach (var step in semitones)
+        {
+            _following.Enqueue(root + step);
+        }
+
+        _gap = semitones.Count > 2 ? ChordGap : Gap;
+        PlayFollowing();
     }
 
-    /// <summary>Der zweite Ton von <see cref="PlayInSequence"/> kommt nicht mehr, z. B. weil die nächste Aufgabe dran ist.</summary>
-    public void CancelFollowing() => _following = null;
+    private void PlayFollowing()
+    {
+        Sound([_following.Dequeue()]);
+        _followsAt = _time.GetTimestamp() + (long)(_gap.TotalSeconds * _time.TimestampFrequency);
+    }
 
-    /// <summary>Spielt den zweiten Ton, wenn es so weit ist; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
+    /// <summary>Was von <see cref="PlayInSequence"/> noch fehlt, kommt nicht mehr, z. B. weil die nächste Aufgabe dran ist.</summary>
+    public void CancelFollowing() => _following.Clear();
+
+    /// <summary>Spielt den nächsten Ton, wenn es so weit ist; die Oberfläche ruft das etwa 30-mal pro Sekunde auf.</summary>
     public void Tick()
     {
-        if (_following is { } note && _time.GetTimestamp() >= _followsAt)
+        if (_following.Count > 0 && _time.GetTimestamp() >= _followsAt)
         {
-            PlayMidi([note]);
+            PlayFollowing();
         }
     }
 
@@ -202,7 +217,11 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private void PlayMidi(IReadOnlyList<int> notes)
     {
         CancelFollowing();
+        Sound(notes);
+    }
 
+    private void Sound(IReadOnlyList<int> notes)
+    {
         // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
         if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, notes, VolumeDb))
         {

@@ -41,7 +41,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         _rootGenerator = rootGenerator;
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Intervals = new IntervalSelection(settings, memory, translator, OnChosen);
-        Sound = new SoundChoice((sound, automatic) => Change(settings => settings.WithSound(sound).WithPlayRoot(automatic)));
+        Sound = new SoundChoice(Enum.GetValues<TaskSound>(), "practice.intervals.sound", (sound, automatic) => Change(settings => settings.WithSound(sound).WithPlayRoot(automatic)));
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {

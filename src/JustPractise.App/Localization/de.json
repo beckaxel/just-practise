@@ -366,6 +366,11 @@
         "5": "Synkopen kommen oft vor, auch direkt nach einer Pause."
       }
     },
+    "sound": {
+      "title": "Automatisch vorspielen",
+      "text": "Zu Beginn jeder Aufgabe.",
+      "play": "Vorspielen"
+    },
     "input": {
       "label": "Eingabe:",
       "microphone": "Mikrofon",
@@ -382,6 +387,11 @@
       "sharp": "♯ vor die nächste Note"
     },
     "chords": {
+      "sound": {
+        "root": "Nur Grundton",
+        "inSequence": "Akkordtöne nacheinander",
+        "together": "Akkordtöne gleichzeitig"
+      },
       "choose": "Wähle alle Töne.",
       "draw": "Zeichne alle Noten.",
       "title": "Akkorde",
@@ -450,9 +460,6 @@
       "intervalCount": "{count} Intervalle",
       "example": "{interval} von {root} ist {note}",
       "sound": {
-        "title": "Automatisch vorspielen",
-        "text": "Zu Beginn jeder Aufgabe.",
-        "play": "Vorspielen",
         "root": "Nur Grundton",
         "target": "Nur Zielton",
         "inSequence": "Grund- und Zielton nacheinander",

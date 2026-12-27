@@ -494,11 +494,11 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         practice.Next();
         Assert.Equal(4, _tones.Played.Count);
         var again = Create().Setup.Sound;
-        Assert.Equal((IntervalSound.Together, true), (again.Value, again.IsAutomatic));
+        Assert.Equal((TaskSound.Together, true), (again.Value, again.IsAutomatic));
 
         // Ausgeschaltet bleibt die Wahl gemerkt.
         setup.Sound.IsAutomatic = false;
-        Assert.Equal((IntervalSound.Together, false), (Create().Setup.Sound.Value, Create().Setup.Sound.IsAutomatic));
+        Assert.Equal((TaskSound.Together, false), (Create().Setup.Sound.Value, Create().Setup.Sound.IsAutomatic));
     }
 
     /// <summary>Vorgespieltes und Eingabe klingen gleich hoch, auch beim Altsax (9) und der B-Klarinette (2).</summary>
@@ -542,7 +542,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     {
         var (practice, setup, intervals) = Create();
         Choose(setup, IntervalKind.Fifth);
-        setup.Sound.Modes.Choose((int)IntervalSound.InSequence);
+        setup.Sound.Modes.Choose((int)TaskSound.InSequence);
         setup.Sound.IsAutomatic = true;
         practice.StartCommand.Execute(null);
         practice.Tick();
@@ -570,7 +570,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
         practice.StartCommand.Execute(null);
 
-        setup.Sound.Modes.Choose((int)IntervalSound.InSequence);
+        setup.Sound.Modes.Choose((int)TaskSound.InSequence);
 
         // Die nächste Aufgabe, ein anderer Ton oder das Verlassen der Übung kommen ihm zuvor.
         intervals.PlaySoundCommand.Execute(null);

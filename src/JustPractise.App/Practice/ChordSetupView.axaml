@@ -36,7 +36,10 @@
   </UserControl.Styles>
   <!-- Zwei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
   <Panel MaxWidth="640">
-    <Panel IsVisible="{Binding IsRootStep}"><pr:RootChoiceView DataContext="{Binding Roots}" /></Panel>
+    <StackPanel Spacing="16" IsVisible="{Binding IsRootStep}">
+      <pr:RootChoiceView DataContext="{Binding Roots}" />
+      <pr:SoundSetupView DataContext="{Binding Sound}" />
+    </StackPanel>
 
     <Panel IsVisible="{Binding !IsRootStep}">
     <!-- Oben die Schnellwahlen, darunter Drei- und Vierklänge -->

@@ -41,18 +41,14 @@
       <TextBlock x:Name="TaskText" Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       <TextBlock Text="{Binding ChordName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       <WrapPanel ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0">
-        <Button x:Name="PlayRoot" Classes="choice" Padding="10,0" Command="{Binding PlayRootCommand}" ToolTip.Tip="{l:Tr exercises.intervals.playRootTip}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
-            <TextBlock Text="{l:Tr exercises.intervals.playRoot}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button x:Name="PlayTarget" Classes="choice" Padding="10,0" Command="{Binding PlayTargetCommand}" ToolTip.Tip="{l:Tr exercises.chords.playChordTip}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16" />
-            <TextBlock Text="{l:Tr exercises.chords.playChord}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
+        <!-- Der Knopf spielt, was daneben gewählt ist -->
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button x:Name="PlaySound" Classes="choice" Padding="18,0" Command="{Binding PlaySoundCommand}"
+                  AutomationProperties.Name="{l:Tr practice.sound.play}" ToolTip.Tip="{l:Tr practice.sound.play}">
+            <PathIcon Data="{StaticResource PlayIcon}" Width="18" Height="18" />
+          </Button>
+          <pr:OptionDropdownView x:Name="SoundDropdown" DataContext="{Binding Options.Sound.Modes}" />
+        </StackPanel>
         <pr:OptionDropdownView x:Name="InputDropdown" Label="{l:Tr practice.input.label}" DataContext="{Binding Options.Input.Options}" />
       </WrapPanel>
       <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,4,0,0" MinHeight="44">

@@ -17,7 +17,7 @@
         <!-- Der Knopf spielt, was daneben gewählt ist -->
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button x:Name="PlaySound" Classes="choice" Padding="18,0" Command="{Binding PlaySoundCommand}"
-                  AutomationProperties.Name="{l:Tr practice.intervals.sound.play}" ToolTip.Tip="{l:Tr practice.intervals.sound.play}">
+                  AutomationProperties.Name="{l:Tr practice.sound.play}" ToolTip.Tip="{l:Tr practice.sound.play}">
             <PathIcon Data="{StaticResource PlayIcon}" Width="18" Height="18" />
           </Button>
           <pr:OptionDropdownView x:Name="SoundDropdown" DataContext="{Binding Options.Sound.Modes}" />

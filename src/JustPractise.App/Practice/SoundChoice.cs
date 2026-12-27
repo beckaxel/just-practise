@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
@@ -6,26 +5,28 @@ using JustPractise.Core.Exercises;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Was die Intervallübung vorspielt und ob es zu Beginn jeder Aufgabe von selbst klingt. Einstellungsseite und Übung
+/// Was eine Übung vorspielt und ob es zu Beginn jeder Aufgabe von selbst klingt. Einstellungsseite und Übung
 /// zeigen dieselbe Wahl.
 /// </summary>
+/// <param name="sounds">was die Übung vorspielen kann</param>
+/// <param name="texts">wo die Namen dafür stehen, z. B. <c>practice.intervals.sound</c></param>
 /// <param name="changed">Der Übende hat umgeschaltet; die Übung speichert es.</param>
-public sealed partial class SoundChoice(Action<IntervalSound, bool> changed) : ObservableObject
+public sealed partial class SoundChoice(IReadOnlyList<TaskSound> sounds, string texts, Action<TaskSound, bool> changed) : ObservableObject
 {
     private OptionList? _modes;
     private bool _loading;
 
-    /// <summary>Grundton, Zielton, beide nacheinander oder gleichzeitig.</summary>
-    public OptionList Modes => _modes ??= new OptionList(Enum.GetValues<IntervalSound>().Select(sound => (int)sound), _ => Report());
+    /// <summary>Zum Beispiel Grundton, Zielton, beide nacheinander oder gleichzeitig.</summary>
+    public OptionList Modes => _modes ??= new OptionList(sounds.Select(sound => (int)sound), _ => Report());
 
-    public IntervalSound Value => (IntervalSound)Modes.Value;
+    public TaskSound Value => (TaskSound)Modes.Value;
 
     /// <summary>Es klingt zu Beginn jeder Aufgabe von selbst.</summary>
     [ObservableProperty]
     public partial bool IsAutomatic { get; set; }
 
     /// <summary>Zeigt, was gespeichert ist, ohne es als Änderung zu melden.</summary>
-    public void Load(IntervalSound sound, bool automatic)
+    public void Load(TaskSound sound, bool automatic)
     {
         _loading = true;
         Modes.Load((int)sound);
@@ -36,7 +37,7 @@ public sealed partial class SoundChoice(Action<IntervalSound, bool> changed) : O
     public void Describe(Translator translator)
     {
         ArgumentNullException.ThrowIfNull(translator);
-        Modes.Describe(value => translator.Get($"practice.intervals.sound.{JsonNamingPolicy.CamelCase.ConvertName(((IntervalSound)value).ToString())}"));
+        Modes.Describe(value => translator.Get($"{texts}.{TaskSounds.Write((TaskSound)value)}"));
     }
 
     partial void OnIsAutomaticChanged(bool value) => Report();

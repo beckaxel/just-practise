@@ -255,6 +255,50 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     }
 
     [Fact]
+    public void PlaysTheRootOrTheChordInSequenceOrTogether()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.MinorSeventh);
+        Assert.Equal(
+            ["Nur Grundton", "Akkordtöne nacheinander", "Akkordtöne gleichzeitig"],
+            setup.Sound.Modes.Options.Select(option => option.Title));
+        Assert.Equal((TaskSound.InSequence, false), (setup.Sound.Value, setup.Sound.IsAutomatic));
+        practice.StartCommand.Execute(null);
+        Assert.Empty(_tones.Played);
+
+        chords.PlaySoundCommand.Execute(null);
+        for (var count = 1; count <= 4; count++)
+        {
+            practice.Tick();
+            Assert.Equal(count, _tones.Played.Count);
+            _time.Advance(TimeSpan.FromSeconds(0.61));
+        }
+
+        practice.Tick();
+        Assert.Equal(4, _tones.Played.Count);
+        Assert.Equal(_tones.Played.Order(), _tones.Played);
+        practice.PlayTarget();
+        Assert.Equal(_tones.Played.Take(4), _tones.Played.Skip(4));
+
+        // Umschalten klingt nicht; von selbst erst bei der nächsten Aufgabe. Ein anderer Ton beendet die Folge.
+        _tones.Played.Clear();
+        setup.Sound.IsAutomatic = true;
+        Assert.Empty(_tones.Played);
+        practice.StartCommand.Execute(null);
+        Assert.Single(_tones.Played);
+        chords.Pads.PlayKeyCommand.Execute(0);
+        _time.Advance(TimeSpan.FromSeconds(5));
+        practice.Tick();
+        Assert.Equal(2, _tones.Played.Count);
+
+        setup.Sound.Modes.Options[2].SelectCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        Assert.Equal(6, _tones.Played.Count);
+        var again = Create().Setup.Sound;
+        Assert.Equal((TaskSound.Together, true), (again.Value, again.IsAutomatic));
+    }
+
+    [Fact]
     public void NoteNamesSoundAsHighAsInThePlayedChord()
     {
         var (practice, setup, chords) = Create();

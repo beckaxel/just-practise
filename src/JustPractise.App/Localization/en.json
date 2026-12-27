@@ -366,6 +366,11 @@
         "5": "Syncopations are frequent, also right after a rest."
       }
     },
+    "sound": {
+      "title": "Play automatically",
+      "text": "At the start of every task.",
+      "play": "Play"
+    },
     "input": {
       "label": "Input:",
       "microphone": "Microphone",
@@ -382,6 +387,11 @@
       "sharp": "♯ before the next note"
     },
     "chords": {
+      "sound": {
+        "root": "Root only",
+        "inSequence": "Chord notes in sequence",
+        "together": "Chord notes together"
+      },
       "choose": "Choose all the notes.",
       "draw": "Draw all the notes.",
       "title": "Chords",
@@ -450,9 +460,6 @@
       "intervalCount": "{count} intervals",
       "example": "{interval} of {root} is {note}",
       "sound": {
-        "title": "Play automatically",
-        "text": "At the start of every task.",
-        "play": "Play",
         "root": "Root only",
         "target": "Target only",
         "inSequence": "Root and target in sequence",

@@ -133,13 +133,13 @@ public sealed class IntervalExerciseTests
     {
         var settings = IntervalExerciseSettings.Default;
 
-        Assert.All(Enum.GetValues<IntervalSound>(), sound => Assert.Equal(sound, settings.WithSound(sound).EffectiveSound));
-        Assert.Equal("inSequence", settings.WithSound(IntervalSound.InSequence).Play);
-        Assert.Equal(IntervalSound.InSequence, settings.EffectiveSound);
-        Assert.Equal(IntervalSound.Root, (settings with { PlayRoot = true }).EffectiveSound); // wie bisher gespeichert
-        Assert.False(settings.WithSound(IntervalSound.Together).PlaysRoot);
-        Assert.Equal(IntervalSound.Together, settings.WithSound(IntervalSound.Together).WithPlayRoot(true).WithPlayRoot(false).EffectiveSound);
-        Assert.Equal(IntervalSound.InSequence, (settings with { Play = "backwards" }).EffectiveSound);
+        Assert.All(Enum.GetValues<TaskSound>(), sound => Assert.Equal(sound, settings.WithSound(sound).EffectiveSound));
+        Assert.Equal("inSequence", settings.WithSound(TaskSound.InSequence).Play);
+        Assert.Equal(TaskSound.InSequence, settings.EffectiveSound);
+        Assert.Equal(TaskSound.Root, (settings with { PlayRoot = true }).EffectiveSound); // wie bisher gespeichert
+        Assert.False(settings.WithSound(TaskSound.Together).PlaysRoot);
+        Assert.Equal(TaskSound.Together, settings.WithSound(TaskSound.Together).WithPlayRoot(true).WithPlayRoot(false).EffectiveSound);
+        Assert.Equal(TaskSound.InSequence, (settings with { Play = "backwards" }).EffectiveSound);
     }
 
     [Fact]

@@ -8,7 +8,7 @@ namespace JustPractise.App.Practice;
 
 /// <summary>
 /// Die Einstellungen der Akkordübung in zwei Schritten wie bei den Intervallen: erst der Grundton, dann die Akkorde (je
-/// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, womit man antwortet.
+/// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was vorgespielt wird und womit man antwortet.
 /// </summary>
 public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 {
@@ -32,6 +32,10 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Chords = new ChordSelection(OnChosen);
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
+        Sound = new SoundChoice(
+            [TaskSound.Root, TaskSound.InSequence, TaskSound.Together],
+            "practice.chords.sound",
+            (sound, automatic) => Change(settings => settings.WithSound(sound).WithPlayRoot(automatic)));
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
@@ -39,11 +43,13 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
                 Roots.Describe();
                 Chords.Describe(translator);
                 Input.Describe(translator);
+                Sound.Describe(translator);
                 Show();
             }
         };
         Chords.Describe(translator);
         Input.Describe(translator);
+        Sound.Describe(translator);
         Load();
     }
 
@@ -67,6 +73,9 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 
     /// <summary>Womit man antwortet; umgeschaltet wird das in der Übung selbst.</summary>
     public InputChoice Input { get; }
+
+    /// <summary>Was vorgespielt wird, und ob von selbst.</summary>
+    public SoundChoice Sound { get; }
 
     [ObservableProperty]
     public partial bool IsComplete { get; private set; }
@@ -97,6 +106,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         Roots.Load(settings.Roots);
         Chords.Show(settings.EffectiveChords);
         Input.Load(settings.EffectiveInput);
+        Sound.Load(settings.EffectiveSound, settings.PlaysRoot);
         _applying = false;
         Show();
     }

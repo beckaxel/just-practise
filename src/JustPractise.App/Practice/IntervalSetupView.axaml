@@ -11,17 +11,7 @@
   <Panel>
     <StackPanel MaxWidth="640" Spacing="16" IsVisible="{Binding IsRootStep}">
       <pr:RootChoiceView DataContext="{Binding Roots}" />
-      <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-      <WrapPanel ItemSpacing="24" LineSpacing="8">
-        <CheckBox x:Name="PlaysAutomatically" MinHeight="48" IsChecked="{Binding Sound.IsAutomatic}">
-          <StackPanel Spacing="1">
-            <TextBlock Text="{l:Tr practice.intervals.sound.title}" FontSize="16" />
-            <TextBlock Classes="explain" Text="{l:Tr practice.intervals.sound.text}" />
-          </StackPanel>
-        </CheckBox>
-        <pr:OptionDropdownView x:Name="SoundDropdown" Width="320" DataContext="{Binding Sound.Modes}"
-                               IsEnabled="{Binding $parent[pr:IntervalSetupView].((pr:IntervalSetup)DataContext).Sound.IsAutomatic}" />
-      </WrapPanel>
+      <pr:SoundSetupView DataContext="{Binding Sound}" />
     </StackPanel>
 
     <StackPanel x:Name="IntervalStep" MaxWidth="860" Spacing="8" IsVisible="{Binding !IsRootStep}">

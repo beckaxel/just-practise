@@ -182,6 +182,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     {
         if (_history.Look(direction))
         {
+            Sound.CancelFollowing();
             Input.Restart();
             Show();
         }
@@ -194,22 +195,34 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     }
 
     /// <summary>Spielt den Grundton, klingend in der gewählten Lage.</summary>
-    [RelayCommand]
-    public void PlayRoot()
-    {
-        if (Shown?.Task is { } task)
-        {
-            Sound.Play(task.Root.Pitch, 0);
-        }
-    }
+    public void PlayRoot() => Play(TaskSound.Root);
 
     /// <summary>Spielt alle Töne des Akkords zugleich, auch schon vorher.</summary>
+    public void PlayTarget() => Play(TaskSound.Together);
+
+    /// <summary>Spielt, was im Dropdown neben dem Knopf gewählt ist.</summary>
     [RelayCommand]
-    public void PlayTarget()
+    private void PlaySound() => Play(_setup.Sound.Value);
+
+    private void Play(TaskSound sound)
     {
-        if (Shown?.Task is { } task)
+        if (Shown?.Task is not { } task)
         {
-            Sound.Play(task.Root.Pitch, Chords.Steps(task.Kind).Select(step => step.Semitones));
+            return;
+        }
+
+        int[] steps = [.. Chords.Steps(task.Kind).Select(step => step.Semitones)];
+        switch (sound)
+        {
+            case TaskSound.Root:
+                Sound.Play(task.Root.Pitch, 0);
+                break;
+            case TaskSound.InSequence:
+                Sound.PlayInSequence(task.Root.Pitch, steps);
+                break;
+            default:
+                Sound.Play(task.Root.Pitch, steps);
+                break;
         }
     }
 
@@ -217,13 +230,20 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     private int KeyOf(SpelledNote note) =>
         Shown?.Task is { } task && note.Pitch < task.Root.Pitch ? note.Pitch + 12 : note.Pitch;
 
-    public void Tick() => Input.Read(Answer);
+    public void Tick()
+    {
+        Sound.Tick(); // vor dem Mikrofon, damit es den folgenden Ton nicht hört
+        Input.Read(Answer);
+    }
+
+    public void Pause() => Sound.CancelFollowing();
 
     public void OnTranspositionChanged() => Show();
 
     /// <summary>Merkt sich den Durchlauf und stellt die Aufgabe, die dran ist; nach der letzten bleibt sie stehen.</summary>
     private void Go(PracticeRun run)
     {
+        Sound.CancelFollowing();
         _store.Update(all => all.Chords.Run == run ? all : all with { Chords = all.Chords with { Run = run } });
         if (!run.IsOpen || ChordTask.FromFile(run.Current, _rootGenerator.FlatSixth) is not { } task)
         {
@@ -234,6 +254,10 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         Pads.Clear();
         Input.Restart();
         Show();
+        if (_setup.Sound.IsAutomatic)
+        {
+            PlaySound();
+        }
     }
 
     /// <summary>Ein gespielter Ton oder eine Taste: zählt nur die Tonhöhe, in jeder Oktave.</summary>

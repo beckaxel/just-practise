@@ -134,7 +134,7 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     /// <summary>Was vorgespielt wird, auf Knopfdruck oder, wenn <see cref="PlaysRoot"/>, von selbst.</summary>
     [JsonIgnore]
-    public IntervalSound EffectiveSound => IntervalSounds.Read(Play, PlayRoot);
+    public TaskSound EffectiveSound => TaskSounds.Read(Play, PlayRoot);
 
     [JsonIgnore]
     internal ToneSettings OldTones => new() { Range = Range, VolumeDb = VolumeDb, KeyboardSound = KeyboardSound };
@@ -195,7 +195,7 @@ public sealed record IntervalExerciseSettings : IDataSection, ITaskSettings<Inte
 
     public IntervalExerciseSettings WithPlayRoot(bool play) => this with { PlayRoot = play ? true : null };
 
-    public IntervalExerciseSettings WithSound(IntervalSound sound) => this with { Play = IntervalSounds.Write(sound) };
+    public IntervalExerciseSettings WithSound(TaskSound sound) => this with { Play = TaskSounds.Write(sound) };
 }
 
 /// <summary>

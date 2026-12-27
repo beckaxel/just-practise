@@ -178,17 +178,17 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     /// <summary>Spielt den Grundton, klingend in der gewählten Lage.</summary>
     [RelayCommand]
-    public void PlayRoot() => Play(IntervalSound.Root);
+    public void PlayRoot() => Play(TaskSound.Root);
 
     /// <summary>Spielt den Zielton im gefragten Abstand über dem Grundton, auch schon vor der Antwort.</summary>
     [RelayCommand]
-    public void PlayTarget() => Play(IntervalSound.Target);
+    public void PlayTarget() => Play(TaskSound.Target);
 
     /// <summary>Spielt, was im Dropdown neben dem Knopf gewählt ist.</summary>
     [RelayCommand]
     private void PlaySound() => Play(_setup.Sound.Value);
 
-    private void Play(IntervalSound sound)
+    private void Play(TaskSound sound)
     {
         if (Shown?.Task is not { } task)
         {
@@ -198,17 +198,17 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         var semitones = Intervals.Step(task.Interval).Semitones;
         switch (sound)
         {
-            case IntervalSound.Root:
+            case TaskSound.Root:
                 Sound.Play(task.Root.Pitch, 0);
                 break;
-            case IntervalSound.Target:
+            case TaskSound.Target:
                 Sound.Play(task.Root.Pitch, semitones);
                 break;
-            case IntervalSound.Together:
+            case TaskSound.Together:
                 Sound.Play(task.Root.Pitch, new[] { 0, semitones }.Distinct());
                 break;
-            case IntervalSound.InSequence:
-                Sound.PlayInSequence(task.Root.Pitch, semitones);
+            case TaskSound.InSequence:
+                Sound.PlayInSequence(task.Root.Pitch, 0, semitones);
                 break;
         }
     }
@@ -234,7 +234,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public void Tick()
     {
-        Sound.Tick(); // vor dem Mikrofon, damit es den zweiten Ton nicht hört
+        Sound.Tick(); // vor dem Mikrofon, damit es den folgenden Ton nicht hört
         Input.Read(AnswerPlayed);
     }
 
