@@ -84,7 +84,7 @@ public sealed record IntervalTask(SpelledNote Root, IntervalKind Interval, Spell
 
     /// <summary>
     /// Prüft einen gespielten Ton als Tonklasse (0 = C), so wie das Instrument ihn liest. Klingt der Zielton wie der
-    /// Grundton (♭♭2, ♯7, 8, ♭♭9), ist der die richtige Antwort.
+    /// Grundton (1, ♭♭2, ♯7, 8, ♭♭9, ♯14), ist der die richtige Antwort.
     /// </summary>
     public IntervalAnswer Check(int pitch)
     {

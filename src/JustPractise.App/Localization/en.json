@@ -292,6 +292,8 @@
     "example": "Example",
     "all": "all",
     "none": "none",
+    "more": "More",
+    "less": "Less",
     "simple": "Simple",
     "expert": "Expert",
     "scales": {
@@ -393,7 +395,11 @@
       "minor": "minor",
       "major": "major",
       "perfect": "perfect",
+      "augmented": "augmented",
+      "diminished": "diminished",
+      "moreTip": "Show or hide augmented and diminished intervals and all above the octave",
       "degrees": {
+        "prime": "Unison",
         "second": "Second",
         "third": "Third",
         "fourth": "Fourth",
@@ -405,12 +411,23 @@
         "tenth": "Tenth",
         "eleventh": "Eleventh",
         "twelfth": "Twelfth",
-        "thirteenth": "Thirteenth"
+        "thirteenth": "Thirteenth",
+        "fourteenth": "Fourteenth"
       },
-      "triads": "triad tones",
-      "sevenths": "seventh chords",
-      "octave": "up to the octave",
-      "extended": "with extensions",
+      "presets": {
+        "none": "None",
+        "triads": "Triad tones",
+        "chordTones": "Chord tones",
+        "all": "All",
+        "own": "Your own choice",
+        "tip": "Choose, save or delete a preset",
+        "saveAs": "Save the current choice as",
+        "name": "Name",
+        "save": "Save",
+        "replace": "Replace",
+        "remove": "Delete preset",
+        "confirmRemove": "Delete?"
+      },
       "autoRoot": "Auto",
       "autoRootTip": "Play the root by itself at the start of every task",
       "soundsAlike": "{played} sounds the same · right is {note}",
@@ -462,8 +479,8 @@
       "ownChoice": "Your own choice of intervals.",
       "level": {
         "1": "Triad tones: ♭3, 3, 5.",
-        "2": "Plus the tones of seventh chords: 6, ♭7, 7.",
-        "3": "All up to the octave: plus ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
+        "2": "Plus the tones of seventh chords: ♭7, 7.",
+        "3": "All up to the octave: plus ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6, 6.",
         "4": "Plus the tensions 9, 11 and 13.",
         "5": "Plus the altered tensions ♭9, ♯9, ♯11, ♭13: all."
       },
@@ -560,6 +577,8 @@
       "minorSixth": "minor sixth chord"
     },
     "interval": {
+      "prime": "perfect unison",
+      "sharpPrime": "augmented unison",
       "doubleFlatSecond": "diminished second",
       "flatSecond": "minor second",
       "second": "major second",
@@ -582,7 +601,9 @@
       "flatSeventh": "minor seventh",
       "seventh": "major seventh",
       "sharpSeventh": "augmented seventh",
+      "flatOctave": "diminished octave",
       "octave": "perfect octave",
+      "sharpOctave": "augmented octave",
       "doubleFlatNinth": "diminished ninth",
       "flatNinth": "minor ninth",
       "ninth": "major ninth",
@@ -600,7 +621,11 @@
       "doubleFlatThirteenth": "diminished thirteenth",
       "flatThirteenth": "minor thirteenth",
       "thirteenth": "major thirteenth",
-      "sharpThirteenth": "augmented thirteenth"
+      "sharpThirteenth": "augmented thirteenth",
+      "doubleFlatFourteenth": "diminished fourteenth",
+      "flatFourteenth": "minor fourteenth",
+      "fourteenth": "major fourteenth",
+      "sharpFourteenth": "augmented fourteenth"
     }
   },
   "header": {

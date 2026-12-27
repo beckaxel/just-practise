@@ -268,7 +268,7 @@ public sealed class IntervalExerciseViewModelTests : IAsyncDisposable
         exercise.Options.Kinds.Single(choice => choice.Value.Equals(IntervalKind.Ninth)).IsSelected = true;
 
         Assert.Null(_settings.Value.Exercises.Intervals.Level);
-        Assert.Equal(7, _settings.Value.Exercises.Intervals.EffectiveIntervals.Count);
+        Assert.Equal(6, _settings.Value.Exercises.Intervals.EffectiveIntervals.Count);
         Assert.DoesNotContain(exercise.Options.Levels, level => level.IsSelected);
     }
 

@@ -292,6 +292,8 @@
     "example": "Beispiel",
     "all": "alle",
     "none": "keine",
+    "more": "Mehr",
+    "less": "Weniger",
     "simple": "Einfach",
     "expert": "Experte",
     "scales": {
@@ -393,7 +395,11 @@
       "minor": "klein",
       "major": "groß",
       "perfect": "rein",
+      "augmented": "übermäßig",
+      "diminished": "vermindert",
+      "moreTip": "Übermäßige und verminderte Intervalle und alle über der Oktave ein- oder ausblenden",
       "degrees": {
+        "prime": "Prime",
         "second": "Sekunde",
         "third": "Terz",
         "fourth": "Quarte",
@@ -405,12 +411,23 @@
         "tenth": "Dezime",
         "eleventh": "Undezime",
         "twelfth": "Duodezime",
-        "thirteenth": "Tredezime"
+        "thirteenth": "Tredezime",
+        "fourteenth": "Quartdezime"
       },
-      "triads": "Dreiklangstöne",
-      "sevenths": "Vierklangstöne",
-      "octave": "bis zur Oktave",
-      "extended": "mit Optionen",
+      "presets": {
+        "none": "Keine",
+        "triads": "Dreiklangstöne",
+        "chordTones": "Akkordtöne",
+        "all": "Alle",
+        "own": "Eigene Auswahl",
+        "tip": "Vorlage wählen, speichern oder löschen",
+        "saveAs": "Jetzige Auswahl speichern als",
+        "name": "Name",
+        "save": "Speichern",
+        "replace": "Ersetzen",
+        "remove": "Vorlage löschen",
+        "confirmRemove": "Löschen?"
+      },
       "autoRoot": "Auto",
       "autoRootTip": "Grundton zu Beginn jeder Aufgabe von selbst spielen",
       "soundsAlike": "{played} klingt gleich · richtig ist {note}",
@@ -462,8 +479,8 @@
       "ownChoice": "Eigene Auswahl an Intervallen.",
       "level": {
         "1": "Dreiklangstöne: ♭3, 3, 5.",
-        "2": "Dazu die Töne der Vierklänge: 6, ♭7, 7.",
-        "3": "Alle bis zur Oktave: dazu ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6.",
+        "2": "Dazu die Töne der Vierklänge: ♭7, 7.",
+        "3": "Alle bis zur Oktave: dazu ♭2, 2, 4, ♯4, ♭5, ♯5, ♭6, 6.",
         "4": "Dazu die Optionen 9, 11 und 13.",
         "5": "Dazu die alterierten Optionen ♭9, ♯9, ♯11, ♭13: alle."
       },
@@ -560,6 +577,8 @@
       "minorSixth": "Moll mit großer Sexte"
     },
     "interval": {
+      "prime": "reine Prime",
+      "sharpPrime": "übermäßige Prime",
       "doubleFlatSecond": "verminderte Sekunde",
       "flatSecond": "kleine Sekunde",
       "second": "große Sekunde",
@@ -582,7 +601,9 @@
       "flatSeventh": "kleine Septime",
       "seventh": "große Septime",
       "sharpSeventh": "übermäßige Septime",
+      "flatOctave": "verminderte Oktave",
       "octave": "reine Oktave",
+      "sharpOctave": "übermäßige Oktave",
       "doubleFlatNinth": "verminderte None",
       "flatNinth": "kleine None",
       "ninth": "große None",
@@ -600,7 +621,11 @@
       "doubleFlatThirteenth": "verminderte Tredezime",
       "flatThirteenth": "kleine Tredezime",
       "thirteenth": "große Tredezime",
-      "sharpThirteenth": "übermäßige Tredezime"
+      "sharpThirteenth": "übermäßige Tredezime",
+      "doubleFlatFourteenth": "verminderte Quartdezime",
+      "flatFourteenth": "kleine Quartdezime",
+      "fourteenth": "große Quartdezime",
+      "sharpFourteenth": "übermäßige Quartdezime"
     }
   },
   "header": {

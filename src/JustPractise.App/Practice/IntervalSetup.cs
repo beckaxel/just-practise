@@ -3,6 +3,8 @@ using JustPractise.App.Exercises;
 using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.Core.Exercises;
+using JustPractise.Core.Settings;
+using JustPractise.Storage;
 
 namespace JustPractise.App.Practice;
 
@@ -21,8 +23,15 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
+    /// <param name="settings">hier stehen die eigenen Vorlagen für Intervalle</param>
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
-    public IntervalSetup(ExerciseStore store, Translator translator, RootGeneratorViewModel rootGenerator)
+    /// <param name="memory">merkt sich, ob „Mehr“ aufgeklappt ist</param>
+    public IntervalSetup(
+        ExerciseStore store,
+        DataFileKeeper<AppSettings> settings,
+        Translator translator,
+        RootGeneratorViewModel rootGenerator,
+        DataFileKeeper<DeviceMemory> memory)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(translator);
@@ -31,7 +40,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         _translator = translator;
         _rootGenerator = rootGenerator;
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
-        Intervals = new IntervalSelection(OnChosen);
+        Intervals = new IntervalSelection(settings, memory, translator, OnChosen);
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
         translator.PropertyChanged += (_, e) =>
         {
@@ -98,18 +107,18 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         var settings = Value;
         _applying = true;
         Roots.Load(settings.Roots);
-        Intervals.Show(settings.EffectiveIntervals, settings.Expert ?? false);
+        Intervals.Show(settings.EffectiveIntervals);
         PlaysRoot = settings.PlaysRoot;
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
     }
 
-    /// <summary>Grundtöne oder Intervalle wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>
+    /// <summary>Grundtöne oder Intervalle wurden an- oder abgewählt; ist keines zu sehen, bleibt die gespeicherte Wahl.</summary>
     private void OnChosen()
     {
-        var intervals = Intervals.Selected.Count > 0 ? Intervals.Stored : [];
-        Change(value => value.WithRoots(Roots.Store).WithIntervals(intervals).WithExpert(Intervals.IsExpert));
+        var intervals = Intervals.Selected.Count > 0 ? Intervals.Remembered : [];
+        Change(value => value.WithRoots(Roots.Store).WithIntervals(intervals));
     }
 
     partial void OnPlaysRootChanged(bool value) => Change(settings => settings.WithPlayRoot(value));

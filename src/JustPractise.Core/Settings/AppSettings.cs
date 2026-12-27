@@ -35,6 +35,9 @@ public sealed record AppSettings
 
     public ExerciseSettings Exercises { get; init; } = ExerciseSettings.Default;
 
+    /// <summary>Eigene Vorlagen der Intervallübung, für alle Instrumente.</summary>
+    public IReadOnlyList<IntervalPreset> IntervalPresets { get; init; } = [];
+
     /// <summary>
     /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
     /// <c>tuner</c>; ohne Angabe die Grundeinstellung.
@@ -43,6 +46,21 @@ public sealed record AppSettings
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Speichert eine Vorlage; heißt schon eine so, wird sie an ihrer Stelle ersetzt.</summary>
+    public AppSettings WithIntervalPreset(IntervalPreset preset)
+    {
+        ArgumentNullException.ThrowIfNull(preset);
+        return this with
+        {
+            IntervalPresets = IntervalPresets.Any(other => other.IsNamed(preset.Name))
+                ? [.. IntervalPresets.Select(other => other.IsNamed(preset.Name) ? preset : other)]
+                : [.. IntervalPresets, preset],
+        };
+    }
+
+    public AppSettings WithoutIntervalPreset(string name) =>
+        this with { IntervalPresets = [.. IntervalPresets.Where(preset => !preset.IsNamed(name))] };
 
     /// <summary>Das Metronom eines Instruments; <c>null</c> für das Hauptinstrument.</summary>
     public MetronomeSettings MetronomeFor(string? instrument) => instrument is null

@@ -62,6 +62,10 @@ public sealed class PracticeRunTests
     [InlineData(0, IntervalKind.SharpThird, "E♯")]
     [InlineData(0, IntervalKind.FlatFourth, "F♭")]
     [InlineData(0, IntervalKind.DoubleFlatThirteenth, "A♭♭ (= G)")]
+    [InlineData(0, IntervalKind.FlatFourteenth, "B♭")]
+    [InlineData(3, IntervalKind.Prime, "E♭")]
+    [InlineData(0, IntervalKind.SharpPrime, "C♯")]
+    [InlineData(0, IntervalKind.FlatOctave, "C♭")]
     [InlineData(11, IntervalKind.SharpSixth, "G♯♯ (= A)")]
     [InlineData(1, IntervalKind.DoubleFlatSixth, "B♭♭♭ (= A♭)")]
     public void SpellsRareIntervalsAndSaysWhichNoteItIs(int root, IntervalKind interval, string expected) =>

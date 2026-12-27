@@ -51,7 +51,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
         var input = new ExerciseInput(_settings, store, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var scaleSetup = new ScaleSetup(store, translator, cards, _memory, _scope);
-        var setup = new IntervalSetup(store, translator, cards);
+        var setup = new IntervalSetup(store, _settings, translator, cards, _memory);
         var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new Random(2));
         var practice = new PracticeViewModel(
             translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals]);
@@ -63,19 +63,21 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     /// <summary>Selbst gewählte Grundtöne C und G, dazu nur diese Intervalle.</summary>
     private static void Choose(IntervalSetup setup, params IntervalKind[] intervals)
     {
-        setup.Intervals.UseExpertCommand.Execute(null);
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
         foreach (var root in setup.Roots.Circle.Keys.Where(root => root.Key is 0 or 7))
         {
             root.ToggleCommand.Execute(null);
         }
 
-        setup.Intervals.SelectNoneCommand.Execute(null);
-        foreach (var choice in setup.Intervals.Simple.Concat(setup.Intervals.Extensions).SelectMany(column => column.Choices))
+        Pick(setup.Intervals, "Keine");
+        foreach (var choice in setup.Intervals.Columns.Concat(setup.Intervals.Extensions).SelectMany(column => column.Choices))
         {
             choice.IsSelected = intervals.Contains((IntervalKind)choice.Value);
         }
     }
+
+    private static void Pick(IntervalSelection selection, string preset) =>
+        selection.Presets.SelectCommand.Execute(selection.Presets.Items.Single(item => item.Label == preset));
 
     private static IntervalTask Current(IntervalPractice intervals) => IntervalTask.FromFile(intervals.Run.Current, false)!;
 
@@ -92,17 +94,18 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         await _settings.FlushAsync();
         Assert.False(File.Exists(_directory.File("settings.json"))); // nur ansehen speichert nichts
         practice.NextStepCommand.Execute(null);
-        Assert.Equal("72 Aufgaben", practice.CountText);
-        Assert.Equal("alle Grundtöne · 6 Intervalle", setup.Summary);
+        Assert.Equal("60 Aufgaben", practice.CountText);
+        Assert.Equal("alle Grundtöne · 5 Intervalle", setup.Summary);
         Assert.Equal(
-            ["♯2,2,♭2,♭♭2", "♯3,3,♭3,♭♭3", "♯4,4,♭4", "♯5,5,♭5", "♯6,6,♭6,♭♭6", "♯7,7,♭7,♭♭7", "8", "♯9,9,♭9,♭♭9", "♯10,10,♭10,♭♭10", "♯11,11,♭11", "♯12,12,♭12", "♯13,13,♭13,♭♭13"],
-            setup.Intervals.Simple.Concat(setup.Intervals.Extensions).Select(column => string.Join(",", column.Choices.Select(choice => choice.Label))));
-        Assert.Equal("kleine Terz", setup.Intervals.Simple[1].Minor!.Description);
-        Assert.True(setup.Intervals.IsSevenths);
+            ["♯1,1", "♯2,2,♭2,♭♭2", "♯3,3,♭3,♭♭3", "♯4,4,♭4", "♯5,5,♭5", "♯6,6,♭6,♭♭6", "♯7,7,♭7,♭♭7", "♯8,8,♭8",
+             "♯8,8,♭8", "♯9,9,♭9,♭♭9", "♯10,10,♭10,♭♭10", "♯11,11,♭11", "♯12,12,♭12", "♯13,13,♭13,♭♭13", "♯14,14,♭14,♭♭14"],
+            setup.Intervals.Columns.Concat(setup.Intervals.Extensions).Select(column => string.Join(",", column.Choices.Select(choice => choice.Label))));
+        Assert.Equal("kleine Terz", setup.Intervals.Columns[2].Minor!.Description);
+        Assert.Equal(Intervals.ForLevel(2), setup.Intervals.Selected);
 
         Choose(setup, IntervalKind.FlatSeventh);
         Assert.Equal(("C, G · ♭7", "♭7 von C ist B", "2 Aufgaben"), (setup.Summary, setup.ExampleText, practice.CountText));
-        setup.Intervals.SelectNoneCommand.Execute(null);
+        Pick(setup.Intervals, "Keine");
         Assert.Equal((false, "Wähle mindestens ein Intervall."), (practice.StartCommand.CanExecute(null), practice.CountText));
 
         // Die letzte gültige Wahl und die gewählte Übung bleiben gemerkt.
@@ -127,7 +130,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.Equal(2, _tones.Played.Count);
 
         practice.ChangeSetupCommand.Execute(null);
-        setup.Intervals.SelectAllCommand.Execute(null);
+        Pick(setup.Intervals, "Alle");
         setup.Roots.Circle.SelectAllCommand.Execute(null);
         practice.PlayRoot();
         intervals.OnTranspositionChanged();
@@ -138,19 +141,23 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     public void QuickChoicesSelectSensibleGroups()
     {
         var setup = Create().Setup.Intervals;
-        setup.UseExpertCommand.Execute(null);
-        setup.SelectTriadsCommand.Execute(null);
+        Pick(setup, "Dreiklangstöne");
         Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fifth], setup.Selected);
-        Assert.Equal((true, false), (setup.IsTriads, setup.IsSevenths));
-        setup.Simple[0].Major!.IsSelected = true;
-        Assert.False(setup.IsTriads); // eigene Auswahl
-        setup.SelectOctaveCommand.Execute(null);
-        Assert.Equal((14, true), (setup.Selected.Count, setup.IsOctave));
-        setup.SelectExtendedCommand.Execute(null);
-        Assert.Equal((21, true), (setup.Selected.Count, setup.IsExtended));
-        setup.SelectAllCommand.Execute(null);
-        Assert.Equal((41, true, false), (setup.Selected.Count, setup.IsAll, setup.IsExtended));
-        Assert.Equal(41, Create().Setup.Intervals.Selected.Count);
+        Assert.Equal("Dreiklangstöne", setup.Presets.CurrentText);
+        setup.Columns[1].Major!.IsSelected = true;
+        Assert.Equal("Eigene Auswahl", setup.Presets.CurrentText);
+        Pick(setup, "Akkordtöne");
+        Assert.Equal((5, "Akkordtöne"), (setup.Selected.Count, setup.Presets.CurrentText));
+        setup.More.ToggleCommand.Execute(null);
+        Assert.Equal("Eigene Auswahl", setup.Presets.CurrentText); // aufgeklappt gehören die Optionen dazu
+        Pick(setup, "Akkordtöne");
+        Assert.Equal(["♭3", "3", "5", "♭7", "7", "♭9", "9", "11", "♭13", "13"], setup.Selected.Select(Intervals.Symbol));
+        Assert.Equal("Akkordtöne", setup.Presets.CurrentText);
+        setup.More.ToggleCommand.Execute(null);
+        Assert.Equal((5, "Akkordtöne"), (setup.Selected.Count, setup.Presets.CurrentText));
+        Pick(setup, "Alle");
+        Assert.Equal((12, "Alle"), (setup.Selected.Count, setup.Presets.CurrentText));
+        Assert.Equal(12, Create().Setup.Intervals.Selected.Count);
     }
 
     [Fact]
@@ -166,7 +173,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.Equal("", practice.CountText);
 
         practice.NextStepCommand.Execute(null);
-        Assert.Equal(("Schritt 2 von 2", "6 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
+        Assert.Equal(("Schritt 2 von 2", "5 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
         practice.StartCommand.Execute(null);
         Assert.Equal(3, Current(intervals).Root.Pitch);
         _cards.Draw();
@@ -193,36 +200,110 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         Assert.Equal((true, false, false), (practice.CanResume, practice.ShowsNextStep, practice.IsLastStep));
         practice.ResumeCommand.Execute(null);
-        Assert.Equal("Aufgabe 2 von 6", practice.ProgressText);
+        Assert.Equal("Aufgabe 2 von 5", practice.ProgressText);
     }
 
     [Fact]
-    public void TheSimpleModeOffersOnlyMajorMinorAndPerfectUpToTheOctave()
+    public async Task OwnPresetsAreNamedSavedReplacedAndRemoved()
     {
         var setup = Create().Setup.Intervals;
-        Assert.False(setup.IsExpert);
-        setup.SelectAllCommand.Execute(null);
-        Assert.Equal(["♭2", "2", "♭3", "3", "4", "5", "♭6", "6", "♭7", "7", "8"], setup.Selected.Select(Intervals.Symbol));
-        Assert.Equal((true, "Oktave"), (setup.IsAll, setup.Simple[^1].Title));
+        var presets = setup.Presets;
+        Assert.Equal(["Keine", "Dreiklangstöne", "Akkordtöne", "Alle"], presets.Items.Select(item => item.Label));
+        Assert.False(presets.SaveCommand.CanExecute(null)); // ohne Namen
+        presets.NewName = " akkordtöne ";
+        Assert.False(presets.SaveCommand.CanExecute(null)); // mitgelieferte sind unveränderlich
+        presets.RemoveCommand.Execute(presets.Items[1]);
+        presets.RemoveCommand.Execute(presets.Items[1]);
+        Assert.Equal(4, presets.Items.Count);
 
-        // Was nur Experten sehen, zählt einfach nicht mit, ist beim Zurückwechseln aber noch da, auch nach einem Neustart.
-        setup.UseExpertCommand.Execute(null);
-        Assert.False(setup.IsAll);
-        setup.Simple[2].Augmented!.IsSelected = true;
-        setup.UseSimpleCommand.Execute(null);
-        setup.SelectTriadsCommand.Execute(null);
-        Assert.Equal((3, true), (setup.Selected.Count, setup.IsTriads));
+        setup.More.ToggleCommand.Execute(null);
+        Pick(setup, "Keine");
+        presets.NewName = "Farben";
+        Assert.False(presets.SaveCommand.CanExecute(null)); // ohne Intervall
+        setup.Columns[3].Augmented!.IsSelected = true;
+        setup.Extensions[1].Major!.IsSelected = true;
+        presets.SaveCommand.Execute(null);
+        Assert.Equal(("Farben", "", 5), (presets.CurrentText, presets.NewName, presets.Items.Count));
+
+        // Nach einem Neustart noch da; „Mehr“ klappt auf, damit alles davon zu sehen ist.
+        setup.More.ToggleCommand.Execute(null);
+        await _settings.FlushAsync();
+        _settings = Open();
         setup = Create().Setup.Intervals;
-        Assert.Equal((false, 3), (setup.IsExpert, setup.Selected.Count));
-        setup.UseExpertCommand.Execute(null);
-        Assert.Equal([IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.SharpFourth, IntervalKind.Fifth], setup.Selected);
+        presets = setup.Presets;
+        Pick(setup, "Dreiklangstöne");
+        Pick(setup, "Farben");
+        Assert.Equal((true, "Farben"), (setup.More.IsOpen, presets.CurrentText));
+        Assert.Equal([IntervalKind.SharpFourth, IntervalKind.Ninth], setup.Selected);
 
-        // Bliebe einfach nichts übrig, sind es die Töne der Vierklänge.
-        setup.SelectNoneCommand.Execute(null);
-        setup.Extensions[0].Major!.IsSelected = true;
-        setup.UseSimpleCommand.Execute(null);
-        Assert.True(setup.IsSevenths);
-        Assert.True(Create().Setup.Intervals.IsSevenths);
+        // Derselbe Name ersetzt, auch anders geschrieben.
+        setup.Extensions[1].Major!.IsSelected = false;
+        presets.NewName = "farben";
+        Assert.True(presets.Replaces);
+        presets.SaveCommand.Execute(null);
+        Assert.Equal((5, "farben"), (presets.Items.Count, presets.CurrentText));
+        Assert.Equal([IntervalKind.SharpFourth], Assert.Single(_settings.Value.IntervalPresets).Kinds);
+
+        // Gelöscht wird erst beim zweiten Tipp; die Auswahl bleibt.
+        presets.RemoveCommand.Execute(presets.Items[4]);
+        Assert.Equal((5, true), (presets.Items.Count, presets.Items[4].IsRemoving));
+        presets.Open();
+        Assert.False(presets.Items[4].IsRemoving);
+        presets.RemoveCommand.Execute(presets.Items[4]);
+        presets.RemoveCommand.Execute(presets.Items[4]);
+        Assert.Equal((4, "Eigene Auswahl", 1), (presets.Items.Count, presets.CurrentText, setup.Selected.Count));
+        Assert.Empty(_settings.Value.IntervalPresets);
+    }
+
+    [Fact]
+    public void OffersMajorMinorAndPerfectUpToTheOctaveUnlessUnfolded()
+    {
+        var setup = Create().Setup.Intervals;
+        Pick(setup, "Alle");
+        Assert.Equal(["1", "♭2", "2", "♭3", "3", "4", "5", "♭6", "6", "♭7", "7", "8"], setup.Selected.Select(Intervals.Symbol));
+        Assert.Equal(("Alle", "Oktave"), (setup.Presets.CurrentText, setup.Columns[^1].Title));
+    }
+
+    [Fact]
+    public void MoreAddsRareIntervalsAndThoseAboveTheOctave()
+    {
+        var setup = Create().Setup.Intervals;
+        Pick(setup, "Alle");
+        Assert.Equal((false, 12, "Alle"), (setup.More.IsOpen, setup.Selected.Count, setup.Presets.CurrentText));
+
+        setup.More.ToggleCommand.Execute(null);
+        Assert.Equal("Eigene Auswahl", setup.Presets.CurrentText); // jetzt stehen mehr da
+        Assert.Equal(("Septime", "Oktave", "Quartdezime"), (setup.Columns[^1].Title, setup.Extensions[0].Title, setup.Extensions[^1].Title));
+        Assert.Null(setup.Columns[0].Diminished); // keine verminderte Prime
+        Pick(setup, "Alle");
+        Assert.Equal((49, "Alle"), (setup.Selected.Count, setup.Presets.CurrentText));
+        Pick(setup, "Dreiklangstöne");
+        setup.Columns[3].Augmented!.IsSelected = true;
+        setup.Extensions[1].Major!.IsSelected = true;
+        Assert.Equal("Eigene Auswahl", setup.Presets.CurrentText);
+
+        // Zugeklappt zählt nur, was zu sehen ist; der Rest bleibt still gemerkt, auch nach einem Neustart.
+        var (practice, again, _) = Create();
+        Assert.Equal((true, 5, 60), (again.Intervals.More.IsOpen, again.Intervals.Selected.Count, again.TaskCount));
+        again.Intervals.More.ToggleCommand.Execute(null);
+        Assert.Equal(("Dreiklangstöne", 3, 36), (again.Intervals.Presets.CurrentText, again.Intervals.Selected.Count, again.TaskCount));
+        Assert.Equal("Oktave", again.Intervals.Columns[^1].Title);
+        practice.StartCommand.Execute(null);
+        Assert.Equal("Aufgabe 1 von 36", practice.ProgressText);
+        Assert.DoesNotContain(again.Tasks, task => task.EndsWith("inth", StringComparison.Ordinal) || task.EndsWith("sharpFourth", StringComparison.Ordinal));
+
+        // Eine Schnellwahl lässt Verborgenes in Ruhe.
+        again = Create().Setup;
+        Pick(again.Intervals, "Alle");
+        Assert.Equal(12, again.Intervals.Selected.Count);
+        again.Intervals.More.ToggleCommand.Execute(null);
+        Assert.Equal(14, again.Intervals.Selected.Count);
+
+        // Ist von der gespeicherten Wahl nichts zu sehen, sind es die Akkordtöne.
+        again.Intervals.More.ToggleCommand.Execute(null);
+        _settings.Update(all => all with { Exercises = all.Exercises with { Intervals = all.Exercises.Intervals.WithIntervals([IntervalKind.Ninth]) } });
+        setup = Create().Setup.Intervals;
+        Assert.Equal((5, "Akkordtöne"), (setup.Selected.Count, setup.Presets.CurrentText));
     }
 
     [Fact]

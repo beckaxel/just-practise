@@ -1,8 +1,12 @@
+using System.Text.Json;
+
 namespace JustPractise.Core.Exercises;
 
-/// <summary>Die Intervalle der Intervallübung, aufwärts vom Grundton bis zur Tredezime, benannt nach der Stufe.</summary>
+/// <summary>Die Intervalle der Intervallübung, von der Prime (dem Grundton selbst) aufwärts bis zur Quartdezime, benannt nach der Stufe.</summary>
 public enum IntervalKind
 {
+    Prime,
+    SharpPrime,
     DoubleFlatSecond,
     FlatSecond,
     Second,
@@ -25,7 +29,9 @@ public enum IntervalKind
     FlatSeventh,
     Seventh,
     SharpSeventh,
+    FlatOctave,
     Octave,
+    SharpOctave,
     DoubleFlatNinth,
     FlatNinth,
     Ninth,
@@ -44,6 +50,10 @@ public enum IntervalKind
     FlatThirteenth,
     Thirteenth,
     SharpThirteenth,
+    DoubleFlatFourteenth,
+    FlatFourteenth,
+    Fourteenth,
+    SharpFourteenth,
 }
 
 /// <summary>Was zu jedem Intervall gehört: wie viele Stammtöne und Halbtöne es umfasst, seine Stufe und die Stufen der Übung.</summary>
@@ -56,10 +66,10 @@ public static class Intervals
     /// <summary>Alle Intervalle in der Reihenfolge der Einstellungen.</summary>
     public static IReadOnlyList<IntervalKind> All { get; } = Enum.GetValues<IntervalKind>();
 
-    /// <summary>Was die einfache Auswahl zeigt: die großen, kleinen und reinen Intervalle bis zur Oktave.</summary>
+    /// <summary>Was die einfache Auswahl zeigt: die großen, kleinen und reinen Intervalle von der Prime bis zur Oktave.</summary>
     public static IReadOnlyList<IntervalKind> Simple { get; } =
     [
-        IntervalKind.FlatSecond, IntervalKind.Second, IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fourth, IntervalKind.Fifth,
+        IntervalKind.Prime, IntervalKind.FlatSecond, IntervalKind.Second, IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fourth, IntervalKind.Fifth,
         IntervalKind.FlatSixth, IntervalKind.Sixth, IntervalKind.FlatSeventh, IntervalKind.Seventh, IntervalKind.Octave,
     ];
 
@@ -69,6 +79,8 @@ public static class Intervals
     /// </summary>
     public static (int Letters, int Semitones) Step(IntervalKind kind) => kind switch
     {
+        IntervalKind.Prime => (0, 0),
+        IntervalKind.SharpPrime => (0, 1),
         IntervalKind.DoubleFlatSecond => (1, 0),
         IntervalKind.FlatSecond => (1, 1),
         IntervalKind.Second => (1, 2),
@@ -91,7 +103,9 @@ public static class Intervals
         IntervalKind.FlatSeventh => (6, 10),
         IntervalKind.Seventh => (6, 11),
         IntervalKind.SharpSeventh => (6, 12),
+        IntervalKind.FlatOctave => (7, 11),
         IntervalKind.Octave => (7, 12),
+        IntervalKind.SharpOctave => (7, 13),
         IntervalKind.DoubleFlatNinth => (8, 12),
         IntervalKind.FlatNinth => (8, 13),
         IntervalKind.Ninth => (8, 14),
@@ -110,12 +124,18 @@ public static class Intervals
         IntervalKind.FlatThirteenth => (12, 20),
         IntervalKind.Thirteenth => (12, 21),
         IntervalKind.SharpThirteenth => (12, 22),
+        IntervalKind.DoubleFlatFourteenth => (13, 21),
+        IntervalKind.FlatFourteenth => (13, 22),
+        IntervalKind.Fourteenth => (13, 23),
+        IntervalKind.SharpFourteenth => (13, 24),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
     /// <summary>Die Stufe als Akkordton, z. B. „♭7“ oder „♯11“.</summary>
     public static string Symbol(IntervalKind kind) => kind switch
     {
+        IntervalKind.Prime => "1",
+        IntervalKind.SharpPrime => "♯1",
         IntervalKind.DoubleFlatSecond => "♭♭2",
         IntervalKind.FlatSecond => "♭2",
         IntervalKind.Second => "2",
@@ -138,7 +158,9 @@ public static class Intervals
         IntervalKind.FlatSeventh => "♭7",
         IntervalKind.Seventh => "7",
         IntervalKind.SharpSeventh => "♯7",
+        IntervalKind.FlatOctave => "♭8",
         IntervalKind.Octave => "8",
+        IntervalKind.SharpOctave => "♯8",
         IntervalKind.DoubleFlatNinth => "♭♭9",
         IntervalKind.FlatNinth => "♭9",
         IntervalKind.Ninth => "9",
@@ -157,13 +179,17 @@ public static class Intervals
         IntervalKind.FlatThirteenth => "♭13",
         IntervalKind.Thirteenth => "13",
         IntervalKind.SharpThirteenth => "♯13",
+        IntervalKind.DoubleFlatFourteenth => "♭♭14",
+        IntervalKind.FlatFourteenth => "♭14",
+        IntervalKind.Fourteenth => "14",
+        IntervalKind.SharpFourteenth => "♯14",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
     /// <summary>
-    /// Die Intervalle einer Stufe, jede schließt die vorigen ein: 1 Dreiklangstöne, 2 dazu die Töne der Vierklänge,
+    /// Die Intervalle einer Stufe, jede schließt die vorigen ein: 1 Dreiklangstöne, 2 dazu die Septimen,
     /// 3 die übrigen gebräuchlichen bis zur Oktave, 4 dazu 9, 11 und 13, 5 dazu die alterierten Optionen. Seltene wie
-    /// ♭♭3 oder ♯6 und die Oktave, Dezime und Duodezime gehören zu keiner Stufe.
+    /// ♭♭3 oder ♯6 und Prime, Oktave, Dezime, Duodezime und Quartdezime gehören zu keiner Stufe.
     /// </summary>
     public static IReadOnlyList<IntervalKind> ForLevel(int level)
     {
@@ -175,6 +201,24 @@ public static class Intervals
         }
 
         return [.. All.Where(chosen.Contains)];
+    }
+
+    /// <summary>Liest Namen wie <c>flatSeventh</c>, kleinste zuerst; unbekannte fallen weg.</summary>
+    public static IReadOnlyList<IntervalKind> FromFile(IEnumerable<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var chosen = names
+            .Select(name => Enum.TryParse<IntervalKind>(name, ignoreCase: true, out var kind) && Enum.IsDefined(kind) ? kind : (IntervalKind?)null)
+            .OfType<IntervalKind>()
+            .ToHashSet();
+        return [.. All.Where(chosen.Contains)];
+    }
+
+    public static IReadOnlyList<string> ToFile(IEnumerable<IntervalKind> kinds)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        var chosen = kinds.ToHashSet();
+        return [.. All.Where(chosen.Contains).Select(kind => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString()))];
     }
 
     /// <summary>Die Stufe, deren Intervalle genau diese sind; sonst <c>null</c>.</summary>
@@ -196,11 +240,11 @@ public static class Intervals
     private static IntervalKind[] Added(int level) => level switch
     {
         1 => [IntervalKind.FlatThird, IntervalKind.Third, IntervalKind.Fifth],
-        2 => [IntervalKind.Sixth, IntervalKind.FlatSeventh, IntervalKind.Seventh],
+        2 => [IntervalKind.FlatSeventh, IntervalKind.Seventh],
         3 =>
         [
             IntervalKind.FlatSecond, IntervalKind.Second, IntervalKind.Fourth, IntervalKind.SharpFourth,
-            IntervalKind.FlatFifth, IntervalKind.SharpFifth, IntervalKind.FlatSixth,
+            IntervalKind.FlatFifth, IntervalKind.SharpFifth, IntervalKind.FlatSixth, IntervalKind.Sixth,
         ],
         4 => [IntervalKind.Ninth, IntervalKind.Eleventh, IntervalKind.Thirteenth],
         _ => [IntervalKind.FlatNinth, IntervalKind.SharpNinth, IntervalKind.SharpEleventh, IntervalKind.FlatThirteenth],
