@@ -11,7 +11,7 @@ using static JustPractise.App.Exercises.Staff;
 namespace JustPractise.App.Exercises;
 
 /// <summary>
-/// Ein leeres Notensystem im Violinschlüssel zum Eintragen, mit Platz für zwei Hilfslinien unten und oben. Ein Tipp
+/// Ein leeres Notensystem zum Eintragen, im gewählten Schlüssel (<see cref="Clef"/>), mit Platz für zwei Hilfslinien unten und oben. Ein Tipp
 /// schickt die Stufe (<see cref="WrittenNote.Step"/>) an <see cref="Command"/>, einer mit dem Finger an <see cref="TouchCommand"/>; mit der Maus zeigt vorher eine blasse
 /// Note mit dem gewählten Vorzeichen, wohin sie kommt, solange die Aufgabe Noten annimmt. Die Noten stehen in Spalten,
 /// jede wie ein Akkord: links die gesetzten, rechts daneben, wenn nötig, die richtige.
@@ -39,6 +39,9 @@ public sealed class StaffInput : Control
     public static readonly StyledProperty<int> AccidentalProperty =
         AvaloniaProperty.Register<StaffInput, int>(nameof(Accidental));
 
+    public static readonly StyledProperty<Clef> ClefProperty =
+        AvaloniaProperty.Register<StaffInput, Clef>(nameof(Clef));
+
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         TextElement.ForegroundProperty.AddOwner<StaffInput>();
 
@@ -48,12 +51,14 @@ public sealed class StaffInput : Control
     public static readonly StyledProperty<IBrush?> WrongBrushProperty =
         AvaloniaProperty.Register<StaffInput, IBrush?>(nameof(WrongBrush));
 
-    /// <summary>Die tiefste und die höchste Stufe zum Antippen: G3 unter der zweiten Hilfslinie bis D6 über ihr.</summary>
-    public const int LowestStep = 25;
-    public const int HighestStep = 43;
+    /// <summary>
+    /// So viele Stufen geht es von der Mittellinie nach unten und oben: bis unter und über die zweite Hilfslinie, im
+    /// Violinschlüssel von G3 bis D6.
+    /// </summary>
+    public const int Reach = 9;
 
     /// <summary>So viele Zwischenräume hoch und breit ist das System; die Größe richtet sich nach der Höhe.</summary>
-    private const double SpacesHigh = ((HighestStep - LowestStep) / 2.0) + 2;
+    private const double SpacesHigh = Reach + 2;
     private const double SpacesWide = 22;
     private const double MaxSpace = 18;
 
@@ -68,7 +73,7 @@ public sealed class StaffInput : Control
     static StaffInput()
     {
         AffectsRender<StaffInput>(
-            NotesProperty, DraftProperty, DraftBrushProperty, IsOpenProperty, AccidentalProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
+            NotesProperty, DraftProperty, DraftBrushProperty, IsOpenProperty, AccidentalProperty, ClefProperty, ForegroundProperty, CorrectBrushProperty, WrongBrushProperty);
         FocusableProperty.OverrideDefaultValue<StaffInput>(false);
     }
 
@@ -85,7 +90,10 @@ public sealed class StaffInput : Control
         set => SetValue(TouchCommandProperty, value);
     }
 
-    /// <summary>Eine gesetzte, noch nicht abgegebene Note; sie steht bei den gesetzten Noten.</summary>
+    /// <summary>
+    /// Eine gesetzte, noch nicht abgegebene Note. Stehen schon Noten da, steht sie rechts daneben, damit die Knöpfe an ihr
+    /// (<see cref="DraftHead"/>) sie nicht verdecken.
+    /// </summary>
     public WrittenNote? Draft
     {
         get => GetValue(DraftProperty);
@@ -119,6 +127,13 @@ public sealed class StaffInput : Control
         set => SetValue(AccidentalProperty, value);
     }
 
+    /// <summary>Der Schlüssel; er bestimmt, welche Stufe auf der Mittellinie steht (<see cref="Clefs.MiddleStep"/>).</summary>
+    public Clef Clef
+    {
+        get => GetValue(ClefProperty);
+        set => SetValue(ClefProperty, value);
+    }
+
     public IBrush? Foreground
     {
         get => GetValue(ForegroundProperty);
@@ -140,14 +155,24 @@ public sealed class StaffInput : Control
     private double Sp => Bounds.Height / SpacesHigh;
 
     /// <summary>Die Mittellinie in Pixeln.</summary>
-    private double Middle => (1 + ((HighestStep - MiddleStep) / 2.0)) * Sp;
+    private double Middle => (1 + (Reach / 2.0)) * Sp;
+
+    /// <summary>Gezeichnet wird wie im Violinschlüssel; um so viele Stufen stehen die Noten dafür höher.</summary>
+    private int Shift => MiddleStep - Clefs.MiddleStep(Clef);
 
     /// <summary>Die Stufe an einer Höhe, auf die nächste Linie oder den nächsten Zwischenraum gerundet.</summary>
     public int StepAt(double y) =>
-        Math.Clamp(MiddleStep - (int)Math.Round((y - Middle) / (Sp / 2)), LowestStep, HighestStep);
+        Clefs.MiddleStep(Clef) - Math.Clamp((int)Math.Round((y - Middle) / (Sp / 2)), -Reach, Reach);
 
     /// <summary>Die Höhe einer Stufe in Pixeln.</summary>
-    public double YOf(int step) => Middle + (StepOffset(step) * Sp);
+    public double YOf(int step) => Middle + (StepOffset(step + Shift) * Sp);
+
+    private int DraftColumn => Notes is { } notes && notes.Any(item => item.Column == 0) ? 1 : 0;
+
+    /// <summary>Wo der Notenkopf des Entwurfs steht, in Pixeln; <c>null</c> ohne Entwurf.</summary>
+    public Rect? DraftHead => Draft is { } draft
+        ? new Rect(ColumnX[DraftColumn] * Sp, YOf(draft.Step) - (Sp / 2), WholeWidth * Sp, Sp)
+        : null;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -178,12 +203,20 @@ public sealed class StaffInput : Control
             context.FillRectangle(brush, new Rect(0, y - (LineThickness * Sp / 2), Bounds.Width, LineThickness * Sp));
         }
 
-        paint.Glyph(GClef, 0.6, 32);
+        // Jeder sitzt auf der Linie seines Tons: G4, F3 oder C4, der Altschlüssel in der Mitte, der Tenorschlüssel eine höher.
+        var (clef, line) = Clef switch
+        {
+            Clef.Bass => (FClef, TopLine - 2),
+            Clef.Alto => (CClef, MiddleStep),
+            Clef.Tenor => (CClef, TopLine - 2),
+            _ => (GClef, BottomLine + 2),
+        };
+        paint.Glyph(clef, 0.6, line);
 
         IReadOnlyList<StaffNote> notes = Notes ?? [];
         if (Draft is { } draft)
         {
-            notes = [.. notes, new StaffNote(draft, NoteMark.Draft)];
+            notes = [.. notes, new StaffNote(draft, NoteMark.Draft, DraftColumn)];
         }
 
         // Die Vorschau nur, solange die Aufgabe Noten annimmt, und nicht auf einer Note, die schon dasteht.
@@ -207,7 +240,10 @@ public sealed class StaffInput : Control
     /// </summary>
     private void DrawChord(DrawingContext context, IBrush lines, IReadOnlyList<StaffNote> chord, double x)
     {
-        var sorted = chord.OrderBy(item => item.Note.Step).ToList();
+        var sorted = chord
+            .Select(item => item with { Note = item.Note with { Step = item.Note.Step + Shift } })
+            .OrderBy(item => item.Note.Step)
+            .ToList();
         var shifted = new bool[sorted.Count];
         for (var i = 1; i < sorted.Count; i++)
         {

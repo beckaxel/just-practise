@@ -15,6 +15,8 @@ internal static class Staff
     public static readonly Typeface BravuraFace = new(Bravura);
 
     public const string GClef = "";
+    public const string FClef = "";
+    public const string CClef = "";
     public const string TimeSig4 = "";
     public const string NoteheadWhole = "";
     public const string NoteheadHalf = "";

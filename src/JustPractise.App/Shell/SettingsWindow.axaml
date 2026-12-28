@@ -283,6 +283,23 @@
                 <TextBlock Text="{l:Tr settings.answerTimeHint}" FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
               </StackPanel>
             </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr practice.clef.title}" Keywords="{l:Tr settings.words.clef}"
+                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr practice.clef.title}" />
+                <ItemsControl x:Name="ClefOptions" ItemsSource="{Binding Clefs.Options.Options}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pr:OptionChoice">
+                      <Button Classes="choice" Classes.accent="{Binding IsSelected}" Content="{Binding Title}" Command="{Binding SelectCommand}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{l:Tr practice.clef.hint}" FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
+              </StackPanel>
+            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.tones}">
               <StackPanel Spacing="6">
                 <TextBlock Classes="label" Text="{l:Tr metronome.volume}" />

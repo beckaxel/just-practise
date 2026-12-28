@@ -118,6 +118,7 @@ public static class CompositionRoot
         services.AddSingleton<MasterVolumeViewModel>();
         services.AddSingleton<ScaleSetup>();
         services.AddSingleton<ScalePractice>();
+        services.AddSingleton<ClefChoice>();
         services.AddSingleton<IntervalSetup>();
         services.AddSingleton<IntervalPractice>();
         services.AddSingleton<ChordSetup>();

@@ -15,12 +15,14 @@ public sealed partial class AnswerPads : ObservableObject
     private readonly ExerciseSound _sound;
     private readonly Action<int> _keyed;
 
+    /// <param name="clefs">der Schlüssel des Notensystems, für alle Übungen derselbe</param>
     /// <param name="keyed">eine Taste der Klaviertastatur: zählt nur die Tonhöhe, wie gespielt</param>
     /// <param name="named">ein Tonname: die Schreibweise zählt</param>
     /// <param name="written">eine Note im System: die Schreibweise zählt</param>
     /// <param name="keyOf">die Taste, wie die ein Tonname klingt, in Halbtönen über dem untersten C</param>
     public AnswerPads(
         InputChoice choice,
+        ClefChoice clefs,
         ExerciseSound sound,
         ExerciseInput input,
         Action<int> keyed,
@@ -35,7 +37,9 @@ public sealed partial class AnswerPads : ObservableObject
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(written);
         ArgumentNullException.ThrowIfNull(keyOf);
+        ArgumentNullException.ThrowIfNull(clefs);
         Choice = choice;
+        Clefs = clefs;
         Input = input;
         _sound = sound;
         _keyed = keyed;
@@ -50,11 +54,15 @@ public sealed partial class AnswerPads : ObservableObject
         {
             sound.PlayKey(note.Midi - 60);
             written(note);
-        });
+        }) { Clef = clefs.Value };
+        clefs.PropertyChanged += (_, _) => Staff.Clef = clefs.Value;
     }
 
     /// <summary>Was zu sehen ist.</summary>
     public InputChoice Choice { get; }
+
+    /// <summary>Der Schlüssel des Notensystems zum Wechseln.</summary>
+    public ClefChoice Clefs { get; }
 
     /// <summary>Mikrofon und MIDI; von MIDI kommen die gehaltenen Tasten der Klaviertastatur.</summary>
     public ExerciseInput Input { get; }

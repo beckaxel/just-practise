@@ -43,6 +43,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         RootGeneratorViewModel rootGenerator,
         ExerciseSound sound,
         ExerciseInput input,
+        ClefChoice clefs,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -58,7 +59,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
-        Pads = new AnswerPads(setup.Input, sound, input, AnswerKey, note => AnswerWritten(note, null), note => AnswerWritten(note.Spelled, note.Midi - 60), KeyOf);
+        Pads = new AnswerPads(setup.Input, clefs, sound, input, AnswerKey, note => AnswerWritten(note, null), note => AnswerWritten(note.Spelled, note.Midi - 60), KeyOf);
         Pads.Names.Label(translator.NoteNaming);
         translator.PropertyChanged += (_, e) =>
         {
@@ -72,6 +73,13 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             if (e.PropertyName == nameof(InputChoice.Value))
             {
                 Show();
+            }
+        };
+        Pads.Staff.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(StaffPad.Clef))
+            {
+                Show(); // dieselben Töne, im anderen Schlüssel an anderer Stelle
             }
         };
         rootGenerator.PropertyChanged += OnRootGeneratorChanged;
@@ -329,7 +337,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             ?? (IsCorrect ? task.Target
                 : pitch == task.Root.Pitch ? task.Root
                 : Input.Spell(pitch));
-        var note = StaffPad.Fit(entry.Key is { } key ? WrittenNote.At(60 + key, name) : StaffPad.Near(StaffPad.MiddleStep, name));
+        var note = Pads.Staff.Fit(entry.Key is { } key ? WrittenNote.At(60 + key, name) : StaffPad.Near(Pads.Staff.MiddleStep, name));
 
         var target = task.TargetName(_translator.NoteNaming, _rootGenerator.FlatSixth);
         ResultText = IsCorrect
@@ -351,7 +359,7 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             entry.Key ?? (note.Midi - 60));
         Pads.Staff.Show(
             IsCorrect ? [new(note, NoteMark.Correct)]
-                : [new(note, NoteMark.Wrong), new(StaffPad.Fit(StaffPad.Near(note.Step, task.Target)), NoteMark.Correct, 1)],
+                : [new(note, NoteMark.Wrong), new(Pads.Staff.Fit(StaffPad.Near(note.Step, task.Target)), NoteMark.Correct, 1)],
             open: false);
     }
 

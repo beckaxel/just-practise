@@ -194,6 +194,7 @@
     "instrumentsHint": "Deine Instrumente mit Stimmung und Tonumfang haben ihr eigenes Fenster.",
     "foldersHint": "Sie gelten für das Instrument, das gerade gewählt ist.",
     "words": {
+      "clef": "Violinschlüssel Bassschlüssel Altschlüssel Tenorschlüssel Bratschenschlüssel C-Schlüssel Noten Notensystem Eingabe",
       "answerTime": "AutoPlay Sekunden automatisch weiter Zeit Pause Übungen Intervalle Akkorde",
       "language": "Deutsch Englisch Oberfläche Übersetzung Tonnamen",
       "theme": "Aussehen Farben Theme Dunkelmodus",
@@ -373,6 +374,15 @@
       "title": "Automatisch vorspielen",
       "text": "Zu Beginn jeder Aufgabe.",
       "play": "Vorspielen"
+    },
+    "clef": {
+      "title": "Notenschlüssel",
+      "change": "Schlüssel wechseln",
+      "hint": "Zum Eintragen von Noten in den Übungen; gilt für das gewählte Instrument.",
+      "treble": "Violinschlüssel",
+      "bass": "Bassschlüssel",
+      "alto": "Altschlüssel",
+      "tenor": "Tenorschlüssel"
     },
     "input": {
       "label": "Eingabe:",

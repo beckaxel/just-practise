@@ -17,4 +17,8 @@ public sealed partial class InstrumentScope(string? instrument = null) : Observa
     /// <summary>Sein Tonumfang, wie er in den Noten steht; <c>null</c>, solange keines gewählt ist.</summary>
     [ObservableProperty]
     public partial NoteRange? Range { get; set; }
+
+    /// <summary>Die Kennung seiner Vorlage wie <c>viola</c>; <c>null</c> bei einem selbst angelegten oder keinem.</summary>
+    [ObservableProperty]
+    public partial string? Template { get; set; }
 }

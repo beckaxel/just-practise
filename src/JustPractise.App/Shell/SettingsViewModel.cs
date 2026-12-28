@@ -42,7 +42,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         TunerViewModel tuner,
         ExerciseSound tones,
         RootGeneratorViewModel rootGenerator,
-        ToolStrips strips)
+        ToolStrips strips,
+        ClefChoice clefs)
     {
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(settings);
@@ -58,6 +59,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Tones = tones;
         RootGenerator = rootGenerator;
         Strips = strips;
+        Clefs = clefs;
         AnswerTime = new AnswerTimeChoice(settings, translator);
         Languages = [new LanguageChoice(null, ""), .. translator.Languages.Select(option => new LanguageChoice(option.Code, option.Name))];
         var saved = settings.Value.Language.Ui;
@@ -95,6 +97,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Wie lange in den Übungen die Antwort stehen bleibt.</summary>
     public AnswerTimeChoice AnswerTime { get; }
+
+    /// <summary>Der Schlüssel, in dem man Noten einträgt.</summary>
+    public ClefChoice Clefs { get; }
 
     /// <summary>Bei dieser Gruppe öffnet sich das Fenster; <c>null</c> heißt ganz oben.</summary>
     public SettingsGroup? StartGroup { get; set; }

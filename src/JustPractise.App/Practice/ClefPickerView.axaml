@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Practice.ClefPickerView"
+             x:DataType="pr:ClefChoice">
+  <!-- Liegt über dem Schlüssel im Notensystem: ein kleiner Pfeil darunter zeigt, dass man ihn dort wechseln kann; unter der Maus wird er hinterlegt -->
+  <Button x:Name="Opener" Classes="flat" Cursor="Hand" BorderThickness="0" CornerRadius="6" Padding="0,0,0,5"
+          HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Bottom"
+          AutomationProperties.Name="{l:Tr practice.clef.change}" ToolTip.Tip="{l:Tr practice.clef.change}">
+    <Button.Flyout>
+      <Flyout Placement="BottomEdgeAlignedLeft">
+        <ItemsControl ItemsSource="{Binding Options.Options}" MinWidth="200">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pr:OptionChoice">
+              <Button Classes="flat entry" Click="OnChosen" AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="28,*">
+                  <PathIcon Data="{StaticResource CheckIcon}" IsVisible="{Binding IsSelected}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Flyout>
+    </Button.Flyout>
+    <PathIcon Classes="small" Opacity="0.6" Data="{StaticResource ChevronDownIcon}" />
+  </Button>
+</UserControl>

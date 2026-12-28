@@ -245,6 +245,7 @@ public sealed partial class InstrumentsViewModel : ObservableObject
     private void Apply()
     {
         _scope.Range = Selected?.Value.Range;
+        _scope.Template = Selected?.Value.Template;
         if (Selected is { } selected)
         {
             _tuner.Transposition = selected.Value.EffectiveTransposeSemitones;

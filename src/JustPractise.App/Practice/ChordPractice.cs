@@ -53,6 +53,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         RootGeneratorViewModel rootGenerator,
         ExerciseSound sound,
         ExerciseInput input,
+        ClefChoice clefs,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -68,7 +69,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         Sound = sound;
         Input = input;
         _random = random ?? Random.Shared;
-        Pads = new AnswerPads(setup.Input, sound, input, Answer, AnswerName, AnswerStaff, KeyOf);
+        Pads = new AnswerPads(setup.Input, clefs, sound, input, Answer, AnswerName, AnswerStaff, KeyOf);
         translator.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Translator.Language))
@@ -81,6 +82,13 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             if (e.PropertyName == nameof(InputChoice.Value))
             {
                 Show();
+            }
+        };
+        Pads.Staff.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(StaffPad.Clef))
+            {
+                Show(); // dieselben Töne, im anderen Schlüssel an anderer Stelle
             }
         };
         rootGenerator.PropertyChanged += OnRootGeneratorChanged;
@@ -329,7 +337,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         var notes = found.Select(index => new StaffNote(NoteOf(entry, index), NoteMark.Correct)).ToList();
         if (wrongName is { } name)
         {
-            notes.Add(new StaffNote(entry.Wrong?.Note ?? StaffPad.Near(StaffPad.MiddleStep, name), NoteMark.Wrong));
+            notes.Add(new StaffNote(Pads.Staff.Fit(entry.Wrong?.Note ?? StaffPad.Near(Pads.Staff.MiddleStep, name)), NoteMark.Wrong));
             notes.AddRange(all.Select(index => new StaffNote(InChord(task, index), NoteMark.Correct, 1)));
         }
 
@@ -362,14 +370,14 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// Wo ein gefundener Ton im System steht: wo er gesetzt wurde, sonst, z. B. auf der Klaviatur gespielt, in mittlerer
     /// Lage über dem Grundton.
     /// </summary>
-    private static WrittenNote NoteOf(Entry entry, int index)
+    private WrittenNote NoteOf(Entry entry, int index)
     {
         var note = entry.Task.Tones[index].Note;
         foreach (var written in entry.Written)
         {
             if (written.Spelled.Pitch == note.Pitch)
             {
-                return written;
+                return Pads.Staff.Fit(written);
             }
         }
 
@@ -377,10 +385,10 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     }
 
     /// <summary>Wo ein Akkordton steht, wenn der ganze Akkord in mittlerer Lage über dem Grundton steht.</summary>
-    private static WrittenNote InChord(ChordTask task, int index)
+    private WrittenNote InChord(ChordTask task, int index)
     {
         var note = task.Tones[index].Note;
-        var root = StaffPad.Near(StaffPad.MiddleStep, task.Root);
+        var root = StaffPad.Near(Pads.Staff.MiddleStep, task.Root);
         return new WrittenNote(root.Step + ((note.Letter - root.Letter + 7) % 7), note.Alter);
     }
 

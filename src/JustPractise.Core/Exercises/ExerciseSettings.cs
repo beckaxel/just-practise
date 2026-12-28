@@ -19,12 +19,15 @@ public sealed record ExerciseSettings : IDataSection
     /// <summary>Die Töne zum Anhören, gemeinsam für Intervall- und Akkordübung; gelesen über <see cref="EffectiveTones"/>.</summary>
     public ToneSettings Tones { get; init; } = ToneSettings.Default;
 
+    /// <summary>Der Schlüssel, in dem man Noten einträgt, <c>treble</c>, <c>bass</c>, <c>alto</c> oder <c>tenor</c>; ohne Angabe der übliche für das Instrument.</summary>
+    public string? Clef { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
     public bool IsDefault =>
-        Scales.IsDefault && Intervals.IsDefault && Chords.IsDefault && Tones.IsDefault && Unknown is not { Count: > 0 };
+        Scales.IsDefault && Intervals.IsDefault && Chords.IsDefault && Tones.IsDefault && Clef is null && Unknown is not { Count: > 0 };
 
     /// <summary>Die Töne zum Anhören; bis 0.1.0-rc.10 standen sie bei der Intervallübung, von dort gelten sie weiter.</summary>
     [JsonIgnore]

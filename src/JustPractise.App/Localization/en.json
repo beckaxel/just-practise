@@ -194,6 +194,7 @@
     "instrumentsHint": "Your instruments with their tuning and range have a window of their own.",
     "foldersHint": "They belong to the instrument that is selected at the moment.",
     "words": {
+      "clef": "treble bass alto tenor C clef notes staff input",
       "answerTime": "AutoPlay seconds automatic advance time pause exercises intervals chords",
       "language": "German English interface translation note names",
       "theme": "appearance colours colors dark mode light",
@@ -373,6 +374,15 @@
       "title": "Play automatically",
       "text": "At the start of every task.",
       "play": "Play"
+    },
+    "clef": {
+      "title": "Clef",
+      "change": "Change the clef",
+      "hint": "For entering notes in the exercises; applies to the chosen instrument.",
+      "treble": "Treble clef",
+      "bass": "Bass clef",
+      "alto": "Alto clef",
+      "tenor": "Tenor clef"
     },
     "input": {
       "label": "Input:",

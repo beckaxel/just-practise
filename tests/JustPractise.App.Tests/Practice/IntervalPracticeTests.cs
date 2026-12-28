@@ -52,7 +52,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var scaleSetup = new ScaleSetup(store, translator, cards, _memory, _scope);
         var setup = new IntervalSetup(store, _settings, translator, cards, _memory);
-        var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new Random(2));
+        var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new ClefChoice(store, _scope, translator), new Random(2));
         var practice = new PracticeViewModel(
             translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals], _settings, _time);
         practice.SetShown(true);
@@ -659,7 +659,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Play(practice, 60 + 36 + task.Root.Pitch);
         Assert.Equal(task.Root, Assert.Single(pads.Names.All, key => key.IsWrong).Note);
         Assert.Equal((task.Root, NoteMark.Wrong), (pads.Staff.Notes[0].Note.Spelled, pads.Staff.Notes[0].Mark));
-        Assert.InRange(pads.Staff.Notes[0].Note.Step, StaffInput.LowestStep, StaffInput.HighestStep);
+        Assert.InRange(pads.Staff.Notes[0].Note.Step, pads.Staff.LowestStep, pads.Staff.HighestStep);
         Assert.Equal((task.Target, NoteMark.Correct), (pads.Staff.Notes[1].Note.Spelled, pads.Staff.Notes[1].Mark));
         practice.Next();
         practice.Next(); // der Hinweis am Ende der Runde
@@ -668,7 +668,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         target = Current(intervals).Target;
         Tap(intervals, target);
         var note = Assert.Single(pads.Staff.Notes).Note;
-        Assert.InRange(note.Step, StaffPad.MiddleStep - 3, StaffPad.MiddleStep + 3);
+        Assert.InRange(note.Step, pads.Staff.MiddleStep - 3, pads.Staff.MiddleStep + 3);
         Assert.Equal(note.Midi - 60, pads.AnswerKey);
     }
 
@@ -699,7 +699,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         staff.TouchCommand.Execute(30);
         Assert.False(staff.HasDraft);
         practice.StartCommand.Execute(null);
-        staff.TouchCommand.Execute(StaffInput.HighestStep);
+        staff.TouchCommand.Execute(staff.HighestStep);
         Assert.Equal((false, true), (staff.MoveUpCommand.CanExecute(null), staff.MoveDownCommand.CanExecute(null)));
 
         // Anders beantwortet oder mit der Maus gesetzt: Der Entwurf ist weg.

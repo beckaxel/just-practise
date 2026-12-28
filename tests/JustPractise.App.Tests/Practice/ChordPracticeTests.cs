@@ -9,6 +9,7 @@ using JustPractise.App.Tests.Tuner;
 using JustPractise.Audio.Tuner;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Exercises;
+using JustPractise.Core.Instruments;
 using JustPractise.Core.Settings;
 using JustPractise.Core.Tuner;
 using JustPractise.Storage;
@@ -47,7 +48,7 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         var sound = new ExerciseSound(_settings, store, _memory, translator, _tones, _midi, _time);
         var input = new ExerciseInput(_settings, _memory, translator, new PitchTracker(_microphone, _time), _midi, sound);
         var setup = new ChordSetup(store, translator, cards);
-        var chords = new ChordPractice(store, setup, translator, cards, sound, input, new Random(2));
+        var chords = new ChordPractice(store, setup, translator, cards, sound, input, new ClefChoice(store, _scope, translator), new Random(2));
         var practice = new PracticeViewModel(translator, store, _memory, input, [chords], _settings, _time);
         practice.SetShown(true);
         return (practice, setup, chords);
@@ -226,6 +227,37 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Assert.Equal(new WrittenNote(28, 0), staff.Draft);
         staff.ConfirmCommand.Execute(null);
         Assert.Equal((true, 0), (chords.IsSolved, staff.Accidental));
+    }
+
+    [Fact]
+    public void TheClefMovesTheNotesAndIsRememberedForTheInstrument()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor); // C E♭ G
+        practice.StartCommand.Execute(null);
+        var staff = chords.Pads.Staff;
+        Assert.Equal((Clef.Treble, "Violinschlüssel"), (staff.Clef, chords.Pads.Clefs.Options.CurrentText));
+        staff.TapCommand.Execute(staff.HighestStep - 1); // C6
+        Assert.Equal(42, Assert.Single(staff.Notes).Note.Step);
+
+        // Mittendrin gewechselt: derselbe Ton, eine Oktave tiefer, wo er in dieses System passt.
+        staff.TouchCommand.Execute(staff.HighestStep);
+        chords.Pads.Clefs.Options.Choose((int)Clef.Bass);
+        Assert.Equal((Clef.Bass, 29, 20, 38), (staff.Clef, staff.MiddleStep, staff.LowestStep, staff.HighestStep));
+        Assert.Equal((35, 36), (Assert.Single(staff.Notes).Note.Step, staff.Draft!.Value.Step));
+        Assert.True(chords.IsWaiting);
+
+        // Der ganze Akkord passt in mittlerer Lage in jedes System.
+        chords.Pads.PlayKeyCommand.Execute(1);
+        Assert.All(staff.Notes, note => Assert.InRange(note.Note.Step, staff.LowestStep, staff.HighestStep));
+
+        Assert.Equal(Clef.Bass, Create().Chords.Pads.Staff.Clef);
+        _scope.Instrument = "other"; // eigenes Instrument, eigener Schlüssel
+        Assert.Equal(Clef.Treble, staff.Clef);
+        _scope.Range = new NoteRange(36, 81); // ein Cello
+        Assert.Equal(Clef.Bass, staff.Clef);
+        _scope.Template = "viola";
+        Assert.Equal(Clef.Alto, staff.Clef);
     }
 
     [Fact]

@@ -61,7 +61,8 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             tuner,
             new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time),
             rootGenerator,
-            new ToolStrips(tuner, metronome, timer, _memory, _settings));
+            new ToolStrips(tuner, metronome, timer, _memory, _settings),
+            new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator));
     }
 
     [Fact]

@@ -33,6 +33,17 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsSharp))]
     public partial int Accidental { get; set; }
 
+    /// <summary>Der Schlüssel; ein Entwurf bleibt beim Wechsel derselbe Ton, wenn nötig in einer anderen Oktave.</summary>
+    [ObservableProperty]
+    public partial Clef Clef { get; set; }
+
+    /// <summary>Die mittlere Linie; Noten ohne eigene Oktave stehen um sie herum.</summary>
+    public int MiddleStep => Clefs.MiddleStep(Clef);
+
+    public int LowestStep => MiddleStep - StaffInput.Reach;
+
+    public int HighestStep => MiddleStep + StaffInput.Reach;
+
     /// <summary>Die Note, die mit dem Finger gesetzt, aber noch nicht abgegeben ist.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDraft))]
@@ -81,12 +92,12 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     [RelayCommand(CanExecute = nameof(CanMoveUp))]
     private void MoveUp() => Move(1);
 
-    private bool CanMoveUp() => Draft is { } draft && draft.Step < StaffInput.HighestStep;
+    private bool CanMoveUp() => Draft is { } draft && draft.Step < HighestStep;
 
     [RelayCommand(CanExecute = nameof(CanMoveDown))]
     private void MoveDown() => Move(-1);
 
-    private bool CanMoveDown() => Draft is { } draft && draft.Step > StaffInput.LowestStep;
+    private bool CanMoveDown() => Draft is { } draft && draft.Step > LowestStep;
 
     private void Move(int steps)
     {
@@ -112,6 +123,17 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
         Draft = null;
         Accidental = 0;
         tapped(note);
+    }
+
+    partial void OnClefChanged(Clef value)
+    {
+        if (Draft is { } draft)
+        {
+            Draft = Fit(draft);
+        }
+
+        MoveUpCommand.NotifyCanExecuteChanged();
+        MoveDownCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnAccidentalChanged(int value)
@@ -141,19 +163,16 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
         }
     }
 
-    /// <summary>Die mittlere Linie; Noten ohne eigene Oktave stehen um sie herum.</summary>
-    public const int MiddleStep = 34;
-
     /// <summary>Dieselbe Note, wenn nötig um Oktaven versetzt, damit sie ins Notensystem passt.</summary>
-    public static WrittenNote Fit(WrittenNote note)
+    public WrittenNote Fit(WrittenNote note)
     {
         var step = note.Step;
-        while (step < StaffInput.LowestStep)
+        while (step < LowestStep)
         {
             step += 7;
         }
 
-        while (step > StaffInput.HighestStep)
+        while (step > HighestStep)
         {
             step -= 7;
         }
