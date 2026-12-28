@@ -386,7 +386,6 @@
       "down": "Note eine Stufe tiefer",
       "confirm": "Note abgeben",
       "flat": "♭ vor die nächste Note",
-      "natural": "Ohne Vorzeichen",
       "sharp": "♯ vor die nächste Note"
     },
     "chords": {

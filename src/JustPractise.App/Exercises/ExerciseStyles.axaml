@@ -29,7 +29,6 @@
     <Setter Property="Background" Value="{DynamicResource TunerOffBrush}" />
     <Setter Property="Foreground" Value="#1A1A1A" />
   </Style>
-  <!-- Die Vorzeichen neben dem Notensystem; sie zeichnen sich in der Notenschrift selbst (AccidentalIcon) -->
   <!-- Eine Note mit dem Finger zurechtrücken und abgeben -->
   <Style Selector="Button.draft">
     <Setter Property="Width" Value="72" />
@@ -39,9 +38,19 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
+  <!-- Unsichtbar, aber mit seinem Platz, solange es nichts zurechtzurücken gibt -->
+  <Style Selector="StackPanel.draft">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.draft.shown">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <!-- Die Vorzeichen neben dem Notensystem; sie zeichnen sich in der Notenschrift selbst (AccidentalIcon) -->
   <Style Selector="Button.accidental">
     <Setter Property="Width" Value="60" />
-    <Setter Property="Height" Value="48" />
+    <Setter Property="Height" Value="56" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />

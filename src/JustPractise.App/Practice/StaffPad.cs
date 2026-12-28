@@ -28,9 +28,9 @@ public readonly record struct StaffNote(WrittenNote Note, NoteMark Mark, int Col
 /// </summary>
 public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObject
 {
-    /// <summary>Das Vorzeichen der nächsten Note: −1 = ♭, 0 = ♮, +1 = ♯.</summary>
+    /// <summary>Das Vorzeichen nur der nächsten Note oder des Entwurfs: −1 = ♭, 0 = keines, +1 = ♯.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsNatural), nameof(IsSharp))]
+    [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsSharp))]
     public partial int Accidental { get; set; }
 
     /// <summary>Die Note, die mit dem Finger gesetzt, aber noch nicht abgegeben ist.</summary>
@@ -51,20 +51,17 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
 
     public bool IsFlat => Accidental < 0;
 
-    public bool IsNatural => Accidental == 0;
-
     public bool IsSharp => Accidental > 0;
 
-    /// <summary>Wählt das Vorzeichen der nächsten Note.</summary>
+    /// <summary>Setzt das Vorzeichen vor die nächste Note; noch einmal gewählt, nimmt es wieder weg.</summary>
     [RelayCommand]
-    private void Choose(int accidental) => Accidental = Math.Clamp(accidental, -1, 1);
+    private void Choose(int accidental) => Accidental = accidental == Accidental ? 0 : Math.Clamp(accidental, -1, 1);
 
     /// <summary>Ein Tipp auf eine Stufe (<see cref="WrittenNote.Step"/>).</summary>
     [RelayCommand]
     private void Tap(int step)
     {
-        Draft = null;
-        tapped(new WrittenNote(step, Accidental));
+        HandOver(new WrittenNote(step, Accidental));
     }
 
     /// <summary>Ein Tipp mit dem Finger: Nimmt die Aufgabe noch Noten an, ist es erst ein Entwurf, der noch nicht klingt.</summary>
@@ -105,9 +102,16 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     {
         if (Draft is { } draft)
         {
-            Draft = null;
-            tapped(draft);
+            HandOver(draft);
         }
+    }
+
+    /// <summary>Die Note geht an die Übung; die nächste beginnt wieder ohne Vorzeichen.</summary>
+    private void HandOver(WrittenNote note)
+    {
+        Draft = null;
+        Accidental = 0;
+        tapped(note);
     }
 
     partial void OnAccidentalChanged(int value)
@@ -118,7 +122,7 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
         }
     }
 
-    /// <summary>Eine neue Aufgabe: leer, und das Vorzeichen wieder ♮.</summary>
+    /// <summary>Eine neue Aufgabe: leer und ohne Vorzeichen.</summary>
     public void Clear()
     {
         Draft = null;

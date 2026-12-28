@@ -201,6 +201,34 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     }
 
     [Fact]
+    public void AnAccidentalCountsOnlyForTheNextNote()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor); // C E♭ G
+        practice.StartCommand.Execute(null);
+        var staff = chords.Pads.Staff;
+
+        staff.ChooseCommand.Execute(-1);
+        Assert.True(staff.IsFlat);
+        staff.TapCommand.Execute(30); // E♭
+        Assert.Equal((false, 0), (staff.IsFlat, staff.Accidental));
+        staff.TapCommand.Execute(32); // G ohne Vorzeichen
+        Assert.Equal([-1, 0], staff.Notes.Select(note => note.Note.Alter));
+
+        // Noch einmal gewählt, ist es wieder weg; das gilt auch für einen Entwurf, und nach „OK“ ist keines mehr gewählt.
+        staff.ChooseCommand.Execute(1);
+        staff.ChooseCommand.Execute(1);
+        Assert.Equal(0, staff.Accidental);
+        staff.TouchCommand.Execute(28);
+        staff.ChooseCommand.Execute(1);
+        Assert.Equal(new WrittenNote(28, 1), staff.Draft);
+        staff.ChooseCommand.Execute(1);
+        Assert.Equal(new WrittenNote(28, 0), staff.Draft);
+        staff.ConfirmCommand.Execute(null);
+        Assert.Equal((true, 0), (chords.IsSolved, staff.Accidental));
+    }
+
+    [Fact]
     public void WithoutAutoPlayTheAnswerStaysUntilTheNextTap()
     {
         var (practice, setup, chords) = Create();

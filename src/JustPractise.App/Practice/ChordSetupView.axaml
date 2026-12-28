@@ -14,7 +14,7 @@
       <Setter Property="FontSize" Value="14" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
-    <!-- Ein Akkord zum An- und Abwählen: das Symbol, darunter klein sein Name -->
+    <!-- Ein Akkord zum An- und Abwählen: das Symbol, darunter klein sein Name; alle gleich hoch, mit Platz für zwei Zeilen -->
     <Style Selector="ItemsControl.chords">
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
@@ -23,7 +23,7 @@
       </Setter>
       <Setter Property="ItemTemplate">
         <DataTemplate x:DataType="tr:Choice">
-          <ToggleButton Classes="option" MinHeight="52" Padding="2,4" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Description}"
+          <ToggleButton Classes="option" Height="62" Padding="2,4" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Description}"
                         AutomationProperties.Name="{Binding Description}">
             <StackPanel Spacing="1">
               <pr:ChordSymbol Root="{Binding Label}" Chord="{Binding Value}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" />

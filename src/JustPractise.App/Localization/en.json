@@ -386,7 +386,6 @@
       "down": "Move the note down one step",
       "confirm": "Submit the note",
       "flat": "♭ before the next note",
-      "natural": "No accidental",
       "sharp": "♯ before the next note"
     },
     "chords": {

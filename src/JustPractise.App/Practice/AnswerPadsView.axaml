@@ -24,34 +24,12 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <!-- Notensystem: links das System, rechts das Vorzeichen der nächsten Note -->
-    <StackPanel x:Name="StaffArea" Spacing="12" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
-      <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
-        <tr:StaffInput x:Name="Staff" Height="200" Command="{Binding Staff.TapCommand}" TouchCommand="{Binding Staff.TouchCommand}" Draft="{Binding Staff.Draft}" Notes="{Binding Staff.Notes}"
-                       IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}"
-                       DraftBrush="{DynamicResource SystemControlHighlightAccentBrush}"
-                       CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
-        <StackPanel Spacing="4" VerticalAlignment="Center">
-          <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.input.sharp}" ToolTip.Tip="{l:Tr practice.input.sharp}">
-            <Button.CommandParameter><x:Int32>1</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="1" />
-          </Button>
-          <Button x:Name="NaturalButton" Classes="accidental" Classes.accent="{Binding Staff.IsNatural}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.input.natural}" ToolTip.Tip="{l:Tr practice.input.natural}">
-            <Button.CommandParameter><x:Int32>0</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="0" />
-          </Button>
-          <Button x:Name="FlatButton" Classes="accidental" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
-                  AutomationProperties.Name="{l:Tr practice.input.flat}" ToolTip.Tip="{l:Tr practice.input.flat}">
-            <Button.CommandParameter><x:Int32>-1</x:Int32></Button.CommandParameter>
-            <tr:AccidentalIcon Accidental="-1" />
-          </Button>
-        </StackPanel>
-      </StackPanel>
-
-      <!-- Nur nach einem Tipp mit dem Finger: Die Note lässt sich genau hinschieben, erst „OK“ gibt sie ab -->
-      <StackPanel x:Name="DraftButtons" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" IsVisible="{Binding Staff.HasDraft}">
+    <!--
+      Notensystem: rechts das Vorzeichen der nächsten Note. Links die Knöpfe, mit denen man nach einem Tipp mit dem
+      Finger die Note genau hinschiebt und mit „OK“ abgibt; ihr Platz ist immer da, damit das System nie springt.
+    -->
+    <Grid x:Name="StaffArea" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
+      <StackPanel x:Name="DraftButtons" Spacing="8" VerticalAlignment="Center" Classes="draft" Classes.shown="{Binding Staff.HasDraft}">
         <Button x:Name="MoveUpButton" Classes="draft" Command="{Binding Staff.MoveUpCommand}"
                 AutomationProperties.Name="{l:Tr practice.input.up}" ToolTip.Tip="{l:Tr practice.input.up}">
           <PathIcon Width="26" Height="26" Data="{StaticResource ChevronIcon}">
@@ -64,8 +42,24 @@
             <PathIcon.RenderTransform><RotateTransform Angle="90" /></PathIcon.RenderTransform>
           </PathIcon>
         </Button>
-        <Button x:Name="ConfirmNote" Classes="draft accent" Width="120" Command="{Binding Staff.ConfirmCommand}" ToolTip.Tip="{l:Tr practice.input.confirm}" Content="OK" />
+        <Button x:Name="ConfirmNote" Classes="draft accent" Command="{Binding Staff.ConfirmCommand}" ToolTip.Tip="{l:Tr practice.input.confirm}" Content="OK" />
       </StackPanel>
-    </StackPanel>
+      <tr:StaffInput x:Name="Staff" Grid.Column="1" MaxHeight="200" VerticalAlignment="Center" Command="{Binding Staff.TapCommand}" TouchCommand="{Binding Staff.TouchCommand}"
+                     Draft="{Binding Staff.Draft}" Notes="{Binding Staff.Notes}" IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}"
+                     DraftBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                     CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
+      <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
+                AutomationProperties.Name="{l:Tr practice.input.sharp}" ToolTip.Tip="{l:Tr practice.input.sharp}">
+          <Button.CommandParameter><x:Int32>1</x:Int32></Button.CommandParameter>
+          <tr:AccidentalIcon Accidental="1" />
+        </Button>
+        <Button x:Name="FlatButton" Classes="accidental" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
+                AutomationProperties.Name="{l:Tr practice.input.flat}" ToolTip.Tip="{l:Tr practice.input.flat}">
+          <Button.CommandParameter><x:Int32>-1</x:Int32></Button.CommandParameter>
+          <tr:AccidentalIcon Accidental="-1" />
+        </Button>
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

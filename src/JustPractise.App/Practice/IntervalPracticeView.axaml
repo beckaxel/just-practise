@@ -33,8 +33,8 @@
         </TextBlock>
       </StackPanel>
 
-      <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Die Zeile hat ihre Höhe immer, damit nichts springt. -->
-      <Panel MinHeight="64" Margin="0,8,0,16">
+      <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Platz für zwei Zeilen ist immer da, damit darunter nichts springt. -->
+      <Panel Height="88" Margin="0,0,0,12">
         <TextBlock x:Name="Prompt" Text="{Binding PromptText}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
         <Border x:Name="Result" Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}" IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
           <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />
