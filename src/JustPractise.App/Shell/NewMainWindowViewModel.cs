@@ -43,6 +43,7 @@ public sealed class NewMainWindowViewModel
             }
         };
         practice.SetShown(shell.LibraryPane.IsExercises);
+        practice.AnswerTimeRequested += (_, _) => shell.OpenSettingsAt(SettingsGroup.Exercises);
         shell.Tuner.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TunerViewModel.Transposition))

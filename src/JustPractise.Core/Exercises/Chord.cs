@@ -65,21 +65,28 @@ public static class Chords
     };
 
     /// <summary>Was im Akkordsymbol hinter dem Grundton steht, z. B. „m7♭5“; beim Dur-Dreiklang nichts.</summary>
-    public static string Symbol(ChordKind kind) => kind switch
+    public static string Symbol(ChordKind kind) => Quality(kind) + Extension(kind);
+
+    /// <summary>Was davon so groß wie der Grundton steht: das „m“ aller Mollakkorde.</summary>
+    public static string Quality(ChordKind kind) => kind switch
     {
-        ChordKind.Major => "",
-        ChordKind.Minor => "m",
+        ChordKind.Minor or ChordKind.MinorSeventh or ChordKind.HalfDiminished or ChordKind.MinorMajorSeventh or ChordKind.MinorSixth => "m",
+        _ => "",
+    };
+
+    /// <summary>Was davon hochgestellt steht, z. B. „maj7“ oder „7♭5“.</summary>
+    public static string Extension(ChordKind kind) => kind switch
+    {
+        ChordKind.Major or ChordKind.Minor => "",
         ChordKind.Diminished => "dim",
         ChordKind.Augmented => "aug",
         ChordKind.Sus4 => "sus4",
         ChordKind.MajorSeventh => "maj7",
-        ChordKind.DominantSeventh => "7",
-        ChordKind.MinorSeventh => "m7",
-        ChordKind.HalfDiminished => "m7♭5",
+        ChordKind.DominantSeventh or ChordKind.MinorSeventh => "7",
+        ChordKind.HalfDiminished => "7♭5",
         ChordKind.DiminishedSeventh => "dim7",
-        ChordKind.MinorMajorSeventh => "m(maj7)",
-        ChordKind.Sixth => "6",
-        _ => "m6",
+        ChordKind.MinorMajorSeventh => "(maj7)",
+        _ => "6",
     };
 
     /// <summary>Die Akkorde einer Stufe, jede schließt die vorigen ein.</summary>

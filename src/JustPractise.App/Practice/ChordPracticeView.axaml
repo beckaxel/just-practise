@@ -6,39 +6,13 @@
              x:Class="JustPractise.App.Practice.ChordPracticeView"
              x:DataType="pr:ChordPractice">
   <!--
-    Groß das Akkordsymbol, darunter Töne zum Anhören und die Wahl der Eingabe, dann das Ergebnis, je Akkordton
-    ein Feld und, wenn eine gewählt ist, Klaviertastatur, Tonnamen oder Notensystem
+    Groß das Akkordsymbol, darunter Töne zum Anhören und die Wahl der Eingabe, dann das Ergebnis und, wenn eine
+    gewählt ist, Klaviertastatur, Tonnamen oder Notensystem
   -->
-  <UserControl.Styles>
-    <Style Selector="Border.tone">
-      <Setter Property="MinWidth" Value="104" />
-      <Setter Property="MinHeight" Value="52" />
-      <Setter Property="Padding" Value="12,4" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="BorderThickness" Value="2" />
-      <Setter Property="BorderBrush" Value="#80808080" />
-    </Style>
-    <Style Selector="Border.tone.found">
-      <Setter Property="Background" Value="{DynamicResource TunerInTuneBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource TunerInTuneBrush}" />
-    </Style>
-    <Style Selector="Border.tone.found TextBlock">
-      <Setter Property="Foreground" Value="#1A1A1A" />
-    </Style>
-    <Style Selector="TextBlock.degree">
-      <Setter Property="FontSize" Value="18" />
-      <Setter Property="Opacity" Value="0.75" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.name">
-      <Setter Property="FontSize" Value="28" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-  </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel>
-      <TextBlock x:Name="TaskText" Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+      <pr:ChordSymbol x:Name="TaskText" Root="{Binding RootName}" Chord="{Binding Chord}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center"
+                      AutomationProperties.Name="{Binding TaskText}" />
       <TextBlock Text="{Binding ChordName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       <WrapPanel ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0">
         <!-- Der Knopf spielt, was daneben gewählt ist -->
@@ -67,25 +41,6 @@
           <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />
         </Border>
       </Panel>
-
-      <!-- Je Akkordton ein Feld: die Stufe und daneben der Name, sobald er da ist -->
-      <ItemsControl x:Name="Fields" ItemsSource="{Binding Fields}" HorizontalAlignment="Center" Margin="0,0,0,16">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="12" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="pr:ChordToneField">
-            <Border Classes="tone" Classes.found="{Binding IsFound}">
-              <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-                <TextBlock Classes="degree" Text="{Binding Degree}" />
-                <TextBlock Classes="name" Text="{Binding Name}" />
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
 
       <pr:AnswerPadsView DataContext="{Binding Pads}" />
     </StackPanel>

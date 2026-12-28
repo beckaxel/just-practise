@@ -189,11 +189,12 @@
     "nothingFound": "Dazu gibt es keine Einstellung.",
     "exercises": "Übungen",
     "answerTime": "Nächste Aufgabe nach der Antwort",
+    "answerTimeHint": "Gilt, wenn in der Übung AutoPlay eingeschaltet ist.",
     "developerOn": "Angaben für die Fehlersuche zeigen",
     "instrumentsHint": "Deine Instrumente mit Stimmung und Tonumfang haben ihr eigenes Fenster.",
     "foldersHint": "Sie gelten für das Instrument, das gerade gewählt ist.",
     "words": {
-      "answerTime": "Sekunden automatisch weiter Zeit Pause Übungen Intervalle Akkorde",
+      "answerTime": "AutoPlay Sekunden automatisch weiter Zeit Pause Übungen Intervalle Akkorde",
       "language": "Deutsch Englisch Oberfläche Übersetzung Tonnamen",
       "theme": "Aussehen Farben Theme Dunkelmodus",
       "instruments": "Stimmung Tonumfang transponierend Instrument hinzufügen entfernen",
@@ -298,6 +299,9 @@
     "again": "Nochmal von vorne",
     "toSetup": "Zu den Einstellungen",
     "change": "Einstellungen ändern",
+    "autoPlay": "AutoPlay",
+    "autoPlayTip": "Nach der Antwort von selbst zur nächsten Aufgabe",
+    "answerTimeTip": "Zeit bis zur nächsten Aufgabe einstellen",
     "all": "alle",
     "none": "keine",
     "more": "Mehr",
@@ -400,10 +404,10 @@
       "triads": "Dreiklänge",
       "sevenths": "Vierklänge",
       "majorMinor": "Dur und Moll",
-      "basicSevenths": "maj7, 7, m7",
+      "basicSevenths": "Septakkorde",
       "noChord": "Wähle mindestens einen Akkord.",
       "chordCount": "{count} Akkorde",
-      "again": "Alle Töne da · der Akkord kommt am Ende noch einmal"
+      "wrong": "{played} gehört nicht dazu · richtig ist {note}"
     },
     "roots": {
       "hint": "Wähle einen oder mehrere im Quintenzirkel.",

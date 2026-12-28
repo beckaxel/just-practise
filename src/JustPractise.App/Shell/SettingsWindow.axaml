@@ -280,6 +280,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Text="{l:Tr settings.answerTimeHint}" FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
               </StackPanel>
             </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr metronome.volume}" Keywords="{l:Tr settings.words.tones}">

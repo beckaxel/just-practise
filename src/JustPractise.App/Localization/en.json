@@ -189,11 +189,12 @@
     "nothingFound": "No setting matches.",
     "exercises": "Exercises",
     "answerTime": "Next task after the answer",
+    "answerTimeHint": "Applies when AutoPlay is on in the exercise.",
     "developerOn": "Show information for troubleshooting",
     "instrumentsHint": "Your instruments with their tuning and range have a window of their own.",
     "foldersHint": "They belong to the instrument that is selected at the moment.",
     "words": {
-      "answerTime": "seconds automatic advance time pause exercises intervals chords",
+      "answerTime": "AutoPlay seconds automatic advance time pause exercises intervals chords",
       "language": "German English interface translation note names",
       "theme": "appearance colours colors dark mode light",
       "instruments": "tuning range transposing instrument add remove",
@@ -298,6 +299,9 @@
     "again": "Play it again",
     "toSetup": "To the settings",
     "change": "Change settings",
+    "autoPlay": "AutoPlay",
+    "autoPlayTip": "Go on to the next task by itself after the answer",
+    "answerTimeTip": "Set the time to the next task",
     "all": "all",
     "none": "none",
     "more": "More",
@@ -400,10 +404,10 @@
       "triads": "Triads",
       "sevenths": "Seventh chords",
       "majorMinor": "Major and minor",
-      "basicSevenths": "maj7, 7, m7",
+      "basicSevenths": "Sevenths",
       "noChord": "Choose at least one chord.",
       "chordCount": "{count} chords",
-      "again": "All notes there · the chord comes up again at the end"
+      "wrong": "{played} is not part of it · right is {note}"
     },
     "roots": {
       "hint": "Choose one or more on the circle of fifths.",

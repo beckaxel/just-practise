@@ -237,6 +237,31 @@ public sealed partial class PracticeViewModel : ObservableObject
 
     private bool CanStart() => Current.Setup.IsComplete;
 
+    /// <summary>
+    /// Nach der Antwort kommt von selbst die nächste Aufgabe, für alle Übungen und Instrumente. Mitten in einer
+    /// beantworteten Aufgabe eingeschaltet, läuft die Zeit ab jetzt.
+    /// </summary>
+    public bool IsAutoPlay
+    {
+        get => _settings.Value.EffectiveAutoPlay;
+        set
+        {
+            if (value != IsAutoPlay)
+            {
+                _settings.Update(settings => settings.WithAutoPlay(value));
+                OnPropertyChanged();
+                PlanAdvance();
+            }
+        }
+    }
+
+    /// <summary>Öffnet das Einstellungsfenster dort, wo die Zeit bis zur nächsten Aufgabe steht.</summary>
+    [RelayCommand]
+    private void OpenAnswerTime() => AnswerTimeRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Der Übende will die Zeit bis zur nächsten Aufgabe einstellen.</summary>
+    public event EventHandler? AnswerTimeRequested;
+
     /// <summary>Zurück zu den Einstellungen; der Durchlauf ist damit unterbrochen.</summary>
     [RelayCommand]
     private void ChangeSetup() => Stop();
@@ -293,9 +318,9 @@ public sealed partial class PracticeViewModel : ObservableObject
 
     private bool CanLookBack() => CanGoOn() && !IsRoundOver && Current.CanLookBack;
 
-    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe; sonst keine.</summary>
+    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe; sonst und ohne AutoPlay keine.</summary>
     private void PlanAdvance() =>
-        _advanceAt = IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
+        _advanceAt = IsAutoPlay && IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
             ? _time.GetTimestamp() + (long)(_settings.Value.EffectiveAnswerTime.TotalSeconds * _time.TimestampFrequency)
             : null;
 

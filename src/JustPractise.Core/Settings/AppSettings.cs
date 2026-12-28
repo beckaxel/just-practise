@@ -45,6 +45,12 @@ public sealed record AppSettings
     public double? AnswerSeconds { get; init; }
 
     /// <summary>
+    /// Ob in den Übungen nach der Antwort von selbst die nächste Aufgabe kommt, für alle Übungen und Instrumente; ohne
+    /// Angabe ja. Gelesen über <see cref="EffectiveAutoPlay"/>.
+    /// </summary>
+    public bool? AutoPlay { get; init; }
+
+    /// <summary>
     /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
     /// <c>tuner</c>; ohne Angabe die Grundeinstellung.
     /// </summary>
@@ -62,6 +68,11 @@ public sealed record AppSettings
     /// <summary>Die Zeit bis zur nächsten Aufgabe; was nicht zur Wahl steht, zählt als keine Angabe.</summary>
     [JsonIgnore]
     public TimeSpan EffectiveAnswerTime => AnswerTimes.FirstOrDefault(time => time.TotalSeconds == AnswerSeconds, DefaultAnswerTime);
+
+    [JsonIgnore]
+    public bool EffectiveAutoPlay => AutoPlay ?? true;
+
+    public AppSettings WithAutoPlay(bool on) => this with { AutoPlay = on ? null : false };
 
     public AppSettings WithAnswerTime(TimeSpan time) =>
         this with { AnswerSeconds = time == DefaultAnswerTime ? null : time.TotalSeconds };

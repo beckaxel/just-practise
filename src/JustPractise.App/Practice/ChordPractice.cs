@@ -9,16 +9,12 @@ using JustPractise.Core.Exercises;
 
 namespace JustPractise.App.Practice;
 
-/// <summary>Das Feld eines Akkordtons: seine Stufe und, sobald er da ist, sein Name.</summary>
-/// <param name="IsFound">Der Ton wurde gespielt oder eingegeben; das Feld ist grün.</param>
-public sealed record ChordToneField(string Degree, string Name, bool IsFound);
-
 /// <summary>
 /// Die Akkordübung: Sie nennt einen Akkord, man spielt alle seine Töne, zusammen oder nacheinander, in jeder Oktave
 /// und Reihenfolge, über das Mikrofon, ein MIDI-Gerät oder die Klaviertastatur, oder man tippt sie als Tonnamen oder
-/// Noten an; dann zählt auch, wie sie geschrieben sind. Ein falscher Ton steht bernsteinfarben da, bis zum nächsten;
-/// man spielt einfach weiter. Gelöst ist der Akkord, wenn alle Töne da sind und keiner falsch war; sonst kommt er am
-/// Ende noch einmal dran.
+/// Noten an; dann zählt auch, wie sie geschrieben sind. Welche und wie viele Töne es sind, sagt sie nicht. Gelöst ist
+/// der Akkord, wenn alle Töne da sind. Der erste falsche beendet die Aufgabe: Die Übung zeigt, was richtig gewesen wäre,
+/// und der Akkord kommt am Ende noch einmal dran.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
 public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
@@ -33,12 +29,14 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// <summary>Eine Aufgabe und was dazu schon gespielt ist.</summary>
     /// <param name="Found">je Akkordton, ob er da ist</param>
     /// <param name="Written">die richtigen Noten, die im System gesetzt wurden, dort, wo sie stehen</param>
-    /// <param name="HadWrong">Irgendwann war ein Ton falsch; die Aufgabe kommt noch einmal.</param>
-    /// <param name="Wrong">der falsche Ton, der gerade dasteht, bis zum nächsten</param>
-    private sealed record Entry(ChordTask Task, IReadOnlyList<bool> Found, IReadOnlyList<WrittenNote> Written, bool HadWrong = false, WrongTone? Wrong = null)
+    /// <param name="Wrong">der falsche Ton, der die Aufgabe beendet hat</param>
+    private sealed record Entry(ChordTask Task, IReadOnlyList<bool> Found, IReadOnlyList<WrittenNote> Written, WrongTone? Wrong = null)
     {
-        /// <summary>Alle Töne sind da, ob mit oder ohne Fehler.</summary>
-        public bool IsComplete => Found.All(found => found);
+        /// <summary>Alle Töne sind da, und keiner war falsch.</summary>
+        public bool IsSolved => Wrong is null && Found.All(found => found);
+
+        /// <summary>Gelöst oder falsch: Jetzt zählt kein Ton mehr.</summary>
+        public bool IsComplete => Wrong is not null || IsSolved;
     }
 
     /// <summary>Ein falscher Ton: gespielt nur die Tonhöhe, als Tonname auch die Schreibweise, als Note auch die Lage.</summary>
@@ -103,7 +101,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// <summary>Klaviertastatur, Tonnamen und Notensystem zum Antippen.</summary>
     public AnswerPads Pads { get; }
 
-    /// <summary>Das Akkordsymbol groß, z. B. „F♯m7♭5“.</summary>
+    /// <summary>Das Akkordsymbol als einfacher Text, z. B. „F♯m7♭5“.</summary>
     [ObservableProperty]
     public partial string TaskText { get; private set; } = "";
 
@@ -111,23 +109,27 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     [ObservableProperty]
     public partial string ChordName { get; private set; } = "";
 
-    /// <summary>Je Akkordton ein Feld.</summary>
+    /// <summary>Der Grundton des Akkordsymbols, z. B. „F♯“.</summary>
     [ObservableProperty]
-    public partial IReadOnlyList<ChordToneField> Fields { get; private set; } = [];
+    public partial string RootName { get; private set; } = "";
+
+    /// <summary>Die Art des Akkords, für das Akkordsymbol.</summary>
+    [ObservableProperty]
+    public partial ChordKind Chord { get; private set; }
 
     /// <summary>Noch ist nichts zu melden: Die Übung wartet auf Töne.</summary>
     [ObservableProperty]
     public partial bool IsWaiting { get; private set; } = true;
 
-    /// <summary>Alle Töne sind da und keiner war falsch.</summary>
+    /// <summary>Alle Töne sind da, und keiner war falsch.</summary>
     [ObservableProperty]
     public partial bool IsCorrect { get; private set; }
 
-    /// <summary>Gerade steht ein falscher Ton da, oder alle sind da, aber einer war falsch.</summary>
+    /// <summary>Ein Ton war falsch; die richtigen stehen da.</summary>
     [ObservableProperty]
     public partial bool IsWrong { get; private set; }
 
-    /// <summary>„Richtig“, „D♯ gehört nicht dazu“ oder „Alle Töne · kommt am Ende noch einmal“.</summary>
+    /// <summary>„Richtig: C E♭ G“ oder „E gehört nicht dazu · richtig ist C E♭ G“.</summary>
     [ObservableProperty]
     public partial string ResultText { get; private set; } = "";
 
@@ -143,12 +145,12 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool UsesMicrophone => _setup.Input.UsesMicrophone;
 
-    public bool IsSolved => _history.Current is { IsComplete: true, HadWrong: false };
+    public bool IsSolved => _history.Current is { IsSolved: true };
 
     public bool IsAnswered => _history.Current is { IsComplete: true };
 
-    /// <summary>War schon ein Ton falsch, zählt die Aufgabe als falsch, auch wenn noch welche fehlen.</summary>
-    public bool IsSkipped => _history.Current is not { IsComplete: true } and not { HadWrong: true };
+    /// <summary>Auch ein angefangener Akkord, bei dem noch Töne fehlen, gilt als übersprungen.</summary>
+    public bool IsSkipped => !IsAnswered;
 
     public bool IsSounding => Sound.IsSounding;
 
@@ -266,10 +268,10 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// <summary>Ein Tonname: Die Schreibweise zählt.</summary>
     private void AnswerName(SpelledNote note) => Take(task => task.IndexOf(note), new WrongTone(note.Pitch, note));
 
-    /// <summary>Eine Note im System: Die Schreibweise zählt; richtige bleiben stehen, eine falsche bis zur nächsten.</summary>
+    /// <summary>Eine Note im System: Die Schreibweise zählt; richtige bleiben stehen.</summary>
     private void AnswerStaff(WrittenNote note) => Take(task => task.IndexOf(note.Spelled), new WrongTone(note.Spelled.Pitch, note.Spelled, note), note);
 
-    /// <summary>Ein Ton ist da: ein Akkordton, oder (Stelle −1) ein falscher. Beim Nachsehen und nach dem letzten zählt nichts mehr.</summary>
+    /// <summary>Ein Ton ist da: ein Akkordton, oder (Stelle −1) ein falscher. Danach und beim Nachsehen zählt nichts mehr.</summary>
     private void Take(Func<ChordTask, int> indexOf, WrongTone wrong, WrittenNote? written = null)
     {
         if (Shown is not { IsComplete: false } entry || IsLookingBack)
@@ -279,12 +281,11 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
         var index = indexOf(entry.Task);
         _history.Replace(index < 0
-            ? entry with { HadWrong = true, Wrong = wrong }
+            ? entry with { Wrong = wrong }
             : entry with
             {
                 Found = [.. entry.Found.Select((found, i) => found || i == index)],
                 Written = written is { } note && !entry.Written.Any(other => other.Step == note.Step) ? [.. entry.Written, note] : entry.Written,
-                Wrong = null,
             });
         Show();
         Answered?.Invoke(this, EventArgs.Empty);
@@ -302,33 +303,59 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         var flatSixth = _rootGenerator.FlatSixth;
         PromptText = _setup.Input.Prompt("chords", _translator);
         TaskText = task.Symbol(naming);
+        RootName = task.Root.Name(naming);
+        Chord = task.Kind;
         ChordName = _translator.Get(ChordSelection.NamePrefix + JsonNamingPolicy.CamelCase.ConvertName(task.Kind.ToString()));
-        Fields = [.. task.Tones.Select((tone, index) => new ChordToneField(tone.Degree, entry.Found[index] ? task.ToneName(index, naming, flatSixth) : "", entry.Found[index]))];
         TranspositionText = Input.TranspositionText;
 
-        var complete = entry.IsComplete;
-        IsCorrect = complete && !entry.HadWrong;
-        IsWrong = entry.Wrong is not null || (complete && entry.HadWrong);
-        IsWaiting = !IsCorrect && !IsWrong;
-        ResultText = entry.Wrong is { } wrong
-            ? _translator.Format("exercises.chords.wrong", new Dictionary<string, object?> { ["note"] = wrong.Name?.Name(naming) ?? Input.PitchName(wrong.Pitch) })
-            : complete ? _translator.Get(entry.HadWrong ? "practice.chords.again" : "exercises.chords.solved")
-            : "";
+        IsCorrect = entry.IsSolved;
+        IsWrong = entry.Wrong is not null;
+        IsWaiting = !entry.IsComplete;
+        ResultText = Result(entry);
 
-        var found = Enumerable.Range(0, task.Tones.Count).Where(index => entry.Found[index]).ToList();
+        // War ein Ton falsch, stehen alle richtigen da, sonst nur die, die schon gekommen sind.
+        var all = Enumerable.Range(0, task.Tones.Count).ToList();
+        var found = all.Where(index => entry.Found[index]).ToList();
+        var shown = IsWrong ? all : found;
         SpelledNote? wrongName = entry.Wrong is { } tone ? tone.Name ?? Input.Spell(tone.Pitch) : null;
         Pads.Names.Label(naming);
         Pads.Mark(
-            [.. found.Select(index => task.Tones[index].Note.Pitch)],
-            [.. found.Select(index => task.SimpleTone(index, flatSixth))],
+            [.. shown.Select(index => task.Tones[index].Note.Pitch)],
+            [.. shown.Select(index => task.SimpleTone(index, flatSixth))],
             entry.Wrong?.Pitch,
             wrongName);
-        Pads.Staff.Show(
-            [
-                .. found.Select(index => new StaffNote(NoteOf(entry, index), NoteMark.Correct)),
-                .. wrongName is { } name ? [new StaffNote(entry.Wrong?.Note ?? StaffPad.Near(StaffPad.MiddleStep, name), NoteMark.Wrong)] : Array.Empty<StaffNote>(),
-            ],
-            open: !complete);
+
+        // Links, was eingegeben wurde; nach einem Fehler rechts daneben der ganze Akkord.
+        var notes = found.Select(index => new StaffNote(NoteOf(entry, index), NoteMark.Correct)).ToList();
+        if (wrongName is { } name)
+        {
+            notes.Add(new StaffNote(entry.Wrong?.Note ?? StaffPad.Near(StaffPad.MiddleStep, name), NoteMark.Wrong));
+            notes.AddRange(all.Select(index => new StaffNote(InChord(task, index), NoteMark.Correct, 1)));
+        }
+
+        Pads.Staff.Show(notes, open: !entry.IsComplete);
+    }
+
+    /// <summary>Wie die Aufgabe ausging, immer mit allen Tönen des Akkords; leer, solange sie offen ist.</summary>
+    private string Result(Entry entry)
+    {
+        if (!entry.IsComplete)
+        {
+            return "";
+        }
+
+        // Geschützte Leerzeichen, damit der Akkord in schmalen Fenstern nicht umbricht.
+        var naming = _translator.NoteNaming;
+        var notes = string.Join("\u00A0", entry.Task.Tones.Select((_, index) => entry.Task.ToneName(index, naming, _rootGenerator.FlatSixth)));
+        if (entry.Wrong is not { } wrong)
+        {
+            return _translator.Format("exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = notes });
+        }
+
+        // Klingt der Ton wie ein richtiger, war nur die Schreibweise falsch.
+        return _translator.Format(
+            entry.Task.IndexOf(wrong.Pitch) >= 0 ? "practice.intervals.soundsAlike" : "practice.chords.wrong",
+            new Dictionary<string, object?> { ["played"] = wrong.Name?.Name(naming) ?? Input.PitchName(wrong.Pitch), ["note"] = notes });
     }
 
     /// <summary>
@@ -346,7 +373,14 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             }
         }
 
-        var root = StaffPad.Near(StaffPad.MiddleStep, entry.Task.Root);
+        return InChord(entry.Task, index);
+    }
+
+    /// <summary>Wo ein Akkordton steht, wenn der ganze Akkord in mittlerer Lage über dem Grundton steht.</summary>
+    private static WrittenNote InChord(ChordTask task, int index)
+    {
+        var note = task.Tones[index].Note;
+        var root = StaffPad.Near(StaffPad.MiddleStep, task.Root);
         return new WrittenNote(root.Step + ((note.Letter - root.Letter + 7) % 7), note.Alter);
     }
 

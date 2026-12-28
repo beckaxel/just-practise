@@ -39,8 +39,18 @@
         </TextBlock>
         <TextBlock x:Name="StepText" Text="{Binding StepText}" IsVisible="{Binding !IsRunning}" FontSize="15" Opacity="0.7" />
       </StackPanel>
-      <Button x:Name="ChangeSetup" Grid.Column="1" Classes="choice" VerticalAlignment="Top" IsVisible="{Binding IsRunning}"
-              Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top" IsVisible="{Binding IsRunning}">
+        <!-- Ob es nach der Antwort von selbst weitergeht, und der Weg zur Zeit bis dahin; nur bei Übungen, die prüfen -->
+        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding ShowsTally}">
+          <CheckBox x:Name="AutoPlay" Content="{l:Tr practice.autoPlay}" FontSize="15" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                    IsChecked="{Binding IsAutoPlay}" ToolTip.Tip="{l:Tr practice.autoPlayTip}" />
+          <Button x:Name="AnswerTime" Classes="flat tool" Command="{Binding OpenAnswerTimeCommand}" VerticalAlignment="Center"
+                  AutomationProperties.Name="{l:Tr practice.answerTimeTip}" ToolTip.Tip="{l:Tr practice.answerTimeTip}">
+            <PathIcon Data="{StaticResource SettingsIcon}" />
+          </Button>
+        </StackPanel>
+        <Button x:Name="ChangeSetup" Classes="choice" Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}" />
+      </StackPanel>
     </Grid>
 
     <Panel DockPanel.Dock="Bottom">

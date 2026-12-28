@@ -65,14 +65,14 @@ public sealed partial class ChordSelection : ObservableObject
         ShowQuickChoices();
     }
 
-    /// <summary>Beschriftet die Akkorde: das Symbol hinter C, darunter der Name in der gewählten Sprache.</summary>
+    /// <summary>Beschriftet die Akkorde: der Grundton C, dessen Symbol die Ansicht ergänzt, und der Name in der gewählten Sprache.</summary>
     public void Describe(Translator translator)
     {
         ArgumentNullException.ThrowIfNull(translator);
         foreach (var choice in _choices)
         {
             var kind = (ChordKind)choice.Value;
-            choice.Label = new SpelledNote(0, 0).Name(translator.NoteNaming) + Chords.Symbol(kind);
+            choice.Label = new SpelledNote(0, 0).Name(translator.NoteNaming);
             choice.Description = Name(kind, translator);
         }
     }

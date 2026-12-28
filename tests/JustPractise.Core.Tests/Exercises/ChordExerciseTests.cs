@@ -25,6 +25,17 @@ public sealed class ChordExerciseTests
         Assert.Equal(notes, string.Join(' ', task.Tones.Select(tone => tone.Note.Name(NoteNaming.English))));
     }
 
+    [Theory]
+    [InlineData(ChordKind.Major, "", "")]
+    [InlineData(ChordKind.Minor, "m", "")]
+    [InlineData(ChordKind.Diminished, "", "dim")]
+    [InlineData(ChordKind.MajorSeventh, "", "maj7")]
+    [InlineData(ChordKind.HalfDiminished, "m", "7♭5")]
+    [InlineData(ChordKind.MinorMajorSeventh, "m", "(maj7)")]
+    [InlineData(ChordKind.MinorSixth, "m", "6")]
+    public void OnlyTheMinorSignIsAsBigAsTheRoot(ChordKind kind, string quality, string extension) =>
+        Assert.Equal((quality, extension), (Chords.Quality(kind), Chords.Extension(kind)));
+
     [Fact]
     public void EveryChordHasDistinctNotesThatItRecognizesInEveryOctave()
     {
