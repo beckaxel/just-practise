@@ -16,6 +16,8 @@
     </Style>
     <!-- Ein Akkord zum An- und Abwählen: das Symbol, darunter klein sein Name; alle gleich hoch, mit Platz für zwei Zeilen -->
     <Style Selector="ItemsControl.chords">
+      <!-- Das Raster rundet die Spalten auf; ohne den Rand fehlten der letzten rechts zwei Pixel -->
+      <Setter Property="Margin" Value="0,0,2,0" />
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
           <UniformGrid Columns="4" ColumnSpacing="6" RowSpacing="6" />

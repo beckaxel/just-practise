@@ -127,10 +127,19 @@ public sealed partial class PracticeViewModel : ObservableObject
     public partial string RightText { get; private set; } = "";
 
     [ObservableProperty]
+    public partial int RightCount { get; private set; }
+
+    [ObservableProperty]
     public partial string WrongText { get; private set; } = "";
 
     [ObservableProperty]
+    public partial int WrongCount { get; private set; }
+
+    [ObservableProperty]
     public partial string SkippedText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial int SkippedCount { get; private set; }
 
     /// <summary>Wie viele Aufgaben es waren, im Hinweis am Ende.</summary>
     [ObservableProperty]
@@ -146,7 +155,7 @@ public sealed partial class PracticeViewModel : ObservableObject
 
     /// <summary>Der letzte Schritt der Einstellungen, oder der einzige: Hier steht „Los“, vorher „Weiter“.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsNextStep))]
+    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsRestart), nameof(ShowsNextStep))]
     public partial bool IsLastStep { get; private set; } = true;
 
     [ObservableProperty]
@@ -154,11 +163,14 @@ public sealed partial class PracticeViewModel : ObservableObject
 
     public bool ShowsStart => IsLastStep && !CanResume;
 
-    public bool ShowsNextStep => !IsLastStep && !CanResume;
+    /// <summary>„Neu starten“ statt „Los“, wenn daneben „Fortsetzen“ steht.</summary>
+    public bool ShowsRestart => IsLastStep && CanResume;
+
+    public bool ShowsNextStep => !IsLastStep;
 
     /// <summary>Ein unterbrochener Durchlauf lässt sich fortsetzen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsNextStep))]
+    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsRestart), nameof(ShowsNextStep))]
     public partial bool CanResume { get; private set; }
 
     /// <summary>Die wievielte Aufgabe gerade dran ist, z. B. „Aufgabe 5 von 48“.</summary>
@@ -472,8 +484,11 @@ public sealed partial class PracticeViewModel : ObservableObject
                 : tally with { Wrong = tally.Wrong + 1 };
         }
 
+        RightCount = tally.Right;
         RightText = Count("practice.right", tally.Right);
+        WrongCount = tally.Wrong;
         WrongText = Count("practice.wrong", tally.Wrong);
+        SkippedCount = tally.Skipped;
         SkippedText = Count("practice.skipped", tally.Skipped);
         AgainText = tally.Again == 1 ? _translator.Get("practice.oneAgain") : Count("practice.tasksAgain", tally.Again);
     }

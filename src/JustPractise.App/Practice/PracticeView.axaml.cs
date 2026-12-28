@@ -6,8 +6,14 @@ namespace JustPractise.App.Practice;
 /// <summary>Der gemeinsame Rahmen aller Übungen im Modus „Üben“.</summary>
 public sealed partial class PracticeView : UserControl
 {
-    /// <summary>Schmaler werden die Knöpfe links und rechts kleiner.</summary>
-    private const double NarrowWidth = 620;
+    /// <summary>Schmaler stehen neben AutoPlay vom Ergebnis nur die Zahlen.</summary>
+    private const double CompactWidth = 890;
+
+    /// <summary>Noch schmaler wird auch „Weiter“ kleiner.</summary>
+    private const double NarrowWidth = 710;
+
+    /// <summary>Ganz schmal, mit breit gezogener Liste daneben, fehlt das Zahnrad; die Wartezeit steht auch in den Einstellungen.</summary>
+    private const double TinyWidth = 550;
 
     public PracticeView() => InitializeComponent();
 
@@ -17,13 +23,8 @@ public sealed partial class PracticeView : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        var narrow = Bounds.Width < NarrowWidth;
-        Classes.Set("narrow", narrow);
-
-        // Beide Ränder gleich breit, damit die Zahl der Aufgaben in der Mitte bleibt.
-        var side = narrow ? 160 : 206;
-        StartRow.ColumnDefinitions[0].MinWidth = side;
-        StartRow.ColumnDefinitions[2].MinWidth = side;
-        ResumePanel.Width = side - 10;
+        Classes.Set("compact", Bounds.Width < CompactWidth);
+        Classes.Set("narrow", Bounds.Width < NarrowWidth);
+        Classes.Set("tiny", Bounds.Width < TinyWidth);
     }
 }

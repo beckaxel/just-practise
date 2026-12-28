@@ -198,7 +198,10 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         (practice, _, _) = Create();
 
-        Assert.Equal((true, false, false), (practice.CanResume, practice.ShowsNextStep, practice.IsLastStep));
+        // „Weiter“ bleibt neben „Fortsetzen“; beim letzten Schritt steht dort „Neu starten“ statt „Los“.
+        Assert.Equal((true, true, false), (practice.CanResume, practice.ShowsNextStep, practice.ShowsRestart));
+        practice.NextStepCommand.Execute(null);
+        Assert.Equal((false, true, false), (practice.ShowsNextStep, practice.ShowsRestart, practice.ShowsStart));
         practice.ResumeCommand.Execute(null);
         Assert.Equal("Aufgabe 2 von 5", practice.ProgressText);
     }

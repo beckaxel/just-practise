@@ -13,12 +13,26 @@
   -->
   <UserControl.Styles>
     <StyleInclude Source="/Exercises/ExerciseStyles.axaml" />
-    <Style Selector="Viewbox.narrow"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="pr|PracticeView.narrow Viewbox.narrow"><Setter Property="IsVisible" Value="True" /></Style>
-    <Style Selector="pr|PracticeView.narrow PathIcon.wide"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="pr|PracticeView.narrow Viewbox.wide"><Setter Property="IsVisible" Value="False" /></Style>
-    <!-- Schmal bleibt neben „Weiter“ Platz für „Zurück“ und das Ergebnis -->
-    <Style Selector="pr|PracticeView.narrow Button#Next"><Setter Property="MinWidth" Value="140" /></Style>
+    <!-- Große Knöpfe mit Pfeil: der Text in der Mitte, der Pfeil am Rand -->
+    <Style Selector="Button.step">
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.step TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="PathIcon.edge">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Schmal bleibt neben „Weiter“ Platz für AutoPlay und das Ergebnis, dort dann nur die Zahlen -->
+    <Style Selector="pr|PracticeView.narrow Button#Next"><Setter Property="MinWidth" Value="130" /></Style>
+    <Style Selector="pr|PracticeView.tiny Button#AnswerTime"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="StackPanel#Tally TextBlock.short"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="pr|PracticeView.compact StackPanel#Tally TextBlock.short"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="pr|PracticeView.compact StackPanel#Tally TextBlock.long"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
   <UserControl.DataTemplates>
     <DataTemplate x:DataType="pr:ScaleSetup"><pr:ScaleSetupView /></DataTemplate>
@@ -39,79 +53,72 @@
         </TextBlock>
         <TextBlock x:Name="StepText" Text="{Binding StepText}" IsVisible="{Binding !IsRunning}" FontSize="15" Opacity="0.7" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top" IsVisible="{Binding IsRunning}">
-        <!-- Ob es nach der Antwort von selbst weitergeht, und der Weg zur Zeit bis dahin; nur bei Übungen, die prüfen -->
-        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding ShowsTally}">
-          <CheckBox x:Name="AutoPlay" Content="{l:Tr practice.autoPlay}" FontSize="15" VerticalAlignment="Center" VerticalContentAlignment="Center"
-                    IsChecked="{Binding IsAutoPlay}" ToolTip.Tip="{l:Tr practice.autoPlayTip}" />
-          <Button x:Name="AnswerTime" Classes="flat tool" Command="{Binding OpenAnswerTimeCommand}" VerticalAlignment="Center"
-                  AutomationProperties.Name="{l:Tr practice.answerTimeTip}" ToolTip.Tip="{l:Tr practice.answerTimeTip}">
-            <PathIcon Data="{StaticResource SettingsIcon}" />
-          </Button>
-        </StackPanel>
-        <Button x:Name="ChangeSetup" Classes="choice" Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}" />
-      </StackPanel>
+      <Button x:Name="ChangeSetup" Grid.Column="1" Classes="choice" Content="{l:Tr practice.change}" Command="{Binding ChangeSetupCommand}"
+              VerticalAlignment="Top" IsVisible="{Binding IsRunning}" />
     </Grid>
 
     <Panel DockPanel.Dock="Bottom">
-      <!-- In der Mitte die Zahl der Aufgaben, rechts „Los“. Haben die Einstellungen mehrere Schritte, steht links „Zurück“ und statt „Los“ erst „Weiter“. Die Höhe bleibt gleich, damit nichts springt. -->
+      <!-- In der Mitte die Zahl der Aufgaben, rechts „Los“ oder, neben „Fortsetzen“, „Neu starten“. Haben die Einstellungen mehrere Schritte, steht links „Zurück“ und statt „Los“ erst „Weiter“. Die Höhe bleibt gleich, damit nichts springt. -->
       <StackPanel Spacing="6" IsVisible="{Binding !IsRunning}">
         <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="-24,0,-24,10" />
         <Grid x:Name="StartRow" Height="122">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" MinWidth="160" />
+            <ColumnDefinition Width="Auto" MinWidth="150" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" MinWidth="160" />
+            <ColumnDefinition Width="Auto" MinWidth="150" />
           </Grid.ColumnDefinitions>
-          <Button x:Name="PreviousStep" Classes="next" MinWidth="130" Height="56" Padding="6,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+          <Button x:Name="PreviousStep" Classes="next step" MinWidth="150" HorizontalAlignment="Left" VerticalAlignment="Center"
                   Command="{Binding PreviousStepCommand}" Click="OnStepClick" IsVisible="{Binding !IsFirstStep}">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <PathIcon Width="16" Height="16" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center">
+            <Panel>
+              <PathIcon Classes="edge" Data="{StaticResource ChevronIcon}" HorizontalAlignment="Left">
                 <PathIcon.RenderTransform><RotateTransform Angle="180" /></PathIcon.RenderTransform>
               </PathIcon>
-              <TextBlock Text="{l:Tr practice.back}" FontSize="18" />
-            </StackPanel>
+              <TextBlock Text="{l:Tr practice.back}" />
+            </Panel>
           </Button>
-          <TextBlock x:Name="CountText" Grid.Column="1" Text="{Binding CountText}" FontSize="16" Margin="12,0"
+          <!-- In der Mitte „Fortsetzen“, wenn ein Durchlauf unterbrochen ist, und die Zahl der Aufgaben, dann darunter -->
+          <TextBlock x:Name="CountText" Grid.Column="1" Text="{Binding CountText}" FontSize="16" Margin="12,0" IsVisible="{Binding !CanResume}"
                      HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-          <Panel Grid.Column="2" MinWidth="150" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <Button x:Name="Start" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" IsVisible="{Binding ShowsStart}">
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock Text="{l:Tr practice.start}" />
-                <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="NextStep" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding NextStepCommand}" Click="OnStepClick" IsVisible="{Binding ShowsNextStep}">
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock Text="{l:Tr practice.next}" />
-                <PathIcon Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <!-- Ein unterbrochener Durchlauf: weitermachen oder neu mischen -->
-            <StackPanel x:Name="ResumePanel" Width="196" Spacing="6" IsVisible="{Binding CanResume}">
-              <Button x:Name="Resume" Classes="next accent" MinWidth="150" Padding="12,0" Height="72" HorizontalAlignment="Stretch" Command="{Binding ResumeCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="14">
-                  <StackPanel Spacing="3">
-                    <TextBlock Text="{l:Tr practice.resume}" FontSize="20" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding ResumeText}" FontSize="14" Opacity="0.85" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <PathIcon Classes="wide" Width="20" Height="20" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center" />
+          <Button x:Name="Resume" Grid.Column="1" Classes="next step accent" MinWidth="0" MaxWidth="280" Margin="8,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                  Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}">
+            <Panel>
+              <!-- In schmalen Fenstern lieber etwas kleiner, als dass der Text unter den Pfeil gerät -->
+              <Viewbox StretchDirection="DownOnly" Margin="24,0" HorizontalAlignment="Center">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{l:Tr practice.resume}" FontSize="20" />
+                  <TextBlock x:Name="ResumeText" Text="{Binding ResumeText}" FontSize="14" Opacity="0.85" />
                 </StackPanel>
-              </Button>
-              <Button x:Name="Restart" Classes="next" MinWidth="150" Padding="6,0" Height="44" HorizontalAlignment="Stretch" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}"
-                      IsVisible="{Binding IsLastStep}">
-                <TextBlock Text="{l:Tr practice.restart}" FontSize="16" />
-              </Button>
-              <Button x:Name="NextStepInstead" Classes="next" MinWidth="150" Padding="6,0" Height="44" HorizontalAlignment="Stretch" Command="{Binding NextStepCommand}" Click="OnStepClick" IsVisible="{Binding !IsLastStep}">
-                <TextBlock Text="{l:Tr practice.next}" FontSize="16" />
-              </Button>
-            </StackPanel>
+              </Viewbox>
+              <PathIcon Classes="edge" Data="{StaticResource ChevronIcon}" HorizontalAlignment="Right" />
+            </Panel>
+          </Button>
+          <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="14" Opacity="0.7" IsVisible="{Binding CanResume}"
+                     HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+          <Panel Grid.Column="2" MinWidth="150" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Button x:Name="Start" Classes="next step accent" MinWidth="150" Command="{Binding StartCommand}" IsVisible="{Binding ShowsStart}">
+              <Panel>
+                <TextBlock Text="{l:Tr practice.start}" />
+                <PathIcon Classes="edge" Data="{StaticResource ChevronIcon}" HorizontalAlignment="Right" />
+              </Panel>
+            </Button>
+            <Button x:Name="NextStep" Classes="next step" Classes.accent="{Binding !CanResume}" MinWidth="150" Command="{Binding NextStepCommand}" Click="OnStepClick" IsVisible="{Binding ShowsNextStep}">
+              <Panel>
+                <TextBlock Text="{l:Tr practice.next}" />
+                <PathIcon Classes="edge" Data="{StaticResource ChevronIcon}" HorizontalAlignment="Right" />
+              </Panel>
+            </Button>
+            <Button x:Name="Restart" Classes="next" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}" IsVisible="{Binding ShowsRestart}">
+              <TextBlock Text="{l:Tr practice.restart}" FontSize="18" />
+            </Button>
           </Panel>
         </Grid>
       </StackPanel>
-      <!-- „Weiter“ bleibt in der Mitte, ob links „Zurück“ steht oder nicht -->
+      <!--
+        „Weiter“ bleibt in der Mitte, direkt rechts daneben AutoPlay mit dem Weg zur Zeit bis zur nächsten Aufgabe, nur bei
+        Übungen, die prüfen. „Zurück“ steht wie in den Einstellungen am linken Rand; dort verschiebt es nichts, wenn es erscheint.
+      -->
       <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,12,0,0" VerticalAlignment="Bottom" IsVisible="{Binding IsRunning}">
-        <Button x:Name="LookBack" Classes="choice" Padding="14,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+        <Button x:Name="LookBack" Classes="choice" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{l:Tr practice.back}"
                 Command="{Binding LookBackCommand}" IsVisible="{Binding $self.IsEffectivelyEnabled}" ToolTip.Tip="{l:Tr practice.lookBackTip}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Width="14" Height="14" Data="{StaticResource ChevronIcon}" VerticalAlignment="Center">
@@ -122,18 +129,29 @@
         </Button>
         <Button x:Name="Next" Grid.Column="1" Classes="next accent" Command="{Binding NextCommand}"
                 Content="{Binding NextText}" ToolTip.Tip="{l:Tr practice.nextTip}" />
+        <StackPanel x:Name="AutoPlayRow" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding ShowsTally}">
+          <CheckBox x:Name="AutoPlay" Content="{l:Tr practice.autoPlay}" FontSize="15" MinWidth="0" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                    IsChecked="{Binding IsAutoPlay}" ToolTip.Tip="{l:Tr practice.autoPlayTip}" />
+          <Button x:Name="AnswerTime" Classes="flat" Width="36" Height="44" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"
+                  Command="{Binding OpenAnswerTimeCommand}" AutomationProperties.Name="{l:Tr practice.answerTimeTip}" ToolTip.Tip="{l:Tr practice.answerTimeTip}">
+            <PathIcon Width="18" Height="18" Data="{StaticResource SettingsIcon}" />
+          </Button>
+        </StackPanel>
         <StackPanel x:Name="Tally" Spacing="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding ShowsTally}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Ellipse Width="10" Height="10" Fill="{DynamicResource TunerInTuneBrush}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding RightText}" FontSize="14" />
+            <TextBlock Classes="long" Text="{Binding RightText}" FontSize="14" />
+            <TextBlock Classes="short" Text="{Binding RightCount}" FontSize="14" AutomationProperties.Name="{Binding RightText}" ToolTip.Tip="{Binding RightText}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Ellipse Width="10" Height="10" Fill="{DynamicResource TunerOffBrush}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding WrongText}" FontSize="14" />
+            <TextBlock Classes="long" Text="{Binding WrongText}" FontSize="14" />
+            <TextBlock Classes="short" Text="{Binding WrongCount}" FontSize="14" AutomationProperties.Name="{Binding WrongText}" ToolTip.Tip="{Binding WrongText}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Ellipse Width="10" Height="10" Fill="#A0A0A0" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding SkippedText}" FontSize="14" />
+            <TextBlock Classes="long" Text="{Binding SkippedText}" FontSize="14" />
+            <TextBlock Classes="short" Text="{Binding SkippedCount}" FontSize="14" AutomationProperties.Name="{Binding SkippedText}" ToolTip.Tip="{Binding SkippedText}" />
           </StackPanel>
         </StackPanel>
       </Grid>
