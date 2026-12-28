@@ -17,7 +17,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
 
     private readonly ExerciseStore _store;
     private readonly Translator _translator;
-    private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
@@ -28,7 +27,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         ArgumentNullException.ThrowIfNull(rootGenerator);
         _store = store;
         _translator = translator;
-        _rootGenerator = rootGenerator;
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Chords = new ChordSelection(OnChosen);
         Input = new InputChoice(input => Change(settings => settings.WithInput(input)));
@@ -86,12 +84,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     [ObservableProperty]
     public partial string Summary { get; private set; } = "";
 
-    /// <summary>Die Übung stellt Fragen; ein Notenbeispiel hat sie nicht.</summary>
-    public ScaleScore? Example => null;
-
-    [ObservableProperty]
-    public partial string ExampleText { get; private set; } = "";
-
     /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
     public IReadOnlyList<string> Tasks => ChordTask.All(Roots.Selected, Chords.Selected);
 
@@ -142,14 +134,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
             : chords.Count == 0 ? _translator.Get("practice.chords.noChord")
             : "";
         Summary = MakeSummary(chords);
-
-        // Eine Aufgabe aus dieser Wahl mit ihrer Lösung; ohne Wahl eine, die jeder kennt.
-        var example = ChordTask.Create(roots.Count > 0 ? roots[0] : 0, chords.Count > 0 ? chords[0] : ChordKind.Major, _rootGenerator.FlatSixth);
-        ExampleText = _translator.Format("practice.chords.example", new Dictionary<string, object?>
-        {
-            ["chord"] = example.Symbol(_translator.NoteNaming),
-            ["notes"] = string.Join(" ", example.Tones.Select((_, index) => example.ToneName(index, _translator.NoteNaming, _rootGenerator.FlatSixth))),
-        });
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

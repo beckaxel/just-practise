@@ -19,12 +19,6 @@ public interface IPracticeSetup : INotifyPropertyChanged
     /// <summary>Wie viele Aufgaben ein Durchlauf mit dieser Wahl hat.</summary>
     int TaskCount { get; }
 
-    /// <summary>Ein kurzes Notenbeispiel zu dieser Wahl; es steht neben „Los“. <c>null</c>, wenn die Übung keines hat.</summary>
-    ScaleScore? Example { get; }
-
-    /// <summary>Statt Noten eine Beispielaufgabe mit ihrer Lösung, z. B. „♭7 von C ist B“; sonst leer.</summary>
-    string ExampleText { get; }
-
     /// <summary>Auf wie viele Schritte sich die Einstellungen verteilen; „Los“ steht erst beim letzten.</summary>
     int StepCount => 1;
 

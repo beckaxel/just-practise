@@ -298,7 +298,6 @@
     "again": "Nochmal von vorne",
     "toSetup": "Zu den Einstellungen",
     "change": "Einstellungen ändern",
-    "example": "Beispiel",
     "all": "alle",
     "none": "keine",
     "more": "Mehr",
@@ -404,7 +403,6 @@
       "basicSevenths": "maj7, 7, m7",
       "noChord": "Wähle mindestens einen Akkord.",
       "chordCount": "{count} Akkorde",
-      "example": "{chord}: {notes}",
       "again": "Alle Töne da · der Akkord kommt am Ende noch einmal"
     },
     "roots": {
@@ -458,7 +456,6 @@
       "soundsAlike": "{played} klingt gleich · richtig ist {note}",
       "noInterval": "Wähle mindestens ein Intervall.",
       "intervalCount": "{count} Intervalle",
-      "example": "{interval} von {root} ist {note}",
       "sound": {
         "root": "Nur Grundton",
         "target": "Nur Zielton",

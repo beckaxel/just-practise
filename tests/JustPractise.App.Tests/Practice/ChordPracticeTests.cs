@@ -84,7 +84,6 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Assert.Equal("Wähle mindestens einen Akkord.", setup.MissingText);
 
         Choose(setup, ChordKind.MinorSeventh);
-        Assert.Equal("Cm7: C E♭ G B", setup.ExampleText);
         Assert.Equal([ChordKind.MinorSeventh], Create().Setup.Chords.Selected);
     }
 

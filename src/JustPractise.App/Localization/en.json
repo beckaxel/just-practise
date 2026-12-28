@@ -298,7 +298,6 @@
     "again": "Play it again",
     "toSetup": "To the settings",
     "change": "Change settings",
-    "example": "Example",
     "all": "all",
     "none": "none",
     "more": "More",
@@ -404,7 +403,6 @@
       "basicSevenths": "maj7, 7, m7",
       "noChord": "Choose at least one chord.",
       "chordCount": "{count} chords",
-      "example": "{chord}: {notes}",
       "again": "All notes there · the chord comes up again at the end"
     },
     "roots": {
@@ -458,7 +456,6 @@
       "soundsAlike": "{played} sounds the same · right is {note}",
       "noInterval": "Choose at least one interval.",
       "intervalCount": "{count} intervals",
-      "example": "{interval} of {root} is {note}",
       "sound": {
         "root": "Root only",
         "target": "Target only",

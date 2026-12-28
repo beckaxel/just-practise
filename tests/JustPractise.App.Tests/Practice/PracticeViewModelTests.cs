@@ -78,7 +78,6 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Assert.False(practice.IsRunning);
         Assert.True(practice.StartCommand.CanExecute(null));
         Assert.Null(scales.Score);
-        Assert.NotNull(setup.Example);
         Assert.Equal("alle Grundtöne · 4 Tonleitern · Schrittweise · Ein Takt, der sich wiederholt", setup.Summary);
     }
 
@@ -359,27 +358,5 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Assert.Equal("> 100 Aufgaben", practice.CountText);
         Assert.Equal(ScaleKinds.All, setup.Scales.Choices.Select(choice => (ScaleKind)choice.Value).Order());
         Assert.Equal([4, 3, 7, 8], setup.Scales.Groups.Select(group => group.Choices.Count));
-    }
-
-    [Fact]
-    public void ShowsTheExampleForTheChosenLevel()
-    {
-        var (_, setup, _, _) = Create();
-        setup.Levels[0].SelectCommand.Execute(null);
-        Assert.All(setup.Example!.Bars.SelectMany(bar => bar.Events), item => Assert.Equal(2, item.Length));
-
-        // Synkopen sind zu sehen: ein Ton, der zwischen zwei Schlägen beginnt und über den nächsten klingt.
-        foreach (var motion in setup.Motions)
-        {
-            motion.SelectCommand.Execute(null);
-            Assert.Equal(28, setup.Example!.Bars.SelectMany(bar => bar.Events).First(item => !item.IsRest).Note!.Value.Step); // immer ab C4
-            foreach (var level in setup.Levels.Skip(3))
-            {
-                level.SelectCommand.Execute(null);
-                Assert.Contains(setup.Example!.Bars[0].Events, item => !item.IsRest && item.Start % 2 == 1 && item.Length == 2);
-            }
-        }
-
-        Assert.Equal([5], setup.Levels.Where(level => level.IsSelected).Select(level => level.Value));
     }
 }

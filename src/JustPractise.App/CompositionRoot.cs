@@ -122,7 +122,7 @@ public static class CompositionRoot
         services.AddSingleton<IntervalPractice>();
         services.AddSingleton<ChordSetup>();
         services.AddSingleton<ChordPractice>();
-        // Die Tonleitern (ScalePractice) sind vorerst ausgeblendet; sie sollen mit dem Grundton-Generator zusammenwachsen.
+        // Die Tonleitern (ScalePractice) sind ausgeblendet; sie kommen mit dem Grundton-Generator ins geplante Werkzeug Quintenzirkel.
         services.AddSingleton(sp => new PracticeViewModel(
             sp.GetRequiredService<Translator>(),
             sp.GetRequiredService<ExerciseStore>(),

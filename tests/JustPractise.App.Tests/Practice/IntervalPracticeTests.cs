@@ -104,7 +104,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.Equal(Intervals.ForLevel(2), setup.Intervals.Selected);
 
         Choose(setup, IntervalKind.FlatSeventh);
-        Assert.Equal(("C, G · ♭7", "♭7 von C ist B", "2 Aufgaben"), (setup.Summary, setup.ExampleText, practice.CountText));
+        Assert.Equal(("C, G · ♭7", "2 Aufgaben"), (setup.Summary, practice.CountText));
         Pick(setup.Intervals, "Keine");
         Assert.Equal((false, "Wähle mindestens ein Intervall."), (practice.StartCommand.CanExecute(null), practice.CountText));
 

@@ -44,14 +44,14 @@
     </Grid>
 
     <Panel DockPanel.Dock="Bottom">
-      <!-- In der Mitte ein Beispiel, rechts „Los“, darunter die Zahl der Aufgaben. Haben die Einstellungen mehrere Schritte, steht links „Zurück“ und statt „Los“ erst „Weiter“, noch ohne Beispiel. Das Beispiel bleibt immer zentriert; wird es eng, zeigt es nur einen Takt. Die Höhe bleibt gleich, damit nichts springt. -->
+      <!-- In der Mitte die Zahl der Aufgaben, rechts „Los“. Haben die Einstellungen mehrere Schritte, steht links „Zurück“ und statt „Los“ erst „Weiter“. Die Höhe bleibt gleich, damit nichts springt. -->
       <StackPanel Spacing="6" IsVisible="{Binding !IsRunning}">
         <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="-24,0,-24,10" />
         <Grid x:Name="StartRow" Height="122">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="160" />
-            <ColumnDefinition Width="1000*" MaxWidth="464" />
-            <ColumnDefinition Width="*" MinWidth="160" />
+            <ColumnDefinition Width="Auto" MinWidth="160" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" MinWidth="160" />
           </Grid.ColumnDefinitions>
           <Button x:Name="PreviousStep" Classes="next" MinWidth="130" Height="56" Padding="6,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                   Command="{Binding PreviousStepCommand}" Click="OnStepClick" IsVisible="{Binding !IsFirstStep}">
@@ -62,20 +62,8 @@
               <TextBlock Text="{l:Tr practice.back}" FontSize="18" />
             </StackPanel>
           </Button>
-          <!-- Noten stehen immer dunkel auf hellem Grund wie auf Papier -->
-          <Border x:Name="Example" Grid.Column="1" IsVisible="{Binding IsLastStep}" Background="#FDFCF8" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="8,0">
-            <Panel>
-              <TextBlock Text="{l:Tr practice.example}" FontSize="12" Foreground="#1A1A1A" Opacity="0.7" Margin="2,5,0,0" />
-              <TextBlock x:Name="ExampleText" Text="{Binding Current.Setup.ExampleText}" FontSize="24" FontWeight="SemiBold" Foreground="#1A1A1A"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0" />
-              <Viewbox Classes="wide" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8,0,0">
-                <tr:ScoreControl x:Name="ExampleScore" Width="440" Score="{Binding Current.Setup.Example}" FitHeight="0" Foreground="#1A1A1A" />
-              </Viewbox>
-              <Viewbox Classes="narrow" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8,0,0">
-                <tr:ScoreControl Width="230" Score="{Binding Current.Setup.Example, Converter={x:Static pr:PracticeView.FirstBar}}" FitHeight="0" Foreground="#1A1A1A" />
-              </Viewbox>
-            </Panel>
-          </Border>
+          <TextBlock x:Name="CountText" Grid.Column="1" Text="{Binding CountText}" FontSize="16" Margin="12,0"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
           <Panel Grid.Column="2" MinWidth="150" HorizontalAlignment="Right" VerticalAlignment="Center">
             <Button x:Name="Start" Classes="next accent" MinWidth="150" Padding="6,0" Command="{Binding StartCommand}" IsVisible="{Binding ShowsStart}">
               <StackPanel Orientation="Horizontal" Spacing="10">
@@ -110,7 +98,6 @@
             </StackPanel>
           </Panel>
         </Grid>
-        <TextBlock x:Name="CountText" Text="{Binding CountText}" FontSize="16" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       </StackPanel>
       <!-- „Weiter“ bleibt in der Mitte, ob links „Zurück“ steht oder nicht -->
       <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,12,0,0" VerticalAlignment="Bottom" IsVisible="{Binding IsRunning}">

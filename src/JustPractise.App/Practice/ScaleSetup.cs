@@ -20,19 +20,10 @@ public sealed record MotionGroup(string Name, Foldout Header, IReadOnlyList<Opti
 /// <summary>
 /// Die Einstellungen der Tonleiterübung in drei Schritten: erst die Grundtöne, dann die
 /// Tonleitern (je eine oder mehrere, jede Kombination ist eine Aufgabe), zuletzt, wie es durch die
-/// Tonleiter geht und wie schwierig der Rhythmus ist. Ein Notenbeispiel zeigt, was das bedeutet.
+/// Tonleiter geht und wie schwierig der Rhythmus ist.
 /// </summary>
 public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
 {
-    /// <summary>So viele Takte zeigt das Beispiel.</summary>
-    private const int ExampleBars = 2;
-
-    /// <summary>Damit beginnt das Beispiel immer beim C4, egal wie hoch die Bewegung hinausgeht.</summary>
-    private static readonly NoteRange ExampleRange = new(57, Instrument.MaxNote);
-
-    /// <summary>So oft wird nach einem Beispiel gesucht, das die Stufe gut zeigt; meist reichen wenige.</summary>
-    private const int ExampleAttempts = 200;
-
     /// <summary>So viele Namen stehen höchstens in der Zusammenfassung, sonst ihre Anzahl.</summary>
     private const int NamesInSummary = 3;
 
@@ -134,13 +125,6 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
 
     public IReadOnlyList<OptionChoice> MelodicMinorDowns { get; }
 
-    /// <summary>Der Anfang von C-Dur mit der gewählten Bewegung und dem gewählten Rhythmus.</summary>
-    [ObservableProperty]
-    public partial ScaleScore? Example { get; private set; }
-
-    /// <summary>Das Beispiel steht in Noten.</summary>
-    public string ExampleText => "";
-
     /// <summary>Moll melodisch ist dabei; dann steht zur Wahl, wie es abwärts geht.</summary>
     [ObservableProperty]
     public partial bool ShowsMelodicMinorDown { get; private set; }
@@ -215,7 +199,6 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
         MissingText = roots.Count == 0 ? Roots.MissingText
             : kinds.Count == 0 ? _translator.Get("practice.scales.noScale")
             : "";
-        Example = MakeExample(settings);
         Summary = MakeSummary(settings, kinds);
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -239,33 +222,6 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
             : octaves > 1 && fits.Contains(false) ? _translator.Get("practice.scales.rangePartly")
             : "";
     }
-
-    /// <summary>
-    /// Immer dasselbe Beispiel für dieselbe Wahl, damit man die Stufen vergleichen kann; es zeigt, was die Stufe ausmacht.
-    /// </summary>
-    private static ScaleScore MakeExample(ScaleExerciseSettings settings)
-    {
-        var example = ScaleExerciseSettings.Default
-            .WithMotion(settings.EffectiveMotion)
-            .WithOctaves(2)
-            .WithLevel(settings.EffectiveLevel);
-        ScaleScore? shown = null;
-        for (var seed = 0; seed < ExampleAttempts && (shown is null || !IsTypical(shown, settings.EffectiveLevel)); seed++)
-        {
-            var score = ScaleExercise.ForTask(new ScaleTask(0, ScaleKind.Major), example, 0, flatSixth: false, new Random(seed), ExampleRange).Score;
-            var bars = score.Bars.Take(Math.Min(ExampleBars, score.DownBar)).ToList();
-            shown = new ScaleScore(score.Fifths, bars, bars.Count);
-        }
-
-        return shown!;
-    }
-
-    /// <summary>Schon im ersten Takt, denn schmale Fenster zeigen nur ihn: ab Stufe 3 eine Achtel nach einer Achtelpause, ab 4 eine Synkope, bei 5 eine nach einer Pause.</summary>
-    private static bool IsTypical(ScaleScore score, int level) => level < 3 || score.Bars[0].Events.Zip(score.Bars[0].Events.Skip(1)).Any(pair =>
-        pair.Second is { IsRest: false } note
-        && note.Start % 2 == 1
-        && (level == 4 || pair.First is { IsRest: true, Length: 1 })
-        && (level == 3 || note.Length == 2));
 
     private string MakeSummary(ScaleExerciseSettings settings, IReadOnlyList<ScaleKind> kinds)
     {

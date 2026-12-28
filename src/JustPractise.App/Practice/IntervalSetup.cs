@@ -20,7 +20,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
 
     private readonly ExerciseStore _store;
     private readonly Translator _translator;
-    private readonly RootGeneratorViewModel _rootGenerator;
     private bool _applying;
 
     /// <param name="settings">hier stehen die eigenen Vorlagen für Intervalle</param>
@@ -38,7 +37,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         ArgumentNullException.ThrowIfNull(rootGenerator);
         _store = store;
         _translator = translator;
-        _rootGenerator = rootGenerator;
         Roots = new RootChoice(translator, rootGenerator, OnChosen, Show);
         Intervals = new IntervalSelection(settings, memory, translator, OnChosen);
         Sound = new SoundChoice(Enum.GetValues<TaskSound>(), "practice.intervals.sound", (sound, automatic) => Change(settings => settings.WithSound(sound).WithPlayRoot(automatic)));
@@ -93,12 +91,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     [ObservableProperty]
     public partial string Summary { get; private set; } = "";
 
-    /// <summary>Die Übung stellt Fragen; ein Notenbeispiel hat sie nicht.</summary>
-    public ScaleScore? Example => null;
-
-    [ObservableProperty]
-    public partial string ExampleText { get; private set; } = "";
-
     /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
     public IReadOnlyList<string> Tasks => IntervalTask.All(Roots.Selected, Intervals.Selected);
 
@@ -149,16 +141,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
             : intervals.Count == 0 ? _translator.Get("practice.intervals.noInterval")
             : "";
         Summary = MakeSummary(intervals);
-
-        // Eine Aufgabe aus dieser Wahl mit ihrer Lösung; ohne Wahl eine, die jeder kennt.
-        var example = IntervalTask.Create(
-            roots.Count > 0 ? roots[0] : 0, intervals.Count > 0 ? intervals[0] : IntervalKind.Third, _rootGenerator.FlatSixth);
-        ExampleText = _translator.Format("practice.intervals.example", new Dictionary<string, object?>
-        {
-            ["interval"] = Core.Exercises.Intervals.Symbol(example.Interval),
-            ["root"] = example.Root.Name(_translator.NoteNaming),
-            ["note"] = example.TargetName(_translator.NoteNaming, _rootGenerator.FlatSixth),
-        });
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
