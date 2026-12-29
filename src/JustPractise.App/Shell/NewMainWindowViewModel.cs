@@ -39,11 +39,10 @@ public sealed class NewMainWindowViewModel
         {
             if (e.PropertyName == nameof(LibraryPane.IsExercises))
             {
-                practice.SetShown(shell.LibraryPane.IsExercises);
+                ShowMode();
             }
         };
-        practice.SetShown(shell.LibraryPane.IsExercises);
-        practice.AnswerTimeRequested += (_, _) => shell.OpenSettingsAt(SettingsGroup.Exercises);
+        ShowMode();
         shell.Tuner.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
@@ -51,6 +50,13 @@ public sealed class NewMainWindowViewModel
                 practice.OnTranspositionChanged();
             }
         };
+    }
+
+    /// <summary>Erst gehen die Werkzeuge aus, dann hört die Übung zu: Sie braucht vielleicht selbst das Mikrofon.</summary>
+    private void ShowMode()
+    {
+        Strips.SetPlayingAlong(!Shell.LibraryPane.IsExercises);
+        Practice.SetShown(Shell.LibraryPane.IsExercises);
     }
 
     public MainWindowViewModel Shell { get; }

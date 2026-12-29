@@ -8,64 +8,12 @@
              x:Class="JustPractise.App.Shell.HeaderBar"
              x:DataType="shell:NewMainWindowViewModel">
   <!--
-    Die Kopfzeile, immer zu sehen. Sie besteht aus Blöcken mit überall gleichem Abstand: ganz links der Modus, dann Instrument,
-    Stimmgerät und Metronom und ganz rechts der Übetimer. Das Menü daneben zählt nicht als Block. Über
-    jedem Element steht mittig eine kleine Überschrift.
+    Die Kopfzeile, immer zu sehen. Links der Modus, genau in der Mitte des Fensters das Instrument,
+    rechts der Übetimer und das Menü. Über jedem Element steht mittig eine kleine Überschrift.
   -->
   <Border Padding="8,6,8,8" BorderThickness="0,0,0,1"
           BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-    <DockPanel>
-      <Button x:Name="MenuButton" DockPanel.Dock="Right" Classes="flat tool" VerticalAlignment="Bottom" Margin="8,0,0,0" ToolTip.Tip="{l:Tr header.menu}">
-        <PathIcon Data="{StaticResource MenuIcon}" />
-        <Button.Flyout>
-          <MenuFlyout Placement="BottomEdgeAlignedRight">
-            <MenuItem Classes="header" Header="{l:Tr header.settings}" Command="{Binding Shell.OpenSettingsCommand}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr header.instruments}" Click="OnEditInstruments">
-              <MenuItem.Icon><PathIcon Data="{StaticResource NotesIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr header.theme}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource ThemeIcon}" /></MenuItem.Icon>
-              <MenuItem Classes="header" Header="{l:Tr header.themeSystem}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsSystem, Mode=TwoWay}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource MonitorIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr header.themeLight}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsLight, Mode=TwoWay}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource SunIcon}" /></MenuItem.Icon>
-              </MenuItem>
-              <MenuItem Classes="header" Header="{l:Tr header.themeDark}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsDark, Mode=TwoWay}">
-                <MenuItem.Icon><PathIcon Data="{StaticResource MoonIcon}" /></MenuItem.Icon>
-              </MenuItem>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr header.fullScreen}" InputGesture="F11" Command="{Binding Shell.ToggleFullScreenCommand}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource FullScreenIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <Separator Classes="subtle" Margin="12,6" />
-            <!-- Alle Werkzeuge zum Ein- und Ausblenden; das Menü bleibt dabei offen -->
-            <MenuItem Classes="header" Header="{l:Tr tuner.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Tuner.IsShown, Mode=TwoWay}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource TuningForkIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr metronome.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Metronome.IsShown, Mode=TwoWay}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource TempoIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr timer.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Timer.IsShown, Mode=TwoWay}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource TimerIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <Separator Classes="subtle" Margin="12,6" />
-            <MenuItem Classes="header" Header="{l:Tr help.guide}" InputGesture="F1" Click="OnGuide">
-              <MenuItem.Icon><PathIcon Data="{StaticResource HelpIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr help.shortcuts}" Click="OnShortcuts">
-              <MenuItem.Icon><PathIcon Data="{StaticResource KeyboardIcon}" /></MenuItem.Icon>
-            </MenuItem>
-            <MenuItem Classes="header" Header="{l:Tr about.title}" Command="{Binding Shell.OpenAboutCommand}">
-              <MenuItem.Icon><PathIcon Data="{StaticResource InfoIcon}" /></MenuItem.Icon>
-            </MenuItem>
-          </MenuFlyout>
-        </Button.Flyout>
-      </Button>
-
-      <c:BlockPanel>
+    <c:HeaderPanel>
         <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="2">
           <TextBlock Grid.ColumnSpan="2" Classes="label" Text="{l:Tr header.mode}" Margin="0" HorizontalAlignment="Center" />
           <Button Grid.Row="1" Classes="flat tab" FontSize="18" Classes.selected="{Binding !Shell.LibraryPane.IsExercises}"
@@ -120,19 +68,58 @@
           </Button>
         </Grid>
 
-        <!-- Werkzeuge ein- und ausblenden -->
-        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto" RowSpacing="2" ColumnSpacing="8">
-          <TextBlock Classes="label" Text="{l:Tr tuner.title}" Margin="0" HorizontalAlignment="Center" />
-          <ToggleButton x:Name="TunerToggle" Grid.Row="1" Classes="strip" IsChecked="{Binding Strips.Tuner.IsShown}" ToolTip.Tip="{l:Tr strips.tunerTip}">
-            <PathIcon Data="{StaticResource TuningForkIcon}" />
-          </ToggleButton>
-          <TextBlock Grid.Column="1" Classes="label" Text="{l:Tr metronome.title}" Margin="0" HorizontalAlignment="Center" />
-          <ToggleButton x:Name="MetronomeToggle" Grid.Row="1" Grid.Column="1" Classes="strip" IsChecked="{Binding Strips.Metronome.IsShown}" ToolTip.Tip="{l:Tr strips.metronomeTip}">
-            <PathIcon Data="{StaticResource TempoIcon}" />
-          </ToggleButton>
-        </Grid>
-
-        <Grid x:Name="TimerBlock" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="2" MinWidth="168" MaxWidth="300"
+      <!-- Rechts der Übetimer und ganz außen das Menü; ohne Übetimer bleibt das Menü an seinem Platz -->
+      <DockPanel MinWidth="224" MaxWidth="356">
+        <Button x:Name="MenuButton" DockPanel.Dock="Right" Classes="flat tool" VerticalAlignment="Bottom" Margin="8,0,0,0" ToolTip.Tip="{l:Tr header.menu}">
+          <PathIcon Data="{StaticResource MenuIcon}" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Classes="header" Header="{l:Tr header.settings}" Command="{Binding Shell.OpenSettingsCommand}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr header.instruments}" Click="OnEditInstruments">
+                <MenuItem.Icon><PathIcon Data="{StaticResource NotesIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr header.theme}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource ThemeIcon}" /></MenuItem.Icon>
+                <MenuItem Classes="header" Header="{l:Tr header.themeSystem}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsSystem, Mode=TwoWay}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource MonitorIcon}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Classes="header" Header="{l:Tr header.themeLight}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsLight, Mode=TwoWay}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource SunIcon}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Classes="header" Header="{l:Tr header.themeDark}" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding Theme.IsDark, Mode=TwoWay}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource MoonIcon}" /></MenuItem.Icon>
+                </MenuItem>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr header.fullScreen}" InputGesture="F11" Command="{Binding Shell.ToggleFullScreenCommand}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource FullScreenIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator Classes="subtle" Margin="12,6" />
+              <!-- Alle Werkzeuge des Modus zum Ein- und Ausblenden; das Menü bleibt dabei offen -->
+              <MenuItem Classes="header" Header="{l:Tr tuner.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Tuner.IsShown, Mode=TwoWay}" IsVisible="{Binding Strips.Tuner.IsOffered}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource TuningForkIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr metronome.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Metronome.IsShown, Mode=TwoWay}" IsVisible="{Binding Strips.Metronome.IsOffered}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource TempoIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr timer.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Timer.IsShown, Mode=TwoWay}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource TimerIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator Classes="subtle" Margin="12,6" />
+              <MenuItem Classes="header" Header="{l:Tr help.guide}" InputGesture="F1" Click="OnGuide">
+                <MenuItem.Icon><PathIcon Data="{StaticResource HelpIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr help.shortcuts}" Click="OnShortcuts">
+                <MenuItem.Icon><PathIcon Data="{StaticResource KeyboardIcon}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr about.title}" Command="{Binding Shell.OpenAboutCommand}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource InfoIcon}" /></MenuItem.Icon>
+              </MenuItem>
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Grid x:Name="TimerBlock" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="2"
               IsVisible="{Binding Strips.Timer.IsShown}">
           <TextBlock Grid.ColumnSpan="2" Classes="label" Text="{l:Tr timer.title}" Margin="0" HorizontalAlignment="Center" />
           <t:TimerBar Grid.Row="1" DataContext="{Binding Shell.Timer}" Height="48" FontSize="22" />
@@ -187,7 +174,7 @@
             </Panel>
           </Button>
         </Grid>
-      </c:BlockPanel>
-    </DockPanel>
+      </DockPanel>
+    </c:HeaderPanel>
   </Border>
 </UserControl>

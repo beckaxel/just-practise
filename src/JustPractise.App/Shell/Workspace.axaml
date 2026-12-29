@@ -6,22 +6,19 @@
              xmlns:pr="using:JustPractise.App.Practice"
              xmlns:m="using:JustPractise.App.Metronome"
              xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Shell.Workspace"
              x:DataType="shell:NewMainWindowViewModel">
   <!--
     Alles unter der Kopfzeile. Links die Bibliothek oder im Modus „Üben“ die Liste der Übungen (verstellbar, einklappbar),
-    rechts der Player oder die Übung. Die Werkzeuge stehen in beiden Modi über oder unter dem Inhalt rechts.
+    rechts der Player oder die Übung. Beim Mitspielen stehen die Werkzeuge über oder unter dem Player. Rechts liegt
+    alles als Karte auf leicht getöntem Grund.
   -->
   <UserControl.Styles>
     <Style Selector="Border.strip">
-      <Setter Property="Margin" Value="16,8,16,0" />
+      <Setter Property="Margin" Value="24,12,24,0" />
       <Setter Property="Padding" Value="12,8,8,8" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
-    </Style>
-    <Style Selector="StackPanel#Below > Border.strip">
-      <Setter Property="Margin" Value="16,0,16,8" />
     </Style>
     <!-- Aufgeklappt steht der Pfeil in der Ecke am freien Rand zum Player: dem, der sich beim Zuklappen bewegt -->
     <Style Selector="Border.strip.expanded Button.resize">
@@ -30,11 +27,36 @@
     <Style Selector="Border.strip.expanded.below Button.resize">
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <Style Selector="Border.strip.expanded PathIcon.kind">
+    <Style Selector="Button.resize">
+      <Setter Property="ToolTip.Tip" Value="{l:Tr strips.expand}" />
+    </Style>
+    <Style Selector="Border.expanded Button.resize">
+      <Setter Property="ToolTip.Tip" Value="{l:Tr strips.collapse}" />
+    </Style>
+    <Style Selector="Border.player">
+      <Setter Property="Margin" Value="24,4" />
+      <Setter Property="Padding" Value="12,8,8,8" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.player.expanded">
+      <Setter Property="Padding" Value="12,12,8,16" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <!-- Ohne Werkzeug kann der Player nicht zuklappen; dann fehlt der Pfeil -->
+    <Style Selector="Border.player.alone">
+      <Setter Property="Padding" Value="12,12,20,16" />
+    </Style>
+    <Style Selector="Border.player.alone Button.resize">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.player Button.resize">
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.strip.expanded PathIcon.kind, Border.player PathIcon.kind">
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,14,0,0" />
     </Style>
-    <Style Selector="Border.strip PathIcon.kind">
+    <Style Selector="Border.strip PathIcon.kind, Border.player PathIcon.kind">
       <Setter Property="Width" Value="22" />
       <Setter Property="Height" Value="22" />
       <Setter Property="Opacity" Value="0.7" />
@@ -58,7 +80,7 @@
       </DockPanel>
       <!-- Eingeklappt: eine schmale Leiste mit dem Knopf zum Ausklappen -->
       <Border Padding="4,8" IsVisible="{Binding Shell.LibraryPane.IsCollapsed}"
-              Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+              Background="{DynamicResource ContentGroundBrush}">
         <Button x:Name="Expand" Classes="flat tool" VerticalAlignment="Top" HorizontalAlignment="Center"
                 Command="{Binding Shell.LibraryPane.ToggleCommand}" ToolTip.Tip="{l:Tr layout.expandSide}">
           <PathIcon Data="{StaticResource ExpandIcon}" />
@@ -70,24 +92,27 @@
                     IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
     </Panel>
 
-    <DockPanel x:Name="Main" Grid.Column="2">
-      <!-- Die Streifen stellt Workspace.axaml.cs je nach Einstellung nach oben oder unten, in dieser Reihenfolge -->
-      <StackPanel x:Name="Above" DockPanel.Dock="Top">
-        <Border x:Name="TunerStrip" Classes="strip" IsVisible="{Binding Strips.Tuner.IsShown}"
+    <!--
+      Alle Karten untereinander; die aufgeklappte nimmt die Höhe, die die anderen übrig lassen (CardColumn). Reicht sie
+      nicht, scrollt der ganze Bereich. Die Reihenfolge stellt Workspace.axaml.cs je nach Einstellung her.
+    -->
+    <ScrollViewer x:Name="Main" Grid.Column="2" Background="{DynamicResource ContentGroundBrush}" HorizontalScrollBarVisibility="Disabled">
+      <c:CardColumn x:Name="Cards" Margin="0,0,0,12">
+        <Border x:Name="TunerStrip" Classes="card strip" IsVisible="{Binding Strips.Tuner.IsVisible}"
                 Classes.expanded="{Binding Strips.Tuner.IsExpanded}" Classes.below="{Binding Strips.Tuner.IsBelow}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
             <!-- In kleinen Fenstern scrollt das aufgeklappte Stimmgerät, damit der Pfeil zum Zuklappen erreichbar bleibt -->
             <ScrollViewer x:Name="TunerScroll" Grid.Column="1" Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="4" Margin="0,0,12,0">
+              <Grid RowDefinitions="*,Auto" Margin="0,0,12,0">
                 <tu:TunerStripView DataContext="{Binding Shell.Tuner}"
                                    IsLarge="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsExpanded}"
                                    IsBelow="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Tuner.IsBelow}" />
-                <TextBlock Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
+                <TextBlock Grid.Row="1" Margin="0,4,0,0" Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
                            FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
-              </StackPanel>
+              </Grid>
             </ScrollViewer>
-            <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Tuner.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+            <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Tuner.ToggleExpandedCommand}">
               <Panel>
                 <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Tuner.PointsUp}" />
                 <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Tuner.PointsUp}" />
@@ -95,20 +120,20 @@
             </Button>
           </Grid>
         </Border>
-        <Border x:Name="MetronomeStrip" Classes="strip" IsVisible="{Binding Strips.Metronome.IsShown}"
+        <Border x:Name="MetronomeStrip" Classes="card strip" IsVisible="{Binding Strips.Metronome.IsVisible}"
                 Classes.expanded="{Binding Strips.Metronome.IsExpanded}" Classes.below="{Binding Strips.Metronome.IsBelow}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <PathIcon Classes="kind" Data="{StaticResource TempoIcon}" ToolTip.Tip="{l:Tr metronome.title}" />
-            <StackPanel Grid.Column="1">
-              <m:MetronomeStripView x:Name="MetronomeControls" DataContext="{Binding Shell.Metronome}"
-                                    IsExpanded="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Metronome.IsExpanded}" />
-              <!-- Nimmt in kleinen Fenstern nicht den ganzen Platz weg, sondern scrollt; die Höhe setzt Workspace.axaml.cs.
-                   Der Scrollbalken steht im Abstand zur Spalte des Pfeils, nicht über dem Inhalt. -->
-              <ScrollViewer x:Name="MetronomeMore" Margin="0,8,-12,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Strips.Metronome.IsExpanded}">
-                <m:MetronomeMoreView DataContext="{Binding Shell.Metronome}" Margin="0,0,12,0" />
-              </ScrollViewer>
-            </StackPanel>
-            <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Metronome.ToggleExpandedCommand}" ToolTip.Tip="{l:Tr strips.resize}">
+            <!-- Wie das Stimmgerät: scrollt, wenn die Höhe nicht reicht; sonst bekommt die Schlaganzeige mehr Leerraum -->
+            <ScrollViewer x:Name="MetronomeScroll" Grid.Column="1" Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled">
+              <Grid RowDefinitions="*,Auto" Margin="0,0,12,0">
+                <m:MetronomeStripView DataContext="{Binding Shell.Metronome}"
+                                      IsExpanded="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Metronome.IsExpanded}" />
+                <m:MetronomeMoreView x:Name="MetronomeMore" Grid.Row="1" DataContext="{Binding Shell.Metronome}" Margin="0,8,0,0"
+                                     IsVisible="{Binding $parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Metronome.IsExpanded}" />
+              </Grid>
+            </ScrollViewer>
+            <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Metronome.ToggleExpandedCommand}">
               <Panel>
                 <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Metronome.PointsUp}" />
                 <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Metronome.PointsUp}" />
@@ -116,16 +141,29 @@
             </Button>
           </Grid>
         </Border>
-      </StackPanel>
-      <StackPanel x:Name="Below" DockPanel.Dock="Bottom" />
-      <Panel>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
-          <p:PlayerView DataContext="{Binding Shell.Player}" Margin="24,16" />
+      <Panel x:Name="MainCard">
+        <!-- Der Abstand steht außen, damit der Player auch gescrollt nicht an die Werkzeuge stößt; innen bleibt nur Platz für den Schatten -->
+        <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Shell.LibraryPane.IsExercises}">
+          <!-- Reduziert fehlt dem Player nur die Wellenform -->
+          <Border x:Name="PlayerCard" Classes="card player" Classes.expanded="{Binding Strips.Player.IsExpanded}" Classes.alone="{Binding !Strips.Player.CanCollapse}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <PathIcon Classes="kind" Data="{StaticResource PlayerIcon}" ToolTip.Tip="{l:Tr player.title}" />
+              <p:PlayerView Grid.Column="1" DataContext="{Binding Shell.Player}"
+                            IsReduced="{Binding !$parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Player.IsExpanded}" />
+              <Button x:Name="PlayerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Player.ToggleExpandedCommand}">
+                <Panel>
+                  <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding !Strips.Player.IsExpanded}" />
+                  <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding Strips.Player.IsExpanded}" />
+                </Panel>
+              </Button>
+            </Grid>
+          </Border>
         </ScrollViewer>
         <Panel IsVisible="{Binding Shell.LibraryPane.IsExercises}">
           <pr:PracticeView DataContext="{Binding Practice}" />
         </Panel>
       </Panel>
-    </DockPanel>
+      </c:CardColumn>
+    </ScrollViewer>
   </Grid>
 </UserControl>

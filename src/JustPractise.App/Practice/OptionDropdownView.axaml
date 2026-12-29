@@ -3,7 +3,7 @@
              xmlns:pr="using:JustPractise.App.Practice"
              x:Class="JustPractise.App.Practice.OptionDropdownView"
              x:DataType="pr:OptionList">
-  <!-- Ein Dropdown wie das der Vorlagen: Der Knopf zeigt, was gilt, vorn auf Wunsch, worum es geht -->
+  <!-- Ein Dropdown wie das der Vorlagen: Der Knopf zeigt, was gilt -->
   <Button x:Name="Opener" Classes="choice" Padding="14,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
     <Button.Flyout>
       <Flyout Placement="BottomEdgeAlignedLeft">
@@ -21,11 +21,9 @@
         </ItemsControl>
       </Flyout>
     </Button.Flyout>
-    <Grid ColumnDefinitions="Auto,*,Auto">
-      <TextBlock Text="{Binding $parent[pr:OptionDropdownView].Label}" Opacity="0.7" Margin="0,0,8,0" VerticalAlignment="Center"
-                 IsVisible="{Binding $parent[pr:OptionDropdownView].Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <TextBlock Grid.Column="1" Text="{Binding CurrentText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-      <PathIcon Grid.Column="2" Classes="small" Data="{StaticResource ChevronDownIcon}" Margin="10,0,0,0" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Text="{Binding CurrentText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <PathIcon Grid.Column="1" Classes="small" Data="{StaticResource ChevronDownIcon}" Margin="10,0,0,0" />
     </Grid>
   </Button>
 </UserControl>

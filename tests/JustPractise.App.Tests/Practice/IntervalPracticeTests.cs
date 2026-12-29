@@ -161,49 +161,71 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     }
 
     [Fact]
-    public void TheSetupAsksFirstForTheRootAndThenForTheIntervals()
+    public void TheSetupHasTabsToSwitchAtAnyTime()
     {
         var (practice, setup, intervals) = Create();
+        Assert.Equal(["Grundton", "Intervalle"], practice.Tabs.Select(tab => tab.Title));
+        Assert.Equal("Intervalle", practice.Title);
+        Assert.Equal((true, "Grundton"), (setup.IsRootStep, practice.Tabs.Single(tab => tab.IsSelected).Title));
+        Assert.Equal((false, true), (practice.PreviousStepCommand.CanExecute(null), practice.NextStepCommand.CanExecute(null)));
 
-        Assert.Equal((true, false, "Schritt 1 von 2"), (setup.IsRootStep, practice.IsLastStep, practice.StepText));
+        // Auch ohne Grundton lässt sich blättern, nur starten nicht.
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.NextStepCommand.CanExecute(null), practice.CountText));
-        Assert.False(practice.PreviousStepCommand.CanExecute(null));
-        setup.Roots.Circle.Keys.Single(root => root.Key == 3).ToggleCommand.Execute(null);
-        Assert.Equal("", practice.CountText);
-
         practice.NextStepCommand.Execute(null);
-        Assert.Equal(("Schritt 2 von 2", "5 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
+        Assert.Equal((false, "Intervalle"), (setup.IsRootStep, practice.Tabs.Single(tab => tab.IsSelected).Title));
+        Assert.Equal((true, false), (practice.PreviousStepCommand.CanExecute(null), practice.NextStepCommand.CanExecute(null)));
+        Assert.Equal(("Wähle mindestens einen Grundton.", false), (practice.CountText, practice.StartCommand.CanExecute(null)));
+        practice.SelectTabCommand.Execute(practice.Tabs[0]);
+        Assert.True(setup.IsRootStep);
+
+        // „Los“ geht von jeder Seite aus.
+        setup.Roots.Circle.Keys.Single(root => root.Key == 3).ToggleCommand.Execute(null);
+        Assert.Equal("5 Aufgaben", practice.CountText);
         practice.StartCommand.Execute(null);
         Assert.Equal(3, Current(intervals).Root.Pitch);
         _cards.Draw();
         practice.ChangeSetupCommand.Execute(null);
         Assert.StartsWith("E♭ · ", setup.Summary, StringComparison.Ordinal); // der Grundton-Generator spielt keine Rolle
 
+        practice.NextStepCommand.Execute(null);
         practice.SelectCommand.Execute(practice.Items[1]);
         Assert.True(setup.IsRootStep);
         practice.SelectCommand.Execute(practice.Items[0]);
-        Assert.Equal(("Schritt 1 von 3", false), (practice.StepText, practice.ShowsStart)); // Tonleitern haben drei Schritte
+        Assert.Equal((3, true), (practice.Tabs.Count, practice.Tabs[0].IsSelected));
     }
 
     [Fact]
-    public void AnInterruptedRunCanGoOnFromTheFirstStep()
+    public async Task ResumingBringsBackTheSelectionOfTheRun()
     {
-        var (practice, setup, _) = Create();
-        setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        setup.Roots.Circle.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null);
-        practice.NextStepCommand.Execute(null);
+        var (practice, setup, intervals) = Create();
+        setup.Intervals.More.ToggleCommand.Execute(null);
+        Choose(setup, IntervalKind.Ninth);
         practice.StartCommand.Execute(null);
         practice.Next();
+        var tasks = intervals.Run.Tasks;
+        practice.ChangeSetupCommand.Execute(null);
+        Assert.Equal((true, "2 Aufgaben"), (practice.CanResume, practice.CountText));
 
-        (practice, _, _) = Create();
+        setup.Intervals.More.ToggleCommand.Execute(null); // die None ist nicht mehr zu sehen
+        Pick(setup.Intervals, "Alle");
+        setup.Sound.IsAutomatic = true;
+        Assert.StartsWith("Geändert: ", practice.CountText, StringComparison.Ordinal);
+        await _settings.FlushAsync();
 
-        // „Weiter“ bleibt neben „Fortsetzen“; beim letzten Schritt steht dort „Neu starten“ statt „Los“.
-        Assert.Equal((true, true, false), (practice.CanResume, practice.ShowsNextStep, practice.ShowsRestart));
-        practice.NextStepCommand.Execute(null);
-        Assert.Equal((false, true, false), (practice.ShowsNextStep, practice.ShowsRestart, practice.ShowsStart));
+        // Auch nach einem Neustart: erst ansehen ändert nichts, „Fortsetzen“ holt die alte Auswahl zurück.
+        (practice, setup, intervals) = Create();
+        Assert.True(practice.CanResume);
         practice.ResumeCommand.Execute(null);
-        Assert.Equal("Aufgabe 2 von 5", practice.ProgressText);
+        Assert.Equal(("Aufgabe 2 von 2", "C, G · 9"), (practice.ProgressText, setup.Summary));
+        Assert.Equal(tasks, intervals.Run.Tasks);
+        Assert.True(setup.Sound.IsAutomatic); // davon hängen die Aufgaben nicht ab
+
+        // „Neu starten“ nimmt dagegen die neue.
+        practice.ChangeSetupCommand.Execute(null);
+        Choose(setup, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        Assert.Equal("C, G · 5", setup.Summary);
+        Assert.All(intervals.Run.Tasks, task => Assert.EndsWith(" fifth", task, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -287,9 +309,9 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
 
         // Zugeklappt zählt nur, was zu sehen ist; der Rest bleibt still gemerkt, auch nach einem Neustart.
         var (practice, again, _) = Create();
-        Assert.Equal((true, 5, 60), (again.Intervals.More.IsOpen, again.Intervals.Selected.Count, again.TaskCount));
+        Assert.Equal((true, 5, 60), (again.Intervals.More.IsOpen, again.Intervals.Selected.Count, again.Tasks.Count));
         again.Intervals.More.ToggleCommand.Execute(null);
-        Assert.Equal(("Dreiklangstöne", 3, 36), (again.Intervals.Presets.CurrentText, again.Intervals.Selected.Count, again.TaskCount));
+        Assert.Equal(("Dreiklangstöne", 3, 36), (again.Intervals.Presets.CurrentText, again.Intervals.Selected.Count, again.Tasks.Count));
         Assert.Equal("Oktave", again.Intervals.Columns[^1].Title);
         practice.StartCommand.Execute(null);
         Assert.Equal("Aufgabe 1 von 36", practice.ProgressText);
@@ -794,7 +816,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     }
 
     [Fact]
-    public void LooksBackAtEarlierAnswersWithoutChangingThem()
+    public void LooksBackAtEveryTaskAndAnswersOnlySkippedOnes()
     {
         var (practice, setup, intervals) = Create();
         Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
@@ -804,18 +826,34 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Root.Pitch);
         var result = intervals.ResultText;
         practice.Next();
-        practice.Next(); // übersprungen: nichts zum Nachsehen
+        var second = Current(intervals);
+        practice.Next(); // übersprungen
         var third = intervals.TaskText;
+        Assert.Equal([TaskOutcome.Wrong, TaskOutcome.Skipped, TaskOutcome.Open, TaskOutcome.Open], practice.Progress!.Outcomes);
+        Assert.False(practice.ReturnCommand.CanExecute(null));
 
         practice.LookBackCommand.Execute(null);
-        Assert.Equal((first, result, "Rückblick", "Weiter"), (intervals.TaskText, intervals.ResultText, practice.ProgressText, practice.NextText));
+        practice.LookBackCommand.Execute(null);
+        Assert.Equal((first, result, "Rückblick: Aufgabe 1 von 4", "Weiter"), (intervals.TaskText, intervals.ResultText, practice.ProgressText, practice.NextText));
+        Assert.Equal((0, 2, true), (practice.Progress.Shown, practice.Progress.Active, practice.IsLookingBack));
         Assert.False(practice.LookBackCommand.CanExecute(null));
         Play(practice, 60); // zählt hier nicht
         _time.Advance(TimeSpan.FromSeconds(10));
         practice.Tick();
         Assert.Equal((first, result), (intervals.TaskText, intervals.ResultText));
 
+        // Die übersprungene lässt sich noch beantworten, aber nur einmal; von selbst geht dann nichts weiter.
         practice.Next();
+        Assert.Equal((true, "Rückblick: Aufgabe 2 von 4"), (intervals.IsWaiting, practice.ProgressText));
+        Play(practice, 60 + second.Target.Pitch);
+        Assert.Equal((true, "1 richtig", "1 falsch", "0 übersprungen"), (intervals.IsCorrect, practice.RightText, practice.WrongText, practice.SkippedText));
+        Play(practice, 60 + second.Root.Pitch);
+        _time.Advance(TimeSpan.FromSeconds(10));
+        practice.Tick();
+        Assert.Equal((true, TaskOutcome.Right), (intervals.IsCorrect, practice.Progress.Outcomes[1]));
+
+        practice.LookCommand.Execute(0);
+        practice.ReturnCommand.Execute(null);
         Assert.Equal((third, true, "Aufgabe 3 von 4"), (intervals.TaskText, intervals.IsWaiting, practice.ProgressText));
 
         // Von einer beantworteten zurück und wieder vor: Die Zeit beginnt neu.
@@ -827,6 +865,36 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         practice.Tick();
         Assert.Equal("Aufgabe 4 von 4", practice.ProgressText);
     }
+
+    [Fact]
+    public void AfterABreakEarlierTasksStillShowWhatIsRight()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third, IntervalKind.Fifth);
+        practice.StartCommand.Execute(null);
+        Play(practice, 60 + Current(intervals).Root.Pitch);
+        practice.Next();
+        practice.Next(); // übersprungen
+
+        (practice, _, intervals) = Create();
+        practice.SetShown(true);
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal([TaskOutcome.Wrong, TaskOutcome.Skipped, TaskOutcome.Open, TaskOutcome.Open], practice.Progress!.Outcomes);
+        practice.LookCommand.Execute(0);
+        Assert.True(intervals.IsWrong);
+        Assert.StartsWith("Das war falsch · richtig ist ", intervals.ResultText, StringComparison.Ordinal);
+        practice.LookCommand.Execute(1);
+        Play(practice, 60 + Current(intervals).Root.Pitch);
+        Assert.Equal((true, "2 falsch", "0 übersprungen"), (intervals.IsWrong, practice.WrongText, practice.SkippedText));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(55, 5)]
+    [InlineData(99, 6)] // weiter als bis zu der, die dran ist, geht es nicht
+    [InlineData(-5, 0)]
+    public void ATapOnTheProgressBarFindsTheTask(double x, int expected) =>
+        Assert.Equal(expected, PracticeProgressBar.PositionAt(x, 100, new PracticeProgress(new TaskOutcome[10], Shown: 2, Active: 6)));
 
     [Fact]
     public void ThePromptFitsTheInput()

@@ -1,34 +1,24 @@
 using Avalonia.Controls;
+using JustPractise.App.Controls;
 
 namespace JustPractise.App.Shell;
 
-/// <summary>Alles unter der Kopfzeile der neuen Oberfläche: Bibliothek, Player und die eingeblendeten Werkzeuge.</summary>
+/// <summary>
+/// Alles unter der Kopfzeile der neuen Oberfläche: links die Bibliothek, rechts Player oder Übung und die eingeblendeten
+/// Werkzeuge als Karten. Die aufgeklappte Karte nimmt die ganze freie Höhe.
+/// </summary>
 public sealed partial class Workspace : UserControl
 {
-    /// <summary>Höchstens dieser Anteil der Höhe gehört den aufgeklappten Einstellungen eines Werkzeugs.</summary>
-    private const double MoreShare = 0.45;
-
-    /// <summary>Mindestens so hoch bleiben sie; darunter lässt sich nicht mehr sinnvoll scrollen.</summary>
-    private const double MinMoreHeight = 100;
-
-    /// <summary>Ränder des Streifens und etwas Platz zum Player.</summary>
-    private const double StripMargin = 48;
-
     public Workspace()
     {
         InitializeComponent();
-        Main.SizeChanged += (_, _) =>
-        {
-            LimitMetronome();
-            TunerScroll.MaxHeight = Math.Max(MinMoreHeight, Main.Bounds.Height - StripMargin);
-        };
-        MetronomeControls.SizeChanged += (_, _) => LimitMetronome();
+        Main.SizeChanged += (_, _) => ShareHeight();
         DataContextChanged += (_, _) =>
         {
             if (DataContext is NewMainWindowViewModel { Strips: var strips } viewModel)
             {
                 LibraryColumn.Attach(viewModel.Shell.LibraryPane, Body.ColumnDefinitions[0], Splitter);
-                foreach (var strip in new[] { strips.Tuner, strips.Metronome })
+                foreach (var (strip, _) in Tools(strips))
                 {
                     strip.PropertyChanged += (_, e) =>
                     {
@@ -36,27 +26,38 @@ public sealed partial class Workspace : UserControl
                         {
                             Place(strips);
                         }
+
+                        ShareHeight();
                     };
                 }
 
                 Place(strips);
+                ShareHeight();
             }
         };
     }
 
-    /// <summary>Die Einstellungen unter dem Metronomstreifen scrollen, statt über den Fensterrand zu ragen.</summary>
-    private void LimitMetronome()
-    {
-        var free = Main.Bounds.Height - MetronomeControls.Bounds.Height - StripMargin;
-        MetronomeMore.MaxHeight = Math.Max(MinMoreHeight, Math.Min(Main.Bounds.Height * MoreShare, free));
-    }
+    /// <summary>Die Werkzeuge mit ihren Karten in der Reihenfolge, in der sie am selben Platz stehen.</summary>
+    private (ToolStrip Strip, Border Card)[] Tools(ToolStrips strips) =>
+        [(strips.Tuner, TunerStrip), (strips.Metronome, MetronomeStrip)];
 
-    /// <summary>Stellt jeden Streifen über oder unter den Player; die Reihenfolge ist dort immer dieselbe.</summary>
+    /// <summary>Stellt jedes Werkzeug über oder unter den Player.</summary>
     private void Place(ToolStrips strips)
     {
-        Above.Children.Clear();
-        Below.Children.Clear();
-        (strips.Tuner.IsBelow ? Below : Above).Children.Add(TunerStrip);
-        (strips.Metronome.IsBelow ? Below : Above).Children.Add(MetronomeStrip);
+        var tools = Tools(strips);
+        Cards.Children.Clear();
+        Cards.Children.AddRange(tools.Where(tool => !tool.Strip.IsBelow).Select(tool => tool.Card));
+        Cards.Children.Add(MainCard);
+        Cards.Children.AddRange(tools.Where(tool => tool.Strip.IsBelow).Select(tool => tool.Card));
+    }
+
+    /// <summary>Die freie Höhe gehört dem aufgeklappten Werkzeug, sonst dem Player oder der Übung.</summary>
+    private void ShareHeight()
+    {
+        if (DataContext is NewMainWindowViewModel { Strips: var strips })
+        {
+            Cards.Filler = Tools(strips).FirstOrDefault(tool => tool.Strip is { IsVisible: true, IsExpanded: true }).Card ?? (Control)MainCard;
+            Cards.ViewportHeight = Main.Bounds.Height - Cards.Margin.Bottom;
+        }
     }
 }

@@ -4,6 +4,8 @@
 
   <!-- Gemeinsam -->
   <!-- Abspielen, Pause und Neustart: gleich in Player, Metronom und Übetimer -->
+  <!-- Eine kleine Wellenform: der Player -->
+  <StreamGeometry x:Key="PlayerIcon">M2,10 H4 V14 H2 Z M6,7 H8 V17 H6 Z M10,3 H12 V21 H10 Z M14,8 H16 V16 H14 Z M18,5 H20 V19 H18 Z M22,10 H24 V14 H22 Z</StreamGeometry>
   <StreamGeometry x:Key="PlayIcon">M8,5 L19,12 L8,19 Z</StreamGeometry>
   <StreamGeometry x:Key="PauseIcon">M6,5 H10 V19 H6 Z M14,5 H18 V19 H14 Z</StreamGeometry>
   <!-- Start und Pause mit Pfeil nach oben: Das Metronom läuft mit Tempotrainer -->

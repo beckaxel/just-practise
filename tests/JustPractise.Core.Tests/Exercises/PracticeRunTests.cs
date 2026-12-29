@@ -37,13 +37,14 @@ public sealed class PracticeRunTests
     {
         var random = new Random(1);
         var run = PracticeRun.Shuffle(["a", "b"], random);
-        Assert.False(run.CanResume(["a", "b"]));
+        Assert.False(run.CanResume);
         run = run.Next(solved: false, random).Next(solved: true, random);
 
         Assert.True(run.IsRepeat);
-        Assert.True(run.CanResume(["b", "a"]));
-        Assert.False(run.CanResume(["a"]));
-        Assert.False(run.CanResume(["a", "b", "c"]));
+        Assert.True(run.CanResume);
+        Assert.True(run.HasTasks(["b", "a"]));
+        Assert.False(run.HasTasks(["a"]));
+        Assert.False(run.HasTasks(["a", "b", "c"]));
         Assert.False((run with { RoundStart = 9 }).IsOpen); // von Hand kaputt geändert
     }
 
@@ -95,6 +96,21 @@ public sealed class PracticeRunTests
         Assert.Equal([3], settings.Roots.EffectiveKeys);
         Assert.Equal(12, IntervalExerciseSettings.Default.WithRoots(roots => roots.WithRootGeneratorRoot()).ForPractice().Roots.EffectiveKeys.Count);
         Assert.True(IntervalExerciseSettings.Default.ForPractice().IsDefault);
+    }
+
+    [Fact]
+    public void ASkippedTaskCanStillBeAnswered()
+    {
+        var random = new Random(1);
+        var run = PracticeRun.Shuffle(["a", "b", "c", "d"], random).Next(false, random, skipped: true).Next(false, random, skipped: true).Next(false, random);
+        Assert.Equal([TaskOutcome.Skipped, TaskOutcome.Skipped, TaskOutcome.Wrong, TaskOutcome.Open], Enumerable.Range(0, 4).Select(run.OutcomeAt));
+
+        var later = run.AnswerSkipped(0, solved: true).AnswerSkipped(1, solved: false);
+        Assert.Equal([TaskOutcome.Right, TaskOutcome.Wrong, TaskOutcome.Wrong, TaskOutcome.Open], Enumerable.Range(0, 4).Select(later.OutcomeAt));
+        Assert.Equal(new PracticeTally(1, 2, 0), later.Tally);
+        Assert.Same(later, later.AnswerSkipped(1, solved: true)); // beantwortet ist beantwortet
+        Assert.Same(later, later.AnswerSkipped(3, solved: true));
+        Assert.Equal([run.TaskAt(1), run.TaskAt(2)], later.Next(true, random).Tasks.Skip(4).OrderBy(task => task == run.TaskAt(2)));
     }
 
     [Fact]

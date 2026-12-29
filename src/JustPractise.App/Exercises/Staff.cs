@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using JustPractise.Core.Exercises;
 using static JustPractise.App.Exercises.Staff;
 
 namespace JustPractise.App.Exercises;
@@ -53,6 +54,15 @@ internal static class Staff
     /// <summary>Abstand einer Stufe von der Mittellinie in Zwischenräumen, nach unten positiv.</summary>
     public static double StepOffset(int step) => (MiddleStep - step) / 2.0;
 
+    /// <summary>Jeder Schlüssel sitzt auf der Linie seines Tons: G4, F3 oder C4, der Altschlüssel in der Mitte, der Tenorschlüssel eine höher.</summary>
+    public static (string Glyph, int Line) ClefGlyph(Clef clef) => clef switch
+    {
+        Clef.Bass => (FClef, TopLine - 2),
+        Clef.Alto => (CClef, MiddleStep),
+        Clef.Tenor => (CClef, TopLine - 2),
+        _ => (GClef, BottomLine + 2),
+    };
+
     public static string AccidentalGlyph(int accidental) => accidental switch
     {
         0 => Natural,
@@ -83,6 +93,15 @@ internal sealed class StaffPainter(DrawingContext context, IBrush brush, double 
         var text = new FormattedText(glyph, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BravuraFace, 4 * Sp, Brush);
         var baseline = rawY ? y : Y((int)y);
         Context.DrawText(text, new Point(x * Sp, baseline - text.Baseline));
+    }
+
+    /// <summary>Die fünf Linien vom linken Rand an, <paramref name="width"/> Pixel breit.</summary>
+    public void Lines(double width)
+    {
+        for (var line = BottomLine; line <= TopLine; line += 2)
+        {
+            Context.FillRectangle(Brush, new Rect(0, Y(line) - (LineThickness * Sp / 2), width, LineThickness * Sp));
+        }
     }
 
     public void Ledger(double x, double headWidth, int step)

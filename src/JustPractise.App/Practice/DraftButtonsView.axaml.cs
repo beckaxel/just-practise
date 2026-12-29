@@ -1,13 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
+using Avalonia.VisualTree;
 using JustPractise.App.Exercises;
 
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Knöpfe für eine mit dem Finger gesetzte Note, direkt an ihr: „höher“ darüber, „tiefer“ darunter und darunter
-/// „OK“. Reicht der sichtbare Platz dafür nicht (niedriges Fenster), stehen alle drei untereinander neben der Note.
+/// Die Knöpfe für eine mit dem Finger gesetzte Note, immer direkt an ihr: „höher“ darüber, „tiefer“ darunter und
+/// darunter der Haken, der sie abgibt. Sie liegen über der ganzen Übung und dürfen deshalb auch über den Rand der Karte
+/// ragen: So reicht der Platz in jeder Höhe, und sie müssen nie neben die Note ausweichen.
 /// </summary>
 public sealed partial class DraftButtonsView : UserControl
 {
@@ -18,53 +19,60 @@ public sealed partial class DraftButtonsView : UserControl
     private const double Gap = 6;
 
     private StaffInput? _staff;
-    private Rect? _viewport;
 
     public DraftButtonsView() => InitializeComponent();
 
-    /// <summary>Das Notensystem, über dem die Knöpfe liegen, mit derselben linken oberen Ecke.</summary>
+    /// <summary>Das Notensystem, das jetzt zu sehen ist.</summary>
     public void Attach(StaffInput staff)
     {
         ArgumentNullException.ThrowIfNull(staff);
+        Detach(_staff);
         _staff = staff;
-        staff.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == StaffInput.DraftProperty || e.Property == StaffInput.NotesProperty
-                || e.Property == StaffInput.ClefProperty || e.Property == BoundsProperty)
-            {
-                Place();
-            }
-        };
-        staff.EffectiveViewportChanged += (_, e) =>
-        {
-            _viewport = e.EffectiveViewport;
-            Place();
-        };
+        staff.PropertyChanged += OnStaffChanged;
+        staff.LayoutUpdated += OnLayoutUpdated; // auch beim Scrollen und beim Wechsel der Eingabe
+        Place();
     }
 
-    private void Place()
+    public void Detach(StaffInput? staff)
     {
-        if (_staff?.DraftHead is not { } head)
+        if (staff is null || staff != _staff)
         {
             return;
         }
 
-        var x = head.Center.X - (ButtonWidth / 2);
-        var up = head.Top - Gap - ButtonHeight;
-        var down = head.Bottom + Gap;
-        var ok = down + ButtonHeight + Gap;
-        if (_viewport is { Height: > 0 } visible && (up < visible.Top || ok + ButtonHeight > visible.Bottom))
+        staff.PropertyChanged -= OnStaffChanged;
+        staff.LayoutUpdated -= OnLayoutUpdated;
+        _staff = null;
+        Place();
+    }
+
+    private void OnStaffChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == StaffInput.DraftProperty || e.Property == StaffInput.NotesProperty
+            || e.Property == StaffInput.ClefProperty || e.Property == DataContextProperty)
         {
-            var height = (3 * ButtonHeight) + (2 * Gap);
-            x = Math.Min(head.Right + (2 * Gap), _staff.Bounds.Width - ButtonWidth);
-            up = Math.Max(visible.Top, Math.Min(head.Center.Y - (height / 2), visible.Bottom - height));
-            down = up + ButtonHeight + Gap;
-            ok = down + ButtonHeight + Gap;
+            Place();
+        }
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs e) => Place();
+
+    private void Place()
+    {
+        DataContext = (_staff?.DataContext as AnswerPads)?.Staff;
+        if (_staff is not { IsEffectivelyVisible: true, DraftHead: { } head } || _staff.TranslatePoint(default, this) is not { } corner)
+        {
+            Buttons.IsVisible = false;
+            return;
         }
 
-        Move(Up, x, up);
+        Buttons.IsVisible = true;
+        head = head.Translate(corner);
+        var x = head.Center.X - (ButtonWidth / 2);
+        var down = head.Bottom + Gap;
+        Move(Up, x, head.Top - Gap - ButtonHeight);
         Move(Down, x, down);
-        Move(Ok, x, ok);
+        Move(Confirm, x, down + ButtonHeight + Gap);
     }
 
     private static void Move(Control button, double x, double y)

@@ -7,7 +7,7 @@
              x:DataType="pr:AnswerPads" ClipToBounds="False">
   <!-- Unter der Aufgabe höchstens eines: Klaviertastatur, Tonnamen oder Notensystem -->
   <StackPanel>
-    <tr:PianoKeyboard x:Name="Piano" Height="200" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsKeyboard}"
+    <tr:PianoKeyboard x:Name="Piano" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsKeyboard}"
                       Command="{Binding PlayKeyCommand}" CorrectKeys="{Binding CorrectKeys}" WrongKey="{Binding WrongKey}" AnswerKey="{Binding AnswerKey}" HeldKeys="{Binding Input.HeldKeys}"
                       CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
 
@@ -26,16 +26,15 @@
 
     <!--
       Notensystem: rechts das Vorzeichen der nächsten Note. Nach einem Tipp mit dem Finger liegen an der Note die Knöpfe,
-      mit denen man sie genau hinschiebt und mit „OK“ abgibt; sie nehmen keinen Platz ein, damit das System nie springt.
+      mit denen man sie genau hinschiebt und abgibt (DraftButtonsView in PracticeView); sie nehmen keinen Platz ein, damit das System nie springt.
     -->
     <Grid x:Name="StaffArea" ColumnDefinitions="*,Auto" ColumnSpacing="16" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
       <Panel VerticalAlignment="Center">
-        <tr:StaffInput x:Name="Staff" MaxHeight="200" VerticalAlignment="Center" Command="{Binding Staff.TapCommand}" TouchCommand="{Binding Staff.TouchCommand}"
+        <tr:StaffInput x:Name="Staff" VerticalAlignment="Center" Command="{Binding Staff.TapCommand}" TouchCommand="{Binding Staff.TouchCommand}"
                        Draft="{Binding Staff.Draft}" Notes="{Binding Staff.Notes}" IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}" Clef="{Binding Staff.Clef}"
                        DraftBrush="{DynamicResource SystemControlHighlightAccentBrush}"
                        CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
         <pr:ClefPickerView x:Name="ClefPicker" Width="62" HorizontalAlignment="Left" DataContext="{Binding Clefs}" />
-        <pr:DraftButtonsView x:Name="DraftButtons" DataContext="{Binding Staff}" />
       </Panel>
       <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
         <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"

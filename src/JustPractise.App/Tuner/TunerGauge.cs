@@ -168,11 +168,13 @@ public sealed class TunerGauge : Control
             }
         }
 
-        using (context.PushClip(new Rect(Bounds.Size)))
+        // Die Nadel endet knapp über dem unteren Rand, sonst schaut sie vergrößert unter der Abdeckung hervor.
+        using (context.PushClip(new Rect(0, 0, Bounds.Width, Math.Max(0, Bounds.Height - 2))))
         {
             DrawNeedle(context, mark, pivot, At(Math.Clamp(Deviation, -1, 1) * Range, 4));
-            DrawCover(context, pivot);
         }
+
+        DrawCover(context, pivot);
     }
 
     /// <summary>Ein einfarbiges Stück des Bogens.</summary>

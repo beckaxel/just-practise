@@ -9,7 +9,7 @@
   <UserControl.Styles>
     <StyleInclude Source="/Practice/SetupStyles.axaml" />
   </UserControl.Styles>
-  <!-- Drei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
+  <!-- Drei Seiten, damit nicht alles auf einmal dasteht -->
   <Panel>
     <Panel MaxWidth="640" IsVisible="{Binding IsRootStep}"><pr:RootChoiceView DataContext="{Binding Roots}" /></Panel>
 

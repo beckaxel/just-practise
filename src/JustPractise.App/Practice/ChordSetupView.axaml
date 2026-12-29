@@ -36,7 +36,7 @@
       </Setter>
     </Style>
   </UserControl.Styles>
-  <!-- Zwei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
+  <!-- Zwei Seiten, damit nicht alles auf einmal dasteht -->
   <Panel MaxWidth="640">
     <StackPanel Spacing="16" IsVisible="{Binding IsRootStep}">
       <pr:RootChoiceView DataContext="{Binding Roots}" />
@@ -46,7 +46,6 @@
     <Panel IsVisible="{Binding !IsRootStep}">
     <!-- Oben die Schnellwahlen, darunter Drei- und Vierklänge -->
     <StackPanel x:Name="ChordStep" Spacing="10" DataContext="{Binding Chords}" x:DataType="pr:ChordSelection">
-      <TextBlock Classes="section" Text="{l:Tr practice.chords.chords}" />
       <TextBlock Classes="explain" Text="{l:Tr practice.chords.hint}" />
       <UniformGrid Columns="4" ColumnSpacing="4" RowSpacing="4">
         <Button x:Name="MajorMinor" Classes="choice" Classes.accent="{Binding IsMajorMinor}" Content="{l:Tr practice.chords.majorMinor}" Command="{Binding SelectMajorMinorCommand}" />

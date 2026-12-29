@@ -2,51 +2,62 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pr="using:JustPractise.App.Practice"
              xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:c="using:JustPractise.App.Controls"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Practice.IntervalPracticeView"
              x:DataType="pr:IntervalPractice">
   <!--
-    Groß die Aufgabe, dicht darunter das Ergebnis und, wenn eine gewählt ist, Klaviertastatur, Tonnamen oder Notensystem.
-    Alles, was beim Lösen ablenkt, steht am unteren Rand.
+    Oben die Aufgabe und darunter ihr Vorspielen, in der Mitte die Aufforderung oder das Ergebnis, unten die gewählte
+    Eingabe. Reicht die Höhe nicht, scrollt alles zusammen.
   -->
-  <DockPanel>
-    <!-- Am unteren Rand, direkt über „Weiter“: was das Mikrofon hört, darunter Vorspielen und Eingabe -->
-    <StackPanel x:Name="Controls" DockPanel.Dock="Bottom" Spacing="4" Margin="0,8,0,0">
-      <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
-        <pr:MicrophoneHintView DataContext="{Binding Pads}" />
-        <TextBlock Text="{Binding TranspositionText}" VerticalAlignment="Center" FontSize="17" Opacity="0.65" IsVisible="{Binding Input.IsListening}" />
-        <TextBlock FontSize="17" VerticalAlignment="Center" Opacity="0.65" IsVisible="{Binding Input.HasHeard}">
-          <Run Text="{l:Tr exercises.intervals.heard}" />
-          <Run Text="{Binding Input.HeardText}" FontWeight="SemiBold" />
-        </TextBlock>
-      </StackPanel>
-      <WrapPanel ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center">
+  <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <Grid x:Name="Task" RowDefinitions="Auto,*,Auto" MinHeight="{Binding #Scroll.Viewport.Height}">
+      <StackPanel>
+        <TextBlock x:Name="TaskText" Margin="52,0" Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
         <!-- Der Knopf spielt, was daneben gewählt ist -->
-        <StackPanel Orientation="Horizontal" Spacing="2">
+        <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" Margin="0,10,0,0">
           <Button x:Name="PlaySound" Classes="choice" Padding="18,0" Command="{Binding PlaySoundCommand}"
                   AutomationProperties.Name="{l:Tr practice.sound.play}" ToolTip.Tip="{l:Tr practice.sound.play}">
             <PathIcon Data="{StaticResource PlayIcon}" Width="18" Height="18" />
           </Button>
           <pr:OptionDropdownView x:Name="SoundDropdown" DataContext="{Binding Options.Sound.Modes}" />
         </StackPanel>
-        <pr:OptionDropdownView x:Name="InputDropdown" Label="{l:Tr practice.input.label}" DataContext="{Binding Options.Input.Options}" />
-      </WrapPanel>
-    </StackPanel>
+      </StackPanel>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel>
-        <TextBlock x:Name="TaskText" Text="{Binding TaskText}" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-        <TextBlock Text="{Binding IntervalName}" FontSize="22" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-        <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Platz für zwei Zeilen ist immer da, damit darunter nichts springt. -->
-        <Panel Height="88" Margin="0,0,0,12">
-          <TextBlock x:Name="Prompt" Text="{Binding PromptText}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
-          <Border x:Name="Result" Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}" IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
-            <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />
-          </Border>
-        </Panel>
+      <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Platz für zwei Zeilen ist immer da, damit nichts springt. -->
+      <Panel Grid.Row="1" MinHeight="88" Margin="0,4">
+        <TextBlock x:Name="Prompt" Text="{Binding PromptText}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
+        <Border x:Name="Result" Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}" IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />
+        </Border>
+      </Panel>
 
+      <StackPanel Grid.Row="2" Spacing="6">
+        <!-- Rechts, womit man antwortet; in der Mitte, was MIDI hört -->
+        <c:CenteredTitlePanel Spacing="16">
+          <Panel IsVisible="{Binding !Pads.Choice.UsesMicrophone}">
+            <TextBlock FontSize="17" VerticalAlignment="Center" Opacity="0.65" IsVisible="{Binding Input.HasHeard}">
+              <Run Text="{l:Tr exercises.intervals.heard}" />
+              <Run Text="{Binding Input.HeardText}" FontWeight="SemiBold" />
+            </TextBlock>
+          </Panel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{l:Tr practice.input.label}" FontSize="17" Opacity="0.75" VerticalAlignment="Center" />
+            <pr:OptionDropdownView x:Name="InputDropdown" DataContext="{Binding Inputs}" />
+          </StackPanel>
+        </c:CenteredTitlePanel>
+        <!-- Das Mikrofon hat darunter seine eigene Zeile: ob es zuhört und was es hört -->
+        <StackPanel x:Name="MicrophoneRow" Orientation="Horizontal" Spacing="16" MinHeight="44" HorizontalAlignment="Center" IsVisible="{Binding Pads.Choice.UsesMicrophone}">
+          <pr:MicrophoneHintView DataContext="{Binding Pads}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding TranspositionText}" VerticalAlignment="Center" FontSize="17" Opacity="0.65" IsVisible="{Binding Input.IsListening}" />
+          <TextBlock FontSize="17" VerticalAlignment="Center" Opacity="0.65" IsVisible="{Binding Input.HasHeard}">
+            <Run Text="{l:Tr exercises.intervals.heard}" />
+            <Run Text="{Binding Input.HeardText}" FontWeight="SemiBold" />
+          </TextBlock>
+        </StackPanel>
         <pr:AnswerPadsView DataContext="{Binding Pads}" />
       </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+    </Grid>
+  </ScrollViewer>
 </UserControl>

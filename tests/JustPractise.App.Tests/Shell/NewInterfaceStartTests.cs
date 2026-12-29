@@ -58,6 +58,11 @@ public sealed class NewInterfaceStartTests
         Assert.True(model.Shell.LibraryPane.IsExercises);
         Assert.Equal([ExerciseKind.Intervals, ExerciseKind.Chords], model.Practice.Items.Select(item => item.Kind)); // Tonleitern vorerst nicht
         Assert.False(model.Strips.IsShown(ToolKind.RootGenerator));
+        ToolKind[] kinds = [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
+        Assert.Equal([ToolKind.Timer], kinds.Where(model.Strips.IsShown)); // beim Üben gibt es nur den Übetimer
+        model.Shell.LibraryPane.ShowLibrary();
+        Assert.Equal(kinds, kinds.Where(model.Strips.IsShown));
+        model.Shell.LibraryPane.ShowExercises();
         Assert.Equal(ExerciseKind.Intervals, model.Practice.Current.Kind);
         Assert.False(model.Practice.IsRunning);
         Assert.Empty(tones.Played);

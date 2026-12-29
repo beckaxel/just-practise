@@ -9,7 +9,7 @@ using JustPractise.Storage;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Intervallübung in zwei Schritten: erst die Grundtöne und was vorgespielt wird, dann
+/// Die Einstellungen der Intervallübung auf zwei Seiten: erst die Grundtöne und was vorgespielt wird, dann
 /// die Intervalle (je eines oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, womit man
 /// antwortet.
 /// </summary>
@@ -61,7 +61,7 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     /// <summary>Was gilt, in der Form der neuen Oberfläche.</summary>
     public IntervalExerciseSettings Value => _store.Value.Intervals.ForPractice();
 
-    public int StepCount => 2;
+    public IReadOnlyList<string> StepTitles => [_translator.Get("exercises.root"), _translator.Get("practice.intervals.title")];
 
     /// <summary>0: der Grundton, 1: die Intervalle.</summary>
     [ObservableProperty]
@@ -69,8 +69,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     public partial int StepIndex { get; set; }
 
     public bool IsRootStep => StepIndex == 0;
-
-    public bool IsStepComplete => IsRootStep ? Roots.Selected.Count > 0 : IsComplete;
 
     public RootChoice Roots { get; }
 
@@ -94,8 +92,6 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
     /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
     public IReadOnlyList<string> Tasks => IntervalTask.All(Roots.Selected, Intervals.Selected);
 
-    public int TaskCount => Roots.Selected.Count * Intervals.Selected.Count;
-
     public event EventHandler? Changed;
 
     public void Load()
@@ -108,6 +104,19 @@ public sealed partial class IntervalSetup : ObservableObject, IPracticeSetup
         Input.Load(settings.EffectiveInput);
         _applying = false;
         Show();
+    }
+
+    public void Restore(IReadOnlyList<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        IntervalTask[] parsed = [.. tasks.Select(task => IntervalTask.FromFile(task, flatSixth: false)).OfType<IntervalTask>()];
+        if (parsed.Length > 0)
+        {
+            IntervalKind[] intervals = [.. parsed.Select(task => task.Interval).Distinct()];
+            Intervals.Reveal(intervals);
+            Roots.Circle.Show([.. parsed.Select(task => task.Root.Pitch).Distinct()]);
+            Intervals.Choose(intervals);
+        }
     }
 
     /// <summary>Grundtöne oder Intervalle wurden an- oder abgewählt; ist keines zu sehen, bleibt die gespeicherte Wahl.</summary>

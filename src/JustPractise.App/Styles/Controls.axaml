@@ -116,17 +116,11 @@
   <Style Selector="GridSplitter.pane:pointerover">
     <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
   </Style>
-  <!-- Blendet in der Kopfzeile ein Werkzeug ein und aus -->
-  <Style Selector="ToggleButton.strip">
-    <Setter Property="Width" Value="64" />
-    <Setter Property="Height" Value="48" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="ToggleButton.strip PathIcon">
-    <Setter Property="Width" Value="22" />
-    <Setter Property="Height" Value="22" />
+  <!-- Eine Karte auf dem getönten Grund der neuen Oberfläche: Player, Übung, Stimmgerät und Metronom -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource ContentCardBrush}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BoxShadow" Value="0 1 6 0 #30000000" />
   </Style>
   <!-- Überschrift von aufgeklappten Werkzeugen und Übungen: aus Abstand lesbar -->
   <Style Selector="TextBlock.toolTitle">

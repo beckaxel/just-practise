@@ -12,7 +12,7 @@ public enum NoteMark
     Correct,
     Wrong,
 
-    /// <summary>Mit dem Finger gesetzt und noch nicht mit „OK“ abgegeben.</summary>
+    /// <summary>Mit dem Finger gesetzt und noch nicht abgegeben.</summary>
     Draft,
 }
 
@@ -23,7 +23,7 @@ public readonly record struct StaffNote(WrittenNote Note, NoteMark Mark, int Col
 /// <summary>
 /// Ein leeres Notensystem zum Eintragen: Ein Tipp auf eine Stufe gibt eine Note mit dem gewählten Vorzeichen an die
 /// Übung. Mit dem Finger trifft man eine Stufe nicht genau: Dann steht die Note erst als Entwurf da
-/// (<see cref="Draft"/>), lässt sich verschieben und geht mit „OK“ an die Übung. Was sonst dasteht, bestimmt die Übung
+/// (<see cref="Draft"/>), lässt sich verschieben und geht erst mit dem Haken an die Übung. Was sonst dasteht, bestimmt die Übung
 /// (<see cref="Show"/>).
 /// </summary>
 public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObject
@@ -107,7 +107,7 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
         }
     }
 
-    /// <summary>„OK“: Der Entwurf ist fertig und geht an die Übung.</summary>
+    /// <summary>Der Haken: Der Entwurf ist fertig und geht an die Übung.</summary>
     [RelayCommand(CanExecute = nameof(HasDraft))]
     private void Confirm()
     {

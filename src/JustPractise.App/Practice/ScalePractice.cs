@@ -89,8 +89,6 @@ public sealed partial class ScalePractice : ObservableObject, IPracticeExercise
 
     public PracticeRun Run => _store.Value.Scales.Run;
 
-    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
-
     public void Begin() => Go(PracticeRun.Shuffle(_setup.Tasks, _random));
 
     public void GoOn() => Go(Run);

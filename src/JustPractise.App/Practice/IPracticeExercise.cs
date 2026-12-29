@@ -16,33 +16,36 @@ public interface IPracticeSetup : INotifyPropertyChanged
     /// <summary>Was eingestellt ist, kurz, z. B. „D · Dorisch · in Terzen“.</summary>
     string Summary { get; }
 
-    /// <summary>Wie viele Aufgaben ein Durchlauf mit dieser Wahl hat.</summary>
-    int TaskCount { get; }
+    /// <summary>Die Aufgaben eines Durchlaufs mit dieser Wahl, jede einmal.</summary>
+    IReadOnlyList<string> Tasks { get; }
 
-    /// <summary>Auf wie viele Schritte sich die Einstellungen verteilen; „Los“ steht erst beim letzten.</summary>
-    int StepCount => 1;
+    /// <summary>Die Namen der Seiten, auf die sich die Einstellungen verteilen, in der gewählten Sprache; sie stehen als Tabs da.</summary>
+    IReadOnlyList<string> StepTitles { get; }
 
-    /// <summary>Der Schritt, der zu sehen ist, ab 0.</summary>
+    /// <summary>Die Seite, die zu sehen ist, ab 0.</summary>
     int StepIndex
     {
         get => 0;
         set { }
     }
 
-    /// <summary>Was der jetzige Schritt braucht, ist gewählt; erst dann geht es zum nächsten.</summary>
-    bool IsStepComplete => IsComplete;
-
     /// <summary>Etwas an den Einstellungen ist anders; alles oben ist schon aktuell.</summary>
     event EventHandler? Changed;
 
     /// <summary>Liest die gespeicherten Einstellungen neu, z. B. nach einem Wechsel des Instruments.</summary>
     void Load();
+
+    /// <summary>
+    /// Wählt und speichert wieder, was zu diesen Aufgaben gehört, damit man ihren Durchlauf fortsetzen kann. Alles, wovon
+    /// die Aufgaben nicht abhängen, z. B. das Vorspielen, bleibt.
+    /// </summary>
+    void Restore(IReadOnlyList<string> tasks);
 }
 
 /// <summary>
 /// Eine Übung im Modus „Üben“. Den Rahmen (Einstellungen, „Los“, „weiter“) stellt <see cref="PracticeViewModel"/>; die
 /// Übung bringt nur ihre Einstellungen und ihren Inhalt mit. Weiter, zurück, überspringen und Wiedervorlage gehen so bei
-/// allen gleich, die prüfen; die Antworten zum Nachsehen merkt sich <see cref="PracticeHistory{T}"/>.
+/// allen gleich, die prüfen; die Aufgaben der Runde mit ihren Antworten merkt sich <see cref="PracticeHistory{T}"/>.
 /// </summary>
 public interface IPracticeExercise
 {
@@ -52,9 +55,6 @@ public interface IPracticeExercise
 
     /// <summary>Der Durchlauf, der läuft oder unterbrochen ist; gemerkt, auch übers Schließen der App.</summary>
     PracticeRun Run { get; }
-
-    /// <summary>Der unterbrochene Durchlauf passt noch zu dem, was eingestellt ist.</summary>
-    bool CanResume { get; }
 
     /// <summary>Mischt die Aufgaben neu und zeigt die erste.</summary>
     void Begin();
@@ -83,19 +83,17 @@ public interface IPracticeExercise
     /// <summary>Gerade klingt noch etwas; so lange geht es nicht von selbst weiter.</summary>
     bool IsSounding => false;
 
-    /// <summary>Vor der gezeigten Aufgabe gibt es eine beantwortete zum Nachsehen.</summary>
-    bool CanLookBack => false;
+    /// <summary>Die wievielte Aufgabe der Runde zu sehen ist, ab 0: die, die dran ist, oder eine frühere.</summary>
+    int ShownPosition => Run.RoundPosition;
 
-    /// <summary>Zu sehen ist eine frühere Aufgabe mit ihrer Antwort, nicht die, die dran ist.</summary>
-    bool IsLookingBack => false;
+    /// <summary>Zu sehen ist eine frühere Aufgabe, nicht die, die dran ist.</summary>
+    bool IsLookingBack => ShownPosition < Run.RoundPosition;
 
-    /// <summary>Zeigt die vorige beantwortete Aufgabe.</summary>
-    void LookBack()
-    {
-    }
-
-    /// <summary>Beim Nachsehen eine Aufgabe vor, zuletzt wieder zu der, die dran ist.</summary>
-    void LookForward()
+    /// <summary>
+    /// Zeigt eine Aufgabe der Runde bis zu der, die dran ist. Eine beantwortete steht nur zum Nachsehen da, eine
+    /// übersprungene lässt sich noch beantworten.
+    /// </summary>
+    void Look(int position)
     {
     }
 

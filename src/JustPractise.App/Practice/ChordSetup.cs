@@ -7,7 +7,7 @@ using JustPractise.Core.Exercises;
 namespace JustPractise.App.Practice;
 
 /// <summary>
-/// Die Einstellungen der Akkordübung in zwei Schritten wie bei den Intervallen: erst der Grundton, dann die Akkorde (je
+/// Die Einstellungen der Akkordübung auf zwei Seiten wie bei den Intervallen: erst der Grundton, dann die Akkorde (je
 /// einer oder mehrere, jede Kombination ist eine Aufgabe). Dazu kommt, was vorgespielt wird und womit man antwortet.
 /// </summary>
 public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
@@ -54,7 +54,7 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     /// <summary>Was gilt, in der Form der neuen Oberfläche.</summary>
     public ChordExerciseSettings Value => _store.Value.Chords.ForPractice();
 
-    public int StepCount => 2;
+    public IReadOnlyList<string> StepTitles => [_translator.Get("exercises.root"), _translator.Get("practice.chords.chords")];
 
     /// <summary>0: der Grundton, 1: die Akkorde.</summary>
     [ObservableProperty]
@@ -62,8 +62,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     public partial int StepIndex { get; set; }
 
     public bool IsRootStep => StepIndex == 0;
-
-    public bool IsStepComplete => IsRootStep ? Roots.Selected.Count > 0 : IsComplete;
 
     public RootChoice Roots { get; }
 
@@ -87,8 +85,6 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
     /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
     public IReadOnlyList<string> Tasks => ChordTask.All(Roots.Selected, Chords.Selected);
 
-    public int TaskCount => Roots.Selected.Count * Chords.Selected.Count;
-
     public event EventHandler? Changed;
 
     public void Load()
@@ -101,6 +97,18 @@ public sealed partial class ChordSetup : ObservableObject, IPracticeSetup
         Sound.Load(settings.EffectiveSound, settings.PlaysRoot);
         _applying = false;
         Show();
+    }
+
+    public void Restore(IReadOnlyList<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ChordTask[] parsed = [.. tasks.Select(task => ChordTask.FromFile(task, flatSixth: false)).OfType<ChordTask>()];
+        if (parsed.Length > 0)
+        {
+            Roots.Circle.Show([.. parsed.Select(task => task.Root.Pitch).Distinct()]);
+            Chords.Show([.. parsed.Select(task => task.Kind).Distinct()]);
+            OnChosen();
+        }
     }
 
     /// <summary>Grundtöne oder Akkorde wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>

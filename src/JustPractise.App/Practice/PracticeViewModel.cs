@@ -16,9 +16,6 @@ namespace JustPractise.App.Practice;
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
 public sealed partial class PracticeViewModel : ObservableObject
 {
-    /// <summary>Mehr Aufgaben zählt die Einstellungsseite nicht einzeln.</summary>
-    private const int MaxShownCount = 100;
-
     private readonly Translator _translator;
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly ExerciseInput _input;
@@ -29,7 +26,7 @@ public sealed partial class PracticeViewModel : ObservableObject
     private long? _advanceAt;
 
     /// <param name="memory">merkt sich die gewählte Übung</param>
-    /// <param name="settings">sagt, wie lange die Antwort stehen bleibt</param>
+    /// <param name="settings">sagt, ob es nach der Antwort von selbst weitergeht und wann</param>
     /// <param name="input">Mikrofon und MIDI; offen nur, solange eine Übung läuft, die zuhört</param>
     public PracticeViewModel(
         Translator translator,
@@ -149,31 +146,23 @@ public sealed partial class PracticeViewModel : ObservableObject
     [ObservableProperty]
     public partial string CountText { get; private set; } = "";
 
-    /// <summary>Welcher Schritt der Einstellungen zu sehen ist, z. B. „Schritt 1 von 2“; leer, wenn es nur einen gibt.</summary>
+    /// <summary>Die Seiten der Einstellungen; man wechselt jederzeit zwischen ihnen.</summary>
     [ObservableProperty]
-    public partial string StepText { get; private set; } = "";
+    public partial IReadOnlyList<SetupTab> Tabs { get; private set; } = [];
 
-    /// <summary>Der letzte Schritt der Einstellungen, oder der einzige: Hier steht „Los“, vorher „Weiter“.</summary>
+    /// <summary>Ein unterbrochener Durchlauf lässt sich fortsetzen, auch wenn inzwischen etwas anderes gewählt ist.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsRestart), nameof(ShowsNextStep))]
-    public partial bool IsLastStep { get; private set; } = true;
-
-    [ObservableProperty]
-    public partial bool IsFirstStep { get; private set; } = true;
-
-    public bool ShowsStart => IsLastStep && !CanResume;
-
-    /// <summary>„Neu starten“ statt „Los“, wenn daneben „Fortsetzen“ steht.</summary>
-    public bool ShowsRestart => IsLastStep && CanResume;
-
-    public bool ShowsNextStep => !IsLastStep;
-
-    /// <summary>Ein unterbrochener Durchlauf lässt sich fortsetzen.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsStart), nameof(ShowsRestart), nameof(ShowsNextStep))]
     public partial bool CanResume { get; private set; }
 
-    /// <summary>Die wievielte Aufgabe gerade dran ist, z. B. „Aufgabe 5 von 48“.</summary>
+    /// <summary>Zu sehen ist eine frühere Aufgabe, nicht die, die dran ist.</summary>
+    [ObservableProperty]
+    public partial bool IsLookingBack { get; private set; }
+
+    /// <summary>Wo man in der Runde steht.</summary>
+    [ObservableProperty]
+    public partial PracticeProgress? Progress { get; private set; }
+
+    /// <summary>Die wievielte Aufgabe zu sehen ist, z. B. „Aufgabe 5 von 48“.</summary>
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = "";
 
@@ -203,25 +192,26 @@ public sealed partial class PracticeViewModel : ObservableObject
         ShowTexts();
     }
 
-    /// <summary>Weiter zum nächsten Schritt der Einstellungen.</summary>
+    [RelayCommand]
+    private void SelectTab(SetupTab tab) => ShowStep(tab.Index);
+
+    /// <summary>Zur nächsten Seite der Einstellungen.</summary>
     [RelayCommand(CanExecute = nameof(CanGoToNextStep))]
-    private void NextStep()
-    {
-        Current.Setup.StepIndex++;
-        ShowState();
-    }
+    private void NextStep() => ShowStep(Current.Setup.StepIndex + 1);
 
-    private bool CanGoToNextStep() => Current.Setup.StepIndex < Current.Setup.StepCount - 1 && Current.Setup.IsStepComplete;
+    private bool CanGoToNextStep() => Current.Setup.StepIndex < Tabs.Count - 1;
 
-    /// <summary>Zurück zum vorigen Schritt der Einstellungen.</summary>
+    /// <summary>Zur vorigen Seite der Einstellungen.</summary>
     [RelayCommand(CanExecute = nameof(CanGoToPreviousStep))]
-    private void PreviousStep()
-    {
-        Current.Setup.StepIndex--;
-        ShowState();
-    }
+    private void PreviousStep() => ShowStep(Current.Setup.StepIndex - 1);
 
     private bool CanGoToPreviousStep() => Current.Setup.StepIndex > 0;
+
+    private void ShowStep(int index)
+    {
+        Current.Setup.StepIndex = index;
+        ShowState();
+    }
 
     /// <summary>Ein neuer Durchlauf, auch gleich nach dem Ende des letzten; ein unterbrochener ist damit verworfen.</summary>
     [RelayCommand(CanExecute = nameof(CanStart))]
@@ -235,11 +225,17 @@ public sealed partial class PracticeViewModel : ObservableObject
         ShowState();
     }
 
+    /// <summary>Setzt den unterbrochenen Durchlauf fort. Ist inzwischen etwas anderes gewählt, gilt wieder, was zu ihm gehört.</summary>
     [RelayCommand]
     private void Resume()
     {
         if (CanResume)
         {
+            if (IsSetupChanged)
+            {
+                Current.Setup.Restore(Current.Run.Tasks);
+            }
+
             Current.GoOn();
             IsRunning = true;
             Listen();
@@ -247,32 +243,10 @@ public sealed partial class PracticeViewModel : ObservableObject
         }
     }
 
+    /// <summary>Gewählt sind andere Aufgaben als die des unterbrochenen Durchlaufs.</summary>
+    private bool IsSetupChanged => Current.Run.CanResume && !Current.Run.HasTasks(Current.Setup.Tasks);
+
     private bool CanStart() => Current.Setup.IsComplete;
-
-    /// <summary>
-    /// Nach der Antwort kommt von selbst die nächste Aufgabe, für alle Übungen und Instrumente. Mitten in einer
-    /// beantworteten Aufgabe eingeschaltet, läuft die Zeit ab jetzt.
-    /// </summary>
-    public bool IsAutoPlay
-    {
-        get => _settings.Value.EffectiveAutoPlay;
-        set
-        {
-            if (value != IsAutoPlay)
-            {
-                _settings.Update(settings => settings.WithAutoPlay(value));
-                OnPropertyChanged();
-                PlanAdvance();
-            }
-        }
-    }
-
-    /// <summary>Öffnet das Einstellungsfenster dort, wo die Zeit bis zur nächsten Aufgabe steht.</summary>
-    [RelayCommand]
-    private void OpenAnswerTime() => AnswerTimeRequested?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>Der Übende will die Zeit bis zur nächsten Aufgabe einstellen.</summary>
-    public event EventHandler? AnswerTimeRequested;
 
     /// <summary>Zurück zu den Einstellungen; der Durchlauf ist damit unterbrochen.</summary>
     [RelayCommand]
@@ -289,9 +263,7 @@ public sealed partial class PracticeViewModel : ObservableObject
 
         if (Current.IsLookingBack)
         {
-            Current.LookForward();
-            PlanAdvance();
-            ShowState();
+            Look(Current.ShownPosition + 1);
             return;
         }
 
@@ -319,20 +291,33 @@ public sealed partial class PracticeViewModel : ObservableObject
         ShowState();
     }
 
-    /// <summary>Zurück zur vorigen Antwort, nur zum Nachsehen; dann geht nichts von selbst weiter.</summary>
+    /// <summary>Zurück zur vorigen Aufgabe der Runde; dann geht nichts von selbst weiter.</summary>
     [RelayCommand(CanExecute = nameof(CanLookBack))]
-    private void LookBack()
+    private void LookBack() => Look(Current.ShownPosition - 1);
+
+    private bool CanLookBack() => CanLook() && Current.ShownPosition > 0;
+
+    /// <summary>Gleich wieder zu der Aufgabe, die dran ist.</summary>
+    [RelayCommand(CanExecute = nameof(CanReturn))]
+    private void Return() => Look(Current.Run.RoundPosition);
+
+    private bool CanReturn() => CanLook() && Current.IsLookingBack;
+
+    /// <summary>Zeigt eine Aufgabe der Runde, bis zu der, die dran ist.</summary>
+    /// <param name="position">die wievielte, ab 0</param>
+    [RelayCommand(CanExecute = nameof(CanLook))]
+    private void Look(int position)
     {
-        Current.LookBack();
+        Current.Look(position);
         PlanAdvance();
         ShowState();
     }
 
-    private bool CanLookBack() => CanGoOn() && !IsRoundOver && Current.CanLookBack;
+    private bool CanLook() => CanGoOn() && !IsRoundOver && Current.IsChecked;
 
-    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe; sonst und ohne AutoPlay keine.</summary>
+    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe. Ob es dann wirklich von selbst weitergeht, sagt AutoPlay in den Einstellungen.</summary>
     private void PlanAdvance() =>
-        _advanceAt = IsAutoPlay && IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
+        _advanceAt = IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
             ? _time.GetTimestamp() + (long)(_settings.Value.EffectiveAnswerTime.TotalSeconds * _time.TimestampFrequency)
             : null;
 
@@ -368,7 +353,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         else if (IsListening)
         {
             Current.Tick();
-            if (_advanceAt is { } at && _time.GetTimestamp() >= at && !Current.IsSounding)
+            if (_advanceAt is { } at && _time.GetTimestamp() >= at && !Current.IsSounding && _settings.Value.EffectiveAutoPlay)
             {
                 Next();
             }
@@ -438,31 +423,28 @@ public sealed partial class PracticeViewModel : ObservableObject
     private void ShowState()
     {
         var setup = Current.Setup;
-        IsFirstStep = setup.StepIndex == 0;
-        IsLastStep = setup.StepIndex == setup.StepCount - 1;
-        StepText = setup.StepCount == 1 ? "" : _translator.Format(
-            "practice.step", new Dictionary<string, object?> { ["step"] = setup.StepIndex + 1, ["count"] = setup.StepCount });
-        CountText = !IsLastStep ? (setup.IsStepComplete ? "" : setup.MissingText)
-            : !setup.IsComplete ? setup.MissingText
-            : setup.TaskCount > MaxShownCount ? _translator.Format("practice.manyTasks", new Dictionary<string, object?> { ["count"] = MaxShownCount })
-            : Tasks(setup.TaskCount);
-        CanResume = Current.CanResume;
+        foreach (var tab in Tabs)
+        {
+            tab.IsSelected = tab.Index == setup.StepIndex;
+        }
+
+        CanResume = Current.Run.CanResume;
+        CountText = !setup.IsComplete ? setup.MissingText
+            : IsSetupChanged ? _translator.Format("practice.changed", new Dictionary<string, object?> { ["tasks"] = Tasks(setup.Tasks.Count) })
+            : Tasks(setup.Tasks.Count);
         var run = Current.Run;
         if (run.IsOpen)
         {
             // Am Ende bleibt stehen, was zuletzt da war; der Hinweis liegt darüber.
+            IsLookingBack = IsRunning && Current.IsLookingBack;
             ProgressText = _translator.Format(
-                run.IsRepeat ? "practice.repeat" : "practice.progress",
-                new Dictionary<string, object?> { ["position"] = run.RoundPosition + 1, ["count"] = run.RoundCount });
+                IsLookingBack ? "practice.lookingBack" : run.IsRepeat ? "practice.repeat" : "practice.progress",
+                new Dictionary<string, object?> { ["position"] = (IsLookingBack ? Current.ShownPosition : run.RoundPosition) + 1, ["count"] = run.RoundCount });
             ResumeText = _translator.Format(
                 "practice.progress", new Dictionary<string, object?> { ["position"] = run.RoundPosition + 1, ["count"] = run.RoundCount });
-            if (Current.IsLookingBack)
-            {
-                ProgressText = _translator.Get("practice.lookingBack");
-            }
-
             NextText = _translator.Get(!Current.IsLookingBack && run.IsLast && run.Missed.Count == 0 && Current.IsSolved ? "practice.finish" : "practice.next");
             ShowTally(run);
+            Progress = ShowProgress(run);
         }
 
         ShowsTally = IsRunning && Current.IsChecked;
@@ -471,6 +453,8 @@ public sealed partial class PracticeViewModel : ObservableObject
         PreviousStepCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
         LookBackCommand.NotifyCanExecuteChanged();
+        LookCommand.NotifyCanExecuteChanged();
+        ReturnCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Die Zahlen der Runde; die Aufgabe, die dran ist, zählt mit, sobald sie beantwortet oder die Runde um ist.</summary>
@@ -493,6 +477,18 @@ public sealed partial class PracticeViewModel : ObservableObject
         AgainText = tally.Again == 1 ? _translator.Get("practice.oneAgain") : Count("practice.tasksAgain", tally.Again);
     }
 
+    /// <summary>Alle Aufgaben der Runde; die, die dran ist, zeigt ihr Ergebnis, sobald es feststeht.</summary>
+    private PracticeProgress ShowProgress(PracticeRun run)
+    {
+        var outcomes = Enumerable.Range(0, run.RoundCount).Select(run.OutcomeAt).ToArray();
+        if (Current.IsAnswered || IsRoundOver)
+        {
+            outcomes[run.RoundPosition] = Current.IsSolved ? TaskOutcome.Right : Current.IsSkipped ? TaskOutcome.Skipped : TaskOutcome.Wrong;
+        }
+
+        return new PracticeProgress(outcomes, IsLookingBack ? Current.ShownPosition : run.RoundPosition, run.RoundPosition);
+    }
+
     private string Count(string text, int count) =>
         _translator.Format(text, new Dictionary<string, object?> { ["count"] = count });
 
@@ -509,5 +505,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         }
 
         Title = Items.Single(item => item.IsSelected).Title;
+        Tabs = [.. Current.Setup.StepTitles.Select((title, index) => new SetupTab(title, index) { IsSelected = index == Current.Setup.StepIndex })];
+        NextStepCommand.NotifyCanExecuteChanged();
     }
 }

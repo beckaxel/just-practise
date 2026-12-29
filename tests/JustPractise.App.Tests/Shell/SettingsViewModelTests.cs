@@ -14,6 +14,7 @@ using JustPractise.App.Tests.Updates;
 using JustPractise.App.Updates;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Settings;
+using JustPractise.Core.Tools;
 using JustPractise.Storage;
 
 using JustPractise.App.Tests.FileBrowser;
@@ -64,6 +65,76 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             new ToolStrips(tuner, metronome, timer, _memory, _settings),
             new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator));
     }
+
+    [Fact]
+    public void ExactlyOneOfPlayerAndToolsIsExpanded()
+    {
+        var strips = Create().Strips;
+        Assert.Equal((true, false, false), Expanded(strips));
+        strips.Tuner.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, true, false), Expanded(strips));
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, false, true), Expanded(strips));
+        Assert.Equal((false, false, true), Expanded(Create().Strips)); // bleibt gemerkt
+        strips.Player.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((true, false, false), Expanded(strips));
+        Assert.Equal((true, false, false), Expanded(Create().Strips));
+    }
+
+    [Fact]
+    public void WithoutAnExpandedToolThePlayerIsExpanded()
+    {
+        var strips = Create().Strips;
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((true, false, false), Expanded(strips));
+
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        strips.Metronome.IsShown = false;
+        Assert.Equal((true, false, false), Expanded(strips));
+        strips.Metronome.IsShown = true;
+        Assert.Equal((true, false, false), Expanded(strips));
+    }
+
+    [Fact]
+    public void CollapsingThePlayerExpandsTheLastVisibleTool()
+    {
+        var strips = Create().Strips;
+        (strips.Tuner.IsShown, strips.Metronome.IsShown) = (false, false);
+        Assert.False(strips.Player.CanCollapse);
+        strips.Player.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((true, false, false), Expanded(strips)); // kein Werkzeug zu sehen
+
+        (strips.Tuner.IsShown, strips.Metronome.IsShown) = (true, true);
+        Assert.True(strips.Player.CanCollapse);
+        strips.Player.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, true, false), Expanded(strips)); // noch keins benutzt: das erste
+
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        strips.Player.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, false, true), Expanded(strips));
+
+        strips.Metronome.IsShown = false;
+        strips.Player.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, true, false), Expanded(strips));
+    }
+
+    [Theory]
+    [InlineData(true, true, "tuner")]
+    [InlineData(false, true, "metronome")]
+    [InlineData(false, false, "player")] // zu bleibt, was man nicht sieht
+    public void OfSeveralRememberedAsExpandedOnlyOneStaysOpen(bool tunerShown, bool metronomeShown, string open)
+    {
+        var expanded = ToolStripState.Default with { Expanded = true };
+        _memory.Update(memory => memory
+            .WithToolStrip("tuner", expanded with { Shown = tunerShown ? null : false })
+            .WithToolStrip("metronome", expanded with { Shown = metronomeShown ? null : false }));
+        Assert.Equal((open == "player", open == "tuner", open == "metronome"), Expanded(Create().Strips));
+    }
+
+    private static (bool Player, bool Tuner, bool Metronome) Expanded(ToolStrips strips) =>
+        (strips.Player.IsExpanded, strips.Tuner.IsExpanded, strips.Metronome.IsExpanded);
 
     [Fact]
     public void TheTimeToTheNextTaskHasFixedChoices()

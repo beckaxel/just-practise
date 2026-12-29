@@ -197,20 +197,8 @@ public sealed class StaffInput : Control
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         var brush = Foreground ?? Brushes.Black;
         var paint = new StaffPainter(context, brush, Sp, Middle);
-        for (var i = 0; i < 5; i++)
-        {
-            var y = paint.Y(BottomLine + (2 * i));
-            context.FillRectangle(brush, new Rect(0, y - (LineThickness * Sp / 2), Bounds.Width, LineThickness * Sp));
-        }
-
-        // Jeder sitzt auf der Linie seines Tons: G4, F3 oder C4, der Altschlüssel in der Mitte, der Tenorschlüssel eine höher.
-        var (clef, line) = Clef switch
-        {
-            Clef.Bass => (FClef, TopLine - 2),
-            Clef.Alto => (CClef, MiddleStep),
-            Clef.Tenor => (CClef, TopLine - 2),
-            _ => (GClef, BottomLine + 2),
-        };
+        paint.Lines(Bounds.Width);
+        var (clef, line) = ClefGlyph(Clef);
         paint.Glyph(clef, 0.6, line);
 
         IReadOnlyList<StaffNote> notes = Notes ?? [];

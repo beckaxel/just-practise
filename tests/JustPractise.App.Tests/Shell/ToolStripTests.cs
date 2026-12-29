@@ -29,10 +29,10 @@ public sealed class ToolStripTests : IAsyncDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void StartsHiddenAndCollapsedAtItsDefaultPlace(bool below)
+    public void StartsShownAndCollapsedAtItsDefaultPlace(bool below)
     {
         var strip = new ToolStrip(_tool, below, _memory, _settings);
-        Assert.Equal((false, false, below), (strip.IsShown, strip.IsExpanded, strip.IsBelow));
+        Assert.Equal((true, false, below), (strip.IsShown, strip.IsExpanded, strip.IsBelow));
     }
 
     [Fact]
@@ -59,6 +59,27 @@ public sealed class ToolStripTests : IAsyncDisposable
         Assert.Equal(upWhenCollapsed, strip.PointsUp);
         strip.ToggleExpandedCommand.Execute(null);
         Assert.Equal(!upWhenCollapsed, strip.PointsUp);
+    }
+
+    [Fact]
+    public async Task RemembersWhenItIsHidden()
+    {
+        var strip = new ToolStrip(_tool, belowByDefault: false, _memory, _settings) { IsShown = false };
+        await _memory.FlushAsync();
+        Assert.False(new ToolStrip(_tool, belowByDefault: false, Memory(), Settings()).IsShown);
+        strip.IsShown = true;
+        Assert.Empty(_memory.Value.ToolStrips); // wieder die Grundeinstellung
+    }
+
+    [Fact]
+    public void WhereItIsNotOfferedItStopsButKeepsItsState()
+    {
+        var strip = new ToolStrip(_tool, belowByDefault: false, _memory, _settings);
+        strip.ToggleExpandedCommand.Execute(null);
+        strip.IsOffered = false;
+        Assert.Equal((false, true, true, 1), (strip.IsVisible, strip.IsShown, strip.IsExpanded, _tool.SwitchedOff));
+        strip.IsOffered = true;
+        Assert.True(strip.IsVisible);
     }
 
     [Fact]

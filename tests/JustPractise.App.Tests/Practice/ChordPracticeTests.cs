@@ -78,7 +78,7 @@ public sealed class ChordPracticeTests : IAsyncDisposable
 
         setup.Chords.SelectMajorMinorCommand.Execute(null);
         Assert.True(setup.Chords.IsMajorMinor);
-        Assert.Equal(24, setup.TaskCount);
+        Assert.Equal(24, setup.Tasks.Count);
         setup.Chords.SelectBasicSeventhsCommand.Execute(null);
         Assert.Equal((false, true), (setup.Chords.IsMajorMinor, setup.Chords.IsBasicSevenths));
         setup.Chords.SelectNoneCommand.Execute(null);
@@ -94,8 +94,9 @@ public sealed class ChordPracticeTests : IAsyncDisposable
     {
         var (practice, setup, chords) = Create();
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.Equal((true, "Schritt 1 von 2", "Wähle mindestens einen Grundton."), (setup.IsRootStep, practice.StepText, practice.CountText));
-        Assert.False(practice.NextStepCommand.CanExecute(null));
+        Assert.Equal(["Grundton", "Akkorde"], practice.Tabs.Select(tab => tab.Title));
+        Assert.Equal((true, "Wähle mindestens einen Grundton."), (setup.IsRootStep, practice.CountText));
+        Assert.False(practice.StartCommand.CanExecute(null));
 
         setup.Roots.Circle.Keys.Single(root => root.Key == 2).ToggleCommand.Execute(null);
         practice.NextStepCommand.Execute(null);
@@ -108,6 +109,22 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Choose(setup, ChordKind.Minor);
         var again = Create().Setup;
         Assert.Equal("C · m", again.Summary);
+    }
+
+    [Fact]
+    public void ResumingBringsBackTheChordsOfTheRun()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        practice.Next();
+        var (summary, run) = (setup.Summary, chords.Run);
+
+        practice.ChangeSetupCommand.Execute(null);
+        Choose(setup, ChordKind.MinorSeventh);
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal((summary, true), (setup.Summary, run == chords.Run));
     }
 
     [Fact]
@@ -266,26 +283,21 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         var (practice, setup, chords) = Create();
         Choose(setup, ChordKind.Minor);
         setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null); // zwei Aufgaben
-        Assert.True(practice.IsAutoPlay);
-        practice.IsAutoPlay = false;
+        var translator = new Translator(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("en-US"));
+        var choice = new AnswerTimeChoice(_settings, translator); // im Einstellungsfenster
+        Assert.True(choice.IsAutoPlay);
+        choice.IsAutoPlay = false;
         practice.StartCommand.Execute(null);
         chords.Pads.PlayKeyCommand.Execute(6); // gehört zu keinem
         Wait(10);
         Assert.Equal(("Aufgabe 1 von 2", true), (practice.ProgressText, chords.IsWrong));
-        Assert.False(Create().Practice.IsAutoPlay); // bleibt gemerkt, für alle Übungen
+        Assert.False(new AnswerTimeChoice(_settings, translator).IsAutoPlay); // bleibt gemerkt, für alle Übungen
 
-        // Mittendrin eingeschaltet, läuft die Zeit ab jetzt.
-        practice.IsAutoPlay = true;
+        // Wieder eingeschaltet, geht es weiter: Die Zeit ist schon um.
+        choice.IsAutoPlay = true;
         Assert.Null(_settings.Value.AutoPlay);
-        Wait(1.9);
-        Assert.Equal("Aufgabe 1 von 2", practice.ProgressText);
-        Wait(0.2);
+        Wait(0);
         Assert.Equal("Aufgabe 2 von 2", practice.ProgressText);
-
-        var requested = 0;
-        practice.AnswerTimeRequested += (_, _) => requested++;
-        practice.OpenAnswerTimeCommand.Execute(null);
-        Assert.Equal(1, requested);
 
         void Wait(double seconds)
         {
@@ -317,7 +329,7 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Tap(chords, 4, 0); // G gehört zu beiden
 
         practice.LookBackCommand.Execute(null);
-        Assert.Equal((first, true, "Rückblick"), (chords.TaskText, chords.IsWrong, practice.ProgressText));
+        Assert.Equal((first, true, "Rückblick: Aufgabe 1 von 2"), (chords.TaskText, chords.IsWrong, practice.ProgressText));
         Assert.Equal(notes, chords.Pads.Staff.Notes);
         Tap(chords, 4, 0);
         Assert.Equal(("0 richtig", "1 falsch"), (practice.RightText, practice.WrongText));
@@ -326,6 +338,40 @@ public sealed class ChordPracticeTests : IAsyncDisposable
         Assert.NotEqual(first, chords.TaskText);
         Assert.Equal([7], chords.Pads.CorrectKeys);
         Assert.Equal("Aufgabe 2 von 2", practice.ProgressText);
+    }
+
+    [Fact]
+    public void ASkippedChordCanBeFinishedLaterAndIsKnownAfterABreak()
+    {
+        var (practice, setup, chords) = Create();
+        Choose(setup, ChordKind.Minor);
+        setup.Chords.Triads.Single(choice => choice.Value.Equals(ChordKind.Major)).IsSelected = true; // vier Aufgaben
+        setup.Roots.Circle.Keys.Single(root => root.Key == 7).ToggleCommand.Execute(null);
+        practice.StartCommand.Execute(null);
+        var notes = IntervalNotes(chords.TaskText).ToList();
+        Tap(chords, notes[0].Letter, notes[0].Alter);
+        practice.Next(); // angefangen und übersprungen
+        chords.Pads.PlayKeyCommand.Execute(1); // Des gehört zu keinem
+        practice.Next();
+        Assert.Equal(("1 falsch", "1 übersprungen"), (practice.WrongText, practice.SkippedText));
+
+        practice.LookCommand.Execute(0);
+        Assert.Equal((true, 1), (chords.IsWaiting, chords.Pads.CorrectKeys!.Count));
+        Tap(chords, notes[1].Letter, notes[1].Alter);
+        Assert.Equal("1 übersprungen", practice.SkippedText); // noch fehlt einer
+        Tap(chords, notes[2].Letter, notes[2].Alter);
+        Assert.Equal((true, "1 richtig", "0 übersprungen"), (chords.IsCorrect, practice.RightText, practice.SkippedText));
+
+        // Nach einer Unterbrechung ist nur noch bekannt, ob es richtig war.
+        practice.ChangeSetupCommand.Execute(null);
+        practice.ResumeCommand.Execute(null);
+        Assert.Equal("Aufgabe 3 von 4", practice.ProgressText);
+        practice.LookCommand.Execute(1);
+        Assert.Equal((true, 3), (chords.IsWrong, chords.Pads.CorrectKeys!.Count));
+        Assert.StartsWith("Das war falsch · richtig ist ", chords.ResultText, StringComparison.Ordinal);
+        Assert.Equal(3, chords.Pads.Staff.Notes.Count);
+        practice.LookCommand.Execute(0);
+        Assert.StartsWith("Richtig: ", chords.ResultText, StringComparison.Ordinal);
     }
 
     [Fact]

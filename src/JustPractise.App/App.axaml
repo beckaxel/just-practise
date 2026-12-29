@@ -15,6 +15,9 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="CardBackBrush" Color="#2F62A3" />
+          <!-- Rechts in der neuen Oberfläche: Player, Übung und Werkzeuge als Karten auf leicht getöntem Grund -->
+          <SolidColorBrush x:Key="ContentGroundBrush" Color="#F0F1F3" />
+          <SolidColorBrush x:Key="ContentCardBrush" Color="#FFFFFF" />
           <!-- Stummgeschaltet oder fehlend: rot, in beiden Designs gut zu lesen -->
           <SolidColorBrush x:Key="MutedBrush" Color="#C50500" />
           <SolidColorBrush x:Key="LibraryFolderBrush" Color="#000000" />
@@ -46,6 +49,9 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="CardBackBrush" Color="#3B73BB" />
+          <!-- Rechts in der neuen Oberfläche: Player, Übung und Werkzeuge als Karten auf leicht getöntem Grund -->
+          <SolidColorBrush x:Key="ContentGroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="ContentCardBrush" Color="#1C1C1E" />
           <!-- Stummgeschaltet oder fehlend: rot, in beiden Designs gut zu lesen -->
           <SolidColorBrush x:Key="MutedBrush" Color="#FF6B60" />
           <SolidColorBrush x:Key="LibraryFolderBrush" Color="#FFFFFF" />

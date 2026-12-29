@@ -27,14 +27,14 @@ public sealed record PracticeRun : IDataSection
     /// <summary>Was in dieser Runde nicht gelöst wurde und in der nächsten wieder drankommt.</summary>
     public IReadOnlyList<string> Missed { get; init; } = [];
 
-    /// <summary>Wie viele von <see cref="Missed"/> ohne Antwort übersprungen wurden; die übrigen waren falsch.</summary>
-    public int Skipped { get; init; }
+    /// <summary>Was von <see cref="Missed"/> ohne Antwort übersprungen wurde; das übrige war falsch.</summary>
+    public IReadOnlyList<string> SkippedTasks { get; init; } = [];
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore]
-    public bool IsDefault => Tasks.Count == 0 && Position == 0 && RoundStart == 0 && Missed.Count == 0 && Skipped == 0 && Unknown is not { Count: > 0 };
+    public bool IsDefault => Tasks.Count == 0 && Position == 0 && RoundStart == 0 && Missed.Count == 0 && SkippedTasks.Count == 0 && Unknown is not { Count: > 0 };
 
     /// <summary>Es gibt eine Aufgabe, die dran ist.</summary>
     [JsonIgnore]
@@ -67,13 +67,52 @@ public sealed record PracticeRun : IDataSection
     {
         get
         {
-            var skipped = Math.Clamp(Skipped, 0, Missed.Count);
+            var skipped = Math.Min(SkippedTasks.Count, Missed.Count);
             return new PracticeTally(Math.Max(0, RoundPosition - Missed.Count), Missed.Count - skipped, skipped);
         }
     }
 
     [JsonIgnore]
     public string Current => Tasks[Position];
+
+    /// <summary>Eine Aufgabe der jetzigen Runde.</summary>
+    /// <param name="position">die wievielte, ab 0</param>
+    public string TaskAt(int position) => Tasks[RoundStart + position];
+
+    /// <summary>Wie eine Aufgabe der jetzigen Runde ausgegangen ist; ab der, die dran ist, offen.</summary>
+    /// <param name="position">die wievielte, ab 0</param>
+    public TaskOutcome OutcomeAt(int position)
+    {
+        if (position >= RoundPosition)
+        {
+            return TaskOutcome.Open;
+        }
+
+        var task = TaskAt(position);
+        return SkippedTasks.Contains(task) ? TaskOutcome.Skipped
+            : Missed.Contains(task) ? TaskOutcome.Wrong
+            : TaskOutcome.Right;
+    }
+
+    /// <summary>
+    /// Eine übersprungene Aufgabe dieser Runde ist nachträglich beantwortet. Gelöst kommt sie nicht noch einmal dran.
+    /// Bei allen anderen ändert sich nichts.
+    /// </summary>
+    /// <param name="position">die wievielte, ab 0</param>
+    public PracticeRun AnswerSkipped(int position, bool solved)
+    {
+        if (OutcomeAt(position) != TaskOutcome.Skipped)
+        {
+            return this;
+        }
+
+        var task = TaskAt(position);
+        return this with
+        {
+            SkippedTasks = [.. SkippedTasks.Where(other => other != task)],
+            Missed = solved ? [.. Missed.Where(other => other != task)] : Missed,
+        };
+    }
 
     /// <summary>Ein neuer Durchlauf mit allen Aufgaben in zufälliger Reihenfolge.</summary>
     public static PracticeRun Shuffle(IEnumerable<string> tasks, Random random)
@@ -104,7 +143,7 @@ public sealed record PracticeRun : IDataSection
         IReadOnlyList<string> missed = solved ? Missed : [.. Missed, Current];
         if (!IsLast || missed.Count == 0)
         {
-            return IsLast ? None : this with { Position = Position + 1, Missed = missed, Skipped = Skipped + (skipped && !solved ? 1 : 0) };
+            return IsLast ? None : this with { Position = Position + 1, Missed = missed, SkippedTasks = skipped && !solved ? [.. SkippedTasks, Current] : SkippedTasks };
         }
 
         var again = missed.ToArray();
@@ -114,16 +153,19 @@ public sealed record PracticeRun : IDataSection
             (again[0], again[^1]) = (again[^1], again[0]); // nicht dieselbe gleich noch einmal
         }
 
-        return this with { Tasks = [.. Tasks, .. again], Position = Tasks.Count, RoundStart = Tasks.Count, Missed = [], Skipped = 0 };
+        return this with { Tasks = [.. Tasks, .. again], Position = Tasks.Count, RoundStart = Tasks.Count, Missed = [], SkippedTasks = [] };
     }
 
     /// <summary>
-    /// Lässt er sich mit diesen Aufgaben fortsetzen? Nur, wenn es dieselben sind und schon mindestens eine erledigt ist;
-    /// sonst wäre es dasselbe wie neu anzufangen.
+    /// Er lässt sich fortsetzen: Mindestens eine Aufgabe ist schon erledigt, sonst wäre es dasselbe wie neu anzufangen.
     /// </summary>
-    public bool CanResume(IReadOnlyCollection<string> tasks)
+    [JsonIgnore]
+    public bool CanResume => IsOpen && Position > 0;
+
+    /// <summary>Er fragt genau diese Aufgaben, egal in welcher Reihenfolge.</summary>
+    public bool HasTasks(IReadOnlyCollection<string> tasks)
     {
         ArgumentNullException.ThrowIfNull(tasks);
-        return IsOpen && Position > 0 && Tasks.ToHashSet().SetEquals(tasks);
+        return Tasks.ToHashSet().SetEquals(tasks);
     }
 }

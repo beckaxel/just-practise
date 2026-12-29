@@ -37,6 +37,51 @@
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="HandleBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
+    <Style Selector="Grid#Levels">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="32,0,0,0" />
+      <Setter Property="RowSpacing" Value="8" />
+    </Style>
+    <Style Selector="p|PlayerView.narrow Grid#Levels">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+    <Style Selector="TextBlock#Title">
+      <Setter Property="FontSize" Value="30" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="p|KeyTempoView#KeyTempo">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,-12,0,-8" />
+    </Style>
+    <Style Selector="Grid#Body, Grid#Controls"><Setter Property="RowSpacing" Value="14" /></Style>
+    <Style Selector="Grid#Reduced"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Reduziert: ohne Dateiname, statt Wellenform und Abschnittsleiste ein Fortschrittsbalken, die Knöpfe niedriger -->
+    <Style Selector="p|PlayerView.reduced TextBlock#Title">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="p|PlayerView.reduced TextBlock#FileName"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.reduced p|KeyTempoView#KeyTempo">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="p|PlayerView.reduced Grid#Body, p|PlayerView.reduced Grid#Controls"><Setter Property="RowSpacing" Value="4" /></Style>
+    <!-- Bleibt oben, auch wenn die offene Auswahl von Tonart oder Tempo die Karte höher macht -->
+    <Style Selector="p|PlayerView.reduced Grid#Controls"><Setter Property="VerticalAlignment" Value="Top" /></Style>
+    <Style Selector="p|PlayerView.reduced Grid#Wave"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.reduced Grid#Reduced"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="p|PlayerView.reduced Button.transport">
+      <Setter Property="Width" Value="56" />
+      <Setter Property="Height" Value="52" />
+    </Style>
+    <Style Selector="p|PlayerView.reduced Button.transport.main"><Setter Property="Width" Value="72" /></Style>
+    <Style Selector="p|PlayerView.reduced Grid#Levels"><Setter Property="RowSpacing" Value="4" /></Style>
+    <Style Selector="p|PlayerView.reduced.narrow Grid#Levels"><Setter Property="Margin" Value="0,8,0,0" /></Style>
+    <Style Selector="p|PlayerView.reduced TextBlock#Empty"><Setter Property="FontSize" Value="20" /></Style>
+    <Style Selector="TextBlock#Empty"><Setter Property="FontSize" Value="28" /></Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="17" />
       <Setter Property="Opacity" Value="0.75" />
@@ -46,33 +91,45 @@
   </UserControl.Styles>
 
   <Panel>
-    <TextBlock Text="{l:Tr player.empty}" Opacity="0.6" FontSize="18" IsVisible="{Binding !HasFile}" />
+    <TextBlock x:Name="Empty" Text="{l:Tr player.empty}" Opacity="0.6" IsVisible="{Binding !HasFile}"
+               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
 
-    <Grid IsVisible="{Binding HasFile}" RowDefinitions="Auto,*" RowSpacing="14">
+    <Grid x:Name="Body" IsVisible="{Binding HasFile}" RowDefinitions="Auto,*">
       <!-- Stück und Datei, rechts neben dem Dateinamen Tonart und Tempo. Deren Knöpfe sind höher als die Zeile und ragen
            in den leeren Rand unter dem Titel, damit der Player nicht höher wird. -->
       <StackPanel Grid.Row="0">
-        <TextBlock Text="{Binding File.PieceTitle, FallbackValue=''}" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,-12,0,-8">
-          <TextBlock Text="{Binding File.FileName, FallbackValue=''}" FontSize="17" Opacity="0.65" TextTrimming="CharacterEllipsis"
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+          <TextBlock x:Name="Title" Text="{Binding File.PieceTitle, FallbackValue=''}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" ToolTip.Tip="{Binding File.FileName, FallbackValue=''}" />
+          <TextBlock x:Name="FileName" Grid.Row="1" Text="{Binding File.FileName, FallbackValue=''}" FontSize="17" Opacity="0.65" TextTrimming="CharacterEllipsis"
                      VerticalAlignment="Center" />
-          <p:KeyTempoView Grid.Column="1" DataContext="{Binding KeyTempo}"
+          <p:KeyTempoView x:Name="KeyTempo" Grid.Column="1" DataContext="{Binding KeyTempo}"
                           IsEnabled="{Binding $parent[p:PlayerView].((p:PlayerViewModel)DataContext).IsReady}" />
         </Grid>
+        <TextBlock Classes="hint" Margin="0,14,0,0" Text="{l:Tr player.loading}" IsVisible="{Binding IsLoading}" />
+        <TextBlock Classes="hint" Margin="0,14,0,0" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
       </StackPanel>
-      <StackPanel Grid.Row="1" Spacing="14">
-        <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.loading}" IsVisible="{Binding IsLoading}" />
-        <TextBlock Classes="hint" Margin="0" Text="{l:Tr player.error}" IsVisible="{Binding HasError}" />
+      <Grid x:Name="Controls" Grid.Row="1" RowDefinitions="*,Auto">
+        <!-- Reduziert: Stelle, Fortschritt mit den Übeabschnitten, Länge -->
+        <Grid x:Name="Reduced" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
+          <TextBlock Text="{Binding PositionText}" FontSize="17" Opacity="0.8" VerticalAlignment="Center" />
+          <p:PlayerProgressBar x:Name="Progress" Grid.Column="1" Height="32"
+                               Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}" Sections="{Binding Sections}"
+                               EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                               FillBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                               MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+          <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="17" Opacity="0.8" VerticalAlignment="Center" />
+        </Grid>
 
-        <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Darunter die
+        <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Sie nimmt die übrige Höhe. Darunter die
              Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
              mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
-        <Grid IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="150,52,Auto" ColumnSpacing="6" RowSpacing="6">
+        <Grid x:Name="Wave" IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="*,52,Auto" ColumnSpacing="6" RowSpacing="6">
           <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="20" MinWidth="0" Padding="0" CornerRadius="0"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   Classes.accent="{Binding IsWholePieceSelected}"
                   Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
-          <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1"
+          <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1" MinHeight="150"
                              Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
                              Sections="{Binding Sections}" SelectedMarker="{Binding SelectedMarker}" MagnifierStart="{Binding MagnifierStart}" />
           <p:SectionBar x:Name="Bar" Grid.Row="1" Grid.Column="1"
@@ -83,9 +140,9 @@
           </Grid>
         </Grid>
 
-        <!-- Zum Anfang und Abspielen, im halben goldenen Schnitt (19,1 % : 80,9 %), dazu Loop und Übemarker -->
-        <Grid ColumnDefinitions="191*,Auto,809*" IsEnabled="{Binding IsReady}">
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+        <!-- Links zum Anfang und Abspielen, dazu Loop und Übemarker; rechts daneben Tempo und Lautstärke, in schmalen Fenstern darunter -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding IsReady}">
+          <StackPanel x:Name="Transport" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Left" VerticalAlignment="Center">
             <Button Classes="transport" Command="{Binding ToStartCommand}" ToolTip.Tip="{l:Tr player.toStart}">
               <PathIcon Data="{StaticResource ToStartIcon}" />
             </Button>
@@ -111,31 +168,31 @@
               </Button>
             </Panel>
           </StackPanel>
-        </Grid>
 
-        <!-- Tempo und Lautstärke untereinander, mit Beschriftung; ein Tipp auf den Wert setzt zurück -->
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsEnabled="{Binding IsReady}">
-          <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{l:Tr player.tempo}" />
-          <c:StepSlider Grid.Row="0" Grid.Column="1"
-                        Minimum="{x:Static p:PlayerViewModel.MinTempoPercent}"
-                        Maximum="{x:Static p:PlayerViewModel.MaxTempoPercent}"
-                        Step="1" LargeChange="5" ValueWidth="104"
-                        Value="{Binding TempoPercent}"
-                        ValueText="{Binding TempoPercent, StringFormat='{}{0:0} %'}"
-                        ValueCommand="{Binding ResetTempoCommand}" ValueTip="{l:Tr player.resetTempo}"
-                        DecreaseTip="{l:Tr player.slower}" IncreaseTip="{l:Tr player.faster}" />
+          <!-- Tempo und Lautstärke untereinander, mit Beschriftung; ein Tipp auf den Wert setzt zurück -->
+          <Grid x:Name="Levels" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+            <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="{l:Tr player.tempo}" />
+            <c:StepSlider Grid.Row="0" Grid.Column="1"
+                          Minimum="{x:Static p:PlayerViewModel.MinTempoPercent}"
+                          Maximum="{x:Static p:PlayerViewModel.MaxTempoPercent}"
+                          Step="1" LargeChange="5" ValueWidth="104"
+                          Value="{Binding TempoPercent}"
+                          ValueText="{Binding TempoPercent, StringFormat='{}{0:0} %'}"
+                          ValueCommand="{Binding ResetTempoCommand}" ValueTip="{l:Tr player.resetTempo}"
+                          DecreaseTip="{l:Tr player.slower}" IncreaseTip="{l:Tr player.faster}" />
 
-          <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="{l:Tr player.volume}" />
-          <c:StepSlider Grid.Row="1" Grid.Column="1"
-                        Minimum="{x:Static p:PlayerViewModel.MinVolumeDb}"
-                        Maximum="{x:Static p:PlayerViewModel.MaxVolumeDb}"
-                        Step="0.5" LargeChange="3" ValueWidth="104"
-                        Value="{Binding VolumeDb}"
-                        ValueText="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}"
-                        ValueCommand="{Binding ResetVolumeCommand}" ValueTip="{l:Tr player.resetVolume}"
-                        DecreaseTip="{l:Tr player.quieter}" IncreaseTip="{l:Tr player.louder}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="{l:Tr player.volume}" />
+            <c:StepSlider Grid.Row="1" Grid.Column="1"
+                          Minimum="{x:Static p:PlayerViewModel.MinVolumeDb}"
+                          Maximum="{x:Static p:PlayerViewModel.MaxVolumeDb}"
+                          Step="0.5" LargeChange="3" ValueWidth="104"
+                          Value="{Binding VolumeDb}"
+                          ValueText="{Binding VolumeDb, StringFormat='{}{0:+0.0;−0.0;0.0} dB'}"
+                          ValueCommand="{Binding ResetVolumeCommand}" ValueTip="{l:Tr player.resetVolume}"
+                          DecreaseTip="{l:Tr player.quieter}" IncreaseTip="{l:Tr player.louder}" />
+          </Grid>
         </Grid>
-      </StackPanel>
+      </Grid>
 
       <!-- Die Auswahl liegt über dem Player (kein eigenes Popup-Fenster, sonst bekommt das Eingabefeld unter Linux
            keinen Tastaturfokus). Ein Tipp daneben oder Esc schließt sie. -->

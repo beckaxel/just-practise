@@ -95,7 +95,7 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
     /// <summary>Was gilt, in der Form der neuen Oberfläche.</summary>
     public ScaleExerciseSettings Value => _store.Value.Scales.ForPractice();
 
-    public int StepCount => 3;
+    public IReadOnlyList<string> StepTitles => [_translator.Get("exercises.root"), _translator.Get("practice.scales.title"), _translator.Get("practice.scales.motionTitle")];
 
     /// <summary>0: der Grundton, 1: die Tonleitern, 2: Bewegung, Umfang und Rhythmus.</summary>
     [ObservableProperty]
@@ -107,8 +107,6 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
     public bool IsScaleStep => StepIndex == 1;
 
     public bool IsMotionStep => StepIndex == 2;
-
-    public bool IsStepComplete => IsRootStep ? Roots.Selected.Count > 0 : IsComplete;
 
     public RootChoice Roots { get; }
 
@@ -149,8 +147,6 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
     /// <summary>Die Aufgaben eines Durchlaufs, jede einmal.</summary>
     public IReadOnlyList<string> Tasks => ScaleTask.All(Roots.Selected, Scales.Selected);
 
-    public int TaskCount => Roots.Selected.Count * Scales.Selected.Count;
-
     public event EventHandler? Changed;
 
     public void Load()
@@ -159,6 +155,20 @@ public sealed partial class ScaleSetup : ObservableObject, IPracticeSetup
         Roots.Load(settings.Roots);
         Scales.Show(settings.EffectiveScales, settings.Expert ?? false);
         Show();
+    }
+
+    public void Restore(IReadOnlyList<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ScaleTask[] parsed = [.. tasks.Select(ScaleTask.FromFile).OfType<ScaleTask>()];
+        if (parsed.Length > 0)
+        {
+            ScaleKind[] kinds = [.. parsed.Select(task => task.Kind).Distinct()];
+            var expert = Scales.IsExpert || kinds.Except(ScaleKinds.Simple).Any();
+            Roots.Circle.Show([.. parsed.Select(task => task.Root).Distinct()]);
+            Scales.Show(expert ? kinds : [.. kinds, .. Scales.Stored.Except(ScaleKinds.Simple)], expert); // was nur Experten sehen, bleibt gemerkt
+            OnChosen();
+        }
     }
 
     /// <summary>Grundtöne oder Tonleitern wurden an- oder abgewählt; eine leere Auswahl wird nicht gespeichert.</summary>

@@ -26,13 +26,13 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     /// <summary>
     /// Eine Aufgabe und, sobald es sie gibt, ihre Antwort. Mikrofon, MIDI und Klaviatur geben nur <paramref name="Key"/>
-    /// an, ein Tonname nur <paramref name="Name"/>, eine Note beides.
+    /// an, ein Tonname nur <paramref name="Name"/>, eine Note beides. Fehlt trotz Antwort beides, stammt sie von vor einer Unterbrechung.
     /// </summary>
     /// <param name="Key">der Ton in Halbtönen über dem untersten C der Klaviertastatur</param>
     /// <param name="Name">wie der Ton geschrieben wurde</param>
     private sealed record Entry(IntervalTask Task, IntervalAnswer? Answer = null, int? Key = null, SpelledNote? Name = null);
 
-    /// <summary>Die Aufgabe, die zu sehen ist; beim Nachsehen eine frühere.</summary>
+    /// <summary>Die Aufgabe, die zu sehen ist: die, die dran ist, oder eine frühere.</summary>
     private Entry? Shown => _history.Shown;
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
@@ -91,6 +91,8 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public IntervalSetup Options => _setup;
 
+    public OptionList Inputs => _setup.Input.Options;
+
     /// <summary>Die Töne zum Anhören.</summary>
     public ExerciseSound Sound { get; }
 
@@ -142,15 +144,13 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public bool IsSounding => Sound.IsSounding;
 
-    public bool CanLookBack => _history.CanLookBack;
+    public int ShownPosition => _history.Position;
 
     public bool IsLookingBack => _history.IsLookingBack;
 
     public event EventHandler? Answered;
 
     public PracticeRun Run => _store.Value.Intervals.Run;
-
-    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
     public void Begin()
     {
@@ -164,15 +164,12 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
         Go(Run);
     }
 
-    public void LookBack() => Look(-1);
-
-    public void LookForward() => Look(1);
-
-    private void Look(int direction)
+    public void Look(int position)
     {
-        if (_history.Look(direction))
+        if (_history.Look(position))
         {
             Sound.CancelFollowing();
+            Pads.Clear();
             Input.Restart();
             Show();
         }
@@ -250,17 +247,28 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
 
     public void OnTranspositionChanged() => Show();
 
+    private void Save(PracticeRun run) =>
+        _store.Update(all => all.Intervals.Run == run ? all : all with { Intervals = all.Intervals with { Run = run } });
+
+    /// <summary>Eine übersprungene Aufgabe, zu der man zurückgegangen ist, hat jetzt eine Antwort; der Durchlauf merkt es sich gleich.</summary>
+    private void SaveSkipped(bool solved)
+    {
+        if (IsLookingBack)
+        {
+            Save(Run.AnswerSkipped(ShownPosition, solved));
+        }
+    }
+
     /// <summary>Merkt sich den Durchlauf und stellt die Aufgabe, die dran ist; nach der letzten bleibt sie stehen.</summary>
     private void Go(PracticeRun run)
     {
         Sound.CancelFollowing();
-        _store.Update(all => all.Intervals.Run == run ? all : all with { Intervals = all.Intervals with { Run = run } });
-        if (!run.IsOpen || IntervalTask.FromFile(run.Current, _rootGenerator.FlatSixth) is not { } task)
+        Save(run);
+        if (!run.IsOpen || !_history.Follow(run, Create))
         {
             return;
         }
 
-        _history.Add(new Entry(task), keepsLast: IsAnswered);
         Pads.Clear();
         Input.Restart();
         Show();
@@ -269,6 +277,16 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             PlaySound();
         }
     }
+
+    /// <summary>Eine Aufgabe des Durchlaufs; nach einer Unterbrechung weiß er nur noch, ob sie richtig war, nicht die Antwort.</summary>
+    private Entry? Create(string name, TaskOutcome outcome) =>
+        IntervalTask.FromFile(name, _rootGenerator.FlatSixth) is not { } task ? null
+        : new Entry(task, outcome switch
+        {
+            TaskOutcome.Right => IntervalAnswer.Correct,
+            TaskOutcome.Wrong => IntervalAnswer.Wrong,
+            _ => null,
+        });
 
     /// <summary>Ein Tonname oder eine Note (dann mit <paramref name="key"/>): Die Schreibweise zählt.</summary>
     private void AnswerWritten(SpelledNote note, int? key) => Answer(task => new Entry(task, task.Check(note), key, note));
@@ -285,9 +303,11 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     /// </summary>
     private void Answer(Func<IntervalTask, Entry> answer)
     {
-        if (Shown is { Answer: null } entry && !IsLookingBack)
+        if (Shown is { Answer: null } entry)
         {
-            _history.Replace(answer(entry.Task));
+            var answered = answer(entry.Task);
+            _history.Replace(answered);
+            SaveSkipped(answered.Answer == IntervalAnswer.Correct);
             Show();
             Answered?.Invoke(this, EventArgs.Empty);
         }
@@ -332,6 +352,12 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
     private void ShowAnswer(Entry entry)
     {
         var task = entry.Task;
+        if (entry.Key is null && entry.Name is null)
+        {
+            ShowSolution(task);
+            return;
+        }
+
         var pitch = entry.Name?.Pitch ?? (((entry.Key!.Value % 12) + 12) % 12);
         var name = entry.Name
             ?? (IsCorrect ? task.Target
@@ -361,6 +387,16 @@ public sealed partial class IntervalPractice : ObservableObject, IPracticeExerci
             IsCorrect ? [new(note, NoteMark.Correct)]
                 : [new(note, NoteMark.Wrong), new(Pads.Staff.Fit(StaffPad.Near(note.Step, task.Target)), NoteMark.Correct, 1)],
             open: false);
+    }
+
+    /// <summary>Nur, was richtig ist: Was gespielt wurde, weiß die Übung nach einer Unterbrechung nicht mehr.</summary>
+    private void ShowSolution(IntervalTask task)
+    {
+        ResultText = _translator.Format(
+            IsCorrect ? "exercises.intervals.correct" : "practice.wasWrong",
+            new Dictionary<string, object?> { ["note"] = task.TargetName(_translator.NoteNaming, _rootGenerator.FlatSixth) });
+        Pads.Mark([task.Target.Pitch], [task.SimpleTarget(_rootGenerator.FlatSixth)], null, null);
+        Pads.Staff.Show([new(Pads.Staff.Fit(StaffPad.Near(Pads.Staff.MiddleStep, task.Target)), NoteMark.Correct)], open: false);
     }
 
     private void OnRootGeneratorChanged(object? sender, PropertyChangedEventArgs e)

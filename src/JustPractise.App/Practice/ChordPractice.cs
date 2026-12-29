@@ -30,19 +30,23 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// <param name="Found">je Akkordton, ob er da ist</param>
     /// <param name="Written">die richtigen Noten, die im System gesetzt wurden, dort, wo sie stehen</param>
     /// <param name="Wrong">der falsche Ton, der die Aufgabe beendet hat</param>
-    private sealed record Entry(ChordTask Task, IReadOnlyList<bool> Found, IReadOnlyList<WrittenNote> Written, WrongTone? Wrong = null)
+    /// <param name="WasWrong">sie war falsch, aber nach einer Unterbrechung ist der falsche Ton nicht mehr bekannt</param>
+    private sealed record Entry(ChordTask Task, IReadOnlyList<bool> Found, IReadOnlyList<WrittenNote> Written, WrongTone? Wrong = null, bool WasWrong = false)
     {
+        /// <summary>Ein Ton war falsch.</summary>
+        public bool IsWrong => Wrong is not null || WasWrong;
+
         /// <summary>Alle Töne sind da, und keiner war falsch.</summary>
-        public bool IsSolved => Wrong is null && Found.All(found => found);
+        public bool IsSolved => !IsWrong && Found.All(found => found);
 
         /// <summary>Gelöst oder falsch: Jetzt zählt kein Ton mehr.</summary>
-        public bool IsComplete => Wrong is not null || IsSolved;
+        public bool IsComplete => IsWrong || IsSolved;
     }
 
     /// <summary>Ein falscher Ton: gespielt nur die Tonhöhe, als Tonname auch die Schreibweise, als Note auch die Lage.</summary>
     private sealed record WrongTone(int Pitch, SpelledNote? Name = null, WrittenNote? Note = null);
 
-    /// <summary>Die Aufgabe, die zu sehen ist; beim Nachsehen eine frühere.</summary>
+    /// <summary>Die Aufgabe, die zu sehen ist: die, die dran ist, oder eine frühere.</summary>
     private Entry? Shown => _history.Shown;
 
     /// <param name="rootGenerator">sagt nur, ob es F♯ oder G♭ heißt; sein Stapel spielt hier keine Rolle</param>
@@ -99,6 +103,8 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     public IPracticeSetup Setup => _setup;
 
     public ChordSetup Options => _setup;
+
+    public OptionList Inputs => _setup.Input.Options;
 
     /// <summary>Die Töne zum Anhören.</summary>
     public ExerciseSound Sound { get; }
@@ -162,15 +168,13 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public bool IsSounding => Sound.IsSounding;
 
-    public bool CanLookBack => _history.CanLookBack;
+    public int ShownPosition => _history.Position;
 
     public bool IsLookingBack => _history.IsLookingBack;
 
     public event EventHandler? Answered;
 
     public PracticeRun Run => _store.Value.Chords.Run;
-
-    public bool CanResume => _setup.IsComplete && Run.CanResume(_setup.Tasks);
 
     public void Begin()
     {
@@ -184,15 +188,12 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         Go(Run);
     }
 
-    public void LookBack() => Look(-1);
-
-    public void LookForward() => Look(1);
-
-    private void Look(int direction)
+    public void Look(int position)
     {
-        if (_history.Look(direction))
+        if (_history.Look(position))
         {
             Sound.CancelFollowing();
+            Pads.Clear();
             Input.Restart();
             Show();
         }
@@ -250,17 +251,28 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
 
     public void OnTranspositionChanged() => Show();
 
+    private void Save(PracticeRun run) =>
+        _store.Update(all => all.Chords.Run == run ? all : all with { Chords = all.Chords with { Run = run } });
+
+    /// <summary>Eine übersprungene Aufgabe, zu der man zurückgegangen ist, hat jetzt eine Antwort; der Durchlauf merkt es sich gleich.</summary>
+    private void SaveSkipped(bool solved)
+    {
+        if (IsLookingBack)
+        {
+            Save(Run.AnswerSkipped(ShownPosition, solved));
+        }
+    }
+
     /// <summary>Merkt sich den Durchlauf und stellt die Aufgabe, die dran ist; nach der letzten bleibt sie stehen.</summary>
     private void Go(PracticeRun run)
     {
         Sound.CancelFollowing();
-        _store.Update(all => all.Chords.Run == run ? all : all with { Chords = all.Chords with { Run = run } });
-        if (!run.IsOpen || ChordTask.FromFile(run.Current, _rootGenerator.FlatSixth) is not { } task)
+        Save(run);
+        if (!run.IsOpen || !_history.Follow(run, Create))
         {
             return;
         }
 
-        _history.Add(new Entry(task, new bool[task.Tones.Count], []), keepsLast: IsAnswered);
         Pads.Clear();
         Input.Restart();
         Show();
@@ -269,6 +281,11 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             PlaySound();
         }
     }
+
+    /// <summary>Eine Aufgabe des Durchlaufs; nach einer Unterbrechung weiß er nur noch, ob sie richtig war, nicht die Antwort.</summary>
+    private Entry? Create(string name, TaskOutcome outcome) =>
+        ChordTask.FromFile(name, _rootGenerator.FlatSixth) is not { } task ? null
+        : new Entry(task, [.. Enumerable.Repeat(outcome == TaskOutcome.Right, task.Tones.Count)], [], WasWrong: outcome == TaskOutcome.Wrong);
 
     /// <summary>Ein gespielter Ton oder eine Taste: zählt nur die Tonhöhe, in jeder Oktave.</summary>
     private void Answer(int pitch) => Take(task => task.IndexOf(pitch), new WrongTone(((pitch % 12) + 12) % 12));
@@ -279,22 +296,28 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
     /// <summary>Eine Note im System: Die Schreibweise zählt; richtige bleiben stehen.</summary>
     private void AnswerStaff(WrittenNote note) => Take(task => task.IndexOf(note.Spelled), new WrongTone(note.Spelled.Pitch, note.Spelled, note), note);
 
-    /// <summary>Ein Ton ist da: ein Akkordton, oder (Stelle −1) ein falscher. Danach und beim Nachsehen zählt nichts mehr.</summary>
+    /// <summary>Ein Ton ist da: ein Akkordton, oder (Stelle −1) ein falscher. Danach zählt nichts mehr.</summary>
     private void Take(Func<ChordTask, int> indexOf, WrongTone wrong, WrittenNote? written = null)
     {
-        if (Shown is not { IsComplete: false } entry || IsLookingBack)
+        if (Shown is not { IsComplete: false } entry)
         {
             return;
         }
 
         var index = indexOf(entry.Task);
-        _history.Replace(index < 0
+        var answered = index < 0
             ? entry with { Wrong = wrong }
             : entry with
             {
                 Found = [.. entry.Found.Select((found, i) => found || i == index)],
                 Written = written is { } note && !entry.Written.Any(other => other.Step == note.Step) ? [.. entry.Written, note] : entry.Written,
-            });
+            };
+        _history.Replace(answered);
+        if (answered.IsComplete)
+        {
+            SaveSkipped(answered.IsSolved);
+        }
+
         Show();
         Answered?.Invoke(this, EventArgs.Empty);
     }
@@ -317,7 +340,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         TranspositionText = Input.TranspositionText;
 
         IsCorrect = entry.IsSolved;
-        IsWrong = entry.Wrong is not null;
+        IsWrong = entry.IsWrong;
         IsWaiting = !entry.IsComplete;
         ResultText = Result(entry);
 
@@ -340,6 +363,10 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
             notes.Add(new StaffNote(Pads.Staff.Fit(entry.Wrong?.Note ?? StaffPad.Near(Pads.Staff.MiddleStep, name)), NoteMark.Wrong));
             notes.AddRange(all.Select(index => new StaffNote(InChord(task, index), NoteMark.Correct, 1)));
         }
+        else if (IsWrong)
+        {
+            notes.AddRange(all.Select(index => new StaffNote(InChord(task, index), NoteMark.Correct)));
+        }
 
         Pads.Staff.Show(notes, open: !entry.IsComplete);
     }
@@ -357,7 +384,7 @@ public sealed partial class ChordPractice : ObservableObject, IPracticeExercise
         var notes = string.Join("\u00A0", entry.Task.Tones.Select((_, index) => entry.Task.ToneName(index, naming, _rootGenerator.FlatSixth)));
         if (entry.Wrong is not { } wrong)
         {
-            return _translator.Format("exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = notes });
+            return _translator.Format(entry.IsWrong ? "practice.wasWrong" : "exercises.intervals.correct", new Dictionary<string, object?> { ["note"] = notes });
         }
 
         // Klingt der Ton wie ein richtiger, war nur die Schreibweise falsch.

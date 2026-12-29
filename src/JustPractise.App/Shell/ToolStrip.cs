@@ -7,11 +7,11 @@ using JustPractise.Storage;
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Ein Werkzeug der neuen Oberfläche als breiter, niedriger Streifen über oder unter dem Player. Ein Knopf in der
-/// Kopfzeile blendet ihn ein und aus, aufgeklappt ist er größer und zeigt mehr. Ob er zu sehen ist, merkt sich das
-/// gerätespezifische Gedächtnis; die Lage ist eine Einstellung.
+/// Ein Werkzeug der neuen Oberfläche als breiter, niedriger Streifen über oder unter dem Player. Ab Werk ist
+/// er da, im Menü lässt er sich ausblenden; aufgeklappt ist er größer und zeigt mehr. Ob er ausgeblendet ist, merkt sich
+/// das gerätespezifische Gedächtnis; die Lage ist eine Einstellung. Im Modus „Üben“ gibt es ihn nicht.
 /// </summary>
-public sealed partial class ToolStrip : ObservableObject
+public sealed partial class ToolStrip : ObservableObject, IExpandable
 {
     private const string AboveName = "above";
     private const string BelowName = "below";
@@ -33,7 +33,7 @@ public sealed partial class ToolStrip : ObservableObject
         _memory = memory;
         _settings = settings;
         var state = memory.Value.ToolStrips.GetValueOrDefault(_key) ?? ToolStripState.Default;
-        IsShown = state.Shown == true;
+        IsShown = state.Shown != false;
         IsExpanded = state.Expanded == true;
         IsBelow = settings.Value.ToolPositions.GetValueOrDefault(_key) switch
         {
@@ -43,9 +43,18 @@ public sealed partial class ToolStrip : ObservableObject
         };
     }
 
-    /// <summary>Der Streifen ist zu sehen. Ausgeblendet läuft das Werkzeug nicht weiter.</summary>
+    /// <summary>Im Menü eingeschaltet. Ausgeblendet läuft das Werkzeug nicht weiter und klappt zu.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVisible))]
     public partial bool IsShown { get; set; }
+
+    /// <summary>Der Modus sieht das Werkzeug vor. Sonst läuft es nicht weiter, bleibt aber auf- oder zugeklappt, wie es war.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVisible))]
+    public partial bool IsOffered { get; set; } = true;
+
+    /// <summary>Der Streifen ist gerade zu sehen.</summary>
+    public bool IsVisible => IsShown && IsOffered;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PointsUp))]
@@ -65,12 +74,25 @@ public sealed partial class ToolStrip : ObservableObject
     /// <summary>Der Pfeil zeigt, wohin der Streifen wächst oder schrumpft: unten angedockt wächst er nach oben.</summary>
     public bool PointsUp => IsExpanded != IsBelow;
 
+    public void Expand() => IsExpanded = true;
+
+    public void Collapse() => IsExpanded = false;
+
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     partial void OnIsShownChanged(bool value)
     {
-        Remember(state => state with { Shown = value ? true : null });
+        Remember(state => state with { Shown = value ? null : false });
+        if (!value)
+        {
+            _tool.SwitchOff();
+            Collapse();
+        }
+    }
+
+    partial void OnIsOfferedChanged(bool value)
+    {
         if (!value)
         {
             _tool.SwitchOff();

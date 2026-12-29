@@ -7,7 +7,7 @@
   <UserControl.Styles>
     <StyleInclude Source="/Practice/SetupStyles.axaml" />
   </UserControl.Styles>
-  <!-- Zwei Schritte nacheinander, damit nicht alles auf einmal dasteht -->
+  <!-- Zwei Seiten, damit nicht alles auf einmal dasteht -->
   <Panel>
     <StackPanel MaxWidth="640" Spacing="16" IsVisible="{Binding IsRootStep}">
       <pr:RootChoiceView DataContext="{Binding Roots}" />

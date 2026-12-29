@@ -4,8 +4,8 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Practice.DraftButtonsView"
              x:DataType="pr:StaffPad" ClipToBounds="False">
-  <!-- Liegt über dem Notensystem und nimmt keinen Platz ein; wo die Knöpfe stehen, bestimmt der Entwurf -->
-  <Canvas IsVisible="{Binding HasDraft}">
+  <!-- Liegt über der ganzen Übung und nimmt keinen Platz ein; wo die Knöpfe stehen, bestimmt der Entwurf -->
+  <Canvas x:Name="Buttons" IsVisible="False">
     <Border x:Name="Up" Classes="draft">
       <Button x:Name="MoveUpButton" Classes="draft" Command="{Binding MoveUpCommand}"
               AutomationProperties.Name="{l:Tr practice.input.up}" ToolTip.Tip="{l:Tr practice.input.up}">
@@ -22,8 +22,11 @@
         </PathIcon>
       </Button>
     </Border>
-    <Border x:Name="Ok" Classes="draft">
-      <Button x:Name="ConfirmNote" Classes="draft accent" Command="{Binding ConfirmCommand}" ToolTip.Tip="{l:Tr practice.input.confirm}" Content="OK" />
+    <Border x:Name="Confirm" Classes="draft">
+      <Button x:Name="ConfirmNote" Classes="draft accent" Command="{Binding ConfirmCommand}"
+              AutomationProperties.Name="{l:Tr practice.input.confirm}" ToolTip.Tip="{l:Tr practice.input.confirm}">
+        <PathIcon Width="26" Height="26" Data="{StaticResource CheckIcon}" />
+      </Button>
     </Border>
   </Canvas>
 </UserControl>

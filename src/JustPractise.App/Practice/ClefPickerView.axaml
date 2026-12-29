@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Practice.ClefPickerView"
              x:DataType="pr:ClefChoice">
-  <!-- Liegt über dem Schlüssel im Notensystem: ein kleiner Pfeil darunter zeigt, dass man ihn dort wechseln kann; unter der Maus wird er hinterlegt -->
-  <Button x:Name="Opener" Classes="flat" Cursor="Hand" BorderThickness="0" CornerRadius="6" Padding="0,0,0,5"
-          HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Bottom"
+  <!-- Liegt über dem Schlüssel im Notensystem: ein Tipp auf ihn öffnet die Liste; unter der Maus wird er hinterlegt -->
+  <Button x:Name="Opener" Classes="flat" Cursor="Hand" BorderThickness="0" CornerRadius="6"
+          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
           AutomationProperties.Name="{l:Tr practice.clef.change}" ToolTip.Tip="{l:Tr practice.clef.change}">
     <Button.Flyout>
       <Flyout Placement="BottomEdgeAlignedLeft">
@@ -14,9 +15,10 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="pr:OptionChoice">
               <Button Classes="flat entry" Click="OnChosen" AutomationProperties.Name="{Binding Title}">
-                <Grid ColumnDefinitions="28,*">
+                <Grid ColumnDefinitions="28,Auto,*" ColumnSpacing="6">
                   <PathIcon Data="{StaticResource CheckIcon}" IsVisible="{Binding IsSelected}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" />
+                  <tr:ClefIcon Grid.Column="1" Clef="{Binding Value}" VerticalAlignment="Center" Margin="0,2,8,2" />
+                  <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" />
                 </Grid>
               </Button>
             </DataTemplate>
@@ -24,6 +26,5 @@
         </ItemsControl>
       </Flyout>
     </Button.Flyout>
-    <PathIcon Classes="small" Opacity="0.6" Data="{StaticResource ChevronDownIcon}" />
   </Button>
 </UserControl>

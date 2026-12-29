@@ -1,19 +1,22 @@
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using JustPractise.App.Localization;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 
 namespace JustPractise.App.Practice;
 
-/// <summary>Wie lange in allen Übungen die Antwort stehen bleibt, bevor von selbst die nächste Aufgabe kommt.</summary>
-public sealed class AnswerTimeChoice
+/// <summary>Ob in allen Übungen nach der Antwort von selbst die nächste Aufgabe kommt (AutoPlay), und nach welcher Zeit.</summary>
+public sealed class AnswerTimeChoice : ObservableObject
 {
+    private readonly DataFileKeeper<AppSettings> _settings;
     private readonly Translator _translator;
 
     public AnswerTimeChoice(DataFileKeeper<AppSettings> settings, Translator translator)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(translator);
+        _settings = settings;
         _translator = translator;
         Times = new OptionList(
             AppSettings.AnswerTimes.Select(Milliseconds),
@@ -21,6 +24,20 @@ public sealed class AnswerTimeChoice
         Times.Load(Milliseconds(settings.Value.EffectiveAnswerTime));
         Describe();
         translator.PropertyChanged += OnTranslatorChanged;
+    }
+
+    /// <summary>Nach der Antwort geht es von selbst weiter; sonst bleibt sie stehen, bis man „Weiter“ drückt.</summary>
+    public bool IsAutoPlay
+    {
+        get => _settings.Value.EffectiveAutoPlay;
+        set
+        {
+            if (value != IsAutoPlay)
+            {
+                _settings.Update(all => all.WithAutoPlay(value));
+                OnPropertyChanged();
+            }
+        }
     }
 
     /// <summary>Die festen Werte zur Wahl, in Millisekunden.</summary>

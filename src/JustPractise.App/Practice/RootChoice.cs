@@ -6,7 +6,7 @@ using JustPractise.Core.Keys;
 
 namespace JustPractise.App.Practice;
 
-/// <summary>Der Grundton einer Übung, der erste Schritt ihrer Einstellungen: einer oder mehrere, im Quintenzirkel gewählt.</summary>
+/// <summary>Der Grundton einer Übung, die erste Seite ihrer Einstellungen: einer oder mehrere, im Quintenzirkel gewählt.</summary>
 public sealed class RootChoice
 {
     /// <summary>So viele Namen stehen höchstens in der Zusammenfassung, sonst ihre Anzahl.</summary>

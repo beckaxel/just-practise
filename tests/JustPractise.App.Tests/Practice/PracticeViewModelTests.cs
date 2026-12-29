@@ -122,7 +122,7 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Only(setup, 2, ScaleKind.Dorian);
 
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.NextStepCommand.CanExecute(null), practice.CountText));
+        Assert.Equal((false, "Wähle mindestens einen Grundton."), (practice.StartCommand.CanExecute(null), practice.CountText));
         setup.Roots.Circle.SelectUpToOneCommand.Execute(null);
         setup.Scales.SelectNoneCommand.Execute(null);
         Assert.Equal((false, "Wähle mindestens eine Tonleiter."), (practice.StartCommand.CanExecute(null), setup.MissingText));
@@ -182,17 +182,18 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Assert.False(practice.IsRunning);
         Assert.Equal((true, "Aufgabe 3 von 12"), (practice.CanResume, practice.ProgressText));
 
-        // Andere Aufgaben passen nicht zum Durchlauf, dieselben wieder schon; der Rhythmus spielt keine Rolle.
-        setup.Roots.Circle.SelectUpToThreeCommand.Execute(null);
-        Assert.False(practice.CanResume);
-        setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.False(practice.CanResume);
-        setup.Roots.Circle.SelectUpToOneCommand.Execute(null);
+        // Fortsetzen geht auch mit anderer Auswahl; dann gilt wieder die alte. Der Rhythmus bleibt, wie er jetzt ist.
         setup.Levels[4].SelectCommand.Execute(null);
-        Assert.True(practice.CanResume);
+        Assert.Equal((true, "12 Aufgaben"), (practice.CanResume, practice.CountText));
+        setup.Roots.Circle.SelectUpToThreeCommand.Execute(null);
+        Assert.Equal((true, "Geändert: „Neu starten“ mit 28 Aufgaben, „Fortsetzen“ wie bisher"), (practice.CanResume, practice.CountText));
+        setup.Roots.Circle.SelectNoneCommand.Execute(null);
+        Assert.Equal((true, false), (practice.CanResume, practice.StartCommand.CanExecute(null)));
 
         practice.ResumeCommand.Execute(null);
         Assert.Equal((true, title), (practice.IsRunning, scales.TitleText));
+        Assert.Equal([0, 7, 5], setup.Roots.Selected);
+        Assert.True(setup.Levels[4].IsSelected);
         Assert.Equal(tasks, scales.Run.Tasks);
 
         practice.ChangeSetupCommand.Execute(null);
@@ -297,16 +298,16 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
     {
         var (practice, setup, scales, _) = Create();
         setup.Roots.Circle.SelectNoneCommand.Execute(null);
-        Assert.Equal(("Schritt 1 von 3", "Wähle mindestens einen Grundton.", false),
-            (practice.StepText, practice.CountText, practice.NextStepCommand.CanExecute(null)));
+        Assert.Equal(["Grundton", "Tonleitern", "Bewegung"], practice.Tabs.Select(tab => tab.Title));
+        Assert.Equal(("Wähle mindestens einen Grundton.", false), (practice.CountText, practice.StartCommand.CanExecute(null)));
         setup.Roots.Circle.Keys.Single(root => root.Key == 2).ToggleCommand.Execute(null);
         practice.NextStepCommand.Execute(null);
-        Assert.Equal(("Schritt 2 von 3", true, false), (practice.StepText, setup.IsScaleStep, practice.ShowsStart));
+        Assert.True(setup.IsScaleStep);
         setup.Scales.SelectNoneCommand.Execute(null);
-        Assert.Equal(("Wähle mindestens eine Tonleiter.", false), (practice.CountText, practice.NextStepCommand.CanExecute(null)));
+        Assert.Equal(("Wähle mindestens eine Tonleiter.", false), (practice.CountText, practice.StartCommand.CanExecute(null)));
         setup.Scales.SelectAllCommand.Execute(null);
         practice.NextStepCommand.Execute(null);
-        Assert.Equal(("Schritt 3 von 3", "7 Aufgaben", true), (practice.StepText, practice.CountText, practice.ShowsStart));
+        Assert.Equal((true, "7 Aufgaben"), (setup.IsMotionStep, practice.CountText));
 
         practice.StartCommand.Execute(null);
         Assert.StartsWith("D ", scales.TitleText, StringComparison.Ordinal);
@@ -327,7 +328,7 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
 
         // Auch nach einem Neustart ist es für Experten noch da.
         setup = Create().Setup;
-        Assert.Equal((false, 1), (setup.Scales.IsExpert, setup.TaskCount));
+        Assert.Equal((false, 1), (setup.Scales.IsExpert, setup.Tasks.Count));
         setup.Scales.UseExpertCommand.Execute(null);
         Assert.Equal([ScaleKind.Dorian, ScaleKind.Blues], setup.Scales.Selected);
 
@@ -339,7 +340,7 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void CountsMoreThanAHundredTasksOnlyRoughly()
+    public void CountsTheTasksOfEveryChoice()
     {
         var (practice, setup, _, _) = Create();
         practice.NextStepCommand.Execute(null);
@@ -355,7 +356,7 @@ public sealed class PracticeViewModelTests : IAsyncDisposable
         Assert.Equal("84 Aufgaben", practice.CountText);
         setup.Scales.UseExpertCommand.Execute(null);
         setup.Scales.SelectAllCommand.Execute(null);
-        Assert.Equal("> 100 Aufgaben", practice.CountText);
+        Assert.Equal("240 Aufgaben", practice.CountText);
         Assert.Equal(ScaleKinds.All, setup.Scales.Choices.Select(choice => (ScaleKind)choice.Value).Order());
         Assert.Equal([4, 3, 7, 8], setup.Scales.Groups.Select(group => group.Choices.Count));
     }

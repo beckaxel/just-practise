@@ -1,12 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
+using JustPractise.App.Controls;
 
 namespace JustPractise.App.Tuner;
 
 /// <summary>
 /// Das aufgeklappte Stimmgerät (Kinder: Ton mit Tachometer, aufgezeichneter Verlauf, Pegel), von links nach rechts. Ist es zu schmal,
 /// steht der Verlauf unter dem Tachometer; der Pegel steht immer rechts daneben, über die ganze Höhe. Ohne Verlauf
-/// stehen Tachometer und Pegel in der Mitte.
+/// stehen Tachometer und Pegel in der Mitte. Ist mehr Höhe da als nötig, wächst der Tachometer, neben ihm auch der Verlauf;
+/// steht der Verlauf darunter, bekommt er die Höhe.
 /// </summary>
 public sealed class TunerDisplayPanel : Panel
 {
@@ -19,6 +21,9 @@ public sealed class TunerDisplayPanel : Panel
 
     private const double MinHistoryWidth = 240;
     private const double HistoryHeight = 170;
+
+    /// <summary>So weit wächst der Tachometer höchstens.</summary>
+    private const double MaxScale = 2;
 
     private Control Gauge => Children[0];
 
@@ -56,23 +61,25 @@ public sealed class TunerDisplayPanel : Panel
         var height = Gauge.DesiredSize.Height;
         if (!History.IsVisible)
         {
-            var gauge = Math.Min(Gauge.DesiredSize.Width, free);
+            var scale = Growing.ScaleFor(Gauge.DesiredSize, new Size(free, finalSize.Height), MaxScale);
+            var gauge = Math.Min(Gauge.DesiredSize.Width * scale, free);
             var left = (free - gauge) / 2;
-            Gauge.Arrange(new Rect(left, 0, gauge, height));
-            Level.Arrange(new Rect(left + gauge + Gap, 0, level, finalSize.Height));
+            Growing.ArrangeCentered(Gauge, new Rect(left, 0, gauge, finalSize.Height), scale);
+            Level.Arrange(new Rect(left + gauge + Gap, (finalSize.Height - (height * scale)) / 2, level, height * scale));
             return finalSize;
         }
 
         if (IsSideBySide(free))
         {
             var gauge = GaugeWidth(free);
-            Gauge.Arrange(new Rect(0, 0, gauge, height));
+            var room = new Rect(0, 0, gauge, finalSize.Height);
+            Growing.ArrangeCentered(Gauge, room, Growing.ScaleFor(Gauge.DesiredSize, room.Size, MaxScale));
             History.Arrange(new Rect(gauge + Gap, 0, free - gauge - Gap, finalSize.Height));
         }
         else
         {
-            Gauge.Arrange(new Rect(0, 0, free, height));
-            History.Arrange(new Rect(0, height + RowGap, free, HistoryHeight));
+            Growing.ArrangeCentered(Gauge, new Rect(0, 0, free, height), 1);
+            History.Arrange(new Rect(0, height + RowGap, free, Math.Max(HistoryHeight, finalSize.Height - height - RowGap)));
         }
 
         Level.Arrange(new Rect(free + Gap, 0, level, finalSize.Height));

@@ -17,6 +17,12 @@
     <Style Selector="tu|TunerScale">
       <Setter Property="Height" Value="56" />
     </Style>
+    <Style Selector="Grid#Display">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.large Grid#Display">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
     <Style Selector="Grid.large tu|TunerScale">
       <Setter Property="IsVisible" Value="False" />
     </Style>
@@ -75,20 +81,20 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="10">
+  <Grid RowDefinitions="*,Auto">
     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Classes.large="{Binding $parent[tu:TunerStripView].IsLarge}"
           Classes.below="{Binding $parent[tu:TunerStripView].IsBelow}">
       <StackPanel Classes="note" Classes.both="{Binding UsesBoth}">
         <TextBlock Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
         <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.7" HorizontalAlignment="Center" IsVisible="{Binding HasHint}" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+      <Grid x:Name="Display" Grid.Column="1" RowDefinitions="Auto,*,Auto">
         <tu:TunerScale Deviation="{Binding Deviation}" HasNote="{Binding HasNote}"
                        InTuneBrush="{DynamicResource TunerGoodBrush}" OffBrush="{DynamicResource TunerAwayBrush}"
                        EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
                        MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         <!-- Aufgeklappt: der Ton mit Tachometer, der Verlauf, ganz rechts der Pegel -->
-        <tu:TunerDisplayPanel Classes="displays">
+        <tu:TunerDisplayPanel Grid.Row="1" Classes="displays">
           <StackPanel>
             <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
               <TextBlock Grid.Column="1" Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
@@ -128,9 +134,9 @@
                          EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
         </tu:TunerDisplayPanel>
         <!-- Der Pegel am Eingang: steigt sofort, fällt langsam -->
-        <tu:LevelMeter Classes="level" Level="{Binding Level}" Height="6"
+        <tu:LevelMeter Grid.Row="2" Margin="0,6,0,0" Classes="level" Level="{Binding Level}" Height="6"
                        EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
-      </StackPanel>
+      </Grid>
       <Button x:Name="ToggleButton" Grid.Column="2" Classes="play" Classes.accent="{Binding IsHearing}"
               Command="{Binding ToggleCommand}">
         <ToolTip.Tip>
@@ -149,7 +155,7 @@
       </Button>
     </Grid>
     <!-- Aufgeklappt darunter: was man beim Spielen umstellt; alles Weitere steht in den Einstellungen -->
-    <StackPanel x:Name="More" Spacing="10" IsVisible="{Binding $parent[tu:TunerStripView].IsLarge}">
+    <StackPanel x:Name="More" Grid.Row="1" Margin="0,10,0,0" Spacing="10" IsVisible="{Binding $parent[tu:TunerStripView].IsLarge}">
       <Separator Classes="subtle" Margin="0" />
       <c:SpreadPanel>
         <StackPanel Spacing="4">
@@ -191,5 +197,5 @@
         <Border />
       </c:SpreadPanel>
     </StackPanel>
-  </StackPanel>
+  </Grid>
 </UserControl>
