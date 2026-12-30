@@ -87,6 +87,36 @@ public static class ScaleNotes
     }
 
     /// <summary>
+    /// Eine Oktave aufwärts vom Grundton bis zum Grundton, in der Lage mit den wenigsten Hilfslinien in diesem Schlüssel;
+    /// bei Gleichstand die tiefere. Passt sie so irgendwo in den Tonumfang, steht sie dort.
+    /// </summary>
+    public static IReadOnlyList<WrittenNote> Up(SpelledNote root, ScaleKind kind, Clef clef, NoteRange? range = null)
+    {
+        var shift = Clefs.MiddleStep(Clef.Treble) - Clefs.MiddleStep(clef);
+
+        // Im Bass- und im Tenorschlüssel zählen die Töne eine Oktave höher, als sie im Tonumfang stehen.
+        var above = clef is Clef.Bass or Clef.Tenor ? 12 : 0;
+        IReadOnlyList<WrittenNote>? best = null;
+        var bestCost = (Outside: true, Lines: int.MaxValue);
+        for (var octave = 2; octave <= 5; octave++)
+        {
+            var notes = Build(root, kind, 1, MelodicMinorDown.Natural, ScaleMotion.Steps, (7 * octave) + root.Letter)
+                [..(ScaleKinds.Degrees(kind, descending: false).Count + 1)];
+            var (lowest, highest) = Ends(notes);
+            var cost = (
+                Outside: range is { } holds && !holds.Holds(lowest - above, highest - above),
+                Lines: notes.Sum(note => LedgerLines(note.Step + shift)));
+            if (best is null || cost.CompareTo(bestCost) < 0)
+            {
+                best = notes;
+                bestCost = cost;
+            }
+        }
+
+        return best!;
+    }
+
+    /// <summary>
     /// Ob die Tonleiter mit allen Tönen der Bewegung in den Tonumfang passt. Die Oktavlage zählt nicht, denn Noten für
     /// tiefe Instrumente stehen im Violinschlüssel höher, als sie klingen.
     /// </summary>

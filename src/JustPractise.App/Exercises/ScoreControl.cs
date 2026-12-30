@@ -32,10 +32,6 @@ public sealed class ScoreControl : Control
     public static readonly StyledProperty<double> FitHeightProperty =
         AvaloniaProperty.Register<ScoreControl, double>(nameof(FitHeight), double.NaN);
 
-    /// <summary>Wo Kreuze und Be der Vorzeichnung stehen, in der Reihenfolge F C G D A E H bzw. H E A D G C F.</summary>
-    private static readonly int[] SharpSteps = [38, 35, 39, 36, 33, 37, 34];
-    private static readonly int[] FlatSteps = [34, 37, 33, 36, 32, 35, 31];
-
     /// <summary>Höhe einer Zeile und Platz am Taktanfang, in Zwischenräumen.</summary>
     private const double LineHeight = 12.5;
     private const double AboveMiddle = 6.5;
@@ -206,7 +202,7 @@ public sealed class ScoreControl : Control
     /// untereinander stehen.
     /// </summary>
     private static double Header(ScaleScore score) =>
-        0.6 + 3.2 + (Math.Min(Math.Abs(score.Fifths), 7) * 1.05) + 2.4 + 0.8;
+        0.6 + 3.2 + (Math.Min(Math.Abs(score.Fifths), 7) * SignatureAdvance) + 2.4 + 0.8;
 
     private static double BarWidth(ScoreBar bar) => BarPadding + bar.Events.Sum(item => AccidentalSpace(item) + Advance(item.Length));
 
@@ -240,12 +236,7 @@ public sealed class ScoreControl : Control
 
         paint.Glyph(GClef, 0.6, 32);
         var x = 0.6 + 3.2;
-        var steps = score.Fifths >= 0 ? SharpSteps : FlatSteps;
-        for (var i = 0; i < Math.Min(Math.Abs(score.Fifths), 7); i++)
-        {
-            paint.Glyph(score.Fifths > 0 ? Sharp : Flat, x, steps[i]);
-            x += 1.05;
-        }
+        x = paint.Signature(Clef.Treble, score.Fifths, x);
 
         if (line.First == 0)
         {

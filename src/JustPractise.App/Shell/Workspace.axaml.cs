@@ -39,7 +39,7 @@ public sealed partial class Workspace : UserControl
 
     /// <summary>Die Werkzeuge mit ihren Karten in der Reihenfolge, in der sie am selben Platz stehen.</summary>
     private (ToolStrip Strip, Border Card)[] Tools(ToolStrips strips) =>
-        [(strips.Tuner, TunerStrip), (strips.Metronome, MetronomeStrip)];
+        [(strips.Tuner, TunerStrip), (strips.Circle, CircleStrip), (strips.Metronome, MetronomeStrip)];
 
     /// <summary>Stellt jedes Werkzeug über oder unter den Player.</summary>
     private void Place(ToolStrips strips)

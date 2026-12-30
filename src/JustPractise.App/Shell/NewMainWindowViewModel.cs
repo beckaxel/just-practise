@@ -1,4 +1,5 @@
 using JustPractise.App.Instruments;
+using JustPractise.App.Keys;
 using JustPractise.App.Practice;
 using JustPractise.App.Shortcuts;
 using JustPractise.App.Tuner;
@@ -18,11 +19,13 @@ public sealed class NewMainWindowViewModel
         ToolStrips strips,
         ConnectionsViewModel connections,
         MasterVolumeViewModel master,
-        PracticeViewModel practice)
+        PracticeViewModel practice,
+        CircleOfFifthsViewModel circle)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(connections);
         ArgumentNullException.ThrowIfNull(practice);
+        ArgumentNullException.ThrowIfNull(circle);
         Shell = shell;
         Instruments = instruments;
         Theme = theme;
@@ -30,10 +33,15 @@ public sealed class NewMainWindowViewModel
         Connections = connections;
         Master = master;
         Practice = practice;
+        Circle = circle;
         shell.Ticked += (_, _) =>
         {
             connections.Tick();
             practice.Tick();
+            if (strips.Circle.IsVisible)
+            {
+                circle.Tick();
+            }
         };
         shell.LibraryPane.PropertyChanged += (_, e) =>
         {
@@ -48,6 +56,7 @@ public sealed class NewMainWindowViewModel
             if (e.PropertyName == nameof(TunerViewModel.Transposition))
             {
                 practice.OnTranspositionChanged();
+                circle.OnTranspositionChanged();
             }
         };
     }
@@ -65,7 +74,7 @@ public sealed class NewMainWindowViewModel
 
     public ThemeChoice Theme { get; }
 
-    /// <summary>Stimmgerät, Metronom und Übetimer zum Ein- und Ausblenden.</summary>
+    /// <summary>Stimmgerät, Quintenzirkel, Metronom und Übetimer zum Ein- und Ausblenden.</summary>
     public ToolStrips Strips { get; }
 
     /// <summary>Mikrofon und MIDI in der Statusleiste.</summary>
@@ -77,7 +86,9 @@ public sealed class NewMainWindowViewModel
     /// <summary>Der Modus „Üben“.</summary>
     public PracticeViewModel Practice { get; }
 
-    /// <summary>Führt ein Tastenkürzel aus; was zu den Übungen gehört, geht an die der neuen Oberfläche.</summary>
+    public CircleOfFifthsViewModel Circle { get; }
+
+    /// <summary>Führt ein Tastenkürzel aus; was es in der neuen Oberfläche anders gibt, geht an sie: die Übungen und das Ziehen einer Tonart.</summary>
     public void Execute(ShortcutAction action)
     {
         switch (action)
@@ -90,6 +101,9 @@ public sealed class NewMainWindowViewModel
                 break;
             case ShortcutAction.ExercisePlayTarget:
                 Practice.PlayTarget();
+                break;
+            case ShortcutAction.RootGeneratorDraw:
+                Circle.Draw();
                 break;
             default:
                 Shell.Execute(action);

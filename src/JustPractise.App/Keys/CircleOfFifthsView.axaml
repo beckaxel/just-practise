@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:c="using:JustPractise.App.Controls"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Keys.CircleOfFifthsView"
+             x:DataType="k:CircleOfFifthsViewModel">
+  <Panel>
+    <!-- Zugeklappt: Tonart und Navigation -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding !$parent[k:CircleOfFifthsView].IsExpanded}">
+      <TextBlock Text="{Binding TitleText}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <k:CircleNavigationView Grid.Column="1" />
+    </Grid>
+
+    <k:CircleStripPanel IsVisible="{Binding $parent[k:CircleOfFifthsView].IsExpanded}" ViewportHeight="{Binding $parent[k:CircleOfFifthsView].ViewportHeight}">
+      <!-- Außen Dur, innen Moll, in der Mitte, was gewählt ist; farbig ist, was noch nicht dran war -->
+      <Panel>
+        <ItemsControl x:Name="Circle" ItemsSource="{Binding Fields}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <c:CircleOfFifthsPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="k:CircleField">
+              <c:CircleKeyButton Classes.minor="{Binding IsMinor}" Classes.fresh="{Binding IsFresh}" Classes.selected="{Binding IsSelected}"
+                                 Position="{Binding Position}" IsInner="{Binding IsMinor}"
+                                 Text="{Binding Label}" Signature="{Binding Signature}" AutomationProperties.Name="{Binding Name}"
+                                 Command="{Binding $parent[k:CircleOfFifthsView].((k:CircleOfFifthsViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Width="110" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+          <TextBlock Text="{Binding RootText}" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding KindText}" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+      </Panel>
+
+      <WrapPanel ItemSpacing="16" LineSpacing="8">
+        <k:CircleNavigationView />
+        <Button x:Name="Scales" Classes="choice" Padding="14,0" ToolTip.Tip="{l:Tr exercises.scaleKinds}">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <ScrollViewer MaxHeight="460" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Groups}" MinWidth="260">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="k:ScaleGroup">
+                      <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="{Binding Title}" FontSize="14" Opacity="0.7" Margin="12,4" />
+                        <ItemsControl ItemsSource="{Binding Scales}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="k:ScaleEntry">
+                              <Button Classes="flat entry" Click="OnScaleChosen" AutomationProperties.Name="{Binding Title}">
+                                <Grid ColumnDefinitions="28,*">
+                                  <PathIcon Data="{StaticResource CheckIcon}" IsVisible="{Binding IsSelected}" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" />
+                                </Grid>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Flyout>
+          </Button.Flyout>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding ScaleText}" VerticalAlignment="Center" />
+            <PathIcon Classes="small" Data="{StaticResource ChevronDownIcon}" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding TranspositionText}" IsVisible="{Binding HasTranspositionText}" FontSize="14" Opacity="0.7" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <k:ScaleStaff x:Name="Staff" Scale="{Binding Staff}" />
+          <Button x:Name="PlayScale" Grid.Column="1" Classes="tool" Width="40" Height="40" Padding="0" VerticalAlignment="Center"
+                  Command="{Binding PlayScaleCommand}" ToolTip.Tip="{l:Tr circle.playScale}">
+            <Panel>
+              <PathIcon Data="{StaticResource PlayIcon}" IsVisible="{Binding !IsScalePlaying}" />
+              <PathIcon Data="{StaticResource StopIcon}" IsVisible="{Binding IsScalePlaying}" />
+            </Panel>
+          </Button>
+        </Grid>
+        <!-- Die vier wichtigen Akkorde auf dem Grundton -->
+        <ItemsControl x:Name="ChordCards" ItemsSource="{Binding Chords}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="4" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="k:ChordCard">
+              <StackPanel Spacing="2">
+                <!-- Der Knopf fragt, ob der Akkord zusammen oder gebrochen klingen soll -->
+                <Grid ColumnDefinitions="*,Auto">
+                  <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                    <pr:ChordSymbol Root="{Binding Root}" Chord="{Binding Kind}" FontSize="18" FontWeight="SemiBold" />
+                  </Viewbox>
+                  <Button x:Name="PlayChord" Grid.Column="1" Classes="tool" Width="40" Height="36" Padding="0"
+                          ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                    <Button.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Classes="header" Header="{l:Tr circle.together}" Click="OnPlayTogether">
+                          <MenuItem.Icon><PathIcon Data="{StaticResource ChordTogetherIcon}" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Classes="header" Header="{l:Tr circle.broken}" Click="OnPlayBroken">
+                          <MenuItem.Icon><PathIcon Data="{StaticResource ChordBrokenIcon}" /></MenuItem.Icon>
+                        </MenuItem>
+                      </MenuFlyout>
+                    </Button.Flyout>
+                    <PathIcon Data="{StaticResource PlayIcon}" />
+                  </Button>
+                </Grid>
+                <k:ChordStaff Notes="{Binding Written}" Clef="{Binding Clef}" HorizontalAlignment="Center" />
+                <!-- Mit vielen Vorzeichen wird der Text lieber kleiner, als abgeschnitten zu werden -->
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                  <TextBlock Text="{Binding Notes}" FontSize="14" Opacity="0.75" />
+                </Viewbox>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </k:CircleStripPanel>
+  </Panel>
+</UserControl>

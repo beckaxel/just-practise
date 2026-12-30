@@ -912,6 +912,18 @@
       "runtime": "Laufzeitumgebung"
     }
   },
+  "circle": {
+    "title": "Quintenzirkel",
+    "back": "Zurück im Zirkel, gegen den Uhrzeigersinn",
+    "random": "Zufällige Tonart, die noch nicht dran war (K)",
+    "forward": "Vorwärts im Zirkel, im Uhrzeigersinn",
+    "major": "Dur",
+    "minor": "Moll",
+    "playScale": "Tonleiter anhören",
+    "playChord": "{chord} anhören",
+    "together": "Zusammen",
+    "broken": "Gebrochen"
+  },
   "strips": {
     "expand": "Aufklappen",
     "collapse": "Zuklappen",

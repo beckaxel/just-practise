@@ -323,6 +323,19 @@
             </shell:SettingItem>
           </shell:SettingsSection>
 
+          <shell:SettingsSection Group="CircleOfFifths" Title="{l:Tr circle.title}" Icon="{StaticResource CircleOfFifthsIcon}" IsAvailable="{Binding IsNewInterface}">
+            <TextBlock Classes="toolTitle" Text="{l:Tr circle.title}" />
+            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                  <RadioButton GroupName="CirclePosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Circle.IsAbove}" />
+                  <RadioButton GroupName="CirclePosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Circle.IsBelow}" />
+                </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+          </shell:SettingsSection>
+
           <shell:SettingsSection Group="RootGenerator" Title="{l:Tr rootGenerator.title}" Icon="{StaticResource CardsIcon}" IsAvailable="{Binding !IsNewInterface}">
             <TextBlock Classes="toolTitle" Text="{l:Tr rootGenerator.title}" />
             <shell:SettingItem Title="{l:Tr rootGenerator.keys}" Keywords="{l:Tr settings.words.rootGenerator}">

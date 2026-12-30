@@ -76,9 +76,6 @@ public sealed class StaffInput : Control
     /// <summary>Wo die Spalten stehen, in Zwischenräumen ab dem linken Rand: links Platz für versetzte Vorzeichen.</summary>
     private static readonly double[] ColumnX = [10.5, 15.5];
 
-    /// <summary>So breit ist eine Spalte versetzter Vorzeichen.</summary>
-    private const double AccidentalColumn = 1.2;
-
     private int? _hover;
     private int? _dragAccidental;
     private int? _dragStep;
@@ -277,68 +274,9 @@ public sealed class StaffInput : Control
 
         foreach (var column in notes.GroupBy(item => item.Column))
         {
-            DrawChord(context, brush, [.. column], ColumnX[Math.Clamp(column.Key, 0, ColumnX.Length - 1)]);
-        }
-    }
-
-    /// <summary>
-    /// Noten übereinander wie ein Akkord: Bei einer Sekunde steht die obere Note rechts neben der unteren, die
-    /// Vorzeichen stehen von oben nach unten versetzt, wo sie sich sonst berührten.
-    /// </summary>
-    private void DrawChord(DrawingContext context, IBrush lines, IReadOnlyList<StaffNote> chord, double x)
-    {
-        var sorted = chord
-            .Select(item => item with { Note = item.Note with { Step = item.Note.Step + Shift } })
-            .OrderBy(item => item.Note.Step)
-            .ToList();
-        var shifted = new bool[sorted.Count];
-        for (var i = 1; i < sorted.Count; i++)
-        {
-            shifted[i] = sorted[i].Note.Step - sorted[i - 1].Note.Step <= 1 && !shifted[i - 1];
-        }
-
-        // Vorzeichen von oben nach unten in die erste Spalte, in der keines näher als sechs Stufen steht.
-        var columns = new List<List<int>>();
-        var accidentalX = new double[sorted.Count];
-        for (var i = sorted.Count - 1; i >= 0; i--)
-        {
-            if (sorted[i].Note.Alter == 0)
-            {
-                continue;
-            }
-
-            var step = sorted[i].Note.Step;
-            var index = columns.FindIndex(steps => steps.TrueForAll(other => Math.Abs(other - step) >= 6));
-            if (index < 0)
-            {
-                columns.Add([]);
-                index = columns.Count - 1;
-            }
-
-            columns[index].Add(step);
-            accidentalX[i] = x - 0.35 - AccidentalWidth(sorted[i].Note.Alter) - (index * AccidentalColumn);
-        }
-
-        for (var i = 0; i < sorted.Count; i++)
-        {
-            var (note, mark, _) = sorted[i];
-            var paint = new StaffPainter(context, Brush(mark) ?? lines, Sp, Middle);
-            if (note.Alter != 0)
-            {
-                paint.Glyph(AccidentalGlyph(note.Alter), accidentalX[i], note.Step);
-            }
-
-            var head = shifted[i] ? x + WholeWidth - 0.1 : x;
-            paint.Glyph(NoteheadWhole, head, note.Step);
-            for (var s = BottomLine - 2; s >= note.Step; s -= 2)
-            {
-                paint.Ledger(head, WholeWidth, s);
-            }
-
-            for (var s = TopLine + 2; s <= note.Step; s += 2)
-            {
-                paint.Ledger(head, WholeWidth, s);
-            }
+            paint.Chord(
+                [.. column.Select(item => (item.Note with { Step = item.Note.Step + Shift }, Brush(item.Mark) ?? brush))],
+                ColumnX[Math.Clamp(column.Key, 0, ColumnX.Length - 1)]);
         }
     }
 
@@ -349,8 +287,6 @@ public sealed class StaffInput : Control
         NoteMark.Preview => PreviewBrush,
         _ => null,
     };
-
-    private static double AccidentalWidth(int alter) => Math.Abs(alter) > 1 ? 1.65 : alter == 0 ? 0.68 : 1.0;
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {

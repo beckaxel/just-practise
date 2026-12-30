@@ -13,10 +13,10 @@ public sealed class ToolArrangement
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(off);
         Order = Complete(order);
-        _off = [.. off.Where(Enum.IsDefined)];
+        _off = [.. off.Where(DefaultOrder.Contains)];
     }
 
-    /// <summary>Die Grundanordnung, alle an.</summary>
+    /// <summary>Die Grundanordnung, alle an. Was hier fehlt, gibt es im Werkzeugbereich nicht.</summary>
     public static IReadOnlyList<ToolKind> DefaultOrder { get; } = [ToolKind.RootGenerator, ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
 
     public static ToolArrangement Default { get; } = new(DefaultOrder, []);
@@ -69,7 +69,7 @@ public sealed class ToolArrangement
     /// </summary>
     private static List<ToolKind> Complete(IEnumerable<ToolKind> order)
     {
-        var result = order.Where(Enum.IsDefined).Distinct().ToList();
+        var result = order.Where(DefaultOrder.Contains).Distinct().ToList();
         for (var i = 0; i < DefaultOrder.Count; i++)
         {
             var tool = DefaultOrder[i];

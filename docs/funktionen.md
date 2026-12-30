@@ -262,19 +262,20 @@ Das Fenster **Einstellungen** enthält alle Einstellungen, gruppiert nach Zugeh�
 
 ### Geplantes Werkzeug: Quintenzirkel
 
-Neben Stimmgerät und Metronom kommt ein drittes Werkzeug dazu, der **Quintenzirkel**. Er führt zusammen, was bisher auf Grundton-Generator und Tonleiterübung verteilt war: Man wählt eine Tonart, sieht, was zu ihr gehört, und übt ihre Tonleiter. Anders als die Übungen im Modus „Üben“ stellt er keine Aufgaben und prüft nichts; er begleitet das Üben wie das Metronom.
+Neben Stimmgerät und Metronom gibt es in der neuen Oberfläche ein drittes Werkzeug, den **Quintenzirkel**. Der erste Schritt (Zirkel, Navigation, Tonleiter und Akkorde) ist gebaut, der Tonleitertrainer folgt. Er führt zusammen, was bisher auf Grundton-Generator und Tonleiterübung verteilt war: Man wählt eine Tonart, sieht, was zu ihr gehört, und übt ihre Tonleiter. Anders als die Übungen im Modus „Üben“ stellt er keine Aufgaben und prüft nichts; er begleitet das Üben wie das Metronom.
 
-- **Wie die anderen Werkzeuge:** Es gibt ihn nur beim Mitspielen; ab Werk ist er da, im Menü lässt er sich ausblenden, und er lässt sich auf- und zuklappen.
-- **Tonart wählen:** direkt im Quintenzirkel, außen Dur, innen Moll.
-- **Tonart ziehen:** Ein Knopf neben dem Zirkel zieht die nächste Karte aus dem Stapel des bisherigen [Grundton-Generators](#schritt-5-grundton-generator) und wählt ihren Grundton; Dur oder Moll bleibt, wie es ist. Jeder Grundton kommt einmal dran, der Stapel bleibt gespeichert. Von Hand wählen geht jederzeit und ändert den Stapel nicht. Die Taste `K` zieht ebenfalls.
+- **Wie die anderen Werkzeuge:** Es gibt ihn nur beim Mitspielen; ab Werk ist er da, im Menü lässt er sich ausblenden, und er lässt sich auf- und zuklappen. Ab Werk steht er unter dem Player über dem Metronom; das lässt sich in den Einstellungen ändern.
+- **Tonart wählen:** direkt im Quintenzirkel, außen Dur, innen Moll. Ein Tipp stellt auch die Tonleiter auf Dur oder Moll (natürlich) um. Die gewählte Tonart ist beim nächsten Start wieder da.
+- **Navigation:** Oben neben dem Zirkel stehen drei Knöpfe: im Zirkel zurück, zufällige Tonart, im Zirkel vorwärts. Alle drei bleiben im selben Ring und behalten die Tonleiter, z. B. Dorisch. Die Taste `K` nimmt ebenfalls eine zufällige Tonart.
+- **Schon dran gewesen:** Tonarten, die noch nicht dran waren, sind farbig, die übrigen grau; Dur und Moll zählen für sich. Als dran gewesen gilt jede Tonart, die einmal gewählt war, egal wie. Der Zufall nimmt nur, was noch farbig ist; ist im Ring nichts mehr übrig, beginnt er von vorn. Auch das bleibt gespeichert. Den Kartenstapel des bisherigen [Grundton-Generators](#schritt-5-grundton-generator) nutzt der Zirkel nicht.
 - **Wie man liest:** Tonart, Noten und Akkorde stehen so da, wie sie für das gewählte Instrument geschrieben sind, beim Altsaxofon also transponiert.
-- **Tonleiter:** Zur gewählten Tonart steht sofort die passende Tonleiter da, Dur oder natürlich Moll. Alle übrigen Arten der bisherigen [Tonleiterübung](#tonleitern) (harmonisch und melodisch Moll, Kirchentonarten, Pentatonik, Blues, Jazz) liegen unter „Mehr“.
-- **Darstellung:** ein Notensystem mit Vorzeichnung im Schlüssel des Instruments, darunter die Tonnamen. Zugeklappt sind nur die Tonart, ihre Vorzeichen und „Tonart ziehen“ zu sehen.
-- **Akkorde:** die vier wichtigen Akkorde auf dem Grundton: Dur, Moll, 7 und maj7, z. B. C, Cm, C7 und Cmaj7. Jeder ist ein Knopf mit dem Symbol und darunter den Tonnamen (C7: C E G B); ein Tipp lässt ihn klingen. Bewusst nicht dabei sind die Akkorde auf den Stufen der Tonart.
+- **Tonleiter:** Zur gewählten Tonart steht sofort die passende Tonleiter da, Dur oder natürlich Moll. Alle Arten der bisherigen [Tonleiterübung](#tonleitern) stehen in einem einzigen Dropdown: Dur und Moll, Pentatonik und Blues, Jazz und symmetrische, ganz am Schluss alle sieben Kirchentonleitern, auch Ionisch und Äolisch. Im Zirkel steht eine Tonleiter mit kleiner Terz innen, sonst außen.
+- **Darstellung:** ein Notensystem mit Vorzeichnung im Schlüssel des Instruments, darunter die Tonnamen. Ein Wiedergabeknopf daneben spielt die Tonleiter aufwärts und hält sie auch an; wechselt die Tonart, hört sie auf. Zugeklappt sind nur die Tonart und die drei Knöpfe der Navigation zu sehen.
+- **Akkorde:** die vier wichtigen Akkorde auf dem Grundton: Dur, Moll, 7 und maj7, z. B. C, Cm, C7 und Cmaj7, immer mit vier Tönen: Dur und Moll wiederholen oben den Grundton. Jeder steht mit Symbol, Noten und darunter den Tonnamen da (C7: C E G B). Ein Wiedergabeknopf daneben fragt beim Antippen, ob er zusammen oder gebrochen, also Ton für Ton, klingen soll. Bewusst nicht dabei sind die Akkorde auf den Stufen der Tonart.
 - **Tonleitertrainer:** eine Zusatzfunktion zum Einschalten, so wie der Tempotrainer beim Metronom. Mit ihm übt man die Tonleiter der gewählten Tonart.
   - **Einstellen** lassen sich Bewegung (auf und ab, Tonwiederholung, Terzen), Umfang (eine oder zwei Oktaven) und Rhythmus in Stufen, ab Werk ohne Rhythmus; alles wie bei den ausgeblendeten Tonleitern im Modus „Üben“.
   - **Mit dem Metronom:** Läuft es, läuft der Trainer im selben Tempo mit und zeigt in den Noten, welcher Ton gerade dran ist; am Ende beginnt die Tonleiter von vorn. Die Rhythmen stehen im 4/4-Takt; bei einem anderen Takt läuft er nach den Zählzeiten weiter. Ohne Metronom stehen die Noten einfach da, und man spielt frei. Einen eigenen Startknopf hat er nicht.
-  - **Tonart wechseln:** nur von Hand, durch Wählen oder Ziehen. Von selbst wechselt sie nie.
+  - **Tonart wechseln:** nur von Hand, im Zirkel oder über die Knöpfe. Von selbst wechselt sie nie.
 
 ## Fenster
 

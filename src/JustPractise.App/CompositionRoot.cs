@@ -113,6 +113,7 @@ public static class CompositionRoot
         services.AddSingleton(sp => new InstrumentScope(sp.GetRequiredService<DataFileKeeper<AppSettings>>().Value.Instruments.Scope));
         services.AddSingleton<InstrumentsViewModel>();
         services.AddSingleton<ThemeChoice>();
+        services.AddSingleton<CircleOfFifthsViewModel>();
         services.AddSingleton<ToolStrips>();
         services.AddSingleton<MidiDevices>();
         services.AddSingleton<ConnectionsViewModel>();
@@ -124,7 +125,7 @@ public static class CompositionRoot
         services.AddSingleton<IntervalPractice>();
         services.AddSingleton<ChordSetup>();
         services.AddSingleton<ChordPractice>();
-        // Die Tonleitern (ScalePractice) sind ausgeblendet; sie kommen mit dem Grundton-Generator ins geplante Werkzeug Quintenzirkel.
+        // Die Tonleitern (ScalePractice) sind ausgeblendet; sie kommen als Tonleitertrainer in den Quintenzirkel.
         services.AddSingleton(sp => new PracticeViewModel(
             sp.GetRequiredService<Translator>(),
             sp.GetRequiredService<ExerciseStore>(),

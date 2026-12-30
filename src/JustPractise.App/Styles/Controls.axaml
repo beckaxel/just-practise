@@ -222,6 +222,17 @@
   <Style Selector="c|CircleKeyButton:pointerover">
     <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseMediumLowBrush}" />
   </Style>
+  <!-- Noch nicht dran gewesen; benutzte Felder bleiben grau -->
+  <Style Selector="c|CircleKeyButton.fresh">
+    <Setter Property="Background">
+      <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.3" />
+    </Setter>
+  </Style>
+  <Style Selector="c|CircleKeyButton.fresh:pointerover">
+    <Setter Property="Background">
+      <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.5" />
+    </Setter>
+  </Style>
   <Style Selector="c|CircleKeyButton.selected">
     <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     <Setter Property="Foreground" Value="White" />

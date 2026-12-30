@@ -1,5 +1,6 @@
 using JustPractise.App.Exercises;
 using JustPractise.App.Shell;
+using JustPractise.App.Shortcuts;
 using JustPractise.App.Tests.Exercises;
 using JustPractise.App.Tests.Tuner;
 using JustPractise.App.Tests.Updates;
@@ -58,10 +59,12 @@ public sealed class NewInterfaceStartTests
         Assert.True(model.Shell.LibraryPane.IsExercises);
         Assert.Equal([ExerciseKind.Intervals, ExerciseKind.Chords], model.Practice.Items.Select(item => item.Kind)); // Tonleitern vorerst nicht
         Assert.False(model.Strips.IsShown(ToolKind.RootGenerator));
-        ToolKind[] kinds = [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
+        ToolKind[] kinds = [ToolKind.Tuner, ToolKind.CircleOfFifths, ToolKind.Metronome, ToolKind.Timer];
         Assert.Equal([ToolKind.Timer], kinds.Where(model.Strips.IsShown)); // beim Üben gibt es nur den Übetimer
         model.Shell.LibraryPane.ShowLibrary();
         Assert.Equal(kinds, kinds.Where(model.Strips.IsShown));
+        model.Execute(ShortcutAction.RootGeneratorDraw); // die Taste K nimmt eine zufällige Tonart im Quintenzirkel
+        Assert.NotEqual(0, model.Circle.Scale.Root);
         model.Shell.LibraryPane.ShowExercises();
         Assert.Equal(ExerciseKind.Intervals, model.Practice.Current.Kind);
         Assert.False(model.Practice.IsRunning);

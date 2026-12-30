@@ -33,6 +33,9 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <summary>So schnell folgen die Töne eines Akkords aufeinander; bei drei oder vier dauerte es sonst zu lange.</summary>
     private static readonly TimeSpan ChordGap = TimeSpan.FromSeconds(0.6);
 
+    /// <summary>So schnell folgen die Töne einer Tonleiter aufeinander.</summary>
+    private static readonly TimeSpan ScaleGap = TimeSpan.FromSeconds(0.4);
+
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly ExerciseStore _store;
     private readonly DataFileKeeper<DeviceMemory> _memory;
@@ -174,7 +177,16 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// Spielt Töne nacheinander, als Halbtöne über dem Grundton. Den ersten sofort, die übrigen bringt
     /// <see cref="Tick"/>; jeder andere Ton und <see cref="CancelFollowing"/> kommen ihnen zuvor.
     /// </summary>
-    public void PlayInSequence(int writtenRoot, params IReadOnlyList<int> semitones)
+    public void PlayInSequence(int writtenRoot, params IReadOnlyList<int> semitones) =>
+        PlayInSequence(writtenRoot, semitones, semitones.Count > 2 ? ChordGap : Gap);
+
+    /// <summary>Wie <see cref="PlayInSequence(int, IReadOnlyList{int})"/>, aber im Tempo einer Tonleiter.</summary>
+    public void PlayScale(int writtenRoot, IReadOnlyList<int> semitones) => PlayInSequence(writtenRoot, semitones, ScaleGap);
+
+    /// <summary>Es kommen noch Töne nach.</summary>
+    public bool HasFollowing => _following.Count > 0;
+
+    private void PlayInSequence(int writtenRoot, IReadOnlyList<int> semitones, TimeSpan gap)
     {
         var root = Saved.SoundingRoot(writtenRoot, Transposition);
         CancelFollowing();
@@ -183,7 +195,7 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
             _following.Enqueue(root + step);
         }
 
-        _gap = semitones.Count > 2 ? ChordGap : Gap;
+        _gap = gap;
         PlayFollowing();
     }
 

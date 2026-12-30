@@ -64,6 +64,16 @@ public static class Chords
         _ => [Root, FlatThird, Fifth, Sixth],
     };
 
+    /// <summary>Der Akkord in Noten, von unten nach oben ab diesem Grundton.</summary>
+    public static IReadOnlyList<WrittenNote> Notes(WrittenNote root, ChordKind kind) =>
+    [
+        .. Steps(kind).Select(step =>
+        {
+            var natural = new WrittenNote(root.Step + step.Letters, 0);
+            return natural with { Alter = root.Midi + step.Semitones - natural.Midi };
+        }),
+    ];
+
     /// <summary>Was im Akkordsymbol hinter dem Grundton steht, z. B. „m7♭5“; beim Dur-Dreiklang nichts.</summary>
     public static string Symbol(ChordKind kind) => Quality(kind) + Extension(kind);
 

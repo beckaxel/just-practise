@@ -115,6 +115,15 @@ public static class ScaleKinds
     private static readonly int[] MajorSteps = [0, 2, 4, 5, 7, 9, 11];
 
     /// <summary>
+    /// Im Quintenzirkel steht die Tonleiter innen bei Moll: Sie hat die kleine Terz und nicht auch noch die große.
+    /// </summary>
+    public static bool IsMinor(ScaleKind kind)
+    {
+        var degrees = Degrees(kind, descending: false);
+        return degrees.Any(degree => degree.Semitones == 3) && degrees.All(degree => degree.Semitones != 4);
+    }
+
+    /// <summary>
     /// Der Grundton, richtig geschrieben: so, wie er in der zugehörigen Dur-Tonart mit den wenigsten Vorzeichen heißt.
     /// G♯-Moll gehört zu H-Dur (5 ♯) statt zu C♭-Dur (7 ♭), F-Lokrisch zu G♭-Dur statt E♯-Lokrisch zu F♯-Dur. Bei
     /// gleich vielen Vorzeichen gewinnt der Grundton ohne Vorzeichen, danach entscheidet die Wahl F♯ oder G♭.

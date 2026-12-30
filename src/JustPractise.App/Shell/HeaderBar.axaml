@@ -100,6 +100,9 @@
               <MenuItem Classes="header" Header="{l:Tr tuner.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Tuner.IsShown, Mode=TwoWay}" IsVisible="{Binding Strips.Tuner.IsOffered}">
                 <MenuItem.Icon><PathIcon Data="{StaticResource TuningForkIcon}" /></MenuItem.Icon>
               </MenuItem>
+              <MenuItem Classes="header" Header="{l:Tr circle.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Circle.IsShown, Mode=TwoWay}" IsVisible="{Binding Strips.Circle.IsOffered}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource CircleOfFifthsIcon}" /></MenuItem.Icon>
+              </MenuItem>
               <MenuItem Classes="header" Header="{l:Tr metronome.title}" ToggleType="CheckBox" StaysOpenOnClick="True" IsChecked="{Binding Strips.Metronome.IsShown, Mode=TwoWay}" IsVisible="{Binding Strips.Metronome.IsOffered}">
                 <MenuItem.Icon><PathIcon Data="{StaticResource TempoIcon}" /></MenuItem.Icon>
               </MenuItem>

@@ -50,6 +50,9 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         var tuner = new TunerViewModel(new PitchTracker(new Tuner.ToneInput(), time), _settings, _memory, _translator, time);
         var timer = new TimerViewModel(time, _settings);
         var rootGenerator = new RootGeneratorViewModel(_settings, _translator, new Random(1));
+        var sound = new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time);
+        var clef = new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator);
+        var circle = new CircleOfFifthsViewModel(_settings, _translator, rootGenerator, sound, clef, scope);
         return new SettingsViewModel(
             _translator,
             _settings,
@@ -60,10 +63,10 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             new TimerAlarmViewModel(timer, new Timer.FakeAlarm(), _settings, scope, picker, time),
             metronome,
             tuner,
-            new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time),
+            sound,
             rootGenerator,
-            new ToolStrips(tuner, metronome, timer, _memory, _settings),
-            new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator),
+            new ToolStrips(tuner, circle, metronome, timer, _memory, _settings),
+            clef,
             new JustPractise.App.Practice.AnswerTimeChoice(_settings, _translator));
     }
 
@@ -101,7 +104,7 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
     public void CollapsingThePlayerExpandsTheLastVisibleTool()
     {
         var strips = Create().Strips;
-        (strips.Tuner.IsShown, strips.Metronome.IsShown) = (false, false);
+        (strips.Tuner.IsShown, strips.Circle.IsShown, strips.Metronome.IsShown) = (false, false, false);
         Assert.False(strips.Player.CanCollapse);
         strips.Player.ToggleExpandedCommand.Execute(null);
         Assert.Equal((true, false, false), Expanded(strips)); // kein Werkzeug zu sehen
@@ -119,6 +122,22 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         strips.Metronome.IsShown = false;
         strips.Player.ToggleExpandedCommand.Execute(null);
         Assert.Equal((false, true, false), Expanded(strips));
+    }
+
+    [Fact]
+    public void TheCircleOfFifthsTakesItsTurnLikeTheOtherTools()
+    {
+        var strips = Create().Strips;
+        strips.Tuner.ToggleExpandedCommand.Execute(null);
+        strips.Circle.ToggleExpandedCommand.Execute(null);
+        Assert.Equal((false, false, false), Expanded(strips));
+        Assert.True(strips.Circle.IsExpanded);
+
+        strips.Circle.IsShown = false;
+        Assert.Equal((true, false, false), Expanded(strips));
+        strips.SetPlayingAlong(false);
+        strips.Circle.IsShown = true;
+        Assert.False(strips.Circle.IsVisible); // beim Üben gibt es ihn nicht
     }
 
     [Theory]

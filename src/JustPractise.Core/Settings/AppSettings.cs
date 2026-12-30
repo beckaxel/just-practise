@@ -33,6 +33,8 @@ public sealed record AppSettings
     [JsonPropertyName("keyOfTheWeek")]
     public RootGeneratorSettings RootGenerator { get; init; } = RootGeneratorSettings.Default;
 
+    public CircleOfFifthsSettings CircleOfFifths { get; init; } = CircleOfFifthsSettings.Default;
+
     public ExerciseSettings Exercises { get; init; } = ExerciseSettings.Default;
 
     /// <summary>Eigene Vorlagen der Intervallübung, für alle Instrumente.</summary>

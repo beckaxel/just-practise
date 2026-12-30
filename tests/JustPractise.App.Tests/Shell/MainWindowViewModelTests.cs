@@ -71,7 +71,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings),
                 new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, rootGenerator,
-                new ToolStrips(tuner, metronome, timer, _memory, _settings),
+                new ToolStrips(tuner, new CircleOfFifthsViewModel(_settings, translator, rootGenerator, sound, new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator), new InstrumentScope()), metronome, timer, _memory, _settings),
                 new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator), new JustPractise.App.Practice.AnswerTimeChoice(_settings, translator)),
             pane,
             tools,

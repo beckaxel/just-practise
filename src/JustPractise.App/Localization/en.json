@@ -912,6 +912,18 @@
       "runtime": "Runtime"
     }
   },
+  "circle": {
+    "title": "Circle of fifths",
+    "back": "Back around the circle, counterclockwise",
+    "random": "Random key that has not come up yet (K)",
+    "forward": "Forward around the circle, clockwise",
+    "major": "Major",
+    "minor": "Minor",
+    "playScale": "Listen to the scale",
+    "playChord": "Listen to {chord}",
+    "together": "Together",
+    "broken": "Broken"
+  },
   "strips": {
     "expand": "Expand",
     "collapse": "Collapse",

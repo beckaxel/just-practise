@@ -123,6 +123,7 @@ public sealed partial class NewMainWindow : Window
         >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => !viewModel.Shell.LibraryPane.IsExercises,
         ShortcutAction.ExerciseNext or ShortcutAction.ExercisePlayRoot or ShortcutAction.ExercisePlayTarget => viewModel.Shell.LibraryPane.IsExercises,
         ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsVisible,
+        ShortcutAction.RootGeneratorDraw => viewModel.Strips.Circle.IsVisible,
         >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsVisible,
         _ => false,
     };
