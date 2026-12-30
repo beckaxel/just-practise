@@ -54,7 +54,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         var setup = new IntervalSetup(store, _settings, translator, cards, _memory);
         var intervals = new IntervalPractice(store, setup, translator, cards, sound, input, new ClefChoice(store, _scope, translator), new Random(2));
         var practice = new PracticeViewModel(
-            translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals], _settings, _time);
+            translator, store, _memory, input, [new ScalePractice(_settings, store, scaleSetup, translator, cards, _scope, new Random(2)), intervals], new AnswerTimeChoice(_settings, translator), _time);
         practice.SetShown(true);
         practice.SelectCommand.Execute(practice.Items[1]);
         return (practice, setup, intervals);
@@ -698,7 +698,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
     }
 
     [Fact]
-    public void ANoteSetWithTheFingerCountsOnlyAfterOk()
+    public void ANoteDraggedIntoTheStaffCountsWithItsOwnAccidental()
     {
         var (practice, setup, intervals) = Create();
         Choose(setup, IntervalKind.FlatSeventh);
@@ -706,34 +706,62 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         setup.Roots.Circle.Keys.Single(root => root.Key == 0).ToggleCommand.Execute(null); // B♭
         practice.StartCommand.Execute(null);
         var staff = intervals.Pads.Staff;
-        Assert.False(staff.ConfirmCommand.CanExecute(null));
 
-        staff.TouchCommand.Execute(32); // daneben: G4
-        staff.MoveUpCommand.Execute(null);
-        staff.MoveUpCommand.Execute(null);
-        staff.MoveUpCommand.Execute(null);
-        staff.MoveDownCommand.Execute(null);
-        staff.ChooseCommand.Execute(-1);
-        Assert.Equal((new WrittenNote(34, -1), true), (staff.Draft, intervals.IsWaiting));
+        staff.ChooseCommand.Execute(1); // gewählt ist eine andere als die gezogene
         Assert.Empty(_tones.Played);
-        staff.ConfirmCommand.Execute(null);
-        Assert.Equal((true, false), (intervals.IsCorrect, staff.HasDraft));
+        staff.DropCommand.Execute(new WrittenNote(34, -1));
+        Assert.Equal((true, true), (intervals.IsCorrect, staff.IsNatural));
         Assert.Single(_tones.Played);
+    }
 
-        // Nach der Antwort nur noch zum Ausprobieren; nicht über den Rand hinaus.
-        staff.TouchCommand.Execute(30);
-        Assert.False(staff.HasDraft);
+    [Fact]
+    public void TheCountdownRunsFromTheAnswerToTheNextTask()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third);
         practice.StartCommand.Execute(null);
-        staff.TouchCommand.Execute(staff.HighestStep);
-        Assert.Equal((false, true), (staff.MoveUpCommand.CanExecute(null), staff.MoveDownCommand.CanExecute(null)));
+        Wait(1);
+        Assert.Equal(0, practice.Countdown); // ohne Antwort geht nichts von selbst weiter
 
-        // Anders beantwortet oder mit der Maus gesetzt: Der Entwurf ist weg.
-        Play(practice, 60);
-        Assert.False(staff.HasDraft);
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        Assert.Equal(1, practice.Countdown);
+        Wait(0.75);
+        Assert.Equal(0.75, practice.Countdown, 3);
+        Wait(2.3);
+        Assert.Equal((true, 0), (intervals.IsWaiting, practice.Countdown));
+
+        // Im Rückblick und ohne „Automatisch weiter“ läuft nichts.
+        practice.LookBackCommand.Execute(null);
+        Assert.Equal(0, practice.Countdown);
+        practice.NextCommand.Execute(null);
+        _settings.Update(settings => settings.WithAutoAdvance(false));
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        Wait(0.5);
+        Assert.Equal((false, 0), (intervals.IsWaiting, practice.Countdown));
+
+        void Wait(double seconds)
+        {
+            _time.Advance(TimeSpan.FromSeconds(seconds));
+            practice.Tick();
+        }
+    }
+
+    [Fact]
+    public void OnlyAnOpenTaskCanBeSkipped()
+    {
+        var (practice, setup, intervals) = Create();
+        Choose(setup, IntervalKind.Third); // zwei Aufgaben
+        Assert.False(practice.SkipCommand.CanExecute(null));
         practice.StartCommand.Execute(null);
-        staff.TouchCommand.Execute(30);
-        staff.TapCommand.Execute(34);
-        Assert.Equal((false, false), (staff.HasDraft, intervals.IsWaiting));
+        practice.SkipCommand.Execute(null);
+        Assert.Equal(("Aufgabe 2 von 2", 1), (practice.ProgressText, practice.SkippedCount));
+
+        practice.LookBackCommand.Execute(null);
+        Assert.False(practice.SkipCommand.CanExecute(null)); // dort steht „Aktuelle“
+        practice.ReturnCommand.Execute(null);
+        Assert.True(practice.SkipCommand.CanExecute(null));
+        intervals.Pads.PlayKeyCommand.Execute(Current(intervals).Target.Pitch);
+        Assert.False(practice.SkipCommand.CanExecute(null));
     }
 
     [Fact]
@@ -777,6 +805,7 @@ public sealed class IntervalPracticeTests : IAsyncDisposable
         Assert.False(practice.IsFinished);
         Wait(2.1);
         Assert.True(practice.IsFinished);
+        Assert.Equal(0, practice.Countdown); // unter dem Hinweis am Ende läuft nichts mehr
         Wait(10);
         Assert.True(practice.IsFinished);
 

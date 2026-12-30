@@ -20,13 +20,13 @@ public sealed partial class PracticeViewModel : ObservableObject
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly ExerciseInput _input;
     private readonly IReadOnlyList<IPracticeExercise> _exercises;
-    private readonly DataFileKeeper<AppSettings> _settings;
     private readonly TimeProvider _time;
     private bool _isShown;
     private long? _advanceAt;
+    private long _advanceTicks;
 
     /// <param name="memory">merkt sich die gewählte Übung</param>
-    /// <param name="settings">sagt, ob es nach der Antwort von selbst weitergeht und wann</param>
+    /// <param name="answerTime">sagt, ob es nach der Antwort von selbst weitergeht und wann</param>
     /// <param name="input">Mikrofon und MIDI; offen nur, solange eine Übung läuft, die zuhört</param>
     public PracticeViewModel(
         Translator translator,
@@ -34,7 +34,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         DataFileKeeper<DeviceMemory> memory,
         ExerciseInput input,
         IReadOnlyList<IPracticeExercise> exercises,
-        DataFileKeeper<AppSettings> settings,
+        AnswerTimeChoice answerTime,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(memory);
@@ -42,9 +42,16 @@ public sealed partial class PracticeViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(exercises);
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(answerTime);
         ArgumentNullException.ThrowIfNull(time);
-        _settings = settings;
+        AnswerTime = answerTime;
+        answerTime.Changed += (_, _) =>
+        {
+            if (_advanceAt is not null)
+            {
+                PlanAdvance(); // von jetzt an die neue Zeit, auch wenn die alte schon um ist
+            }
+        };
         _time = time;
         _translator = translator;
         _memory = memory;
@@ -157,6 +164,13 @@ public sealed partial class PracticeViewModel : ObservableObject
     /// <summary>Zu sehen ist eine frühere Aufgabe, nicht die, die dran ist.</summary>
     [ObservableProperty]
     public partial bool IsLookingBack { get; private set; }
+
+    /// <summary>„Automatisch weiter“: ob und wann es nach der Antwort von selbst weitergeht.</summary>
+    public AnswerTimeChoice AnswerTime { get; }
+
+    /// <summary>Wie viel der Zeit bis zur nächsten Aufgabe noch übrig ist, von 1 bis 0; 0 auch, wenn es nicht von selbst weitergeht.</summary>
+    [ObservableProperty]
+    public partial double Countdown { get; private set; }
 
     /// <summary>Wo man in der Runde steht.</summary>
     [ObservableProperty]
@@ -279,17 +293,22 @@ public sealed partial class PracticeViewModel : ObservableObject
         }
 
         IsRoundOver = false;
-        var goesOn = Current.MoveNext();
-        PlanAdvance();
-        if (!goesOn)
+        if (!Current.MoveNext())
         {
             var text = !Current.IsChecked ? "practice.finished" : run.OnceCount == run.TaskCount ? "practice.allSolved" : "practice.solved";
             FinishedText = _translator.Format(text, new Dictionary<string, object?> { ["tasks"] = Tasks(run.TaskCount), ["once"] = run.OnceCount });
             IsFinished = true;
         }
 
+        PlanAdvance(); // erst jetzt: Am Ende bleibt die letzte Antwort stehen, aber es geht nicht mehr weiter
         ShowState();
     }
+
+    /// <summary>Überspringt die Aufgabe, die dran ist; sie kommt am Ende der Runde noch einmal. Nach der Antwort gibt es nichts mehr zu überspringen.</summary>
+    [RelayCommand(CanExecute = nameof(CanSkip))]
+    private void Skip() => Next();
+
+    private bool CanSkip() => CanLook() && !Current.IsLookingBack && !Current.IsAnswered;
 
     /// <summary>Zurück zur vorigen Aufgabe der Runde; dann geht nichts von selbst weiter.</summary>
     [RelayCommand(CanExecute = nameof(CanLookBack))]
@@ -315,11 +334,20 @@ public sealed partial class PracticeViewModel : ObservableObject
 
     private bool CanLook() => CanGoOn() && !IsRoundOver && Current.IsChecked;
 
-    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe. Ob es dann wirklich von selbst weitergeht, sagt AutoPlay in den Einstellungen.</summary>
-    private void PlanAdvance() =>
+    /// <summary>Steht die Antwort da, läuft ab jetzt die Zeit bis zur nächsten Aufgabe. Ob es dann wirklich von selbst weitergeht, sagt „Automatisch weiter“ (<see cref="AnswerTime"/>).</summary>
+    private void PlanAdvance()
+    {
+        _advanceTicks = (long)(AnswerTime.Time.TotalSeconds * _time.TimestampFrequency);
         _advanceAt = IsListening && !IsFinished && !IsRoundOver && Current.IsAnswered && !Current.IsLookingBack
-            ? _time.GetTimestamp() + (long)(_settings.Value.EffectiveAnswerTime.TotalSeconds * _time.TimestampFrequency)
+            ? _time.GetTimestamp() + _advanceTicks
             : null;
+        ShowCountdown();
+    }
+
+    private void ShowCountdown() =>
+        Countdown = _advanceAt is { } at && AnswerTime.IsAutoAdvance
+            ? Math.Clamp((at - _time.GetTimestamp()) / (double)_advanceTicks, 0, 1)
+            : 0;
 
     private bool CanGoOn() => IsRunning && !IsFinished;
 
@@ -353,10 +381,12 @@ public sealed partial class PracticeViewModel : ObservableObject
         else if (IsListening)
         {
             Current.Tick();
-            if (_advanceAt is { } at && _time.GetTimestamp() >= at && !Current.IsSounding && _settings.Value.EffectiveAutoPlay)
+            if (_advanceAt is { } at && _time.GetTimestamp() >= at && !Current.IsSounding && AnswerTime.IsAutoAdvance)
             {
                 Next();
             }
+
+            ShowCountdown();
         }
     }
 
@@ -452,6 +482,7 @@ public sealed partial class PracticeViewModel : ObservableObject
         NextStepCommand.NotifyCanExecuteChanged();
         PreviousStepCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
+        SkipCommand.NotifyCanExecuteChanged();
         LookBackCommand.NotifyCanExecuteChanged();
         LookCommand.NotifyCanExecuteChanged();
         ReturnCommand.NotifyCanExecuteChanged();

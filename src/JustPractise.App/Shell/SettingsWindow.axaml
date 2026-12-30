@@ -270,8 +270,8 @@
                                DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
               <StackPanel Spacing="6">
                 <TextBlock Classes="label" Text="{l:Tr settings.answerTime}" />
-                <CheckBox x:Name="AutoPlay" Content="{l:Tr practice.autoPlay}" IsChecked="{Binding AnswerTime.IsAutoPlay}" />
-                <ItemsControl x:Name="AnswerTimes" ItemsSource="{Binding AnswerTime.Times.Options}" IsEnabled="{Binding AnswerTime.IsAutoPlay}">
+                <CheckBox x:Name="AutoAdvance" Content="{l:Tr practice.autoAdvance}" IsChecked="{Binding AnswerTime.IsAutoAdvance}" />
+                <ItemsControl x:Name="AnswerTimes" ItemsSource="{Binding AnswerTime.Times.Options}" IsEnabled="{Binding AnswerTime.IsAutoAdvance}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>

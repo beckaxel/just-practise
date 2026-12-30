@@ -1,6 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:pr="using:JustPractise.App.Practice">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Gemeinsam für die Übungen und ihre Teile (Grundton, Lautstärke, Töne) -->
   <Style Selector="Button.choice">
     <Setter Property="Padding" Value="14,0" />
@@ -29,29 +28,6 @@
   <Style Selector="Button.noteName.wrong /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TunerOffBrush}" />
     <Setter Property="Foreground" Value="#1A1A1A" />
-  </Style>
-  <!-- Eine Note mit dem Finger zurechtrücken und abgeben -->
-  <Style Selector="Button.draft">
-    <Setter Property="Width" Value="{x:Static pr:DraftButtonsView.ButtonWidth}" />
-    <Setter Property="Height" Value="{x:Static pr:DraftButtonsView.ButtonHeight}" />
-    <Setter Property="MinHeight" Value="0" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="FontSize" Value="20" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <!-- Deckend, damit Linien und Noten nicht durch die Knöpfe scheinen -->
-  <Style Selector="Border.draft">
-    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-  </Style>
-  <!-- Die Vorzeichen neben dem Notensystem; sie zeichnen sich in der Notenschrift selbst (AccidentalIcon) -->
-  <Style Selector="Button.accidental">
-    <Setter Property="Width" Value="60" />
-    <Setter Property="Height" Value="56" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.result">
     <Setter Property="CornerRadius" Value="8" />

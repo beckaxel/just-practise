@@ -189,13 +189,13 @@
     "nothingFound": "No setting matches.",
     "exercises": "Exercises",
     "answerTime": "Next task after the answer",
-    "answerTimeHint": "Applies to all exercises. Without AutoPlay the answer stays until you press “Next”.",
+    "answerTimeHint": "Applies to all exercises. When off, the answer stays until you press “Next”.",
     "developerOn": "Show information for troubleshooting",
     "instrumentsHint": "Your instruments with their tuning and range have a window of their own.",
     "foldersHint": "They belong to the instrument that is selected at the moment.",
     "words": {
       "clef": "treble bass alto tenor C clef notes staff input",
-      "answerTime": "AutoPlay seconds automatic advance time pause exercises intervals chords",
+      "answerTime": "auto-advance seconds automatic time pause exercises intervals chords",
       "language": "German English interface translation note names",
       "theme": "appearance colours colors dark mode light",
       "instruments": "tuning range transposing instrument add remove",
@@ -308,7 +308,11 @@
     "allSolved": "All solved at the first try: {tasks}.",
     "again": "Play it again",
     "toSetup": "To the settings",
-    "autoPlay": "AutoPlay: go on by itself after the answer",
+    "skip": "Skip",
+    "skipTip": "The task comes up again at the end",
+    "autoAdvance": "Auto-advance after the answer",
+    "autoAdvanceLabel": "Auto-advance:",
+    "autoAdvanceOff": "Off",
     "all": "all",
     "none": "none",
     "more": "More",
@@ -398,11 +402,9 @@
       "staff": "Notation",
       "listening": "listening",
       "unavailable": "No microphone found: try again",
-      "up": "Move the note up one step",
-      "down": "Move the note down one step",
-      "confirm": "Submit the note",
-      "flat": "♭ before the next note",
-      "sharp": "♯ before the next note"
+      "flat": "♭ before the next note: choose it or drag it into the staff",
+      "natural": "Note without an accidental: choose it or drag it into the staff",
+      "sharp": "♯ before the next note: choose it or drag it into the staff"
     },
     "chords": {
       "sound": {

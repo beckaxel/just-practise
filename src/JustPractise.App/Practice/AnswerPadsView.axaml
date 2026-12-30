@@ -24,30 +24,29 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <!--
-      Notensystem: rechts das Vorzeichen der nächsten Note. Nach einem Tipp mit dem Finger liegen an der Note die Knöpfe,
-      mit denen man sie genau hinschiebt und abgibt (DraftButtonsView in PracticeView); sie nehmen keinen Platz ein, damit das System nie springt.
-    -->
-    <Grid x:Name="StaffArea" ColumnDefinitions="*,Auto" ColumnSpacing="16" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
-      <Panel VerticalAlignment="Center">
-        <tr:StaffInput x:Name="Staff" VerticalAlignment="Center" Command="{Binding Staff.TapCommand}" TouchCommand="{Binding Staff.TouchCommand}"
-                       Draft="{Binding Staff.Draft}" Notes="{Binding Staff.Notes}" IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}" Clef="{Binding Staff.Clef}"
-                       DraftBrush="{DynamicResource SystemControlHighlightAccentBrush}"
-                       CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
-        <pr:ClefPickerView x:Name="ClefPicker" Width="62" HorizontalAlignment="Left" DataContext="{Binding Clefs}" />
-      </Panel>
-      <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-        <Button x:Name="SharpButton" Classes="accidental" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
-                AutomationProperties.Name="{l:Tr practice.input.sharp}" ToolTip.Tip="{l:Tr practice.input.sharp}">
-          <Button.CommandParameter><x:Int32>1</x:Int32></Button.CommandParameter>
-          <tr:AccidentalIcon Accidental="1" />
-        </Button>
-        <Button x:Name="FlatButton" Classes="accidental" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
-                AutomationProperties.Name="{l:Tr practice.input.flat}" ToolTip.Tip="{l:Tr practice.input.flat}">
-          <Button.CommandParameter><x:Int32>-1</x:Int32></Button.CommandParameter>
-          <tr:AccidentalIcon Accidental="-1" />
-        </Button>
+    <!-- Notensystem, darunter die Noten zum Wählen (Maus, Stift) oder Hineinziehen (Finger); wo sie stehen, bestimmt die Höhe (PracticeView) -->
+    <DockPanel x:Name="StaffArea" HorizontalAlignment="Center" IsVisible="{Binding Choice.ShowsStaff}">
+      <StackPanel x:Name="NoteTiles" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <tr:NoteTile x:Name="FlatNote" Classes="noteTile" Accidental="-1" Staff="{Binding #Staff}" Classes.accent="{Binding Staff.IsFlat}" Command="{Binding Staff.ChooseCommand}"
+                     AutomationProperties.Name="{l:Tr practice.input.flat}" ToolTip.Tip="{l:Tr practice.input.flat}">
+          <tr:NoteTile.CommandParameter><x:Int32>-1</x:Int32></tr:NoteTile.CommandParameter>
+        </tr:NoteTile>
+        <tr:NoteTile x:Name="NaturalNote" Classes="noteTile" Accidental="0" Staff="{Binding #Staff}" Classes.accent="{Binding Staff.IsNatural}" Command="{Binding Staff.ChooseCommand}"
+                     AutomationProperties.Name="{l:Tr practice.input.natural}" ToolTip.Tip="{l:Tr practice.input.natural}">
+          <tr:NoteTile.CommandParameter><x:Int32>0</x:Int32></tr:NoteTile.CommandParameter>
+        </tr:NoteTile>
+        <tr:NoteTile x:Name="SharpNote" Classes="noteTile" Accidental="1" Staff="{Binding #Staff}" Classes.accent="{Binding Staff.IsSharp}" Command="{Binding Staff.ChooseCommand}"
+                     AutomationProperties.Name="{l:Tr practice.input.sharp}" ToolTip.Tip="{l:Tr practice.input.sharp}">
+          <tr:NoteTile.CommandParameter><x:Int32>1</x:Int32></tr:NoteTile.CommandParameter>
+        </tr:NoteTile>
       </StackPanel>
-    </Grid>
+      <Panel>
+        <tr:StaffInput x:Name="Staff" Command="{Binding Staff.TapCommand}" DropCommand="{Binding Staff.DropCommand}"
+                       Notes="{Binding Staff.Notes}" IsOpen="{Binding Staff.IsOpen}" Accidental="{Binding Staff.Accidental}" Clef="{Binding Staff.Clef}"
+                       PreviewBrush="{DynamicResource SystemControlHighlightAccentBrush}"
+                       CorrectBrush="{DynamicResource TunerInTuneBrush}" WrongBrush="{DynamicResource TunerOffBrush}" />
+        <pr:ClefPickerView x:Name="ClefPicker" HorizontalAlignment="Left" DataContext="{Binding Clefs}" />
+      </Panel>
+    </DockPanel>
   </StackPanel>
 </UserControl>

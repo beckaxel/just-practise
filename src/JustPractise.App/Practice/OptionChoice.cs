@@ -15,6 +15,9 @@ public sealed partial class OptionChoice(int value, Action<int> select) : Observ
     [ObservableProperty]
     public partial string Description { get; set; } = "";
 
+    /// <summary>Der Schlüssel des Symbols vor dem Namen (<c>Styles/Icons.axaml</c>); <c>null</c>: keines.</summary>
+    public string? Icon { get; init; }
+
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 

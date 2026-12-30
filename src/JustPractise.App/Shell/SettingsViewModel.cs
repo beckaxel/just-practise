@@ -43,7 +43,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ExerciseSound tones,
         RootGeneratorViewModel rootGenerator,
         ToolStrips strips,
-        ClefChoice clefs)
+        ClefChoice clefs,
+        AnswerTimeChoice answerTime)
     {
         ArgumentNullException.ThrowIfNull(translator);
         ArgumentNullException.ThrowIfNull(settings);
@@ -60,7 +61,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RootGenerator = rootGenerator;
         Strips = strips;
         Clefs = clefs;
-        AnswerTime = new AnswerTimeChoice(settings, translator);
+        AnswerTime = answerTime;
         Languages = [new LanguageChoice(null, ""), .. translator.Languages.Select(option => new LanguageChoice(option.Code, option.Name))];
         var saved = settings.Value.Language.Ui;
         Language = Languages.FirstOrDefault(choice => choice.Code == saved) ?? Languages[0];

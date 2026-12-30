@@ -23,6 +23,13 @@ public sealed class InputChoice : ObservableObject
             {
                 Notify();
                 _changed(Value);
+            },
+            value => (ScreenInput)value switch
+            {
+                ScreenInput.Microphone => "MicrophoneIcon",
+                ScreenInput.NoteNames => "NoteNamesIcon",
+                ScreenInput.Staff => "NotesIcon",
+                _ => "PianoIcon",
             });
     }
 

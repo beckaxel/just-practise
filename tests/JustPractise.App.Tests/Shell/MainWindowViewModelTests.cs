@@ -72,7 +72,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings),
                 new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, rootGenerator,
                 new ToolStrips(tuner, metronome, timer, _memory, _settings),
-                new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator)),
+                new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator), new JustPractise.App.Practice.AnswerTimeChoice(_settings, translator)),
             pane,
             tools,
             new AboutViewModel(translator, new HelpLinks(translator)),

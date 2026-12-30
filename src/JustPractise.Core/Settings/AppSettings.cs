@@ -40,15 +40,16 @@ public sealed record AppSettings
 
     /// <summary>
     /// Nach so vielen Sekunden kommt in den Übungen nach der Antwort von selbst die nächste Aufgabe, für alle Übungen
-    /// und Instrumente; ohne Angabe 2. Gelesen über <see cref="EffectiveAnswerTime"/>.
+    /// und Instrumente; ohne Angabe 3. Gelesen über <see cref="EffectiveAnswerTime"/>.
     /// </summary>
     public double? AnswerSeconds { get; init; }
 
     /// <summary>
     /// Ob in den Übungen nach der Antwort von selbst die nächste Aufgabe kommt, für alle Übungen und Instrumente; ohne
-    /// Angabe ja. Gelesen über <see cref="EffectiveAutoPlay"/>.
+    /// Angabe ja. Gelesen über <see cref="EffectiveAutoAdvance"/>.
     /// </summary>
-    public bool? AutoPlay { get; init; }
+    [JsonPropertyName("autoPlay")] // hieß früher so; die Dateien behalten den Namen
+    public bool? AutoAdvance { get; init; }
 
     /// <summary>
     /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
@@ -63,16 +64,16 @@ public sealed record AppSettings
     public static IReadOnlyList<TimeSpan> AnswerTimes { get; } =
         [.. new[] { 1.5, 2, 2.5, 3, 4, 5 }.Select(TimeSpan.FromSeconds)];
 
-    private static readonly TimeSpan DefaultAnswerTime = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan DefaultAnswerTime = TimeSpan.FromSeconds(3);
 
     /// <summary>Die Zeit bis zur nächsten Aufgabe; was nicht zur Wahl steht, zählt als keine Angabe.</summary>
     [JsonIgnore]
     public TimeSpan EffectiveAnswerTime => AnswerTimes.FirstOrDefault(time => time.TotalSeconds == AnswerSeconds, DefaultAnswerTime);
 
     [JsonIgnore]
-    public bool EffectiveAutoPlay => AutoPlay ?? true;
+    public bool EffectiveAutoAdvance => AutoAdvance ?? true;
 
-    public AppSettings WithAutoPlay(bool on) => this with { AutoPlay = on ? null : false };
+    public AppSettings WithAutoAdvance(bool on) => this with { AutoAdvance = on ? null : false };
 
     public AppSettings WithAnswerTime(TimeSpan time) =>
         this with { AnswerSeconds = time == DefaultAnswerTime ? null : time.TotalSeconds };

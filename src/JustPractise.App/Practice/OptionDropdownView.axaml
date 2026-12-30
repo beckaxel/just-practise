@@ -3,6 +3,7 @@
              xmlns:pr="using:JustPractise.App.Practice"
              x:Class="JustPractise.App.Practice.OptionDropdownView"
              x:DataType="pr:OptionList">
+  <UserControl.Resources><pr:IconConverter x:Key="Icon" /></UserControl.Resources>
   <!-- Ein Dropdown wie das der Vorlagen: Der Knopf zeigt, was gilt -->
   <Button x:Name="Opener" Classes="choice" Padding="14,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
     <Button.Flyout>
@@ -11,9 +12,10 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="pr:OptionChoice">
               <Button Classes="flat entry" Click="OnChosen" AutomationProperties.Name="{Binding Title}">
-                <Grid ColumnDefinitions="28,*">
+                <Grid ColumnDefinitions="28,Auto,*">
                   <PathIcon Data="{StaticResource CheckIcon}" IsVisible="{Binding IsSelected}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" />
+                  <PathIcon Grid.Column="1" Width="20" Height="20" Margin="0,0,10,0" Data="{Binding Icon, Converter={StaticResource Icon}}" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" />
                 </Grid>
               </Button>
             </DataTemplate>
@@ -21,9 +23,10 @@
         </ItemsControl>
       </Flyout>
     </Button.Flyout>
-    <Grid ColumnDefinitions="*,Auto">
-      <TextBlock Text="{Binding CurrentText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-      <PathIcon Grid.Column="1" Classes="small" Data="{StaticResource ChevronDownIcon}" Margin="10,0,0,0" />
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <PathIcon Width="20" Height="20" Margin="0,0,10,0" Data="{Binding CurrentIcon, Converter={StaticResource Icon}}" IsVisible="{Binding CurrentIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <TextBlock Grid.Column="1" Text="{Binding CurrentText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <PathIcon Grid.Column="2" Classes="small" Data="{StaticResource ChevronDownIcon}" Margin="10,0,0,0" />
     </Grid>
   </Button>
 </UserControl>

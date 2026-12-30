@@ -12,8 +12,8 @@ public enum NoteMark
     Correct,
     Wrong,
 
-    /// <summary>Mit dem Finger gesetzt und noch nicht abgegeben.</summary>
-    Draft,
+    /// <summary>Noch nicht gesetzt: wohin die Note käme.</summary>
+    Preview,
 }
 
 /// <summary>Eine Note im Notensystem; Noten derselben Spalte stehen übereinander wie ein Akkord.</summary>
@@ -21,19 +21,17 @@ public enum NoteMark
 public readonly record struct StaffNote(WrittenNote Note, NoteMark Mark, int Column = 0);
 
 /// <summary>
-/// Ein leeres Notensystem zum Eintragen: Ein Tipp auf eine Stufe gibt eine Note mit dem gewählten Vorzeichen an die
-/// Übung. Mit dem Finger trifft man eine Stufe nicht genau: Dann steht die Note erst als Entwurf da
-/// (<see cref="Draft"/>), lässt sich verschieben und geht erst mit dem Haken an die Übung. Was sonst dasteht, bestimmt die Übung
-/// (<see cref="Show"/>).
+/// Ein leeres Notensystem zum Eintragen, darunter eine Note mit ♭, eine ohne Vorzeichen und eine mit ♯. Mit Maus oder
+/// Stift wählt man eine davon und klickt auf die Stufe, mit dem Finger zieht man sie dorthin
+/// (<see cref="DropCommand"/>). Beides gibt die Note an die Übung. Was dasteht, bestimmt die Übung (<see cref="Show"/>).
 /// </summary>
 public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObject
 {
-    /// <summary>Das Vorzeichen nur der nächsten Note oder des Entwurfs: −1 = ♭, 0 = keines, +1 = ♯.</summary>
+    /// <summary>Das Vorzeichen nur der nächsten Note: −1 = ♭, 0 = keines, +1 = ♯.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsSharp))]
+    [NotifyPropertyChangedFor(nameof(IsFlat), nameof(IsNatural), nameof(IsSharp))]
     public partial int Accidental { get; set; }
 
-    /// <summary>Der Schlüssel; ein Entwurf bleibt beim Wechsel derselbe Ton, wenn nötig in einer anderen Oktave.</summary>
     [ObservableProperty]
     public partial Clef Clef { get; set; }
 
@@ -44,110 +42,39 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
 
     public int HighestStep => MiddleStep + StaffInput.Reach;
 
-    /// <summary>Die Note, die mit dem Finger gesetzt, aber noch nicht abgegeben ist.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDraft))]
-    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(ConfirmCommand))]
-    public partial WrittenNote? Draft { get; private set; }
-
-    public bool HasDraft => Draft is not null;
-
     /// <summary>Die Noten, die dastehen.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<StaffNote> Notes { get; private set; } = [];
 
-    /// <summary>Die Aufgabe nimmt noch Noten an; so lange zeigt die Maus eine blasse Vorschau.</summary>
+    /// <summary>Die Aufgabe nimmt noch Noten an; so lange zeigt eine Vorschau, wohin die nächste kommt.</summary>
     [ObservableProperty]
     public partial bool IsOpen { get; private set; } = true;
 
     public bool IsFlat => Accidental < 0;
 
+    public bool IsNatural => Accidental == 0;
+
     public bool IsSharp => Accidental > 0;
 
-    /// <summary>Setzt das Vorzeichen vor die nächste Note; noch einmal gewählt, nimmt es wieder weg.</summary>
+    /// <summary>Wählt, mit welchem Vorzeichen die nächste Note gesetzt wird.</summary>
     [RelayCommand]
-    private void Choose(int accidental) => Accidental = accidental == Accidental ? 0 : Math.Clamp(accidental, -1, 1);
+    private void Choose(int accidental) => Accidental = Math.Clamp(accidental, -1, 1);
 
     /// <summary>Ein Tipp auf eine Stufe (<see cref="WrittenNote.Step"/>).</summary>
     [RelayCommand]
-    private void Tap(int step)
-    {
-        HandOver(new WrittenNote(step, Accidental));
-    }
+    private void Tap(int step) => Drop(new WrittenNote(step, Accidental));
 
-    /// <summary>Ein Tipp mit dem Finger: Nimmt die Aufgabe noch Noten an, ist es erst ein Entwurf, der noch nicht klingt.</summary>
+    /// <summary>Eine ins Notensystem gezogene Note geht an die Übung; die nächste beginnt wieder ohne Vorzeichen.</summary>
     [RelayCommand]
-    private void Touch(int step)
+    private void Drop(WrittenNote note)
     {
-        if (IsOpen)
-        {
-            Draft = new WrittenNote(step, Accidental);
-        }
-        else
-        {
-            Tap(step);
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(CanMoveUp))]
-    private void MoveUp() => Move(1);
-
-    private bool CanMoveUp() => Draft is { } draft && draft.Step < HighestStep;
-
-    [RelayCommand(CanExecute = nameof(CanMoveDown))]
-    private void MoveDown() => Move(-1);
-
-    private bool CanMoveDown() => Draft is { } draft && draft.Step > LowestStep;
-
-    private void Move(int steps)
-    {
-        if (Draft is { } draft)
-        {
-            Draft = draft with { Step = draft.Step + steps };
-        }
-    }
-
-    /// <summary>Der Haken: Der Entwurf ist fertig und geht an die Übung.</summary>
-    [RelayCommand(CanExecute = nameof(HasDraft))]
-    private void Confirm()
-    {
-        if (Draft is { } draft)
-        {
-            HandOver(draft);
-        }
-    }
-
-    /// <summary>Die Note geht an die Übung; die nächste beginnt wieder ohne Vorzeichen.</summary>
-    private void HandOver(WrittenNote note)
-    {
-        Draft = null;
         Accidental = 0;
         tapped(note);
-    }
-
-    partial void OnClefChanged(Clef value)
-    {
-        if (Draft is { } draft)
-        {
-            Draft = Fit(draft);
-        }
-
-        MoveUpCommand.NotifyCanExecuteChanged();
-        MoveDownCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnAccidentalChanged(int value)
-    {
-        if (Draft is { } draft)
-        {
-            Draft = draft with { Alter = value };
-        }
     }
 
     /// <summary>Eine neue Aufgabe: leer und ohne Vorzeichen.</summary>
     public void Clear()
     {
-        Draft = null;
         Notes = [];
         IsOpen = true;
         Accidental = 0;
@@ -157,10 +84,6 @@ public sealed partial class StaffPad(Action<WrittenNote> tapped) : ObservableObj
     {
         Notes = notes;
         IsOpen = open;
-        if (!open)
-        {
-            Draft = null; // inzwischen anders beantwortet, z. B. über MIDI
-        }
     }
 
     /// <summary>Dieselbe Note, wenn nötig um Oktaven versetzt, damit sie ins Notensystem passt.</summary>

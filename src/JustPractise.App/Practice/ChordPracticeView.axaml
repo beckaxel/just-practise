@@ -27,7 +27,7 @@
       </StackPanel>
 
       <!-- Das Ergebnis: grün richtig, ruhiges Bernstein falsch. Platz für zwei Zeilen ist immer da, damit nichts springt. -->
-      <Panel Grid.Row="1" MinHeight="88" Margin="0,4">
+      <Panel Grid.Row="1" Classes="result" Margin="0,4">
         <TextBlock x:Name="Prompt" Text="{Binding PromptText}" FontSize="20" Opacity="0.65" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
         <Border x:Name="Result" Classes="result" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}" IsVisible="{Binding !IsWaiting}" VerticalAlignment="Center">
           <TextBlock Text="{Binding ResultText}" FontSize="28" FontWeight="SemiBold" Foreground="#1A1A1A" TextWrapping="Wrap" TextAlignment="Center" />

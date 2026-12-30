@@ -189,13 +189,13 @@
     "nothingFound": "Dazu gibt es keine Einstellung.",
     "exercises": "Übungen",
     "answerTime": "Nächste Aufgabe nach der Antwort",
-    "answerTimeHint": "Gilt für alle Übungen. Ohne AutoPlay bleibt die Antwort stehen, bis du „Weiter“ drückst.",
+    "answerTimeHint": "Gilt für alle Übungen. Ausgeschaltet bleibt die Antwort stehen, bis du „Weiter“ drückst.",
     "developerOn": "Angaben für die Fehlersuche zeigen",
     "instrumentsHint": "Deine Instrumente mit Stimmung und Tonumfang haben ihr eigenes Fenster.",
     "foldersHint": "Sie gelten für das Instrument, das gerade gewählt ist.",
     "words": {
       "clef": "Violinschlüssel Bassschlüssel Altschlüssel Tenorschlüssel Bratschenschlüssel C-Schlüssel Noten Notensystem Eingabe",
-      "answerTime": "AutoPlay Sekunden automatisch weiter Zeit Pause Übungen Intervalle Akkorde",
+      "answerTime": "Automatisch weiter Sekunden Zeit Pause Übungen Intervalle Akkorde",
       "language": "Deutsch Englisch Oberfläche Übersetzung Tonnamen",
       "theme": "Aussehen Farben Theme Dunkelmodus",
       "instruments": "Stimmung Tonumfang transponierend Instrument hinzufügen entfernen",
@@ -308,7 +308,11 @@
     "allSolved": "Alles gleich beim ersten Mal gelöst: {tasks}.",
     "again": "Nochmal von vorne",
     "toSetup": "Zu den Einstellungen",
-    "autoPlay": "AutoPlay: nach der Antwort von selbst weiter",
+    "skip": "Überspringen",
+    "skipTip": "Die Aufgabe kommt am Ende noch einmal",
+    "autoAdvance": "Nach der Antwort automatisch weiter",
+    "autoAdvanceLabel": "Automatisch weiter:",
+    "autoAdvanceOff": "Aus",
     "all": "alle",
     "none": "keine",
     "more": "Mehr",
@@ -398,11 +402,9 @@
       "staff": "Noten",
       "listening": "hört zu",
       "unavailable": "Kein Mikrofon gefunden: noch einmal versuchen",
-      "up": "Note eine Stufe höher",
-      "down": "Note eine Stufe tiefer",
-      "confirm": "Note abgeben",
-      "flat": "♭ vor die nächste Note",
-      "sharp": "♯ vor die nächste Note"
+      "flat": "♭ vor die nächste Note: wählen oder ins Notensystem ziehen",
+      "natural": "Note ohne Vorzeichen: wählen oder ins Notensystem ziehen",
+      "sharp": "♯ vor die nächste Note: wählen oder ins Notensystem ziehen"
     },
     "chords": {
       "sound": {

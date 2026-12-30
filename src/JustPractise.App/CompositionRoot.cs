@@ -95,6 +95,7 @@ public static class CompositionRoot
         services.AddSingleton<UpdatesViewModel>();
         services.AddSingleton<DeveloperMode>();
         services.AddSingleton<StatusBarViewModel>();
+        services.AddSingleton<AnswerTimeChoice>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryPane>();
         services.AddSingleton(sp => new ToolArea(
@@ -130,7 +131,7 @@ public static class CompositionRoot
             sp.GetRequiredService<DataFileKeeper<DeviceMemory>>(),
             sp.GetRequiredService<ExerciseInput>(),
             [sp.GetRequiredService<IntervalPractice>(), sp.GetRequiredService<ChordPractice>()],
-            sp.GetRequiredService<DataFileKeeper<AppSettings>>(),
+            sp.GetRequiredService<AnswerTimeChoice>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp =>
         {
