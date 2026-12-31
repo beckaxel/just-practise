@@ -8,7 +8,7 @@
     <StyleInclude Source="/Practice/SetupStyles.axaml" />
   </UserControl.Styles>
   <!-- Unter dem Grundton, für jede Übung gleich: ob zu Beginn einer Aufgabe etwas von selbst klingt, und was -->
-  <StackPanel Spacing="16">
+  <StackPanel Classes="setup">
     <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
     <WrapPanel ItemSpacing="24" LineSpacing="8">
       <CheckBox x:Name="PlaysAutomatically" MinHeight="48" IsChecked="{Binding IsAutomatic}">

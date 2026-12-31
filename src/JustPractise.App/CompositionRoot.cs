@@ -113,6 +113,7 @@ public static class CompositionRoot
         services.AddSingleton(sp => new InstrumentScope(sp.GetRequiredService<DataFileKeeper<AppSettings>>().Value.Instruments.Scope));
         services.AddSingleton<InstrumentsViewModel>();
         services.AddSingleton<ThemeChoice>();
+        services.AddSingleton<DisplaySize>();
         services.AddSingleton<CircleOfFifthsViewModel>();
         services.AddSingleton<ToolStrips>();
         services.AddSingleton<MidiDevices>();

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i="using:JustPractise.App.Instruments"
         xmlns:tu="using:JustPractise.App.Tuner"
+        xmlns:c="using:JustPractise.App.Controls"
         xmlns:l="using:JustPractise.App.Localization"
         x:Class="JustPractise.App.Instruments.InstrumentsWindow"
         x:DataType="i:InstrumentsViewModel"
@@ -21,6 +22,7 @@
       <Setter Property="Padding" Value="12,2" />
     </Style>
   </Window.Styles>
+  <c:DisplayScaler>
   <DockPanel Margin="20">
     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" MinWidth="110" Height="48" Margin="0,16,0,0"
             Content="{l:Tr instruments.done}" Click="OnClose" IsCancel="True" />
@@ -145,4 +147,5 @@
       </DockPanel>
     </Grid>
   </DockPanel>
+  </c:DisplayScaler>
 </Window>

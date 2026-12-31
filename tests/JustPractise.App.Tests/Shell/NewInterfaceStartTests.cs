@@ -70,5 +70,9 @@ public sealed class NewInterfaceStartTests
         Assert.False(model.Practice.IsRunning);
         Assert.Empty(tones.Played);
         Assert.False(midi.IsRunning);
+
+        // Erst fertig schreiben, sonst ist der Ordner beim Löschen noch in Gebrauch.
+        await services.GetRequiredService<DataFileKeeper<DeviceMemory>>().FlushAsync();
+        await services.GetRequiredService<DataFileKeeper<AppSettings>>().FlushAsync();
     }
 }

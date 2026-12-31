@@ -9,7 +9,7 @@
   </UserControl.Styles>
   <!-- Zwei Seiten, damit nicht alles auf einmal dasteht -->
   <Panel>
-    <StackPanel MaxWidth="640" Spacing="16" IsVisible="{Binding IsRootStep}">
+    <StackPanel Classes="setup" MaxWidth="640" IsVisible="{Binding IsRootStep}">
       <pr:RootChoiceView DataContext="{Binding Roots}" />
       <pr:SoundSetupView DataContext="{Binding Sound}" />
     </StackPanel>

@@ -51,6 +51,7 @@
     </Style>
   </Window.Styles>
 
+  <c:DisplayScaler>
   <Grid ColumnDefinitions="240,*">
     <DockPanel Margin="16,16,0,16">
       <TextBox x:Name="Search" DockPanel.Dock="Top" MinHeight="44" FontSize="16" VerticalContentAlignment="Center" Margin="0,0,0,12"
@@ -112,6 +113,13 @@
                   <RadioButton GroupName="SettingsTheme" Content="{l:Tr header.themeLight}" IsChecked="{Binding Theme.IsLight}" />
                   <RadioButton GroupName="SettingsTheme" Content="{l:Tr header.themeDark}" IsChecked="{Binding Theme.IsDark}" />
                 </StackPanel>
+              </StackPanel>
+            </shell:SettingItem>
+            <shell:SettingItem Title="{l:Tr settings.displaySize}" Keywords="{l:Tr settings.words.displaySize}" IsAvailable="{Binding IsNewInterface}">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{l:Tr settings.displaySize}" />
+                <pr:OptionDropdownView x:Name="DisplaySizeDropdown" Width="280" HorizontalAlignment="Left" DataContext="{Binding DisplaySize.Options}" />
+                <TextBlock Classes="hint" Text="{l:Tr settings.displaySizeHint}" />
               </StackPanel>
             </shell:SettingItem>
           </shell:SettingsSection>
@@ -375,4 +383,5 @@
       </Panel>
     </ScrollViewer>
   </Grid>
+  </c:DisplayScaler>
 </Window>

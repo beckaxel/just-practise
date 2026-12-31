@@ -35,10 +35,18 @@
         </DataTemplate>
       </Setter>
     </Style>
+    <!-- In ganz niedrigen Fenstern stehen alle Dreiklänge in einer Reihe, dann muss man nicht scrollen -->
+    <Style Selector="pr|PracticeView.tiny ItemsControl.chords">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="5" ColumnSpacing="6" RowSpacing="6" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
   </UserControl.Styles>
   <!-- Zwei Seiten, damit nicht alles auf einmal dasteht -->
   <Panel MaxWidth="640">
-    <StackPanel Spacing="16" IsVisible="{Binding IsRootStep}">
+    <StackPanel Classes="setup" IsVisible="{Binding IsRootStep}">
       <pr:RootChoiceView DataContext="{Binding Roots}" />
       <pr:SoundSetupView DataContext="{Binding Sound}" />
     </StackPanel>

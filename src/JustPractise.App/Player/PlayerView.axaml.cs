@@ -11,8 +11,21 @@ public sealed partial class PlayerView : UserControl
 {
     public static readonly StyledProperty<bool> IsReducedProperty = AvaloniaProperty.Register<PlayerView, bool>(nameof(IsReduced));
 
+    /// <summary>Die Höhe des Bereichs, den sich Player und Werkzeuge teilen; danach richtet sich, wie sparsam der Player ist.</summary>
+    public static readonly StyledProperty<double> SharedHeightProperty =
+        AvaloniaProperty.Register<PlayerView, double>(nameof(SharedHeight), double.PositiveInfinity);
+
     /// <summary>Schmaler stehen Tempo und Lautstärke unter den Knöpfen statt daneben.</summary>
     private const double NarrowWidth = 780;
+
+    /// <summary>Dasselbe mit den kleineren Knöpfen bei wenig Höhe.</summary>
+    private const double LowNarrowWidth = 680;
+
+    /// <summary>Niedriger passt der Player mit allen Werkzeugen nur mit niedrigeren Knöpfen.</summary>
+    private const double LowHeight = 830;
+
+    /// <summary>Noch niedriger, z. B. maximiert auf einem Laptop mit 150 % Skalierung, ist er so sparsam wie möglich.</summary>
+    private const double LowestHeight = 680;
 
     public PlayerView()
     {
@@ -40,6 +53,12 @@ public sealed partial class PlayerView : UserControl
         set => SetValue(IsReducedProperty, value);
     }
 
+    public double SharedHeight
+    {
+        get => GetValue(SharedHeightProperty);
+        set => SetValue(SharedHeightProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -47,13 +66,21 @@ public sealed partial class PlayerView : UserControl
         {
             Classes.Set("reduced", IsReduced);
         }
+        else if (change.Property == SharedHeightProperty)
+        {
+            Classes.Set("low", SharedHeight < LowHeight);
+            Classes.Set("lowest", SharedHeight < LowestHeight);
+            ShowWidth();
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        Classes.Set("narrow", Bounds.Width < NarrowWidth);
+        ShowWidth();
     }
+
+    private void ShowWidth() => Classes.Set("narrow", Bounds.Width < (SharedHeight < LowHeight ? LowNarrowWidth : NarrowWidth));
 
     private PlayerViewModel? ViewModel => DataContext as PlayerViewModel;
 }

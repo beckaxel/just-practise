@@ -8,7 +8,7 @@
              x:Class="JustPractise.App.Practice.KeySelectionView"
              x:DataType="pr:KeySelection">
   <!-- Der Quintenzirkel zum An- und Abwählen, in seiner Mitte die Schnellwahlen -->
-  <Panel Width="300" Height="300">
+  <Panel>
     <ItemsControl x:Name="Circle" ItemsSource="{Binding Keys}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>

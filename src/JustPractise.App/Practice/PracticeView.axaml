@@ -42,7 +42,69 @@
     <Style Selector="pr|PracticeView.compact Grid#Task"><Setter Property="Margin" Value="16,0" /></Style>
     <!-- Platz für zwei Zeilen Ergebnis; in ganz niedrigen Fenstern nur für eine, dafür muss man nicht scrollen -->
     <Style Selector="Panel.result"><Setter Property="MinHeight" Value="88" /></Style>
-    <Style Selector="pr|PracticeView.tiny Panel.result"><Setter Property="MinHeight" Value="56" /></Style>
+    <Style Selector="pr|PracticeView.tiny Panel.result"><Setter Property="MinHeight" Value="48" /></Style>
+    <!-- In ganz niedrigen Fenstern sind auch der Kopf und die Ränder knapper; was geübt wird, steht neben dem Namen statt darunter -->
+    <Style Selector="DockPanel#Page"><Setter Property="Margin" Value="24,12,24,4" /></Style>
+    <Style Selector="pr|PracticeView.tiny DockPanel#Page"><Setter Property="Margin" Value="24,8,24,0" /></Style>
+    <Style Selector="Panel#PageHeader">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="pr|PracticeView.tiny Panel#PageHeader"><Setter Property="MinHeight" Value="28" /></Style>
+    <Style Selector="Panel#PageHeader > StackPanel"><Setter Property="Spacing" Value="2" /></Style>
+    <Style Selector="pr|PracticeView.tiny Panel#PageHeader > StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="pr|PracticeView.tiny Panel#PageHeader TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="pr|PracticeView.tiny Border#TaskCard"><Setter Property="Padding" Value="12,12" /></Style>
+    <Style Selector="pr|PracticeView.tiny.compact Border#TaskCard"><Setter Property="Padding" Value="4,12" /></Style>
+    <Style Selector="pr|PracticeView.tiny Panel#PageHeader"><Setter Property="Margin" Value="0,0,0,4" /></Style>
+    <Style Selector="Grid#Tabs"><Setter Property="Margin" Value="0,-8,0,12" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#Tabs"><Setter Property="Margin" Value="0,-8,0,4" /></Style>
+    <Style Selector="StackPanel.setup"><Setter Property="Spacing" Value="16" /></Style>
+    <Style Selector="pr|PracticeView.tiny StackPanel.setup"><Setter Property="Spacing" Value="10" /></Style>
+    <Style Selector="Grid#AutoAdvanceRow"><Setter Property="Margin" Value="20,4,20,-12" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#AutoAdvanceRow"><Setter Property="Margin" Value="20,4,20,-4" /></Style>
+    <!-- Die Aufgabe: groß genug, um sie aus Abstand zu lesen -->
+    <Style Selector="Grid#Task TextBlock#TaskText"><Setter Property="FontSize" Value="56" /></Style>
+    <Style Selector="Grid#Task pr|ChordSymbol#TaskText"><Setter Property="FontSize" Value="56" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#Task TextBlock#TaskText"><Setter Property="FontSize" Value="44" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#Task pr|ChordSymbol#TaskText"><Setter Property="FontSize" Value="44" /></Style>
+    <!-- Damit auch Tonnamen und Notensystem ohne Scrollen passen, ist hier alles nur so hoch, wie es ein Finger braucht -->
+    <Style Selector="TextBlock#TaskName"><Setter Property="FontSize" Value="22" /></Style>
+    <Style Selector="pr|PracticeView.tiny TextBlock#TaskName"><Setter Property="FontSize" Value="18" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#Task Button.choice, pr|PracticeView.tiny Grid#AutoAdvanceRow Button.choice"><Setter Property="Height" Value="44" /></Style>
+    <Style Selector="Button.noteName"><Setter Property="Margin" Value="3" /></Style>
+    <Style Selector="pr|PracticeView.tiny Button.noteName">
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Margin" Value="3,1" />
+    </Style>
+    <Style Selector="Panel.result"><Setter Property="Margin" Value="0,4" /></Style>
+    <Style Selector="pr|PracticeView.tiny Panel.result"><Setter Property="Margin" Value="0" /></Style>
+    <Style Selector="StackPanel#PlayRow"><Setter Property="Margin" Value="0,10,0,0" /></Style>
+    <Style Selector="pr|PracticeView.tiny StackPanel#PlayRow"><Setter Property="Margin" Value="0,4,0,0" /></Style>
+    <Style Selector="Grid#RunRow"><Setter Property="Margin" Value="0,12,0,8" /></Style>
+    <Style Selector="pr|PracticeView.tiny Grid#RunRow"><Setter Property="Margin" Value="0,8,0,4" /></Style>
+    <Style Selector="StackPanel#StartRow">
+      <Setter Property="Margin" Value="0,8" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="pr|PracticeView.tiny StackPanel#StartRow">
+      <Setter Property="Margin" Value="0,8,0,4" />
+      <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="StackPanel#StartRow Button.next"><Setter Property="Height" Value="56" /></Style>
+    <Style Selector="pr|PracticeView.tiny StackPanel#StartRow Button.next"><Setter Property="Height" Value="48" /></Style>
+    <Style Selector="pr|KeySelectionView">
+      <Setter Property="Width" Value="300" />
+      <Setter Property="Height" Value="300" />
+    </Style>
+    <Style Selector="pr|PracticeView.tiny pr|KeySelectionView">
+      <Setter Property="Width" Value="270" />
+      <Setter Property="Height" Value="270" />
+    </Style>
     <!-- Klaviatur und Notensystem werden bei wenig Höhe niedriger, damit man nicht scrollen muss -->
     <Style Selector="tr|PianoKeyboard"><Setter Property="Height" Value="200" /></Style>
     <Style Selector="tr|StaffInput"><Setter Property="MaxHeight" Value="200" /></Style>
@@ -93,6 +155,7 @@
     <Style Selector="pr|PracticeView.low tr|PianoKeyboard"><Setter Property="Height" Value="160" /></Style>
     <Style Selector="pr|PracticeView.low tr|StaffInput"><Setter Property="MaxHeight" Value="160" /></Style>
     <Style Selector="pr|PracticeView.lowest tr|PianoKeyboard"><Setter Property="Height" Value="130" /></Style>
+    <Style Selector="pr|PracticeView.tiny tr|PianoKeyboard"><Setter Property="Height" Value="120" /></Style>
     <Style Selector="pr|PracticeView.lowest tr|StaffInput"><Setter Property="MaxHeight" Value="140" /></Style>
     <!-- Links und rechts gleich breit, damit Fortschritt und Ergebnis unter der Mitte der Karte stehen -->
     <Style Selector="Grid#RunRow Button">
@@ -122,15 +185,15 @@
   </UserControl.DataTemplates>
 
   <Panel>
-  <DockPanel Margin="24,12,24,4">
-    <Panel DockPanel.Dock="Top" MinHeight="48" Margin="0,0,0,8">
-      <StackPanel VerticalAlignment="Top" Spacing="2" IsVisible="{Binding !IsRunning}">
+  <DockPanel x:Name="Page">
+    <Panel x:Name="PageHeader" DockPanel.Dock="Top">
+      <StackPanel VerticalAlignment="Top" IsVisible="{Binding !IsRunning}">
         <TextBlock Classes="toolTitle" Text="{Binding Title}" HorizontalAlignment="Center" />
         <!-- Damit man die Einstellungen nicht für die Übung hält -->
         <TextBlock x:Name="SetupHint" Text="{l:Tr practice.setup}" FontSize="15" Opacity="0.7" HorizontalAlignment="Center" />
       </StackPanel>
       <!-- Während der Übung: was geübt wird -->
-      <StackPanel VerticalAlignment="Top" Spacing="2" IsVisible="{Binding IsRunning}">
+      <StackPanel VerticalAlignment="Top" IsVisible="{Binding IsRunning}">
         <TextBlock Classes="toolTitle" Text="{Binding Title}" HorizontalAlignment="Center" />
         <TextBlock x:Name="SummaryText" Text="{Binding Current.Setup.Summary}" FontSize="15" Opacity="0.7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Current.Setup.Summary}" />
       </StackPanel>
@@ -138,14 +201,14 @@
 
     <Panel DockPanel.Dock="Bottom">
       <!-- „Los“ oder, wenn schon ein Durchlauf läuft, „Neu starten“ und „Fortsetzen“; darüber die Zahl der Aufgaben, was noch fehlt oder dass sich die Auswahl geändert hat -->
-      <StackPanel x:Name="StartRow" Margin="0,8,0,8" Spacing="6" IsVisible="{Binding !IsRunning}">
+      <StackPanel x:Name="StartRow" IsVisible="{Binding !IsRunning}">
         <TextBlock x:Name="CountText" Text="{Binding CountText}" FontSize="15" MinHeight="20" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
         <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
-          <Button x:Name="Start" Classes="next accent" Height="56" MinWidth="220" Command="{Binding StartCommand}" IsVisible="{Binding !CanResume}" Content="{l:Tr practice.start}" />
-          <Button x:Name="Restart" Classes="next" Height="56" MinWidth="170" Padding="12,0" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}" IsVisible="{Binding CanResume}">
+          <Button x:Name="Start" Classes="next accent" MinWidth="220" Command="{Binding StartCommand}" IsVisible="{Binding !CanResume}" Content="{l:Tr practice.start}" />
+          <Button x:Name="Restart" Classes="next" MinWidth="170" Padding="12,0" Command="{Binding StartCommand}" ToolTip.Tip="{l:Tr practice.restartTip}" IsVisible="{Binding CanResume}">
             <TextBlock Text="{l:Tr practice.restart}" FontSize="20" />
           </Button>
-          <Button x:Name="Resume" Classes="next accent" Height="56" MinWidth="220" Padding="12,0" Command="{Binding ResumeCommand}" ToolTip.Tip="{l:Tr practice.resumeTip}" IsVisible="{Binding CanResume}">
+          <Button x:Name="Resume" Classes="next accent" MinWidth="220" Padding="12,0" Command="{Binding ResumeCommand}" ToolTip.Tip="{l:Tr practice.resumeTip}" IsVisible="{Binding CanResume}">
             <StackPanel>
               <TextBlock Text="{l:Tr practice.resume}" FontSize="20" HorizontalAlignment="Center" />
               <TextBlock x:Name="ResumeText" Text="{Binding ResumeText}" FontSize="14" Opacity="0.85" HorizontalAlignment="Center" />
@@ -157,7 +220,7 @@
         Links „Beenden“, rechts „Überspringen“ oder der Sprung zur Aufgabe, die dran ist. Dazwischen steht, die wievielte zu sehen ist, der
         Fortschritt zum Antippen und bei Übungen, die prüfen, das Ergebnis.
       -->
-      <Grid x:Name="RunRow" ColumnDefinitions="Auto,*,Auto" Height="64" Margin="0,12,0,8" IsVisible="{Binding IsRunning}">
+      <Grid x:Name="RunRow" ColumnDefinitions="Auto,*,Auto" Height="64" IsVisible="{Binding IsRunning}">
         <Button x:Name="Quit" Classes="choice" Height="56" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                 Content="{l:Tr practice.quit}" Command="{Binding ChangeSetupCommand}" ToolTip.Tip="{l:Tr practice.quitTip}" />
         <StackPanel x:Name="Status" Grid.Column="1" Margin="20,0" VerticalAlignment="Center">
@@ -205,7 +268,7 @@
       <Panel>
         <!-- Die Seiten der Einstellungen als Tabs, am Rand der Karte Pfeile zum Blättern; sie bleiben beim Scrollen stehen -->
         <DockPanel IsVisible="{Binding !IsRunning}">
-          <Grid x:Name="Tabs" DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,-8,0,12">
+          <Grid x:Name="Tabs" DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto">
             <Button x:Name="PreviousStep" Classes="flat turn small" Command="{Binding PreviousStepCommand}" Click="OnStepClick"
                     AutomationProperties.Name="{l:Tr practice.previousTab}" ToolTip.Tip="{l:Tr practice.previousTab}">
               <PathIcon Data="{StaticResource ChevronIcon}">
@@ -235,7 +298,7 @@
         <!-- Die Pfeile liegen über der Übung und nehmen ihr keine Breite; die Aufgabe lässt ihnen Platz -->
         <DockPanel IsVisible="{Binding IsRunning}">
         <!-- Rechts unten „Automatisch weiter“; links daneben läuft nach der Antwort die Linie leer, bis es von selbst weitergeht -->
-        <Grid x:Name="AutoAdvanceRow" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="20,4,20,-12" IsVisible="{Binding ShowsTally}">
+        <Grid x:Name="AutoAdvanceRow" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding ShowsTally}">
           <pr:CountdownLine x:Name="Countdown" Height="4" Margin="0,0,16,0" VerticalAlignment="Center" Remaining="{Binding Countdown}"
                             Brush="{DynamicResource SystemControlHighlightAccentBrush}" />
           <TextBlock Grid.Column="1" Text="{l:Tr practice.autoAdvanceLabel}" FontSize="17" Opacity="0.75" Margin="0,0,10,0" VerticalAlignment="Center" />

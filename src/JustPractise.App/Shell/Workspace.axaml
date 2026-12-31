@@ -166,7 +166,7 @@
           <Border x:Name="PlayerCard" Classes="card player" Classes.expanded="{Binding Strips.Player.IsExpanded}" Classes.alone="{Binding !Strips.Player.CanCollapse}">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
               <PathIcon Classes="kind" Data="{StaticResource PlayerIcon}" ToolTip.Tip="{l:Tr player.title}" />
-              <p:PlayerView Grid.Column="1" DataContext="{Binding Shell.Player}"
+              <p:PlayerView Grid.Column="1" DataContext="{Binding Shell.Player}" SharedHeight="{Binding #Main.Bounds.Height}"
                             IsReduced="{Binding !$parent[shell:Workspace].((shell:NewMainWindowViewModel)DataContext).Strips.Player.IsExpanded}" />
               <Button x:Name="PlayerExpand" Grid.Column="2" Classes="flat tool resize" Command="{Binding Strips.Player.ToggleExpandedCommand}">
                 <Panel>

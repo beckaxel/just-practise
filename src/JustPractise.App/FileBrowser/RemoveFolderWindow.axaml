@@ -1,10 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:JustPractise.App.Controls"
         xmlns:l="using:JustPractise.App.Localization"
         x:Class="JustPractise.App.FileBrowser.RemoveFolderWindow"
         Title="{l:Tr removeFolder.title}"
         Width="480" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
+  <c:DisplayScaler>
   <StackPanel Margin="24" Spacing="16">
     <TextBlock x:Name="Question" FontSize="16" TextWrapping="Wrap" />
     <TextBlock Text="{l:Tr removeFolder.filesStay}" FontSize="15" Opacity="0.75" TextWrapping="Wrap" />
@@ -23,4 +25,5 @@
       <Button Classes="accent" Content="{l:Tr removeFolder.remove}" MinWidth="110" MinHeight="44" Click="OnRemove" />
     </StackPanel>
   </StackPanel>
+  </c:DisplayScaler>
 </Window>

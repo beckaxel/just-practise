@@ -51,6 +51,12 @@ public sealed record DeviceMemory
     /// </summary>
     public double? MasterVolumeDb { get; init; }
 
+    /// <summary>
+    /// Wie groß die App alles zeigt, in Prozent und zusätzlich zur Skalierung des Systems; <c>null</c> für 100. Welche
+    /// Werte es gibt, steht in <see cref="DisplayPercents"/>.
+    /// </summary>
+    public int? DisplayPercent { get; init; }
+
     /// <summary>Der Entwickler-Modus zeigt Angaben für die Fehlersuche, z. B. verspätete Audio-Callbacks.</summary>
     public DeveloperSettings Developer { get; init; } = DeveloperSettings.Default;
 
@@ -77,6 +83,15 @@ public sealed record DeviceMemory
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Die Anzeigegrößen zur Wahl; kleiner wären Knöpfe mit dem Finger nicht mehr sicher zu treffen.</summary>
+    public static IReadOnlyList<int> DisplayPercents { get; } = [70, 80, 90, 100, 110, 120, 130];
+
+    /// <summary>Die geltende Anzeigegröße; ein Wert, den es nicht gibt, zählt als 100.</summary>
+    [JsonIgnore]
+    public int EffectiveDisplayPercent => DisplayPercent is { } percent && DisplayPercents.Contains(percent) ? percent : 100;
+
+    public DeviceMemory WithDisplayPercent(int percent) => this with { DisplayPercent = percent == 100 ? null : percent };
 
     /// <summary>Musikordner und Bibliothek eines Instruments; <c>null</c> für das Hauptinstrument.</summary>
     public InstrumentLibrary LibraryFor(string? instrument) => instrument is null

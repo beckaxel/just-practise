@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="using:JustPractise.App.Shell"
+        xmlns:c="using:JustPractise.App.Controls"
         xmlns:l="using:JustPractise.App.Localization"
         x:Class="JustPractise.App.Shell.AboutWindow"
         x:DataType="shell:AboutViewModel"
@@ -25,6 +26,7 @@
     </Style>
   </Window.Styles>
 
+  <c:DisplayScaler>
   <DockPanel Margin="24,20">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
       <ToggleButton x:Name="ShowLicenses" MinHeight="44" MinWidth="160" FontSize="15" Content="{l:Tr about.showLicenses}" />
@@ -87,4 +89,5 @@
       </ScrollViewer>
     </Panel>
   </DockPanel>
+  </c:DisplayScaler>
 </Window>

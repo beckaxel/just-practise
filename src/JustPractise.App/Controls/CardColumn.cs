@@ -17,7 +17,7 @@ public sealed class CardColumn : Panel
 
     public static readonly StyledProperty<double> ViewportHeightProperty = AvaloniaProperty.Register<CardColumn, double>(nameof(ViewportHeight));
 
-    public const double MinFillHeight = 280;
+    public const double MinFillHeight = 240;
 
     static CardColumn() => AffectsMeasure<CardColumn>(FillerProperty, ViewportHeightProperty);
 

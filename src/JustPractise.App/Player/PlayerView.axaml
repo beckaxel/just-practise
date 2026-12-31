@@ -27,6 +27,7 @@
       <Setter Property="Height" Value="32" />
     </Style>
     <Style Selector="p|WaveformControl">
+      <Setter Property="MinHeight" Value="150" />
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="WaveBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
       <Setter Property="MarkerBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
@@ -34,6 +35,7 @@
       <Setter Property="PositionBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="p|SectionBar">
+      <Setter Property="Height" Value="52" />
       <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="HandleBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
@@ -80,6 +82,44 @@
     <Style Selector="p|PlayerView.reduced Button.transport.main"><Setter Property="Width" Value="72" /></Style>
     <Style Selector="p|PlayerView.reduced Grid#Levels"><Setter Property="RowSpacing" Value="4" /></Style>
     <Style Selector="p|PlayerView.reduced.narrow Grid#Levels"><Setter Property="Margin" Value="0,8,0,0" /></Style>
+    <!--
+      Bei wenig Höhe gehört sie der Wellenform: die Knöpfe niedriger, darüber die Zeiten, Tempo und Lautstärke daneben,
+      solange die Breite reicht. Ganz niedrig ist auch der Titel klein und ohne Dateiname, wie reduziert.
+    -->
+    <Style Selector="TextBlock#Times"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.low TextBlock#Times"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="p|PlayerView.low Grid#WaveTimes"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.low Grid#Controls"><Setter Property="RowSpacing" Value="10" /></Style>
+    <Style Selector="p|PlayerView.low Button.transport">
+      <Setter Property="Width" Value="56" />
+      <Setter Property="Height" Value="52" />
+    </Style>
+    <Style Selector="p|PlayerView.low Button.transport.main"><Setter Property="Width" Value="72" /></Style>
+    <Style Selector="p|PlayerView.low Grid#Levels">
+      <Setter Property="RowSpacing" Value="4" />
+      <Setter Property="ColumnSpacing" Value="10" />
+    </Style>
+    <Style Selector="p|PlayerView.low:not(.narrow) Grid#Levels"><Setter Property="Margin" Value="20,0,0,0" /></Style>
+    <Style Selector="p|PlayerView.low p|WaveformControl"><Setter Property="MinHeight" Value="60" /></Style>
+    <Style Selector="p|PlayerView.lowest TextBlock#Title">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="p|PlayerView.lowest TextBlock#FileName"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.lowest p|KeyTempoView#KeyTempo">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="p|PlayerView.lowest p|SectionBar"><Setter Property="Height" Value="44" /></Style>
+    <Style Selector="p|PlayerView.lowest Grid#Controls"><Setter Property="RowSpacing" Value="6" /></Style>
+    <Style Selector="p|PlayerView.lowest Grid#Body"><Setter Property="RowSpacing" Value="4" /></Style>
+    <!-- Reduziert und ganz niedrig: nur Titel, Knöpfe und daneben der Fortschritt; der Platz gehört dem aufgeklappten Werkzeug -->
+    <Style Selector="p|PlayerView.reduced TextBlock#Times"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.reduced.lowest Grid#Levels"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="p|PlayerView.reduced.lowest Grid#Reduced">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="296,0,0,0" />
+    </Style>
     <Style Selector="p|PlayerView.reduced TextBlock#Empty"><Setter Property="FontSize" Value="20" /></Style>
     <Style Selector="TextBlock#Empty"><Setter Property="FontSize" Value="28" /></Style>
     <Style Selector="TextBlock.label">
@@ -124,17 +164,17 @@
         <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Sie nimmt die übrige Höhe. Darunter die
              Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker
              mit Lupe. Davor über beide ein schmaler Knopf ohne Beschriftung, der das ganze Stück wählt. -->
-        <Grid x:Name="Wave" IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="*,52,Auto" ColumnSpacing="6" RowSpacing="6">
+        <Grid x:Name="Wave" IsEnabled="{Binding IsReady}" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto,Auto" ColumnSpacing="6" RowSpacing="6">
           <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="20" MinWidth="0" Padding="0" CornerRadius="0"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   Classes.accent="{Binding IsWholePieceSelected}"
                   Command="{Binding SelectWholePieceCommand}" ToolTip.Tip="{l:Tr player.wholePieceTip}" />
-          <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1" MinHeight="150"
+          <p:WaveformControl x:Name="Waveform" Grid.Row="0" Grid.Column="1"
                              Peaks="{Binding Waveform}" Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}"
                              Sections="{Binding Sections}" SelectedMarker="{Binding SelectedMarker}" MagnifierStart="{Binding MagnifierStart}" />
           <p:SectionBar x:Name="Bar" Grid.Row="1" Grid.Column="1"
                         Sections="{Binding Sections}" Duration="{Binding DurationSeconds}" SelectedMarker="{Binding SelectedMarker}" />
-          <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*">
+          <Grid x:Name="WaveTimes" Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*">
             <TextBlock Grid.Column="0" Text="{Binding PositionText}" FontSize="20" Opacity="0.8" />
             <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="20" Opacity="0.8" HorizontalAlignment="Right" />
           </Grid>
@@ -142,7 +182,11 @@
 
         <!-- Links zum Anfang und Abspielen, dazu Loop und Übemarker; rechts daneben Tempo und Lautstärke, in schmalen Fenstern darunter -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding IsReady}">
-          <StackPanel x:Name="Transport" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Left" VerticalAlignment="Center">
+          <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="6">
+          <TextBlock x:Name="Times" FontSize="17" Opacity="0.8">
+            <Run Text="{Binding PositionText, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding DurationText, Mode=OneWay}" />
+          </TextBlock>
+          <StackPanel x:Name="Transport" Orientation="Horizontal" Spacing="12">
             <Button Classes="transport" Command="{Binding ToStartCommand}" ToolTip.Tip="{l:Tr player.toStart}">
               <PathIcon Data="{StaticResource ToStartIcon}" />
             </Button>
@@ -167,6 +211,7 @@
                 <PathIcon Data="{StaticResource DeleteMarkerIcon}" />
               </Button>
             </Panel>
+          </StackPanel>
           </StackPanel>
 
           <!-- Tempo und Lautstärke untereinander, mit Beschriftung; ein Tipp auf den Wert setzt zurück -->

@@ -37,6 +37,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UpdatesViewModel updates,
         DeveloperMode developer,
         ThemeChoice theme,
+        DisplaySize displaySize,
         TimerAlarmViewModel timerAlarm,
         MetronomeViewModel metronome,
         TunerViewModel tuner,
@@ -54,6 +55,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Updates = updates;
         Developer = developer;
         Theme = theme;
+        DisplaySize = displaySize;
         TimerAlarm = timerAlarm;
         Metronome = metronome;
         Tuner = tuner;
@@ -84,6 +86,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Hell, dunkel oder wie das System.</summary>
     public ThemeChoice Theme { get; }
 
+    /// <summary>Wie groß die App alles zeigt; nur in der neuen Oberfläche.</summary>
+    public DisplaySize DisplaySize { get; }
+
     /// <summary>Der Klang des Übetimers.</summary>
     public TimerAlarmViewModel TimerAlarm { get; }
 
@@ -108,7 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Die Werkzeuge der neuen Oberfläche: ob und wo sie zu sehen sind.</summary>
     public ToolStrips Strips { get; }
 
-    /// <summary>Die neue Oberfläche kennt eigene Instrumente und die Lage der Werkzeuge; in der alten fehlt beides.</summary>
+    /// <summary>Die neue Oberfläche kennt eigene Instrumente, die Lage der Werkzeuge und die Anzeigegröße; in der alten fehlt das.</summary>
     public bool IsNewInterface { get; set; }
 
     /// <summary>Das Fenster „Instrumente“ soll sich über dem Einstellungsfenster öffnen.</summary>

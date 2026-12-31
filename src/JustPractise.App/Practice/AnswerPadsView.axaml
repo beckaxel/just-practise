@@ -18,7 +18,7 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="pr:NoteNameKey">
-          <Button Classes="noteName" Margin="3" Content="{Binding Label}" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
+          <Button Classes="noteName" Content="{Binding Label}" Classes.correct="{Binding IsCorrect}" Classes.wrong="{Binding IsWrong}"
                   Command="{Binding TapCommand}" CommandParameter="{Binding Note}" />
         </DataTemplate>
       </ItemsControl.ItemTemplate>

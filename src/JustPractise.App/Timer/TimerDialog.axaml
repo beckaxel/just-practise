@@ -9,6 +9,7 @@
         Icon="/Assets/icon.png"
         Width="460" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
+  <c:DisplayScaler>
   <StackPanel Margin="20" Spacing="16">
     <TextBlock Classes="toolTitle" Text="{l:Tr timer.howLong}" />
     <!-- 1 bis 60 wie TimerViewModel.MinMinutes/MaxMinutes -->
@@ -25,4 +26,5 @@
               IsEnabled="{Binding CanStart}" />
     </StackPanel>
   </StackPanel>
+  </c:DisplayScaler>
 </Window>

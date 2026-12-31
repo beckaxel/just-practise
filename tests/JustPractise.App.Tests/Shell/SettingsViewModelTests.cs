@@ -60,6 +60,7 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             new UpdatesViewModel(new FakeUpdateService(), _translator),
             new DeveloperMode(_memory),
             new ThemeChoice(_settings),
+            new DisplaySize(_memory),
             new TimerAlarmViewModel(timer, new Timer.FakeAlarm(), _settings, scope, picker, time),
             metronome,
             tuner,

@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using JustPractise.App.Controls;
 using JustPractise.App.FileBrowser;
 using JustPractise.App.Localization;
 using JustPractise.App.Shell;
@@ -50,7 +51,13 @@ public sealed partial class App : Application
                 }
             };
 
-            desktop.MainWindow = desktop.Args?.Contains(NewMainWindow.Argument) == true
+            var isNewInterface = desktop.Args?.Contains(NewMainWindow.Argument) == true;
+            if (isNewInterface)
+            {
+                UseDisplaySize(_services.GetRequiredService<DisplaySize>()); // vor dem ersten Fenster, damit es gleich die richtige Größe hat
+            }
+
+            desktop.MainWindow = isNewInterface
                 ? _services.GetRequiredService<NewMainWindow>()
                 : _services.GetRequiredService<MainWindow>();
             StartupProbe.Mark("window");
@@ -80,6 +87,15 @@ public sealed partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Alle Fenster und Popups folgen der Anzeigegröße, auch wenn sie schon offen sind.</summary>
+    public void UseDisplaySize(DisplaySize size)
+    {
+        ArgumentNullException.ThrowIfNull(size);
+        DisplayScaler.ScalePopups();
+        Resources[DisplayScaler.ResourceKey] = size.Scale;
+        size.PropertyChanged += (_, _) => Resources[DisplayScaler.ResourceKey] = size.Scale;
     }
 
     private static void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
