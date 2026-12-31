@@ -88,10 +88,9 @@
         </Button>
       </Border>
     </Panel>
-    <Panel Grid.Column="1">
-      <GridSplitter x:Name="Splitter" Classes="pane" ResizeDirection="Columns"
-                    IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
-    </Panel>
+    <!-- Direkt im Grid: In einem anderen Panel fände der Trenner die Spalten nicht und ließe sich nicht ziehen -->
+    <GridSplitter Grid.Column="1" x:Name="Splitter" Classes="pane" ResizeDirection="Columns"
+                  IsVisible="{Binding !Shell.LibraryPane.IsCollapsed}" ToolTip.Tip="{l:Tr layout.resize}" />
 
     <!--
       Alle Karten untereinander; die aufgeklappte nimmt die Höhe, die die anderen übrig lassen (CardColumn). Reicht sie

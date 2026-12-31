@@ -9,6 +9,9 @@ namespace JustPractise.App.Shell;
 /// </summary>
 public sealed partial class Workspace : UserControl
 {
+    /// <summary>So breit bleiben Trenner und rechter Bereich mindestens; schmaler passen Player und Übung nicht mehr.</summary>
+    private const double MinMainWidth = 556;
+
     public Workspace()
     {
         InitializeComponent();
@@ -17,7 +20,7 @@ public sealed partial class Workspace : UserControl
         {
             if (DataContext is NewMainWindowViewModel { Strips: var strips } viewModel)
             {
-                LibraryColumn.Attach(viewModel.Shell.LibraryPane, Body.ColumnDefinitions[0], Splitter);
+                LibraryColumn.Attach(viewModel.Shell.LibraryPane, Body.ColumnDefinitions[0], Splitter, Body, MinMainWidth);
                 foreach (var (strip, _) in Tools(strips))
                 {
                     strip.PropertyChanged += (_, e) =>
