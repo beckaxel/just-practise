@@ -275,7 +275,7 @@ public sealed class StaffInput : Control
         foreach (var column in notes.GroupBy(item => item.Column))
         {
             paint.Chord(
-                [.. column.Select(item => (item.Note with { Step = item.Note.Step + Shift }, Brush(item.Mark) ?? brush))],
+                [.. column.Select(item => (item.Note.Step + Shift, item.Note.Alter == 0 ? (int?)null : item.Note.Alter, Brush(item.Mark) ?? brush))],
                 ColumnX[Math.Clamp(column.Key, 0, ColumnX.Length - 1)]);
         }
     }

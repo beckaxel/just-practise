@@ -41,7 +41,7 @@ public readonly record struct WrittenNote(int Step, int Alter)
     private static int Mod(int value, int modulus) => ((value % modulus) + modulus) % modulus;
 }
 
-/// <summary>Schreibt eine Tonleiter mit ihren Tönen aus, im Violinschlüssel.</summary>
+/// <summary>Schreibt eine Tonleiter mit ihren Tönen aus, ohne Angabe im Violinschlüssel.</summary>
 public static class ScaleNotes
 {
     /// <summary>Der Violinschlüssel ohne Hilfslinien: von D4 unter der untersten bis G5 über der obersten Linie.</summary>
@@ -65,17 +65,19 @@ public static class ScaleNotes
         int octaves,
         MelodicMinorDown melodicDown = MelodicMinorDown.Natural,
         ScaleMotion motion = ScaleMotion.Steps,
-        NoteRange? range = null)
+        NoteRange? range = null,
+        Clef clef = Clef.Treble)
     {
+        var (shift, above) = Place(clef);
         octaves = Math.Clamp(octaves, 1, 2);
         IReadOnlyList<WrittenNote>? best = null;
         var bestCost = (Outside: true, Lines: int.MaxValue);
-        for (var octave = 3; octave <= 5; octave++)
+        for (var octave = clef == Clef.Treble ? 3 : 2; octave <= 5; octave++)
         {
             var notes = Build(root, kind, octaves, melodicDown, motion, (7 * octave) + root.Letter);
             var (lowest, highest) = Ends(notes);
-            var outside = range is { } holds && (lowest < LowestWritten || !holds.Holds(lowest, highest));
-            var cost = (Outside: outside, Lines: notes.Sum(note => LedgerLines(note.Step)));
+            var outside = range is { } holds && ((clef == Clef.Treble && lowest < LowestWritten) || !holds.Holds(lowest - above, highest - above));
+            var cost = (Outside: outside, Lines: notes.Sum(note => LedgerLines(note.Step + shift)));
             if (best is null || cost.CompareTo(bestCost) < 0)
             {
                 best = notes;
@@ -92,10 +94,7 @@ public static class ScaleNotes
     /// </summary>
     public static IReadOnlyList<WrittenNote> Up(SpelledNote root, ScaleKind kind, Clef clef, NoteRange? range = null)
     {
-        var shift = Clefs.MiddleStep(Clef.Treble) - Clefs.MiddleStep(clef);
-
-        // Im Bass- und im Tenorschlüssel zählen die Töne eine Oktave höher, als sie im Tonumfang stehen.
-        var above = clef is Clef.Bass or Clef.Tenor ? 12 : 0;
+        var (shift, above) = Place(clef);
         IReadOnlyList<WrittenNote>? best = null;
         var bestCost = (Outside: true, Lines: int.MaxValue);
         for (var octave = 2; octave <= 5; octave++)
@@ -115,6 +114,13 @@ public static class ScaleNotes
 
         return best!;
     }
+
+    /// <summary>
+    /// Um wie viele Stufen die Noten eines Schlüssels höher stehen als im Violinschlüssel, und um wie viele Halbtöne sie
+    /// höher zählen, als sie im Tonumfang stehen: im Bass- und im Tenorschlüssel eine Oktave.
+    /// </summary>
+    private static (int Shift, int Above) Place(Clef clef) =>
+        (Clefs.MiddleStep(Clef.Treble) - Clefs.MiddleStep(clef), clef is Clef.Bass or Clef.Tenor ? 12 : 0);
 
     /// <summary>
     /// Ob die Tonleiter mit allen Tönen der Bewegung in den Tonumfang passt. Die Oktavlage zählt nicht, denn Noten für

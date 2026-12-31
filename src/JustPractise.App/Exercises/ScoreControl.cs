@@ -9,7 +9,7 @@ using static JustPractise.App.Exercises.Staff;
 namespace JustPractise.App.Exercises;
 
 /// <summary>
-/// Zeichnet eine Tonleiter im Rhythmus als Noten im Violinschlüssel: Zeilen mit Schlüssel und Vorzeichnung, in der
+/// Zeichnet eine Tonleiter im Rhythmus als Noten: Zeilen mit Schlüssel und Vorzeichnung, in der
 /// ersten der 4/4-Takt, Takte mit Noten, Pausen, Vorzeichen, Hilfslinien, Hälsen, Fähnchen und Balken.
 /// </summary>
 /// <remarks>
@@ -32,6 +32,21 @@ public sealed class ScoreControl : Control
     public static readonly StyledProperty<double> FitHeightProperty =
         AvaloniaProperty.Register<ScoreControl, double>(nameof(FitHeight), double.NaN);
 
+    /// <summary>
+    /// Mit dieser Angabe stehen die Noten in höchstens zwei Zeilen, aufwärts und abwärts, und sind bei jeder Tonleiter
+    /// gleich groß: Die Größe richtet sich nur nach dieser Fläche. Lange Zeilen rücken dafür enger zusammen; geht das
+    /// nicht mehr, wird das Control breiter, und man scrollt. Eine unendliche Höhe heißt: Nur die Breite zählt.
+    /// </summary>
+    public static readonly StyledProperty<Size?> TwoLineAreaProperty = AvaloniaProperty.Register<ScoreControl, Size?>(nameof(TwoLineArea));
+
+    public static readonly StyledProperty<Clef> ClefProperty = AvaloniaProperty.Register<ScoreControl, Clef>(nameof(Clef));
+
+    /// <summary>Welche Achtel der Noten gerade dran ist, ab 0; sie wird hinterlegt. <c>null</c>: keine.</summary>
+    public static readonly StyledProperty<int?> PositionProperty = AvaloniaProperty.Register<ScoreControl, int?>(nameof(Position));
+
+    /// <summary>Womit die Note hinterlegt wird, die dran ist.</summary>
+    public static readonly StyledProperty<IBrush?> PositionBrushProperty = AvaloniaProperty.Register<ScoreControl, IBrush?>(nameof(PositionBrush));
+
     /// <summary>Höhe einer Zeile und Platz am Taktanfang, in Zwischenräumen.</summary>
     private const double LineHeight = 12.5;
     private const double AboveMiddle = 6.5;
@@ -41,10 +56,18 @@ public sealed class ScoreControl : Control
     private const double MinSpace = 7;
     private const double MaxSpace = 18;
 
+    /// <summary>In zwei Zeilen: So viele Zwischenräume breit ist die Fläche, solange die Noten dabei lesbar bleiben.</summary>
+    private const double TwoLineWidth = 84;
+    private const double MaxTwoLineSpace = 18;
+
+    /// <summary>So eng dürfen Takte in zwei Zeilen werden; Achtel brauchen Platz für ihr Fähnchen.</summary>
+    private const double Tightest = 0.46;
+    private const double TightestEighths = 0.55;
+
     static ScoreControl()
     {
-        AffectsRender<ScoreControl>(ScoreProperty, ForegroundProperty);
-        AffectsMeasure<ScoreControl>(ScoreProperty, FitHeightProperty);
+        AffectsRender<ScoreControl>(ScoreProperty, ForegroundProperty, ClefProperty, PositionProperty, PositionBrushProperty);
+        AffectsMeasure<ScoreControl>(ScoreProperty, FitHeightProperty, TwoLineAreaProperty);
     }
 
     public ScaleScore? Score
@@ -59,15 +82,106 @@ public sealed class ScoreControl : Control
         set => SetValue(FitHeightProperty, value);
     }
 
+    public Size? TwoLineArea
+    {
+        get => GetValue(TwoLineAreaProperty);
+        set => SetValue(TwoLineAreaProperty, value);
+    }
+
     public IBrush? Foreground
     {
         get => GetValue(ForegroundProperty);
         set => SetValue(ForegroundProperty, value);
     }
 
+    public Clef Clef
+    {
+        get => GetValue(ClefProperty);
+        set => SetValue(ClefProperty, value);
+    }
+
+    public int? Position
+    {
+        get => GetValue(PositionProperty);
+        set => SetValue(PositionProperty, value);
+    }
+
+    public IBrush? PositionBrush
+    {
+        get => GetValue(PositionBrushProperty);
+        set => SetValue(PositionBrushProperty, value);
+    }
+
+    /// <summary>Kommt eine neue Zeile oder in zwei Zeilen ein neuer Takt dran, der nicht ganz zu sehen ist, scrollt er ins Bild.</summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        base.OnPropertyChanged(change);
+        if (change.Property != PositionProperty || Position is not { } position || Score is not { Bars.Count: > 0 } score || Bounds.Width <= 0)
+        {
+            return;
+        }
+
+        var (sp, lines, top) = Layout(score);
+        var old = change.GetOldValue<int?>();
+        var line = LineAt(lines, position);
+        if (TwoLineArea is { } area)
+        {
+            var bar = position / ScaleRhythm.Bar;
+            if (line >= 0 && bar != old / ScaleRhythm.Bar)
+            {
+                var (left, right) = BarSpan(score, lines[line], bar, Bounds.Width / sp, area.Width / sp);
+                var all = lines.Count * LineHeight * sp;
+                this.BringIntoView(all <= area.Height && double.IsFinite(area.Height)
+                    ? new Rect(left * sp, top, (right - left) * sp, all)
+                    : new Rect(left * sp, top + (line * LineHeight * sp), (right - left) * sp, LineHeight * sp));
+            }
+        }
+        else if (line != (old is { } before ? LineAt(lines, before) : -1))
+        {
+            this.BringIntoView(new Rect(0, top + (line * LineHeight * sp), Bounds.Width, LineHeight * sp));
+        }
+    }
+
+    /// <summary>Wo ein Takt steht, möglichst mit dem nächsten, damit man vorauslesen kann; beim ersten mit dem Schlüssel.</summary>
+    private static (double Left, double Right) BarSpan(ScaleScore score, Line line, int bar, double width, double visible)
+    {
+        var widths = BarWidths(score, line, Inner(score, width));
+        var index = bar - line.First;
+        var start = Header(score) + widths.Take(index).Sum();
+        var left = index == 0 ? 0 : start;
+        var right = start + widths[index];
+        var ahead = index + 1 < widths.Length ? right + widths[index + 1] : right;
+        return (left, ahead - left <= visible ? ahead : right);
+    }
+
+    private static int LineAt(List<Line> lines, int position) =>
+        lines.FindIndex(line => position / ScaleRhythm.Bar < line.First + line.Count);
+
+    /// <summary>Wie groß die Noten sind, welche Takte in welcher Zeile stehen und wo die erste beginnt, in Pixeln.</summary>
+    private (double Space, List<Line> Lines, double Top) Layout(ScaleScore score)
+    {
+        var sp = TwoLineArea is { } area ? TwoLineSpace(area) : Space(score, Bounds.Size);
+        var lines = TwoLineArea is null ? Lines(score, Bounds.Width / sp) : TwoLines(score);
+        return (sp, lines, Math.Max(0, (Bounds.Height - (lines.Count * LineHeight * sp)) / 2));
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (Score is not { Bars.Count: > 0 } score || double.IsInfinity(availableSize.Width))
+        if (Score is not { Bars.Count: > 0 } score)
+        {
+            return default;
+        }
+
+        if (TwoLineArea is { } area)
+        {
+            var space = TwoLineSpace(area);
+            var lines = TwoLines(score);
+            var needed = 0.2 + Header(score) + lines.Max(line => Enumerable.Range(line.First, line.Count).Sum(index => TightestWidth(score.Bars[index])));
+            return new Size(Math.Max(area.Width, needed * space), lines.Count * LineHeight * space);
+        }
+
+        if (double.IsInfinity(availableSize.Width))
         {
             return default;
         }
@@ -92,14 +206,11 @@ public sealed class ScoreControl : Control
         }
 
         var brush = Foreground ?? Brushes.Black;
-        var sp = Space(score, Bounds.Size);
-        var width = Bounds.Width / sp;
-        var lines = Lines(score, width);
-        var top = Math.Max(0, (Bounds.Height - (lines.Count * LineHeight * sp)) / 2);
+        var (sp, lines, top) = Layout(score);
         for (var i = 0; i < lines.Count; i++)
         {
             var middle = top + (((i * LineHeight) + AboveMiddle) * sp);
-            DrawLine(context, new StaffPainter(context, brush, sp, middle), score, lines[i], width);
+            DrawLine(context, new StaffPainter(context, brush, sp, middle), score, lines[i], Bounds.Width / sp);
         }
     }
 
@@ -132,8 +243,21 @@ public sealed class ScoreControl : Control
         return up > 16 ? 6 : up > 8 ? 4 : 2;
     }
 
+    private static double TwoLineSpace(Size area) =>
+        Math.Clamp(Math.Floor(2 * Math.Min(area.Width / TwoLineWidth, area.Height / (2 * LineHeight))) / 2, MinSpace, MaxTwoLineSpace);
+
     /// <summary>Eine Zeile: welche Takte darin stehen.</summary>
     private sealed record Line(int First, int Count);
+
+    /// <summary>Eine Zeile aufwärts, eine abwärts.</summary>
+    private static List<Line> TwoLines(ScaleScore score) =>
+        [.. new[] { new Line(0, score.DownBar), new Line(score.DownBar, score.Bars.Count - score.DownBar) }.Where(line => line.Count > 0)];
+
+    private static double TightestWidth(ScoreBar bar)
+    {
+        var accidentals = bar.Events.Sum(AccidentalSpace);
+        return accidentals + ((BarWidth(bar) - accidentals) * (bar.Events.Any(item => item.Length == 1) ? TightestEighths : Tightest));
+    }
 
     /// <summary>
     /// Verteilt die Takte auf Zeilen. Passt die Tonleiter nicht in eine Zeile, beginnt die Abwärtsbewegung immer eine
@@ -182,7 +306,7 @@ public sealed class ScoreControl : Control
     /// <summary>
     /// Wie breit die Takte einer Zeile werden; zusammen füllen sie die Zeile. Wo jeder Takt in ein gleich großes Fach
     /// passt, bekommen alle gleich viel Platz: so stehen die Taktstriche untereinander, wenn Zeilen gleich viele Takte
-    /// haben. Sonst bekommt jeder Platz nach seinem Inhalt.
+    /// haben. Sonst bekommt jeder Platz nach seinem Inhalt, und die Abstände sind in allen gleich eng.
     /// </summary>
     private static double[] BarWidths(ScaleScore score, Line line, double inner)
     {
@@ -193,8 +317,13 @@ public sealed class ScoreControl : Control
             return [.. bars.Select(_ => slot)];
         }
 
-        var natural = bars.Sum(BarWidth);
-        return [.. bars.Select(bar => inner * BarWidth(bar) / natural)];
+        var accidentals = bars.Sum(bar => bar.Events.Sum(AccidentalSpace));
+        var stretch = (inner - accidentals) / (bars.Sum(BarWidth) - accidentals);
+        return [.. bars.Select(bar =>
+        {
+            var fixedWidth = bar.Events.Sum(AccidentalSpace);
+            return fixedWidth + ((BarWidth(bar) - fixedWidth) * stretch);
+        })];
     }
 
     /// <summary>
@@ -223,7 +352,7 @@ public sealed class ScoreControl : Control
         _ => 1.65,
     };
 
-    private static void DrawLine(DrawingContext context, StaffPainter paint, ScaleScore score, Line line, double width)
+    private void DrawLine(DrawingContext context, StaffPainter paint, ScaleScore score, Line line, double width)
     {
         var header = Header(score);
         var end = width - 0.2;
@@ -234,9 +363,10 @@ public sealed class ScoreControl : Control
             context.FillRectangle(paint.Brush, new Rect(0, y - (LineThickness * paint.Sp / 2), end * paint.Sp, LineThickness * paint.Sp));
         }
 
-        paint.Glyph(GClef, 0.6, 32);
+        var (clef, clefLine) = ClefGlyph(Clef);
+        paint.Glyph(clef, 0.6, clefLine);
         var x = 0.6 + 3.2;
-        x = paint.Signature(Clef.Treble, score.Fifths, x);
+        x = paint.Signature(Clef, score.Fifths, x);
 
         if (line.First == 0)
         {
@@ -249,7 +379,7 @@ public sealed class ScoreControl : Control
         for (var n = 0; n < line.Count; n++)
         {
             var index = line.First + n;
-            DrawBar(context, paint, score.Bars[index], right, widths[n]);
+            DrawBar(context, paint, Shifted(score.Bars[index]), right, widths[n], Position - (index * ScaleRhythm.Bar));
             right += widths[n];
             if (index == score.Bars.Count - 1)
             {
@@ -263,11 +393,16 @@ public sealed class ScoreControl : Control
         }
     }
 
+    /// <summary>Gezeichnet wird wie im Violinschlüssel; in anderen Schlüsseln stehen die Noten dafür höher.</summary>
+    private ScoreBar Shifted(ScoreBar bar) => Clef == Clef.Treble
+        ? bar
+        : new ScoreBar([.. bar.Events.Select(item => item.Note is { } note ? item with { Note = note with { Step = note.Step + Shift(Clef) } } : item)]);
+
     /// <summary>
     /// Zeichnet einen Takt ab <paramref name="left"/> in die Breite <paramref name="width"/>: die Abstände wachsen
     /// gleichmäßig, die Vorzeichen bleiben so breit, wie sie sind.
     /// </summary>
-    private static void DrawBar(DrawingContext context, StaffPainter paint, ScoreBar bar, double left, double width)
+    private void DrawBar(DrawingContext context, StaffPainter paint, ScoreBar bar, double left, double width, int? position)
     {
         var accidentals = bar.Events.Sum(AccidentalSpace);
         var stretch = (width - accidentals) / (BarWidth(bar) - accidentals);
@@ -279,6 +414,12 @@ public sealed class ScoreControl : Control
             x += AccidentalSpace(item);
             heads[i] = x;
             x += Advance(item.Length) * stretch;
+            if (position >= item.Start && position < item.Start + item.Length && PositionBrush is { } highlight)
+            {
+                // Hinter der ganzen Zeile, damit man auch hohe und tiefe Noten sofort findet.
+                context.DrawRectangle(
+                    highlight, null, new Rect((heads[i] - 0.7) * paint.Sp, paint.Middle - (5.5 * paint.Sp), (BlackWidth + 1.4) * paint.Sp, 11 * paint.Sp), paint.Sp / 2, paint.Sp / 2);
+            }
         }
 
         for (var i = 0; i < bar.Events.Count; i++)

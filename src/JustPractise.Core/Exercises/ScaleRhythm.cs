@@ -200,7 +200,10 @@ public static class ScaleRhythm
         return CanEnd(position) ? Finish(events, position) : null;
     }
 
-    /// <summary>Stufe 2: ein Takt aus Bausteinen auf den Schlägen, mit mindestens zwei verschiedenen, wenn es geht.</summary>
+    /// <summary>
+    /// Stufe 2: ein Takt aus Bausteinen auf den Schlägen, mit mindestens zwei verschiedenen, wenn es geht. Nur aus Halben und halben Pausen wäre er zu
+    /// träge: Etwas so Kurzes wie ein Viertel ist immer dabei, außer es ist nicht gewählt.
+    /// </summary>
     private static List<Cell>? Pattern(Cell[] cells, Random random)
     {
         var onBeat = cells.Where(cell => cell.Name is "Q" or "EE" or "H" or "q" or "h").ToArray();
@@ -226,8 +229,9 @@ public static class ScaleRhythm
                 continue;
             }
 
-            best ??= bar;
-            if (bar.Select(cell => cell.Name).Distinct().Count() > 1)
+            var lively = bar.Any(cell => cell.Parts.Any(part => part.Length <= 2));
+            best = best is null || (lively && best.TrueForAll(cell => cell.Length > 2)) ? bar : best;
+            if (lively && bar.Select(cell => cell.Name).Distinct().Count() > 1)
             {
                 return bar;
             }

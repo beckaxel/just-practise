@@ -489,4 +489,15 @@ public sealed class ScaleExerciseTests
 
         Assert.Same(settings, settings.WithElements([RhythmElement.HalfRest]));
     }
+
+    [Fact]
+    public void ARepeatedBarNeverHasOnlyHalves()
+    {
+        for (var seed = 0; seed < 500; seed++)
+        {
+            var rhythm = ScaleRhythm.Generate([8, 8], ScaleRhythm.AllElements.ToList(), 2, null, new Random(seed));
+
+            Assert.Contains(rhythm.Where(item => item.Start < ScaleRhythm.Bar), item => item.Length <= 2);
+        }
+    }
 }

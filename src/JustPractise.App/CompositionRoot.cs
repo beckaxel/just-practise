@@ -114,6 +114,7 @@ public static class CompositionRoot
         services.AddSingleton<InstrumentsViewModel>();
         services.AddSingleton<ThemeChoice>();
         services.AddSingleton<DisplaySize>();
+        services.AddSingleton<ScaleTrainer>();
         services.AddSingleton<CircleOfFifthsViewModel>();
         services.AddSingleton<ToolStrips>();
         services.AddSingleton<MidiDevices>();

@@ -109,6 +109,42 @@ public sealed class ToneTests
     }
 
     [Fact]
+    public void AToneCanDampThePreviousOnesWithoutAJump()
+    {
+        var tone = new ToneVoice();
+        var ringing = new float[4800];
+        Array.Fill(ringing, 0.5f);
+        var block = new float[480];
+        tone.Play(ringing);
+        tone.Render(block, 1);
+
+        tone.Play(new float[4800], dampingFrames: 960);
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.Equal(0.5f, block[0]);
+        Assert.Equal(0.25f, block[^1], 2);
+
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.Equal(0.25f, block[0], 2);
+        Assert.Equal(0f, block[^1], 2);
+
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.All(block, value => Assert.Equal(0f, value));
+
+        // Ohne Dämpfung klingt der vorige daneben weiter, auch auf einer Stimme, die schon gedämpft war.
+        for (var i = 0; i < 6; i++)
+        {
+            tone.Play(ringing);
+        }
+
+        Array.Clear(block);
+        tone.Render(block, 1);
+        Assert.All(block, value => Assert.Equal(3f, value, 4));
+    }
+
+    [Fact]
     public void AChordIsNotLouderThanASingleToneMayBe()
     {
         var samples = ToneSound.Create(SampleRate, [ToneSound.Frequency(60), ToneSound.Frequency(64), ToneSound.Frequency(67), ToneSound.Frequency(71)]);

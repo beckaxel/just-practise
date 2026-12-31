@@ -5,9 +5,13 @@ using JustPractise.App.Keys;
 using JustPractise.App.Localization;
 using JustPractise.App.Practice;
 using JustPractise.App.Tests.Exercises;
+using JustPractise.App.Tests.Metronome;
 using JustPractise.App.Tests.Tuner;
+using JustPractise.Audio.Graph;
 using JustPractise.Core.DataFiles;
 using JustPractise.Core.Exercises;
+using JustPractise.Core.Keys;
+using JustPractise.Core.Metronome;
 using JustPractise.Core.Settings;
 using JustPractise.Storage;
 
@@ -20,6 +24,7 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly FakeTones _tones = new();
     private readonly SteppedTime _time = new();
+    private readonly FakeMetronome _metronome = new();
     private readonly RootGeneratorViewModel _cards;
     private readonly ClefChoice _clef;
     private readonly Translator _translator = new(TranslationCatalog.Load(null), "de", CultureInfo.GetCultureInfo("en-US"));
@@ -43,7 +48,8 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     {
         var store = new ExerciseStore(_settings, new InstrumentScope());
         var sound = new ExerciseSound(_settings, store, _memory, _translator, _tones, new FakeMidi(), _time);
-        return new CircleOfFifthsViewModel(_settings, _translator, _cards, sound, _clef, new InstrumentScope(), new Random(3));
+        var trainer = new ScaleTrainer(_settings, _translator, _cards, _clef, new InstrumentScope(), _metronome, _time, new Random(3));
+        return new CircleOfFifthsViewModel(_settings, _translator, _cards, sound, _clef, new InstrumentScope(), trainer, new Random(3));
     }
 
     private static void Choose(CircleOfFifthsViewModel circle, int root, bool minor) =>
@@ -58,7 +64,9 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         Assert.Equal(("C-Dur", "C D E F G A H C"), (circle.TitleText, Names(circle)));
         Assert.Equal(
             [(ChordKind.Major, "C E G C"), (ChordKind.Minor, "C E♭ G C"), (ChordKind.DominantSeventh, "C E G B"), (ChordKind.MajorSeventh, "C E G H")],
-            circle.Chords.Select(chord => (chord.Kind, chord.Notes)));
+            circle.Chords.Take(4).Select(chord => (chord.Kind, chord.Notes)));
+        Assert.Equal(12, circle.Chords.Count);
+        Assert.All(circle.Chords, chord => Assert.Equal(4, chord.Written.Count));
         Assert.Equal("C", circle.Fields.Single(field => field.IsSelected).Label);
     }
 
@@ -167,6 +175,7 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         var circle = Create();
         Assert.Equal("C-Dur", circle.TitleText);
         Assert.Equal("in E♭ · klingend E♭-Dur", circle.TranspositionText);
+        Assert.Equal("E♭", circle.SoundingRoot);
 
         circle.PlayTogetherCommand.Execute(circle.Chords[0]);
         circle.PlayTogetherCommand.Execute(circle.Chords[2]);
@@ -177,7 +186,7 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     public void ABrokenChordBringsItsTonesOneAfterTheOther()
     {
         var circle = Create();
-        circle.PlayBrokenCommand.Execute(circle.Chords[0]);
+        circle.PlayUpCommand.Execute(circle.Chords[0]);
         Assert.Single(_tones.Played);
         for (var count = 2; count <= 4; count++)
         {
@@ -191,7 +200,7 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         Assert.Equal(_tones.Played.Order(), _tones.Played);
         Assert.Equal(2 * _tones.Played[0], _tones.Played[3], 3);
 
-        circle.PlayBrokenCommand.Execute(circle.Chords[1]);
+        circle.PlayUpCommand.Execute(circle.Chords[1]);
         circle.SwitchOff();
         _time.Advance(TimeSpan.FromSeconds(1));
         circle.Tick();
@@ -202,7 +211,7 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     public void PlaysTheScaleUpwardsOrStopsIt()
     {
         var circle = Create();
-        circle.PlayScaleCommand.Execute(null);
+        circle.PlayScaleUpCommand.Execute(null);
         for (var i = 0; i < 7; i++)
         {
             Assert.True(circle.IsScalePlaying);
@@ -213,10 +222,10 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         Assert.False(circle.IsScalePlaying);
         Assert.Equal([60, 62, 64, 65, 67, 69, 71, 72], _tones.Played.Select(hertz => (int)Math.Round(69 + (12 * Math.Log2(hertz / 440)))));
 
-        circle.PlayScaleCommand.Execute(null);
-        circle.PlayScaleCommand.Execute(null); // hält an
+        circle.PlayScaleUpCommand.Execute(null);
+        circle.StopScaleCommand.Execute(null);
         Assert.False(circle.IsScalePlaying);
-        circle.PlayScaleCommand.Execute(null);
+        circle.PlayScaleUpCommand.Execute(null);
         circle.ForwardCommand.Execute(null); // jetzt steht eine andere Tonleiter da
         Assert.False(circle.IsScalePlaying);
         _time.Advance(TimeSpan.FromSeconds(1));
@@ -234,5 +243,166 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         Assert.Equal(("G♭-Dur", -6), (circle.TitleText, circle.Staff!.Fifths));
         _clef.Options.Choose((int)Clef.Bass);
         Assert.Equal(Clef.Bass, circle.Staff.Clef);
+    }
+
+    private int[] PlayedNotes() => [.. _tones.Played.Select(hertz => (int)Math.Round(69 + (12 * Math.Log2(hertz / 440))))];
+
+    private void PlayToTheEnd(CircleOfFifthsViewModel circle)
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            _time.Advance(TimeSpan.FromSeconds(1));
+            circle.Tick();
+        }
+    }
+
+    [Fact]
+    public void PlaysScaleAndChordsDownwards()
+    {
+        var circle = Create();
+        circle.PlayScaleDownCommand.Execute(null);
+        Assert.True(circle.IsScalePlaying);
+        PlayToTheEnd(circle);
+        Assert.False(circle.IsScalePlaying);
+        Assert.Equal([72, 71, 69, 67, 65, 64, 62, 60], PlayedNotes());
+        Assert.Equal(_tones.Played, _tones.Alone); // die Töne klingen nicht ineinander
+
+        circle.PlayDownCommand.Execute(circle.Chords[2]);
+        PlayToTheEnd(circle);
+        Assert.Equal([70, 67, 64, 60], PlayedNotes()[8..]);
+        Assert.Equal(8, _tones.Alone.Count); // die des Akkords schon
+    }
+
+    [Fact]
+    public void ShowsAndPlaysTheTriadsOfAllDegrees()
+    {
+        var circle = Create();
+        Assert.Equal(["I", "ii", "iii", "IV", "V", "vi", "vii°"], circle.DegreeChords.Select(chord => chord.Degree));
+        Assert.Equal(["C E G", "D F A", "E G H", "F A C", "G H D", "A C E", "H D F"], circle.DegreeChords.Select(chord => chord.Notes));
+        Assert.False(circle.HasDegreesText);
+
+        circle.PlayTogetherCommand.Execute(circle.DegreeChords[4]);
+        circle.PlayUpCommand.Execute(circle.DegreeChords[6]); // höher als die fünfte Stufe
+        PlayToTheEnd(circle);
+        Assert.Equal([67, 71, 74, 71, 74, 77], PlayedNotes());
+    }
+
+    [Fact]
+    public void SaysWhereTheTriadsComeFromWhenTheScaleHasNone()
+    {
+        var circle = Create();
+        circle.UseKindCommand.Execute(ScaleKind.Blues);
+        Assert.Equal("Stufenakkorde aus c-Moll", circle.DegreesText);
+        Assert.Equal("C E♭ G", circle.DegreeChords[0].Notes);
+    }
+
+    [Fact]
+    public void RemembersTheTabAndStopsTheScaleWhenItChanges()
+    {
+        var circle = Create();
+        Assert.True(circle.IsScaleTab);
+        circle.PlayScaleUpCommand.Execute(null);
+        circle.ShowTabCommand.Execute(CircleTab.Trainer);
+        Assert.False(circle.IsScalePlaying);
+        Assert.True(circle.IsTrainerTab);
+        Assert.True(Create().IsTrainerTab);
+        Choose(circle, 3, minor: false);
+        Assert.Equal("Akkorde auf E♭", circle.RootTabText);
+    }
+
+    private void Beat(CircleOfFifthsViewModel circle, int number, int beats = 4, bool skipped = false)
+    {
+        _metronome.LastBeat = new BeatInfo(number * 24000L, number % beats, skipped);
+        circle.Tick();
+    }
+
+    [Fact]
+    public void TheTrainerWritesTheScaleUpAndDownWithoutRhythm()
+    {
+        var circle = Create();
+        Assert.Equal(4, circle.Trainer.Score!.Bars.Count);
+        Assert.All(circle.Trainer.Score.Bars, bar => Assert.All(bar.Events, item => Assert.Equal(2, item.Length)));
+        Assert.False(circle.Trainer.HasRhythm);
+        Assert.Equal("Schrittweise", circle.Trainer.Motions.CurrentText);
+
+        circle.Trainer.Octaves.Choose(2);
+        circle.Trainer.Levels.Choose(3);
+        Assert.True(circle.Trainer.HasRhythm);
+        var again = Create().Trainer;
+        Assert.Equal(2, again.Octaves.Value);
+        Assert.Equal(3, again.Levels.Value);
+    }
+
+    [Theory]
+    [InlineData(ScaleMotion.Repeated)]
+    [InlineData(ScaleMotion.Thirds)]
+    [InlineData(ScaleMotion.SeventhChords)]
+    public void TheTrainerHasRangeAndRhythmOnlyStepwise(ScaleMotion motion)
+    {
+        var trainer = Create().Trainer;
+        Assert.True(trainer.IsStepwise);
+        trainer.Motions.Choose((int)motion);
+        var plain = trainer.Score!.Bars.Count;
+        trainer.Motions.Choose((int)ScaleMotion.Steps);
+        trainer.Octaves.Choose(2);
+        trainer.Levels.Choose(5);
+
+        trainer.Motions.Choose((int)motion);
+        Assert.False(trainer.IsStepwise);
+        Assert.False(trainer.HasRhythm);
+        Assert.Equal(plain, trainer.Score!.Bars.Count);
+
+        // Zurück bei „Schrittweise“ gilt wieder, was dort eingestellt war.
+        trainer.Motions.Choose((int)ScaleMotion.Steps);
+        Assert.Equal((2, 5), (trainer.Octaves.Value, trainer.Levels.Value));
+    }
+
+    [Fact]
+    public void TheTrainerKeepsItsRhythmWhileTheScaleIsTheSame()
+    {
+        var circle = Create();
+        circle.Trainer.Levels.Choose(5);
+        var before = circle.Trainer.Score!;
+        _clef.Options.Choose((int)Clef.Bass);
+        Assert.Equal(Clef.Bass, circle.Trainer.Clef);
+        Assert.Equal(
+            before.Bars.SelectMany(bar => bar.Events).Select(item => (item.Start, item.Length)),
+            circle.Trainer.Score!.Bars.SelectMany(bar => bar.Events).Select(item => (item.Start, item.Length)));
+        circle.ForwardCommand.Execute(null);
+        Assert.Equal(1, circle.Trainer.Score.Fifths);
+    }
+
+    [Fact]
+    public void TheTrainerFollowsTheMetronomeAndStartsOver()
+    {
+        var circle = Create();
+        circle.ShowTabCommand.Execute(CircleTab.Trainer);
+        _metronome.SetTempo(120);
+        _metronome.SetMeter(Meter.FourFour);
+        circle.Tick();
+        Assert.Null(circle.Trainer.Position);
+
+        _metronome.SetRunning(true);
+        for (var beat = 0; beat < 18; beat++)
+        {
+            Beat(circle, beat);
+            Assert.Equal(2 * (beat % 16), circle.Trainer.Position);
+            _time.Advance(TimeSpan.FromSeconds(0.25));
+            circle.Tick();
+            Assert.Equal((2 * (beat % 16)) + 1, circle.Trainer.Position);
+            _time.Advance(TimeSpan.FromSeconds(0.25));
+        }
+
+        Beat(circle, 18, skipped: true);
+        Assert.Null(circle.Trainer.Position);
+        circle.ForwardCommand.Execute(null); // die neue Tonleiter beginnt mit der nächsten Eins
+        Beat(circle, 19);
+        Assert.Null(circle.Trainer.Position);
+        Beat(circle, 20);
+        Assert.Equal(0, circle.Trainer.Position);
+
+        _metronome.SetRunning(false);
+        circle.Tick();
+        Assert.Null(circle.Trainer.Position);
     }
 }

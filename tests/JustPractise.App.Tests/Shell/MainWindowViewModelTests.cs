@@ -53,6 +53,9 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var timer = new TimerViewModel(TimeProvider.System, _settings);
         var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
         var tools = new ToolArea(_memory, [rootGenerator, tuner, metronome, timer]);
+        var clef = new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator);
+        var trainer = new ScaleTrainer(_settings, translator, rootGenerator, clef, new InstrumentScope(), _metronome, TimeProvider.System);
+        var circle = new CircleOfFifthsViewModel(_settings, translator, rootGenerator, sound, clef, new InstrumentScope(), trainer);
         var pane = new LibraryPane(_memory);
         var exercises = new ExercisesViewModel(
             _memory,
@@ -71,8 +74,8 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings), new DisplaySize(_memory),
                 new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, rootGenerator,
-                new ToolStrips(tuner, new CircleOfFifthsViewModel(_settings, translator, rootGenerator, sound, new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator), new InstrumentScope()), metronome, timer, _memory, _settings),
-                new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator), new JustPractise.App.Practice.AnswerTimeChoice(_settings, translator)),
+                new ToolStrips(tuner, circle, metronome, timer, _memory, _settings),
+                clef, new JustPractise.App.Practice.AnswerTimeChoice(_settings, translator)),
             pane,
             tools,
             new AboutViewModel(translator, new HelpLinks(translator)),

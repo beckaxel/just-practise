@@ -922,10 +922,29 @@
     "forward": "Forward around the circle, clockwise",
     "major": "Major",
     "minor": "Minor",
+    "sounding": "sounding",
     "playScale": "Listen to the scale",
     "playChord": "Listen to {chord}",
     "together": "Together",
-    "broken": "Broken"
+    "up": "Upwards",
+    "down": "Downwards",
+    "stop": "Stop",
+    "trainer": {
+      "tip": "Practise the scale up and down; while the metronome runs, it shows the current note",
+      "range": "Range",
+      "oneOctave": "1 octave",
+      "twoOctaves": "2 octaves",
+      "noRhythm": "Quarters only",
+      "enlarge": "Enlarge the notes to the whole card",
+      "shrink": "Back to the circle",
+      "newRhythm": "New rhythm"
+    },
+    "degreesOf": "Chords in the key of {scale}",
+    "tabs": {
+      "scale": "Scale",
+      "root": "Chords on {root}",
+      "trainer": "Trainer"
+    }
   },
   "strips": {
     "expand": "Expand",

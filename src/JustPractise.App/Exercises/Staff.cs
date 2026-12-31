@@ -83,8 +83,10 @@ internal static class Staff
         return steps.Take(Math.Abs(fifths));
     }
 
-    /// <summary>So breit ist im Akkord eine Spalte versetzter Vorzeichen.</summary>
+    /// <summary>So breit ist im Akkord eine Spalte versetzter einfacher Vorzeichen.</summary>
     public const double AccidentalColumn = 1.2;
+
+    public static double AccidentalWidth(int alter) => alter == -2 ? 1.65 : alter == 0 ? 0.68 : 1.0;
 
     /// <summary>Gezeichnet wird immer wie im Violinschlüssel; um so viele Stufen stehen die Noten eines Schlüssels dafür höher.</summary>
     public static int Shift(Clef clef) => MiddleStep - Clefs.MiddleStep(clef);
@@ -130,6 +132,15 @@ internal sealed class StaffPainter(DrawingContext context, IBrush brush, double 
         }
     }
 
+    /// <summary>Die Linien mit Schlüssel und Vorzeichnung, wie im Quintenzirkel.</summary>
+    public void Header(Clef clef, int fifths, double width)
+    {
+        Lines(width);
+        var (glyph, line) = ClefGlyph(clef);
+        Glyph(glyph, 0.6, line);
+        Signature(clef, fifths, Keys.StaffColumns.ClefWidth);
+    }
+
     /// <summary>Die Vorzeichnung ab <paramref name="x"/>; gibt zurück, wo es danach weitergeht.</summary>
     public double Signature(Clef clef, int fifths, double x)
     {
@@ -146,23 +157,24 @@ internal sealed class StaffPainter(DrawingContext context, IBrush brush, double 
     /// Ganze Noten übereinander wie ein Akkord, mit Vorzeichen und Hilfslinien: Bei einer Sekunde steht die obere Note
     /// rechts neben der unteren, die Vorzeichen stehen von oben nach unten versetzt, wo sie sich sonst berührten.
     /// </summary>
-    /// <param name="chord">die Noten mit ihrer Stufe im gezeichneten System und ihrer Farbe</param>
-    public void Chord(IReadOnlyList<(WrittenNote Note, IBrush Brush)> chord, double x)
+    /// <param name="chord">die Noten mit ihrer Stufe im gezeichneten System, ihrem Vorzeichen (<c>null</c> = keines, 0 = Auflösungszeichen) und ihrer Farbe</param>
+    public void Chord(IReadOnlyList<(int Step, int? Accidental, IBrush Brush)> chord, double x)
     {
-        var sorted = chord.OrderBy(item => item.Note.Step).ToList();
+        var sorted = chord.OrderBy(item => item.Step).ToList();
         var shifted = new bool[sorted.Count];
         for (var i = 1; i < sorted.Count; i++)
         {
-            shifted[i] = sorted[i].Note.Step - sorted[i - 1].Note.Step <= 1 && !shifted[i - 1];
+            shifted[i] = sorted[i].Step - sorted[i - 1].Step <= 1 && !shifted[i - 1];
         }
 
         // Vorzeichen von oben nach unten in die erste Spalte, in der keines näher als sechs Stufen steht.
+        // Eine Spalte ist so breit wie ihr breitestes Vorzeichen; Doppel-Be brauchen mehr Platz.
         var columns = new List<List<int>>();
-        var accidentalX = new double[sorted.Count];
+        var widths = new List<double>();
+        var column = new int[sorted.Count];
         for (var i = sorted.Count - 1; i >= 0; i--)
         {
-            var (step, alter) = sorted[i].Note;
-            if (alter == 0)
+            if (sorted[i] is not (var step, { } alter, _))
             {
                 continue;
             }
@@ -171,30 +183,32 @@ internal sealed class StaffPainter(DrawingContext context, IBrush brush, double 
             if (index < 0)
             {
                 columns.Add([]);
+                widths.Add(AccidentalColumn);
                 index = columns.Count - 1;
             }
 
             columns[index].Add(step);
-            accidentalX[i] = x - 0.35 - (Math.Abs(alter) > 1 ? 1.65 : 1.0) - (index * AccidentalColumn);
+            column[i] = index;
+            widths[index] = Math.Max(widths[index], AccidentalWidth(alter) + AccidentalColumn - 1.0);
         }
 
         for (var i = 0; i < sorted.Count; i++)
         {
-            var (note, color) = sorted[i];
+            var (step, accidental, color) = sorted[i];
             var paint = new StaffPainter(Context, color, Sp, Middle);
-            if (note.Alter != 0)
+            if (accidental is { } alter)
             {
-                paint.Glyph(AccidentalGlyph(note.Alter), accidentalX[i], note.Step);
+                paint.Glyph(AccidentalGlyph(alter), x - 0.35 - AccidentalWidth(alter) - widths.Take(column[i]).Sum(), step);
             }
 
             var head = shifted[i] ? x + WholeWidth - 0.1 : x;
-            paint.Glyph(NoteheadWhole, head, note.Step);
-            for (var s = BottomLine - 2; s >= note.Step; s -= 2)
+            paint.Glyph(NoteheadWhole, head, step);
+            for (var s = BottomLine - 2; s >= step; s -= 2)
             {
                 paint.Ledger(head, WholeWidth, s);
             }
 
-            for (var s = TopLine + 2; s <= note.Step; s += 2)
+            for (var s = TopLine + 2; s <= step; s += 2)
             {
                 paint.Ledger(head, WholeWidth, s);
             }

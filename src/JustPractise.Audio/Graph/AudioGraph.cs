@@ -159,7 +159,7 @@ public sealed class AudioGraph(
             case AudioCommandKind.TonePlay:
                 if (command.Payload is float[] samples)
                 {
-                    _tone.Play(samples);
+                    _tone.Play(samples, command.Second);
                 }
 
                 break;

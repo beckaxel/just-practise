@@ -7,6 +7,9 @@ public interface ITonePlayer
     /// <summary>Spielt Töne dieser Frequenzen in Hz zugleich; was noch klingt, klingt daneben aus.</summary>
     void Play(params IReadOnlyList<double> frequencies);
 
+    /// <summary>Spielt einen Ton und dämpft dabei, was von <see cref="Play"/> noch klingt, wie beim Loslassen einer Klaviertaste.</summary>
+    void PlayAlone(double frequency);
+
     /// <summary>
     /// Schlägt eine Taste an: ein Ton von <paramref name="frequency"/> Hz, der bis <see cref="ReleaseKey"/> klingt.
     /// <paramref name="key"/> ist nur ihr Name, <paramref name="velocity"/> die Anschlagstärke (1 bis 127).

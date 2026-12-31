@@ -4,22 +4,35 @@ using Avalonia.Controls;
 namespace JustPractise.App.Keys;
 
 /// <summary>
-/// Der aufgeklappte Quintenzirkel (Kinder: Zirkel, Knöpfe, Noten und Akkorde). Knöpfe und Noten stehen neben dem Zirkel;
-/// in schmalen Fenstern steht alles untereinander, die Knöpfe zuerst. Der Zirkel nutzt die sichtbare Höhe, wird aber nie so klein, dass man die Felder nicht mehr trifft.
+/// Der aufgeklappte Quintenzirkel (Kinder: Zirkel mit seinen Knöpfen, Tabs mit Noten und Akkorden). Die Tabs stehen neben
+/// dem Zirkel, in schmalen Fenstern darunter. Der Zirkel nutzt die sichtbare Höhe, wird aber nie so klein, dass man die Felder nicht mehr trifft.
+/// Ist er ausgeblendet, gehört die ganze Fläche den Noten.
 /// </summary>
 public sealed class CircleStripPanel : Panel
 {
     public static readonly StyledProperty<double> ViewportHeightProperty = AvaloniaProperty.Register<CircleStripPanel, double>(nameof(ViewportHeight));
+
+    /// <summary>
+    /// Was neben dem Zirkel steht, bekommt nur die sichtbare Höhe und scrollt selbst, was nicht hineinpasst; sonst wird
+    /// es so hoch, wie es ist, und die ganze Karte scrollt.
+    /// </summary>
+    public static readonly StyledProperty<bool> KeepsHeightProperty = AvaloniaProperty.Register<CircleStripPanel, bool>(nameof(KeepsHeight));
+
+    /// <summary>Platz links und rechts vom Zirkel, damit die Knöpfe in seinen Ecken kein Feld verdecken.</summary>
+    public static readonly Thickness CornerRoom = new(12, 0);
 
     private const double MinSide = 290;
     private const double MaxSide = 420;
 
     /// <summary>So viel brauchen Noten und Akkorde neben dem Zirkel mindestens.</summary>
     private const double MinDetails = 360;
-    private const double ColumnGap = 24;
+
+    /// <summary>So hoch sind die Noten ohne den Zirkel mindestens: Einstellungen und eine Zeile.</summary>
+    private const double MinEnlarged = 150;
+    private const double ColumnGap = 16;
     private const double RowGap = 8;
 
-    static CircleStripPanel() => AffectsMeasure<CircleStripPanel>(ViewportHeightProperty);
+    static CircleStripPanel() => AffectsMeasure<CircleStripPanel>(ViewportHeightProperty, KeepsHeightProperty);
 
     public double ViewportHeight
     {
@@ -27,50 +40,65 @@ public sealed class CircleStripPanel : Panel
         set => SetValue(ViewportHeightProperty, value);
     }
 
-    private static bool IsBeside(double width) => width >= MinSide + ColumnGap + MinDetails;
+    public bool KeepsHeight
+    {
+        get => GetValue(KeepsHeightProperty);
+        set => SetValue(KeepsHeightProperty, value);
+    }
+
+    private double VisibleHeight => double.IsFinite(ViewportHeight) ? Math.Max(ViewportHeight, MinSide) : MinSide;
+
+    private static double Corners => CornerRoom.Left + CornerRoom.Right;
+
+    private static bool IsBeside(double width) => width >= MinSide + Corners + ColumnGap + MinDetails;
 
     private double Side(double width) => IsBeside(width)
-        ? Math.Clamp(ViewportHeight, MinSide, Math.Min(MaxSide, width - ColumnGap - MinDetails))
-        : Math.Min(width, MinSide);
+        ? Math.Clamp(ViewportHeight, MinSide, Math.Min(MaxSide, width - Corners - ColumnGap - MinDetails))
+        : Math.Min(width - Corners, MinSide);
 
     private Control Circle => Children[0];
 
-    private Control Buttons => Children[1];
-
-    private Control Details => Children[2];
-
-    /// <summary>So hoch sind Knöpfe und Noten zusammen.</summary>
-    private double ColumnHeight => Buttons.DesiredSize.Height + RowGap + Details.DesiredSize.Height;
+    private Control Details => Children[1];
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var width = double.IsInfinity(availableSize.Width) ? 1000 : availableSize.Width;
+        if (!Circle.IsVisible)
+        {
+            var height = double.IsFinite(ViewportHeight) ? Math.Max(ViewportHeight, MinEnlarged) : MinSide;
+            Details.Measure(new Size(width, height));
+            return new Size(width, height);
+        }
+
         var side = Side(width);
-        var column = new Size(IsBeside(width) ? width - side - ColumnGap : width, double.PositiveInfinity);
-        Circle.Measure(new Size(side, side));
-        Buttons.Measure(column);
-        Details.Measure(column);
-        return new Size(width, IsBeside(width) ? Math.Max(side, ColumnHeight) : side + RowGap + ColumnHeight);
+        Circle.Measure(new Size(side + Corners, side));
+        Details.Measure(new Size(IsBeside(width) ? width - side - Corners - ColumnGap : width, KeepsHeight ? VisibleHeight : double.PositiveInfinity));
+        var details = Details.DesiredSize.Height;
+        return new Size(width, IsBeside(width) ? Math.Max(side, details) : side + RowGap + details);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        if (!Circle.IsVisible)
+        {
+            Details.Arrange(new Rect(finalSize));
+            return finalSize;
+        }
+
         var side = Side(finalSize.Width);
-        var (buttons, details) = (Buttons.DesiredSize.Height, Details.DesiredSize.Height);
+        var details = Details.DesiredSize.Height;
         if (IsBeside(finalSize.Width))
         {
-            // Beides beginnt oben, damit die Knöpfe beim Wechseln der Tonart nicht springen.
-            var top = Math.Max(0, (finalSize.Height - Math.Max(side, ColumnHeight)) / 2);
-            var x = side + ColumnGap;
-            Circle.Arrange(new Rect(0, top, side, side));
-            Buttons.Arrange(new Rect(x, top, finalSize.Width - x, buttons));
-            Details.Arrange(new Rect(x, top + buttons + RowGap, finalSize.Width - x, details));
+            // Beides beginnt oben, damit die Tabs beim Wechseln nicht springen.
+            var top = Math.Max(0, (finalSize.Height - Math.Max(side, details)) / 2);
+            var x = side + Corners + ColumnGap;
+            Circle.Arrange(new Rect(0, top, side + Corners, side));
+            Details.Arrange(new Rect(x, top, finalSize.Width - x, details));
         }
         else
         {
-            Buttons.Arrange(new Rect(0, 0, finalSize.Width, buttons));
-            Circle.Arrange(new Rect((finalSize.Width - side) / 2, buttons + RowGap, side, side));
-            Details.Arrange(new Rect(0, buttons + side + (2 * RowGap), finalSize.Width, details));
+            Circle.Arrange(new Rect((finalSize.Width - side - Corners) / 2, 0, side + Corners, side));
+            Details.Arrange(new Rect(0, side + RowGap, finalSize.Width, details));
         }
 
         return finalSize;

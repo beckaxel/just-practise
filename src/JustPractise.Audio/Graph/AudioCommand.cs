@@ -64,8 +64,12 @@ public readonly record struct AudioCommand(AudioCommandKind Kind, long Number = 
     /// <summary>Spielt den Probeklick, wenn das Metronom steht.</summary>
     public static AudioCommand MetronomePreview() => new(AudioCommandKind.MetronomePreview);
 
-    /// <summary>Spielt einen fertig berechneten Ton (Mono-Samples) der Übungen.</summary>
-    public static AudioCommand TonePlay(float[] samples) => new(AudioCommandKind.TonePlay, Payload: samples);
+    /// <summary>
+    /// Spielt einen fertig berechneten Ton (Mono-Samples) der Übungen. Die vorigen verstummen über
+    /// <paramref name="dampingFrames"/> Frames; bei 0 klingen sie daneben aus.
+    /// </summary>
+    public static AudioCommand TonePlay(float[] samples, int dampingFrames = 0) =>
+        new(AudioCommandKind.TonePlay, Second: dampingFrames, Payload: samples);
 
     /// <summary>Schlägt eine Taste an: ihre Aufnahme, der Vorschub darin je Frame und die Anschlagstärke.</summary>
     public static AudioCommand KeyPress(int key, int velocity, float[] samples, double step) =>

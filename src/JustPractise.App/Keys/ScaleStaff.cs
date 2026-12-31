@@ -45,17 +45,8 @@ public sealed class ScaleStaff : Control
 
     public static readonly StyledProperty<FontFamily> FontFamilyProperty = TextElement.FontFamilyProperty.AddOwner<ScaleStaff>();
 
-    private const double MinSpace = 6;
-    private const double MaxSpace = 10;
-
     /// <summary>Platz über und unter der Mittellinie in Zwischenräumen; mehr nur, wenn eine Note es braucht.</summary>
-    private const double Reach = 4;
-
-    /// <summary>Platz für den Schlüssel, zwischen Vorzeichnung und erster Note und für eine Note samt Vorzeichen.</summary>
-    private const double ClefWidth = 3.8;
-    private const double HeaderGap = 1;
-    private const double EndGap = 1;
-    private const double NarrowestNote = 3.7;
+    private const double Reach = 3.7;
 
     private const double NameSize = 16;
     private const double NameHeight = 22;
@@ -93,7 +84,7 @@ public sealed class ScaleStaff : Control
 
         var width = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         var (above, below) = Extent(scale);
-        return new Size(width, ((above + below) * Space(scale, width)) + NameHeight);
+        return new Size(width, ((above + below) * Columns(scale, width).Space) + NameHeight);
     }
 
     public override void Render(DrawingContext context)
@@ -104,25 +95,18 @@ public sealed class ScaleStaff : Control
         }
 
         var brush = Foreground ?? Brushes.Black;
-        var sp = Space(scale, Bounds.Width);
+        var columns = Columns(scale, Bounds.Width);
+        var sp = columns.Space;
         var (above, below) = Extent(scale);
         var paint = new StaffPainter(context, brush, sp, above * sp);
-        paint.Lines(Bounds.Width);
-        var (clef, line) = ClefGlyph(scale.Clef);
-        paint.Glyph(clef, 0.6, line);
-        paint.Signature(scale.Clef, scale.Fifths, ClefWidth);
+        paint.Header(scale.Clef, scale.Fifths, Bounds.Width);
 
-        var left = Header(scale);
-        var slot = ((Bounds.Width / sp) - left - EndGap) / scale.Notes.Count;
         var face = new Typeface(FontFamily, FontStyle.Normal, FontWeight.SemiBold);
         for (var i = 0; i < scale.Notes.Count; i++)
         {
             var (note, accidental, name) = scale.Notes[i];
             var step = note.Step + Shift(scale.Clef);
-
-            // Der Kopf steht so, dass links auch ein Doppel-Be Platz hat.
-            var x = left + ((slot - NarrowestNote) / 2) + NarrowestNote - WholeWidth;
-            left += slot;
+            var x = columns.HeadX(i);
             if (accidental is { } alter)
             {
                 paint.Glyph(AccidentalGlyph(alter), x - 0.25 - AccidentalWidth(alter), step);
@@ -144,16 +128,7 @@ public sealed class ScaleStaff : Control
         }
     }
 
-    private static double Header(StaffScale scale) => Header(Math.Abs(scale.Fifths));
-
-    private static double Header(int accidentals) => ClefWidth + (accidentals * SignatureAdvance) + HeaderGap;
-
-    /// <summary>In jeder Tonart gleich groß, damit beim Wechseln nichts springt; nur mehr als acht Töne können enger stehen.</summary>
-    private static double Space(StaffScale scale, double width)
-    {
-        var usual = Header(6) + (8 * NarrowestNote);
-        return Math.Clamp(width / (Math.Max(usual, Header(scale) + (scale.Notes.Count * NarrowestNote)) + EndGap), MinSpace, MaxSpace);
-    }
+    private static StaffColumns Columns(StaffScale scale, double width) => StaffColumns.Create(scale.Fifths, scale.Notes.Count, width);
 
     private static (double Above, double Below) Extent(StaffScale scale)
     {
@@ -162,6 +137,4 @@ public sealed class ScaleStaff : Control
             Math.Max(Reach, 0.8 - StepOffset(scale.Notes.Max(item => item.Note.Step) + shift)),
             Math.Max(Reach, 0.8 + StepOffset(scale.Notes.Min(item => item.Note.Step) + shift)));
     }
-
-    private static double AccidentalWidth(int alter) => alter == -2 ? 1.65 : alter == 0 ? 0.68 : 1.0;
 }

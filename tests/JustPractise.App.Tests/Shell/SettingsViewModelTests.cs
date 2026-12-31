@@ -52,7 +52,8 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         var rootGenerator = new RootGeneratorViewModel(_settings, _translator, new Random(1));
         var sound = new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time);
         var clef = new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator);
-        var circle = new CircleOfFifthsViewModel(_settings, _translator, rootGenerator, sound, clef, scope);
+        var circle = new CircleOfFifthsViewModel(_settings, _translator, rootGenerator, sound, clef, scope,
+            new ScaleTrainer(_settings, _translator, rootGenerator, clef, scope, new FakeMetronome(), time));
         return new SettingsViewModel(
             _translator,
             _settings,

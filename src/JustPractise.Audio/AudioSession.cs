@@ -267,8 +267,9 @@ public sealed class AudioSession : IAudioDevice, IDisposable
     /// <summary>
     /// Spielt einen Ton oder einen Akkord der Übungen. Berechnet wird er auf dem aufrufenden Thread und dann behalten: Es gibt nur wenige
     /// verschiedene, und jeder ist groß genug für den Large Object Heap, der nicht bei jedem Anhören wachsen soll.
+    /// Mit <paramref name="alone"/> verstummen die vorigen Töne dabei.
     /// </summary>
-    internal void PlayTones(IReadOnlyList<double> frequencies)
+    internal void PlayTones(IReadOnlyList<double> frequencies, bool alone = false)
     {
         if (frequencies.Count == 0)
         {
@@ -289,7 +290,7 @@ public sealed class AudioSession : IAudioDevice, IDisposable
                 _tones[key] = samples;
             }
 
-            Send(AudioCommand.TonePlay(samples));
+            Send(AudioCommand.TonePlay(samples, alone ? (int)(Tones.ToneVoice.Damping.TotalSeconds * SampleRate) : 0));
         }
     }
 

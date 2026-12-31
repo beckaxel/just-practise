@@ -4,14 +4,32 @@
              x:Class="JustPractise.App.Practice.OptionDropdownView"
              x:DataType="pr:OptionList">
   <UserControl.Resources><pr:IconConverter x:Key="Icon" /></UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Button#Opener">
+      <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style Selector="Button#Opener PathIcon.small">
+      <Setter Property="Margin" Value="10,0,0,0" />
+    </Style>
+    <!-- Schmal, wenn mehrere nebeneinander passen sollen -->
+    <Style Selector="pr|OptionDropdownView.compact Button#Opener">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="pr|OptionDropdownView.compact Button#Opener PathIcon.small">
+      <Setter Property="Margin" Value="6,0,0,0" />
+    </Style>
+  </UserControl.Styles>
   <!-- Ein Dropdown wie das der Vorlagen: Der Knopf zeigt, was gilt -->
-  <Button x:Name="Opener" Classes="choice" Padding="14,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+  <Button x:Name="Opener" Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
     <Button.Flyout>
       <Flyout Placement="BottomEdgeAlignedLeft">
         <ItemsControl ItemsSource="{Binding Options}" MinWidth="240">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="pr:OptionChoice">
-              <Button Classes="flat entry" Click="OnChosen" AutomationProperties.Name="{Binding Title}">
+              <Button Classes="flat entry" Click="OnChosen" IsEnabled="{Binding IsEnabled}" AutomationProperties.Name="{Binding Title}">
                 <Grid ColumnDefinitions="28,Auto,*">
                   <PathIcon Data="{StaticResource CheckIcon}" IsVisible="{Binding IsSelected}" />
                   <PathIcon Grid.Column="1" Width="20" Height="20" Margin="0,0,10,0" Data="{Binding Icon, Converter={StaticResource Icon}}" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -26,7 +44,7 @@
     <Grid ColumnDefinitions="Auto,*,Auto">
       <PathIcon Width="20" Height="20" Margin="0,0,10,0" Data="{Binding CurrentIcon, Converter={StaticResource Icon}}" IsVisible="{Binding CurrentIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <TextBlock Grid.Column="1" Text="{Binding CurrentText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-      <PathIcon Grid.Column="2" Classes="small" Data="{StaticResource ChevronDownIcon}" Margin="10,0,0,0" />
+      <PathIcon Grid.Column="2" Classes="small" Data="{StaticResource ChevronDownIcon}"/>
     </Grid>
   </Button>
 </UserControl>

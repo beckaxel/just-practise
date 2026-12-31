@@ -48,11 +48,11 @@ public sealed record ScaleExercise(
     }
 
     /// <summary>Eine bestimmte Tonart und Tonleiter in einem neuen Rhythmus, der zufällig auch derselbe wie vorher sein darf.</summary>
-    public static ScaleExercise ForTask(ScaleTask task, ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null)
+    public static ScaleExercise ForTask(ScaleTask task, ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null, Clef clef = Clef.Treble)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
-        return Create(task.Root, task.Kind, settings, transposition, flatSixth, rhythm: null, keep: false, random, range);
+        return Create(task.Root, task.Kind, settings, transposition, flatSixth, rhythm: null, keep: false, random, range, clef);
     }
 
     /// <summary>Ob die Tonleiter mit der eingestellten Bewegung über zwei Oktaven in den Tonumfang passt.</summary>
@@ -68,8 +68,8 @@ public sealed record ScaleExercise(
     /// ändert sich nur, wie sie klingt). Der
     /// Rhythmus bleibt, solange die Zahl der Töne gleich ist.
     /// </summary>
-    public ScaleExercise Rewrite(ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null) =>
-        Create(Root, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random, range);
+    public ScaleExercise Rewrite(ScaleExerciseSettings settings, int transposition, bool flatSixth, Random random, NoteRange? range = null, Clef clef = Clef.Treble) =>
+        Create(Root, Kind, settings, transposition, flatSixth, Rhythm, keep: true, random, range, clef);
 
     private static ScaleExercise Create(
         int writtenRoot,
@@ -80,14 +80,15 @@ public sealed record ScaleExercise(
         IReadOnlyList<RhythmEvent>? rhythm,
         bool keep,
         Random random,
-        NoteRange? range = null)
+        NoteRange? range = null,
+        Clef clef = Clef.Treble)
     {
         var written = Mod(writtenRoot);
         var root = ScaleKinds.Root(written, kind, flatSixth);
 
         // Was über zwei Oktaven nicht in den Tonumfang passt, kommt über eine.
         var octaves = settings.EffectiveOctaves > 1 && FitsTwoOctaves(new ScaleTask(written, kind), settings, flatSixth, range) ? 2 : 1;
-        var notes = ScaleNotes.UpAndDown(root, kind, octaves, settings.EffectiveMelodicMinorDown, settings.EffectiveMotion, range);
+        var notes = ScaleNotes.UpAndDown(root, kind, octaves, settings.EffectiveMelodicMinorDown, settings.EffectiveMotion, range, clef);
         var fits = rhythm is not null && rhythm.Count(item => !item.IsRest) == notes.Count;
         var events = keep && fits
             ? rhythm!

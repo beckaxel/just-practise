@@ -14,13 +14,20 @@ public sealed class ChordStaff : Control
     public static readonly StyledProperty<IReadOnlyList<WrittenNote>?> NotesProperty =
         AvaloniaProperty.Register<ChordStaff, IReadOnlyList<WrittenNote>?>(nameof(Notes));
 
+    /// <summary>Alle Noten der Akkorde daneben: Für die höchste ist überall Platz, damit die Notensysteme auf einer Höhe stehen.</summary>
+    public static readonly StyledProperty<IReadOnlyList<WrittenNote>?> RowProperty =
+        AvaloniaProperty.Register<ChordStaff, IReadOnlyList<WrittenNote>?>(nameof(Row));
+
     public static readonly StyledProperty<Clef> ClefProperty = AvaloniaProperty.Register<ChordStaff, Clef>(nameof(Clef));
 
     public static readonly StyledProperty<IBrush?> ForegroundProperty = TextElement.ForegroundProperty.AddOwner<ChordStaff>();
 
-    /// <summary>Alle Maße in Zwischenräumen; vor den Noten ist Platz für drei Spalten Vorzeichen.</summary>
-    private const double SpacesWide = 11.4;
-    private const double NoteX = 8.4;
+    /// <summary>Alle Maße in Zwischenräumen; vor den Noten ist Platz für vier Spalten Vorzeichen.</summary>
+    private const double SpacesWide = 12.6;
+    private const double NoteX = 9.6;
+
+    /// <summary>So weit rücken die Noten nach links, wenn bei einer Sekunde ein Kopf rechts daneben steht.</summary>
+    private const double SecondRoom = 0.8;
     private const double MinSpace = 6.5;
     private const double MaxSpace = 8;
 
@@ -29,14 +36,20 @@ public sealed class ChordStaff : Control
 
     static ChordStaff()
     {
-        AffectsRender<ChordStaff>(NotesProperty, ClefProperty, ForegroundProperty);
-        AffectsMeasure<ChordStaff>(NotesProperty, ClefProperty);
+        AffectsRender<ChordStaff>(NotesProperty, RowProperty, ClefProperty, ForegroundProperty);
+        AffectsMeasure<ChordStaff>(NotesProperty, RowProperty, ClefProperty);
     }
 
     public IReadOnlyList<WrittenNote>? Notes
     {
         get => GetValue(NotesProperty);
         set => SetValue(NotesProperty, value);
+    }
+
+    public IReadOnlyList<WrittenNote>? Row
+    {
+        get => GetValue(RowProperty);
+        set => SetValue(RowProperty, value);
     }
 
     public Clef Clef
@@ -52,7 +65,7 @@ public sealed class ChordStaff : Control
     }
 
     /// <summary>Ein ♭ ragt weiter über seine Note hinaus als der Kopf.</summary>
-    private double Above => (Notes ?? [])
+    private double Above => (Row ?? Notes ?? [])
         .Select(note => (note.Alter == 0 ? 0.6 : 1.8) - StepOffset(note.Step + Shift(Clef)))
         .Append(Reach)
         .Max();
@@ -73,6 +86,8 @@ public sealed class ChordStaff : Control
         paint.Lines(Bounds.Width);
         var (clef, line) = ClefGlyph(Clef);
         paint.Glyph(clef, 0.4, line);
-        paint.Chord([.. (Notes ?? []).Select(note => (note with { Step = note.Step + Shift(Clef) }, brush))], NoteX);
+        var steps = (Notes ?? []).Select(note => note.Step).Order().ToList();
+        var hasSecond = steps.Zip(steps.Skip(1)).Any(pair => pair.Second - pair.First <= 1);
+        paint.Chord([.. (Notes ?? []).Select(note => (note.Step + Shift(Clef), note.Alter == 0 ? (int?)null : note.Alter, brush))], hasSecond ? NoteX - SecondRoom : NoteX);
     }
 }

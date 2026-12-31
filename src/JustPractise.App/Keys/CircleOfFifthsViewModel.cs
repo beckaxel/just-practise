@@ -81,23 +81,38 @@ public sealed partial class ScaleGroup(string titleKey, IEnumerable<ScaleEntry> 
     public partial string Title { get; set; } = "";
 }
 
-/// <summary>Ein Akkord auf dem Grundton: Symbol, Noten und Tonnamen.</summary>
+/// <summary>Ein Akkord: Symbol, Noten und Tonnamen.</summary>
 /// <param name="Notes">die Tonnamen von unten nach oben, z. B. „C E G B“</param>
 /// <param name="Tip">z. B. „C7 anhören“</param>
-public sealed record ChordCard(ChordKind Kind, string Root, IReadOnlyList<WrittenNote> Written, Clef Clef, string Notes, string Tip)
+/// <param name="Tonic">der Grundton der Tonleiter, als MIDI-Nummer wie geschrieben</param>
+/// <param name="Degree">die Stufe, z. B. „ii“; bei den Akkorden auf dem Grundton leer</param>
+public sealed record ChordCard(
+    ChordKind Kind, string Root, IReadOnlyList<WrittenNote> Written, Clef Clef, string Notes, string Tip, int Tonic, string Degree = "")
 {
-    /// <summary>Die Töne als Halbtöne über dem Grundton.</summary>
-    public IReadOnlyList<int> Semitones { get; } = [.. Written.Select(note => note.Midi - Written[0].Midi)];
+    /// <summary>Die Noten aller Akkorde auf dem Grundton; bei den Stufen ohne Bedeutung.</summary>
+    public IReadOnlyList<WrittenNote> Row { get; init; } = Written;
+
+    /// <summary>Bei den Stufen stehen die Tonnamen nicht dabei; der Hinweis nennt sie, z. B. „Fm anhören: F A♭ C“.</summary>
+    public string TipWithNotes => $"{Tip}: {Notes}";
+
+    /// <summary>Die Töne als Halbtöne über dem Grundton der Tonleiter: So klingen die Stufen von unten nach oben.</summary>
+    public IReadOnlyList<int> Semitones { get; } = [.. Written.Select(note => note.Midi - Tonic)];
 }
 
 /// <summary>
-/// Der Quintenzirkel: Man wählt eine Tonart, geht im Zirkel weiter oder nimmt eine zufällige und sieht ihre Tonleiter in Noten und die wichtigsten Akkorde auf
-/// ihrem Grundton. Alles steht so da, wie das gewählte Instrument es liest; Akkorde klingen entsprechend transponiert.
+/// Der Quintenzirkel: Man wählt eine Tonart, geht im Zirkel weiter oder nimmt eine zufällige und sieht in Tabs ihre Tonleiter in Noten mit den
+/// Dreiklängen auf ihren Stufen und die typischen Akkorde auf ihrem Grundton; im dritten übt man sie mit dem Trainer. Alles steht so da, wie das gewählte Instrument es liest; Akkorde klingen entsprechend transponiert.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
 public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
 {
-    private static readonly ChordKind[] ChordKinds = [ChordKind.Major, ChordKind.Minor, ChordKind.DominantSeventh, ChordKind.MajorSeventh];
+    /// <summary>Die typischen Akkorde, die wichtigsten zuerst; je vier passen auch in schmalen Fenstern in eine Reihe.</summary>
+    private static readonly ChordKind[] ChordKinds =
+    [
+        ChordKind.Major, ChordKind.Minor, ChordKind.DominantSeventh, ChordKind.MajorSeventh,
+        ChordKind.MinorSeventh, ChordKind.Sixth, ChordKind.MinorSixth, ChordKind.Sus4,
+        ChordKind.Diminished, ChordKind.HalfDiminished, ChordKind.DiminishedSeventh, ChordKind.Augmented,
+    ];
 
     private readonly DataFileKeeper<AppSettings> _settings;
     private readonly Translator _translator;
@@ -117,6 +132,7 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         ExerciseSound sound,
         ClefChoice clef,
         InstrumentScope scope,
+        ScaleTrainer trainer,
         Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -125,15 +141,18 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(clef);
         ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(trainer);
         _settings = settings;
         _translator = translator;
         _rootGenerator = rootGenerator;
         _sound = sound;
         _clef = clef;
         _scope = scope;
+        Trainer = trainer;
         _random = random ?? Random.Shared;
         _scale = settings.Value.CircleOfFifths.EffectiveScale;
         _used = [.. settings.Value.CircleOfFifths.UsedKeys];
+        Tab = settings.Value.CircleOfFifths.EffectiveTab;
         Fields =
         [
             .. KeyDeck.Circle.Select((root, position) => new CircleField(root, isMinor: false, position)),
@@ -187,17 +206,67 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [NotifyPropertyChangedFor(nameof(HasTranspositionText))]
     public partial string TranspositionText { get; private set; } = "";
 
+    /// <summary>Kurz für die Ecke am Zirkel: der klingende Grundton, z. B. „F“; Dur oder Moll ist wie in der Mitte.</summary>
+    [ObservableProperty]
+    public partial string SoundingRoot { get; private set; } = "";
+
     public bool HasTranspositionText => TranspositionText.Length > 0;
 
     /// <summary>Die gewählte Tonleiter, wie sie im Dropdown heißt.</summary>
     [ObservableProperty]
     public partial string ScaleText { get; private set; } = "";
 
+    /// <summary>Übt die gewählte Tonleiter, in seinem eigenen Tab.</summary>
+    public ScaleTrainer Trainer { get; }
+
     [ObservableProperty]
     public partial StaffScale? Staff { get; private set; }
 
+    /// <summary>Die leitereigenen Dreiklänge auf allen sieben Stufen.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<ChordCard> DegreeChords { get; private set; } = [];
+
+    /// <summary>Dieselben in Noten, in einem Notensystem unter der Tonleiter.</summary>
+    [ObservableProperty]
+    public partial StaffDegrees? DegreeStaff { get; private set; }
+
+    /// <summary>Aus welcher Tonleiter sie kommen, wenn es nicht die gewählte ist, z. B. bei Blues; sonst leer.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDegreesText))]
+    public partial string DegreesText { get; private set; } = "";
+
+    public bool HasDegreesText => DegreesText.Length > 0;
+
+    /// <summary>Die typischen Akkorde auf dem Grundton.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<ChordCard> Chords { get; private set; } = [];
+
+    /// <summary>Die Überschrift dieser Akkorde, z. B. „Akkorde auf E♭“.</summary>
+    [ObservableProperty]
+    public partial string RootTabText { get; private set; } = "";
+
+    /// <summary>Was neben dem Zirkel zu sehen ist.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsScaleTab), nameof(IsRootTab), nameof(IsTrainerTab))]
+    public partial CircleTab Tab { get; private set; }
+
+    public bool IsScaleTab => Tab == CircleTab.Scale;
+
+    public bool IsRootTab => Tab == CircleTab.Root;
+
+    public bool IsTrainerTab => Tab == CircleTab.Trainer;
+
+    /// <summary>Wechselt den Tab; was noch nachklingen sollte, kommt nicht mehr, denn sein Knopf ist nicht mehr zu sehen.</summary>
+    [RelayCommand]
+    private void ShowTab(CircleTab tab)
+    {
+        if (tab != Tab)
+        {
+            SwitchOff();
+            Tab = tab;
+            _settings.Update(settings => settings with { CircleOfFifths = settings.CircleOfFifths.WithTab(tab) });
+        }
+    }
 
     /// <summary>Wählt eine Tonart im Zirkel, außen in Dur, innen in Moll (natürlich).</summary>
     [RelayCommand]
@@ -238,24 +307,20 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [RelayCommand]
     private void UseKind(ScaleKind kind) => Use(_scale with { Kind = kind });
 
-    /// <summary>Die Tonleiter klingt gerade; der Knopf hält sie dann an.</summary>
+    /// <summary>Die Tonleiter klingt gerade; an der Stelle des Wiedergabeknopfs steht dann einer zum Anhalten.</summary>
     [ObservableProperty]
     public partial bool IsScalePlaying { get; private set; }
 
-    /// <summary>Spielt die Tonleiter Ton für Ton aufwärts, wie sie dasteht, oder hält sie an.</summary>
+    /// <summary>Spielt die Tonleiter Ton für Ton aufwärts, wie sie dasteht.</summary>
     [RelayCommand]
-    private void PlayScale()
-    {
-        if (IsScalePlaying)
-        {
-            SwitchOff();
-        }
-        else if (Staff is { } staff)
-        {
-            _sound.PlayScale(_scale.Root, [.. staff.Notes.Select(item => item.Note.Midi - staff.Notes[0].Note.Midi)]);
-            IsScalePlaying = true;
-        }
-    }
+    private void PlayScaleUp() => PlayScale(downwards: false);
+
+    /// <summary>Spielt dieselben Töne abwärts.</summary>
+    [RelayCommand]
+    private void PlayScaleDown() => PlayScale(downwards: true);
+
+    [RelayCommand]
+    private void StopScale() => SwitchOff();
 
     /// <summary>Alle Töne des Akkords zugleich.</summary>
     [RelayCommand]
@@ -268,22 +333,23 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         }
     }
 
-    /// <summary>Gebrochen: die Töne nacheinander von unten nach oben; den ersten sofort, die übrigen bringt <see cref="Tick"/>.</summary>
+    /// <summary>Die Töne des Akkords nacheinander von unten nach oben; den ersten sofort, die übrigen bringt <see cref="Tick"/>.</summary>
     [RelayCommand]
-    private void PlayBroken(ChordCard? chord)
-    {
-        if (chord is not null)
-        {
-            IsScalePlaying = false;
-            _sound.PlayInSequence(_scale.Root, chord.Semitones);
-        }
-    }
+    private void PlayUp(ChordCard? chord) => PlayBroken(chord, downwards: false);
+
+    /// <summary>Die Töne des Akkords nacheinander von oben nach unten.</summary>
+    [RelayCommand]
+    private void PlayDown(ChordCard? chord) => PlayBroken(chord, downwards: true);
 
     /// <summary>Nur aufrufen, solange der Zirkel zu sehen ist; beim Üben sind die Übungen dafür zuständig.</summary>
     public void Tick()
     {
         _sound.Tick();
         IsScalePlaying &= _sound.HasFollowing;
+        if (IsTrainerTab)
+        {
+            Trainer.Tick();
+        }
     }
 
     /// <summary>Verschwindet der Zirkel oder wechselt die Tonart, kommen von Tonleiter und gebrochenem Akkord keine Töne mehr nach.</summary>
@@ -305,6 +371,26 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
 
     private static ScaleGroup Group(string name, IReadOnlyList<ScaleKind> kinds) =>
         new($"practice.scales.group.{name}", kinds.Select(kind => new ScaleEntry(kind)));
+
+    private void PlayScale(bool downwards)
+    {
+        if (Staff is { } staff)
+        {
+            _sound.PlayScale(_scale.Root, InOrder(staff.Notes.Select(item => item.Note.Midi - staff.Notes[0].Note.Midi), downwards));
+            IsScalePlaying = true;
+        }
+    }
+
+    private void PlayBroken(ChordCard? chord, bool downwards)
+    {
+        if (chord is not null)
+        {
+            IsScalePlaying = false;
+            _sound.PlayInSequence(_scale.Root, InOrder(chord.Semitones, downwards));
+        }
+    }
+
+    private static int[] InOrder(IEnumerable<int> upwards, bool downwards) => [.. downwards ? upwards.Reverse() : upwards];
 
     private void Step(int by)
     {
@@ -349,15 +435,27 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         ScaleText = ScaleSelection.Name(kind, _translator);
 
         var transposition = _settings.Value.Tuner.EffectiveTransposeSemitones;
+        var sounding = ((root - transposition) % 12 + 12) % 12;
+        SoundingRoot = KeyRoot(sounding, kind);
         TranspositionText = transposition == 0 ? "" : _translator.Format("exercises.scales.transposed", new Dictionary<string, object?>
         {
             ["key"] = TuningName.Display(transposition, naming),
-            ["scale"] = Title(((root - transposition) % 12 + 12) % 12, kind),
+            ["scale"] = Title(sounding, kind),
         });
 
         var notes = ScaleNotes.Up(written, kind, _clef.Value, _scope.Range);
         Staff = StaffScale.Create(notes, _clef.Value, fifths, naming);
-        Chords = [.. ChordKinds.Select(chord => Card(chord, notes[0], naming))];
+        Chords = InRow(ChordKinds.Select(chord => RootCard(chord, notes[0])));
+        RootTabText = _translator.Format("circle.tabs.root", new Dictionary<string, object?> { ["root"] = notes[0].Spelled.Name(naming) });
+
+        var source = ScaleTriads.Source(kind);
+        var tonic = source == kind ? notes[0] : ScaleNotes.Up(ScaleKinds.Root(root, source, flatSixth), source, _clef.Value, _scope.Range)[0];
+        var triads = ScaleTriads.Create(tonic, source);
+        DegreeChords = [.. triads.Select(triad => Card(triad.Kind, triad.Notes, tonic, triad.Degree))];
+        DegreeStaff = StaffDegrees.Create(triads.Select(triad => triad.Notes), _clef.Value, ScaleKinds.KeySignature(root, source, flatSixth));
+        DegreesText = source == kind ? "" : _translator.Format("circle.degreesOf", new Dictionary<string, object?> { ["scale"] = Title(root, source) });
+
+        Trainer.Show(_scale);
 
         foreach (var field in Fields)
         {
@@ -381,17 +479,25 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     }
 
     /// <summary>Der Akkord steht auf dem untersten Ton der Tonleiter, immer mit vier Tönen: Ein Dreiklang wiederholt oben den Grundton.</summary>
-    private ChordCard Card(ChordKind chord, WrittenNote root, NoteNaming naming)
+    private ChordCard RootCard(ChordKind chord, WrittenNote root)
     {
-        var name = root.Spelled.Name(naming);
         var notes = Core.Exercises.Chords.Notes(root, chord);
-        if (notes.Count == 3)
-        {
-            notes = [.. notes, root with { Step = root.Step + 7 }];
-        }
+        return Card(chord, notes.Count == 3 ? [.. notes, root with { Step = root.Step + 7 }] : notes, root);
+    }
 
+    private static IReadOnlyList<ChordCard> InRow(IEnumerable<ChordCard> chords)
+    {
+        var cards = chords.ToList();
+        var row = cards.SelectMany(card => card.Written).ToList();
+        return [.. cards.Select(card => card with { Row = row })];
+    }
+
+    private ChordCard Card(ChordKind chord, IReadOnlyList<WrittenNote> notes, WrittenNote tonic, string degree = "")
+    {
+        var naming = _translator.NoteNaming;
+        var name = notes[0].Spelled.Name(naming);
         var tip = _translator.Format("circle.playChord", new Dictionary<string, object?> { ["chord"] = name + Core.Exercises.Chords.Symbol(chord) });
-        return new ChordCard(chord, name, notes, _clef.Value, string.Join(' ', notes.Select(note => note.Spelled.Name(naming))), tip);
+        return new ChordCard(chord, name, notes, _clef.Value, string.Join(' ', notes.Select(note => note.Spelled.Name(naming))), tip, tonic.Midi, degree);
     }
 
     /// <summary>Dur und Moll wie im Player („E♭-Dur“, „c-Moll“), alle anderen wie in der Tonleiterübung („D Dorisch“).</summary>

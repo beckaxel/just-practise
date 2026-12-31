@@ -922,10 +922,29 @@
     "forward": "Vorwärts im Zirkel, im Uhrzeigersinn",
     "major": "Dur",
     "minor": "Moll",
+    "sounding": "klingend",
     "playScale": "Tonleiter anhören",
     "playChord": "{chord} anhören",
     "together": "Zusammen",
-    "broken": "Gebrochen"
+    "up": "Aufwärts",
+    "down": "Abwärts",
+    "stop": "Anhalten",
+    "trainer": {
+      "tip": "Tonleiter auf und ab üben; läuft das Metronom, zeigt er die Note, die dran ist",
+      "range": "Umfang",
+      "oneOctave": "1 Oktave",
+      "twoOctaves": "2 Oktaven",
+      "noRhythm": "Nur Viertel",
+      "enlarge": "Noten auf die ganze Karte vergrößern",
+      "shrink": "Zurück zum Zirkel",
+      "newRhythm": "Neuer Rhythmus"
+    },
+    "degreesOf": "Stufenakkorde aus {scale}",
+    "tabs": {
+      "scale": "Tonleiter",
+      "root": "Akkorde auf {root}",
+      "trainer": "Trainer"
+    }
   },
   "strips": {
     "expand": "Aufklappen",

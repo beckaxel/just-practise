@@ -48,6 +48,7 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     private long _quietUntil = long.MinValue;
     private readonly Queue<int> _following = [];
     private TimeSpan _gap;
+    private bool _followsAlone;
     private long _followsAt;
 
     public ExerciseSound(
@@ -178,15 +179,15 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
     /// <see cref="Tick"/>; jeder andere Ton und <see cref="CancelFollowing"/> kommen ihnen zuvor.
     /// </summary>
     public void PlayInSequence(int writtenRoot, params IReadOnlyList<int> semitones) =>
-        PlayInSequence(writtenRoot, semitones, semitones.Count > 2 ? ChordGap : Gap);
+        PlayInSequence(writtenRoot, semitones, semitones.Count > 2 ? ChordGap : Gap, alone: false);
 
-    /// <summary>Wie <see cref="PlayInSequence(int, IReadOnlyList{int})"/>, aber im Tempo einer Tonleiter.</summary>
-    public void PlayScale(int writtenRoot, IReadOnlyList<int> semitones) => PlayInSequence(writtenRoot, semitones, ScaleGap);
+    /// <summary>Wie <see cref="PlayInSequence(int, IReadOnlyList{int})"/>, aber im Tempo einer Tonleiter, und jeder Ton beendet den vorigen: Ineinander klängen sie verwaschen.</summary>
+    public void PlayScale(int writtenRoot, IReadOnlyList<int> semitones) => PlayInSequence(writtenRoot, semitones, ScaleGap, alone: true);
 
     /// <summary>Es kommen noch Töne nach.</summary>
     public bool HasFollowing => _following.Count > 0;
 
-    private void PlayInSequence(int writtenRoot, IReadOnlyList<int> semitones, TimeSpan gap)
+    private void PlayInSequence(int writtenRoot, IReadOnlyList<int> semitones, TimeSpan gap, bool alone)
     {
         var root = Saved.SoundingRoot(writtenRoot, Transposition);
         CancelFollowing();
@@ -196,12 +197,13 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         }
 
         _gap = gap;
+        _followsAlone = alone;
         PlayFollowing();
     }
 
     private void PlayFollowing()
     {
-        Sound([_following.Dequeue()]);
+        Sound([_following.Dequeue()], _followsAlone);
         _followsAt = _time.GetTimestamp() + (long)(_gap.TotalSeconds * _time.TimestampFrequency);
     }
 
@@ -232,13 +234,21 @@ public sealed partial class ExerciseSound : ObservableObject, IDisposable
         Sound(notes);
     }
 
-    private void Sound(IReadOnlyList<int> notes)
+    /// <param name="alone">ein einzelner Ton, der dämpft, was noch klingt; auf einem MIDI-Gerät ist das immer so</param>
+    private void Sound(IReadOnlyList<int> notes, bool alone = false)
     {
         // Über das gewählte MIDI-Gerät, sonst (auch wenn es fehlt) über den Lautsprecher.
         if (_memory.Value.ToneOutput is not { } output || !_midiTones.Play(output, notes, VolumeDb))
         {
             var reference = _settings.Value.Tuner.EffectiveReferenceHz;
-            _tones.Play([.. notes.Select(note => ToneSound.Frequency(note, reference))]);
+            if (alone)
+            {
+                _tones.PlayAlone(ToneSound.Frequency(notes[0], reference));
+            }
+            else
+            {
+                _tones.Play([.. notes.Select(note => ToneSound.Frequency(note, reference))]);
+            }
         }
 
         _quietUntil = _time.GetTimestamp() + (long)((ToneSound.Length + Echo).TotalSeconds * _time.TimestampFrequency);

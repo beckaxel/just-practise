@@ -5,6 +5,8 @@ public sealed class AudioTones(AudioSession session) : ITonePlayer
 {
     public void Play(params IReadOnlyList<double> frequencies) => session.PlayTones(frequencies);
 
+    public void PlayAlone(double frequency) => session.PlayTones([frequency], alone: true);
+
     public void PressKey(int key, double frequency, int velocity) => session.PressKey(key, frequency, velocity);
 
     public void ReleaseKey(int key) => session.ReleaseKey(key);
