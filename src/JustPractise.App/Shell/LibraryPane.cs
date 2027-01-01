@@ -6,9 +6,9 @@ using JustPractise.Storage;
 namespace JustPractise.App.Shell;
 
 /// <summary>
-/// Die linke Seite neben dem Übungsbereich mit den Reitern Bibliothek und Übungen: per Trenner verstellbar und mit
-/// einem Knopf auf eine schmale Leiste einklappbar; ausgeklappt hat sie wieder die letzte Breite. Breite, Zustand und
-/// Reiter merkt sich das gerätespezifische Gedächtnis.
+/// Die linke Seite neben dem Übungsbereich mit den Reitern Bibliothek und Übungen, in der neuen Oberfläche mit der Liste
+/// des gewählten Modus: per Trenner verstellbar und mit einem Knopf auf eine schmale Leiste einklappbar; ausgeklappt hat
+/// sie wieder die letzte Breite. Breite, Zustand und Reiter oder Modus merkt sich das gerätespezifische Gedächtnis.
 /// </summary>
 public sealed partial class LibraryPane : ObservableObject
 {
@@ -28,10 +28,16 @@ public sealed partial class LibraryPane : ObservableObject
         var layout = memory.Value.Layout;
         Width = Math.Clamp(layout.LibraryWidth ?? DefaultWidth, MinWidth, MaxWidth);
         IsCollapsed = layout.LibraryCollapsed;
-        IsExercises = layout.Sidebar == ExercisesTab;
+        Mode = layout.Sidebar switch
+        {
+            TechniqueTab => AppMode.Technique,
+            ExercisesTab => AppMode.Theory,
+            _ => AppMode.PlayAlong,
+        };
     }
 
-    private const string ExercisesTab = "exercises";
+    private const string TechniqueTab = "technique";
+    private const string ExercisesTab = "exercises"; // hieß früher so; die Dateien behalten den Namen
 
     /// <summary>Die Breite im ausgeklappten Zustand.</summary>
     public double Width { get; private set; }
@@ -39,9 +45,17 @@ public sealed partial class LibraryPane : ObservableObject
     [ObservableProperty]
     public partial bool IsCollapsed { get; private set; }
 
-    /// <summary>Der Reiter „Übungen“ ist gewählt; im Übungsbereich steht dann die Übung statt des Players.</summary>
+    /// <summary>Der Modus der neuen Oberfläche. Die bisherige kennt „Technik“ nicht und zeigt dann die Bibliothek.</summary>
     [ObservableProperty]
-    public partial bool IsExercises { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsPlayAlong), nameof(IsTechnique), nameof(IsExercises))]
+    public partial AppMode Mode { get; private set; }
+
+    public bool IsPlayAlong => Mode == AppMode.PlayAlong;
+
+    public bool IsTechnique => Mode == AppMode.Technique;
+
+    /// <summary>Der Reiter „Übungen“ oder der Modus „Theorie“ ist gewählt; im Übungsbereich steht dann die Übung statt des Players.</summary>
+    public bool IsExercises => Mode == AppMode.Theory;
 
     /// <summary>Nach dem Ziehen am Trenner: die neue Breite merken.</summary>
     public void Resized(double width)
@@ -64,22 +78,26 @@ public sealed partial class LibraryPane : ObservableObject
         }
     }
 
-    /// <summary>Wechselt zum Reiter „Bibliothek“.</summary>
+    /// <summary>Wechselt zum Reiter „Bibliothek“ oder in den Modus „Mitspielen“.</summary>
     [RelayCommand]
-    public void ShowLibrary() => SetTab(exercises: false);
+    public void ShowLibrary() => SetMode(AppMode.PlayAlong);
 
-    /// <summary>Wechselt zum Reiter „Übungen“.</summary>
+    /// <summary>Wechselt in den Modus „Technik“.</summary>
     [RelayCommand]
-    public void ShowExercises() => SetTab(exercises: true);
+    public void ShowTechnique() => SetMode(AppMode.Technique);
 
-    private void SetTab(bool exercises)
+    /// <summary>Wechselt zum Reiter „Übungen“ oder in den Modus „Theorie“.</summary>
+    [RelayCommand]
+    public void ShowExercises() => SetMode(AppMode.Theory);
+
+    private void SetMode(AppMode mode)
     {
-        if (IsExercises == exercises)
+        if (Mode == mode)
         {
             return;
         }
 
-        IsExercises = exercises;
+        Mode = mode;
         Save();
     }
 
@@ -96,7 +114,12 @@ public sealed partial class LibraryPane : ObservableObject
         {
             LibraryWidth = Width == DefaultWidth ? null : Width,
             LibraryCollapsed = IsCollapsed,
-            Sidebar = IsExercises ? ExercisesTab : null,
+            Sidebar = Mode switch
+            {
+                AppMode.Technique => TechniqueTab,
+                AppMode.Theory => ExercisesTab,
+                _ => null,
+            },
         };
         return layout == value.Layout ? value : value with { Layout = layout };
     });

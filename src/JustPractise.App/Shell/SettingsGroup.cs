@@ -10,7 +10,6 @@ public enum SettingsGroup
     Metronome,
     Tuner,
     Exercises,
-    CircleOfFifths,
     RootGenerator,
     Updates,
     Developer,

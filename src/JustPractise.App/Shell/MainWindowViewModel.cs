@@ -55,14 +55,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Browser.RevealRequested += (_, _) => LibraryPane.Show();
         LibraryPane.PropertyChanged += (_, e) =>
         {
-            // Wählt man die Übungen, pausiert der Player; zurück in der Bibliothek steht er an derselben Stelle.
-            if (e.PropertyName == nameof(LibraryPane.IsExercises) && LibraryPane.IsExercises && Player.IsPlaying)
+            // Ist der Player nicht mehr zu sehen, pausiert er; zurück in der Bibliothek steht er an derselben Stelle.
+            if (e.PropertyName == nameof(LibraryPane.Mode) && !LibraryPane.IsPlayAlong && Player.IsPlaying)
             {
                 Player.PlayPause();
             }
 
             // Zurück in der Bibliothek schließt das Mikrofon der Übung.
-            if (e.PropertyName == nameof(LibraryPane.IsExercises) && !LibraryPane.IsExercises)
+            if (e.PropertyName == nameof(LibraryPane.Mode) && !LibraryPane.IsExercises)
             {
                 Exercises.Leave();
             }

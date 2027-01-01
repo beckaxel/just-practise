@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Shell.ToolBarView"
+             x:DataType="shell:NewMainWindowViewModel">
+  <!--
+    Die Werkzeugleiste unter dem Inhalt, in jedem Modus: links das Stimmgerät, rechts das Metronom. Ist eins
+    ausgeblendet, bekommt das andere die ganze Breite. Das aufgeklappte steht darüber (ToolSheetView); hier bleiben von
+    ihm nur Name und Pfeil, damit nichts doppelt dasteht.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Padding" Value="12,8,8,8" />
+      <Setter Property="Margin" Value="0,8,0,12" />
+      <Setter Property="MinHeight" Value="84" />
+    </Style>
+    <!-- Der Streifen des aufgeklappten Werkzeugs behält seinen Platz, damit die Leiste nicht springt -->
+    <Style Selector=":is(Panel).strip.expanded">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsEnabled" Value="False" />
+      <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    </Style>
+    <Style Selector="PathIcon.kind">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </UserControl.Styles>
+  <Border Background="{DynamicResource ContentGroundBrush}" Padding="12,0">
+    <UniformGrid Rows="1" ColumnSpacing="12">
+      <Border x:Name="TunerHalf" Classes="card" IsVisible="{Binding Strips.Tuner.IsShown}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <PathIcon Classes="kind" Data="{StaticResource TuningForkIcon}" ToolTip.Tip="{l:Tr tuner.title}" />
+          <TextBlock Grid.Column="1" Classes="toolTitle" Text="{l:Tr tuner.title}" IsVisible="{Binding Strips.Tuner.IsExpanded}" />
+          <Grid Grid.Column="1" RowDefinitions="*,Auto" Classes="strip" Classes.expanded="{Binding Strips.Tuner.IsExpanded}">
+            <tu:TunerStripView DataContext="{Binding Shell.Tuner}" />
+            <TextBlock Grid.Row="1" Margin="0,4,0,0" Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
+                       FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
+          </Grid>
+          <Button x:Name="TunerExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Tuner.ToggleExpandedCommand}">
+            <ToolTip.Tip>
+              <Panel>
+                <TextBlock Text="{l:Tr strips.expand}" IsVisible="{Binding !Strips.Tuner.IsExpanded}" />
+                <TextBlock Text="{l:Tr strips.collapse}" IsVisible="{Binding Strips.Tuner.IsExpanded}" />
+              </Panel>
+            </ToolTip.Tip>
+            <Panel>
+              <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding !Strips.Tuner.IsExpanded}" />
+              <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding Strips.Tuner.IsExpanded}" />
+            </Panel>
+          </Button>
+        </Grid>
+      </Border>
+      <Border x:Name="MetronomeHalf" Classes="card" IsVisible="{Binding Strips.Metronome.IsShown}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <PathIcon Classes="kind" Data="{StaticResource TempoIcon}" ToolTip.Tip="{l:Tr metronome.title}" />
+          <TextBlock Grid.Column="1" Classes="toolTitle" Text="{l:Tr metronome.title}" IsVisible="{Binding Strips.Metronome.IsExpanded}" />
+          <Panel Grid.Column="1" Classes="strip" Classes.expanded="{Binding Strips.Metronome.IsExpanded}">
+            <m:MetronomeStripView DataContext="{Binding Shell.Metronome}" />
+          </Panel>
+          <Button x:Name="MetronomeExpand" Grid.Column="2" Classes="flat tool" Command="{Binding Strips.Metronome.ToggleExpandedCommand}">
+            <ToolTip.Tip>
+              <Panel>
+                <TextBlock Text="{l:Tr strips.expand}" IsVisible="{Binding !Strips.Metronome.IsExpanded}" />
+                <TextBlock Text="{l:Tr strips.collapse}" IsVisible="{Binding Strips.Metronome.IsExpanded}" />
+              </Panel>
+            </ToolTip.Tip>
+            <Panel>
+              <PathIcon Data="{StaticResource AdvancedCloseIcon}" IsVisible="{Binding !Strips.Metronome.IsExpanded}" />
+              <PathIcon Data="{StaticResource AdvancedOpenIcon}" IsVisible="{Binding Strips.Metronome.IsExpanded}" />
+            </Panel>
+          </Button>
+        </Grid>
+      </Border>
+    </UniformGrid>
+  </Border>
+</UserControl>

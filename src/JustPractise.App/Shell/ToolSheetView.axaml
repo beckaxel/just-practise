@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:JustPractise.App.Shell"
+             xmlns:m="using:JustPractise.App.Metronome"
+             xmlns:tu="using:JustPractise.App.Tuner"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Shell.ToolSheetView"
+             x:DataType="shell:NewMainWindowViewModel">
+  <!-- Das aufgeklappte Werkzeug in voller Breite über der Leiste -->
+  <Border Classes="card" Padding="16,12,4,12">
+    <!-- In niedrigen Fenstern scrollt das Werkzeug; der Pfeil zum Zuklappen steht darunter in der Leiste -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <Panel Margin="0,0,12,0">
+        <StackPanel IsVisible="{Binding Strips.Tuner.IsExpanded}">
+          <tu:TunerStripView x:Name="Tuner" IsLarge="True" DataContext="{Binding Shell.Tuner}" />
+          <TextBlock Margin="0,4,0,0" Text="{l:Tr tuner.unavailableHint}" IsVisible="{Binding Shell.Tuner.IsUnavailable}" TextWrapping="Wrap"
+                     FontSize="15" Foreground="{DynamicResource SystemErrorTextColor}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding Strips.Metronome.IsExpanded}">
+          <m:MetronomeStripView x:Name="Metronome" IsExpanded="True" DataContext="{Binding Shell.Metronome}" />
+          <m:MetronomeMoreView Margin="0,8,0,0" DataContext="{Binding Shell.Metronome}" />
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

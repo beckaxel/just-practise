@@ -54,8 +54,6 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
         var tuner = new TunerViewModel(new PitchTracker(new NoInput(), TimeProvider.System), _settings, _memory, translator, TimeProvider.System);
         var tools = new ToolArea(_memory, [rootGenerator, tuner, metronome, timer]);
         var clef = new JustPractise.App.Practice.ClefChoice(store, new InstrumentScope(), translator);
-        var trainer = new ScaleTrainer(_settings, translator, rootGenerator, clef, new InstrumentScope(), _metronome, TimeProvider.System);
-        var circle = new CircleOfFifthsViewModel(_settings, translator, rootGenerator, sound, clef, new InstrumentScope(), trainer);
         var pane = new LibraryPane(_memory);
         var exercises = new ExercisesViewModel(
             _memory,
@@ -74,7 +72,7 @@ public sealed class MainWindowViewModelTests : IAsyncDisposable
             new StatusBarViewModel(new NoDevice(), translator, developer),
             new SettingsViewModel(translator, _settings, browser, new UpdatesViewModel(new FakeUpdateService(), translator), developer, new ThemeChoice(_settings), new DisplaySize(_memory),
                 new TimerAlarmViewModel(timer, _alarm, _settings, new InstrumentScope(), new FakeClickFilePicker(), TimeProvider.System), metronome, tuner, sound, rootGenerator,
-                new ToolStrips(tuner, circle, metronome, timer, _memory, _settings),
+                new ToolStrips(tuner, metronome, timer, _memory),
                 clef, new JustPractise.App.Practice.AnswerTimeChoice(_settings, translator)),
             pane,
             tools,

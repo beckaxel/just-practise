@@ -92,8 +92,8 @@ public sealed partial class NewMainWindow : Window
 
         if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
-            // Erst eine offene Auswahl schließen (z. B. Tonart und Tempo), dann das Vollbild verlassen.
-            if (viewModel.Shell.CloseTools())
+            // Erst eine offene Auswahl schließen (z. B. Tonart und Tempo), dann das aufgeklappte Werkzeug, dann das Vollbild verlassen.
+            if (viewModel.Shell.CloseTools() || viewModel.Strips.Collapse())
             {
                 e.Handled = true;
                 return;
@@ -120,11 +120,11 @@ public sealed partial class NewMainWindow : Window
     {
         ShortcutAction.OpenSettings or ShortcutAction.OpenGuide or ShortcutAction.ToggleFullScreen => true,
         ShortcutAction.TimerStartPause or ShortcutAction.TimerReset or ShortcutAction.TimerLonger or ShortcutAction.TimerShorter => viewModel.Strips.Timer.IsShown,
-        >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => !viewModel.Shell.LibraryPane.IsExercises,
+        >= ShortcutAction.PlayPause and <= ShortcutAction.VolumeDown => viewModel.Shell.LibraryPane.IsPlayAlong,
         ShortcutAction.ExerciseNext or ShortcutAction.ExercisePlayRoot or ShortcutAction.ExercisePlayTarget => viewModel.Shell.LibraryPane.IsExercises,
-        ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsVisible,
-        ShortcutAction.RootGeneratorDraw => viewModel.Strips.Circle.IsVisible,
-        >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsVisible,
+        ShortcutAction.TunerToggle => viewModel.Strips.Tuner.IsShown,
+        ShortcutAction.RootGeneratorDraw => viewModel.Shell.LibraryPane.IsTechnique,
+        >= ShortcutAction.MetronomeStartStop and <= ShortcutAction.MetronomeTap => viewModel.Strips.Metronome.IsShown,
         _ => false,
     };
 }

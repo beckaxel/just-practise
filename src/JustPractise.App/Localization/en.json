@@ -274,6 +274,7 @@
     "hint": "Root notes you deselect leave the deck, newly selected ones are shuffled in. The open card stays until you draw the next one."
   },
   "practice": {
+    "knowledge": "Knowledge",
     "start": "Start",
     "next": "Next",
     "nextTip": "Next (N)",
@@ -687,8 +688,10 @@
     "mode": "Mode",
     "playAlong": "Play along",
     "playAlongTip": "Play to your own recordings",
-    "practise": "Practise",
-    "practiseTip": "Practise scales, intervals and chords",
+    "technique": "Technique",
+    "techniqueTip": "Practise on your instrument, e.g. scales",
+    "theory": "Theory",
+    "theoryTip": "Learn intervals and chords as with flash cards",
     "instrumentTip": "The instrument you are playing",
     "chooseInstrument": "Choose instrument",
     "editInstruments": "Add or change …",
@@ -915,8 +918,13 @@
       "runtime": "Runtime"
     }
   },
+  "technique": {
+    "fluency": "Fluency",
+    "scales": "Up and down, with the metronome"
+  },
   "circle": {
     "title": "Circle of fifths",
+    "choose": "Choose key and scale in the circle of fifths",
     "back": "Back around the circle, counterclockwise",
     "random": "Random key that has not come up yet (K)",
     "forward": "Forward around the circle, clockwise",
@@ -930,28 +938,17 @@
     "down": "Downwards",
     "stop": "Stop",
     "trainer": {
-      "tip": "Practise the scale up and down; while the metronome runs, it shows the current note",
       "range": "Range",
       "oneOctave": "1 octave",
       "twoOctaves": "2 octaves",
       "noRhythm": "Quarters only",
-      "enlarge": "Enlarge the notes to the whole card",
-      "shrink": "Back to the circle",
       "newRhythm": "New rhythm"
     },
-    "degreesOf": "Chords in the key of {scale}",
-    "tabs": {
-      "scale": "Scale",
-      "root": "Chords on {root}",
-      "trainer": "Trainer"
-    }
+    "degreesOf": "Chords in the key of {scale}"
   },
   "strips": {
     "expand": "Expand",
     "collapse": "Collapse",
-    "position": "Place in the window",
-    "above": "Above the player",
-    "below": "Below the player",
     "showInHeader": "Show in the header"
   }
 }

@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:JustPractise.App.Keys"
+             xmlns:pr="using:JustPractise.App.Practice"
+             xmlns:tr="using:JustPractise.App.Exercises"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Keys.ScalesView"
+             x:DataType="k:CircleOfFifthsViewModel">
+  <!-- Die Tonleitern im Modus „Technik“: oben Tonart und Einstellungen, darunter die Noten; sie laufen mit dem Metronom mit -->
+  <Grid RowDefinitions="Auto,*" RowSpacing="8" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <!-- Passt nicht alles nebeneinander, kommt der Rest in eine zweite Zeile -->
+    <WrapPanel ItemSpacing="4" LineSpacing="6" VerticalAlignment="Top">
+      <k:CircleNavigationView x:Name="Navigation" Margin="0,0,28,0" />
+      <pr:OptionDropdownView x:Name="Motion" Classes="compact" DataContext="{Binding Trainer.Motions}" ToolTip.Tip="{l:Tr practice.scales.motionTitle}" />
+      <!-- Zwei Oktaven und Rhythmus gibt es nur schrittweise -->
+      <Panel IsVisible="{Binding Trainer.IsStepwise}">
+        <pr:OptionDropdownView x:Name="Range" Classes="compact" DataContext="{Binding Trainer.Octaves}" ToolTip.Tip="{l:Tr circle.trainer.range}" />
+      </Panel>
+      <Panel IsVisible="{Binding Trainer.IsStepwise}">
+        <pr:OptionDropdownView x:Name="Rhythm" Classes="compact" DataContext="{Binding Trainer.Levels}" ToolTip.Tip="{l:Tr practice.scales.rhythm}" />
+      </Panel>
+      <Button x:Name="NewRhythm" IsVisible="{Binding Trainer.HasRhythm}" Classes="tool" Width="40" Height="40" Padding="0" Command="{Binding Trainer.NewRhythmCommand}"
+              ToolTip.Tip="{l:Tr circle.trainer.newRhythm}" AutomationProperties.Name="{l:Tr circle.trainer.newRhythm}">
+        <PathIcon Data="{StaticResource RestartIcon}" />
+      </Button>
+      <Panel IsVisible="{Binding Trainer.ShowsMelodicMinorDown}">
+        <pr:OptionDropdownView x:Name="MelodicMinorDown" Classes="compact" DataContext="{Binding Trainer.MelodicMinorDowns}" ToolTip.Tip="{l:Tr exercises.melodicMinorDown}" />
+      </Panel>
+    </WrapPanel>
+    <Panel Grid.Column="1" VerticalAlignment="Top">
+      <!-- Der Knopf fragt nach der Richtung; solange die Tonleiter klingt, hält er sie an -->
+      <Button x:Name="PlayScale" Classes="tool" Width="44" Height="40" Padding="0" IsVisible="{Binding !IsScalePlaying}"
+              ToolTip.Tip="{l:Tr circle.playScale}" AutomationProperties.Name="{l:Tr circle.playScale}">
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Classes="header" Header="{l:Tr circle.up}" Command="{Binding PlayScaleUpCommand}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource NotesUpIcon}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Classes="header" Header="{l:Tr circle.down}" Command="{Binding PlayScaleDownCommand}">
+              <MenuItem.Icon><PathIcon Data="{StaticResource NotesDownIcon}" /></MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
+        <PathIcon Data="{StaticResource PlayIcon}" />
+      </Button>
+      <Button x:Name="StopScale" Classes="tool" Width="44" Height="40" Padding="0" IsVisible="{Binding IsScalePlaying}"
+              Command="{Binding StopScaleCommand}" ToolTip.Tip="{l:Tr circle.stop}" AutomationProperties.Name="{l:Tr circle.stop}">
+        <PathIcon Data="{StaticResource StopIcon}" />
+      </Button>
+    </Panel>
+    <!-- Passt die Tonleiter nicht auf die Karte, scrollen nur die Noten -->
+    <Panel x:Name="ScoreArea" Grid.Row="1" Grid.ColumnSpan="2">
+      <ScrollViewer VerticalAlignment="Center" HorizontalScrollBarVisibility="Auto">
+        <tr:ScoreControl x:Name="Score" HorizontalAlignment="Left" TwoLineArea="{Binding #ScoreArea.Bounds.Size}"
+                         Score="{Binding Trainer.Score}" Clef="{Binding Trainer.Clef}" Position="{Binding Trainer.Position}"
+                         PositionBrush="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+      </ScrollViewer>
+    </Panel>
+  </Grid>
+</UserControl>

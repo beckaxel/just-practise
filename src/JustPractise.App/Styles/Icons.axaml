@@ -31,13 +31,12 @@
   <StreamGeometry x:Key="ToolsIcon">M3,4 H11 V11 H3 Z M13,4 H21 V11 H13 Z M3,13 H11 V20 H3 Z M13,13 H21 V20 H13 Z M5,6 V9 H9 V6 Z M15,6 V9 H19 V6 Z M5,15 V18 H9 V15 Z M15,15 V18 H19 V15 Z</StreamGeometry>
   <!-- Griff zum Ziehen: sechs Punkte -->
   <StreamGeometry x:Key="DragIcon">M9,5 A1.5,1.5 0 1 1 9,8 A1.5,1.5 0 1 1 9,5 Z M15,5 A1.5,1.5 0 1 1 15,8 A1.5,1.5 0 1 1 15,5 Z M9,10.5 A1.5,1.5 0 1 1 9,13.5 A1.5,1.5 0 1 1 9,10.5 Z M15,10.5 A1.5,1.5 0 1 1 15,13.5 A1.5,1.5 0 1 1 15,10.5 Z M9,16 A1.5,1.5 0 1 1 9,19 A1.5,1.5 0 1 1 9,16 Z M15,16 A1.5,1.5 0 1 1 15,19 A1.5,1.5 0 1 1 15,16 Z</StreamGeometry>
-  <!-- Zwei Karten übereinander: der Grundton-Generator -->
-  <StreamGeometry x:Key="CircleOfFifthsIcon">M10.11,3.00 L9.51,0.77 A11.5,11.5 0 0 1 14.49,0.77 L13.89,3.00 A9.2,9.2 0 0 0 10.11,3.00 Z M14.86,3.26 L15.46,1.03 A11.5,11.5 0 0 1 19.77,3.52 L18.14,5.15 A9.2,9.2 0 0 0 14.86,3.26 Z M18.85,5.86 L20.48,4.23 A11.5,11.5 0 0 1 22.97,8.54 L20.74,9.14 A9.2,9.2 0 0 0 18.85,5.86 Z M21.00,10.11 L23.23,9.51 A11.5,11.5 0 0 1 23.23,14.49 L21.00,13.89 A9.2,9.2 0 0 0 21.00,10.11 Z M20.74,14.86 L22.97,15.46 A11.5,11.5 0 0 1 20.48,19.77 L18.85,18.14 A9.2,9.2 0 0 0 20.74,14.86 Z M18.14,18.85 L19.77,20.48 A11.5,11.5 0 0 1 15.46,22.97 L14.86,20.74 A9.2,9.2 0 0 0 18.14,18.85 Z M13.89,21.00 L14.49,23.23 A11.5,11.5 0 0 1 9.51,23.23 L10.11,21.00 A9.2,9.2 0 0 0 13.89,21.00 Z M9.14,20.74 L8.54,22.97 A11.5,11.5 0 0 1 4.23,20.48 L5.86,18.85 A9.2,9.2 0 0 0 9.14,20.74 Z M5.15,18.14 L3.52,19.77 A11.5,11.5 0 0 1 1.03,15.46 L3.26,14.86 A9.2,9.2 0 0 0 5.15,18.14 Z M3.00,13.89 L0.77,14.49 A11.5,11.5 0 0 1 0.77,9.51 L3.00,10.11 A9.2,9.2 0 0 0 3.00,13.89 Z M3.26,9.14 L1.03,8.54 A11.5,11.5 0 0 1 3.52,4.23 L5.15,5.86 A9.2,9.2 0 0 0 3.26,9.14 Z M5.86,5.15 L4.23,3.52 A11.5,11.5 0 0 1 8.54,1.03 L9.14,3.26 A9.2,9.2 0 0 0 5.86,5.15 Z M11.2,6.2 H12.8 C13,8.2 15.8,8.8 15.4,12 C14.8,10.8 13.8,10.3 12.8,10.2 V15 A2.5,2.1 0 1 1 11.2,13 Z</StreamGeometry>
   <StreamGeometry x:Key="ChordTogetherIcon">M9,4.5 A3,3 0 1 1 15,4.5 A3,3 0 1 1 9,4.5 Z M9,12 A3,3 0 1 1 15,12 A3,3 0 1 1 9,12 Z M9,19.5 A3,3 0 1 1 15,19.5 A3,3 0 1 1 9,19.5 Z</StreamGeometry>
   <!-- Töne nacheinander: aufwärts und abwärts, für Tonleiter und Akkorde -->
   <StreamGeometry x:Key="NotesDownIcon">M1.5,4.5 A3,3 0 1 1 7.5,4.5 A3,3 0 1 1 1.5,4.5 Z M9,12 A3,3 0 1 1 15,12 A3,3 0 1 1 9,12 Z M16.5,19.5 A3,3 0 1 1 22.5,19.5 A3,3 0 1 1 16.5,19.5 Z</StreamGeometry>
   <StreamGeometry x:Key="NotesUpIcon">M1.5,19.5 A3,3 0 1 1 7.5,19.5 A3,3 0 1 1 1.5,19.5 Z M9,12 A3,3 0 1 1 15,12 A3,3 0 1 1 9,12 Z M16.5,4.5 A3,3 0 1 1 22.5,4.5 A3,3 0 1 1 16.5,4.5 Z</StreamGeometry>
   <StreamGeometry x:Key="ShuffleIcon">F1 M2,6 H7.2 L15.6,16 H17.5 V12.8 L22.5,17 L17.5,21.2 V18 H14.7 L6.3,8 H2 Z M2,16 H6.3 L8.6,13.3 L9.9,14.9 L7.2,18 H2 Z M12.1,9.2 L14.7,6 H17.5 V2.8 L22.5,7 L17.5,11.2 V8 H15.6 L13.4,10.7 Z</StreamGeometry>
+  <!-- Zwei Karten übereinander: der Grundton-Generator -->
   <StreamGeometry x:Key="CardsIcon">M8,2 H20 V18 H18 V4 H8 Z M4,6 H16 V22 H4 Z M6,8 V20 H14 V8 Z</StreamGeometry>
   <StreamGeometry x:Key="NextIcon">M5,5 L14,12 L5,19 Z M16,5 H19 V19 H16 Z</StreamGeometry>
   <StreamGeometry x:Key="TempoIcon">M9,2 H15 L20,22 H4 Z M10.5,4 H13.5 L17.3,20 H6.7 Z M11.2,18 L15.5,6.5 L16.6,7 L12.6,18.5 Z</StreamGeometry>
@@ -52,7 +51,6 @@
   <StreamGeometry x:Key="InfoIcon">M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M11,10 H13 V17 H11 Z M11,7 H13 V9 H11 Z</StreamGeometry>
   <StreamGeometry x:Key="HelpIcon">M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M8,10 A4,4 0 1 1 13,13.87 V15 H11 V12 H12 A2,2 0 1 0 10,10 Z M11,16 H13 V18 H11 Z</StreamGeometry>
   <StreamGeometry x:Key="FullScreenIcon">M3,3 H10 V5 H5 V10 H3 Z M14,3 H21 V10 H19 V5 H14 Z M3,14 H5 V19 H10 V21 H3 Z M19,14 H21 V21 H14 V19 H19 Z</StreamGeometry>
-  <StreamGeometry x:Key="ShrinkIcon">M8,3 H10 V10 H3 V8 H8 Z M14,3 H16 V8 H21 V10 H14 Z M3,14 H10 V21 H8 V16 H3 Z M14,14 H21 V16 H16 V21 H14 Z</StreamGeometry>
   <StreamGeometry x:Key="CollapseIcon">M15.4,5 L8.4,12 L15.4,19 L16.8,17.6 L11.2,12 L16.8,6.4 Z</StreamGeometry>
   <StreamGeometry x:Key="ChevronUpIcon">M5,15.4 L12,8.4 L19,15.4 L17.6,16.8 L12,11.2 L6.4,16.8 Z</StreamGeometry>
   <StreamGeometry x:Key="ExpandIcon">M8.6,5 L15.6,12 L8.6,19 L7.2,17.6 L12.8,12 L7.2,6.4 Z</StreamGeometry>

@@ -90,9 +90,4 @@ public sealed class ToolArrangementTests
         Assert.Equal([Key, ToolKind.Timer, ToolKind.Tuner, ToolKind.Metronome], arrangement.Order);
         Assert.True(arrangement.IsOn(Key));
     }
-
-    /// <summary>Den Quintenzirkel gibt es nur in der neuen Oberfläche, auch wenn er in der Datei stünde.</summary>
-    [Fact]
-    public void LeavesOutToolsThatHaveNoCard() =>
-        Assert.Equal(ToolArrangement.DefaultOrder, new ToolArrangement([ToolKind.CircleOfFifths], [ToolKind.CircleOfFifths]).Shown);
 }

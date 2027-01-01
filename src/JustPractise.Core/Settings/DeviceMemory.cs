@@ -75,7 +75,10 @@ public sealed record DeviceMemory
     /// <summary>Welche Werkzeuge im Werkzeugbereich an sind und in welcher Reihenfolge.</summary>
     public ToolsState Tools { get; init; } = ToolsState.Default;
 
-    /// <summary>Welche Werkzeuge der neuen Oberfläche eingeblendet und aufgeklappt sind, über ihren Namen, z. B. <c>tuner</c>.</summary>
+    /// <summary>
+    /// Welche Werkzeuge der neuen Oberfläche eingeblendet und aufgeklappt sind, über ihren Namen, z. B. <c>tuner</c>; in
+    /// den Modi „Technik“ und „Theorie“ mit dem Modus davor, z. B. <c>theory.tuner</c>.
+    /// </summary>
     public IReadOnlyDictionary<string, ToolStripState> ToolStrips { get; init; } = new Dictionary<string, ToolStripState>();
 
     /// <summary>Lage des Hauptfensters beim letzten Beenden; <c>null</c> vor dem ersten Beenden.</summary>
@@ -183,7 +186,7 @@ public sealed record LayoutState : IDataSection
     /// <summary>Die Bibliothek ist auf eine schmale Leiste eingeklappt; ausgeklappt hat sie wieder <see cref="LibraryWidth"/>.</summary>
     public bool LibraryCollapsed { get; init; }
 
-    /// <summary>Der Reiter der linken Seite: <c>exercises</c>; <c>null</c> heißt Bibliothek.</summary>
+    /// <summary>Der Reiter der linken Seite oder der Modus: <c>technique</c> oder <c>exercises</c>; <c>null</c> heißt Bibliothek.</summary>
     public string? Sidebar { get; init; }
 
     /// <summary>Die zuletzt gewählte Übung, z. B. <c>scales</c>; <c>null</c> heißt das erste.</summary>

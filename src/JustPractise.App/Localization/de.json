@@ -274,6 +274,7 @@
     "hint": "Abgewählte Grundtöne verlassen den Stapel, neu gewählte werden hineingemischt. Die offene Karte bleibt liegen, bis du die nächste ziehst."
   },
   "practice": {
+    "knowledge": "Wissen",
     "start": "Los",
     "next": "Weiter",
     "nextTip": "Weiter (N)",
@@ -687,8 +688,10 @@
     "mode": "Modus",
     "playAlong": "Mitspielen",
     "playAlongTip": "Zu deinen Aufnahmen spielen",
-    "practise": "Üben",
-    "practiseTip": "Tonleitern, Intervalle und Akkorde üben",
+    "technique": "Technik",
+    "techniqueTip": "Mit dem Instrument üben, z. B. Tonleitern",
+    "theory": "Theorie",
+    "theoryTip": "Intervalle und Akkorde kennenlernen wie mit Karteikarten",
     "instrumentTip": "Das Instrument, das du gerade spielst",
     "chooseInstrument": "Instrument wählen",
     "editInstruments": "Hinzufügen oder ändern …",
@@ -915,8 +918,13 @@
       "runtime": "Laufzeitumgebung"
     }
   },
+  "technique": {
+    "fluency": "Geläufigkeit",
+    "scales": "Auf und ab, mit dem Metronom"
+  },
   "circle": {
     "title": "Quintenzirkel",
+    "choose": "Tonart und Tonleiter im Quintenzirkel wählen",
     "back": "Zurück im Zirkel, gegen den Uhrzeigersinn",
     "random": "Zufällige Tonart, die noch nicht dran war (K)",
     "forward": "Vorwärts im Zirkel, im Uhrzeigersinn",
@@ -930,28 +938,17 @@
     "down": "Abwärts",
     "stop": "Anhalten",
     "trainer": {
-      "tip": "Tonleiter auf und ab üben; läuft das Metronom, zeigt er die Note, die dran ist",
       "range": "Umfang",
       "oneOctave": "1 Oktave",
       "twoOctaves": "2 Oktaven",
       "noRhythm": "Nur Viertel",
-      "enlarge": "Noten auf die ganze Karte vergrößern",
-      "shrink": "Zurück zum Zirkel",
       "newRhythm": "Neuer Rhythmus"
     },
-    "degreesOf": "Stufenakkorde aus {scale}",
-    "tabs": {
-      "scale": "Tonleiter",
-      "root": "Akkorde auf {root}",
-      "trainer": "Trainer"
-    }
+    "degreesOf": "Stufenakkorde aus {scale}"
   },
   "strips": {
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
-    "position": "Platz im Fenster",
-    "above": "Über dem Player",
-    "below": "Unter dem Player",
     "showInHeader": "In der Kopfzeile anzeigen"
   }
 }

@@ -9,86 +9,81 @@ namespace JustPractise.App.Tests.Shell;
 public sealed class ToolStripTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory _directory = new();
-    private readonly DataFileKeeper<AppSettings> _settings;
     private readonly DataFileKeeper<DeviceMemory> _memory;
     private readonly FakeTool _tool = new();
 
-    public ToolStripTests() => (_settings, _memory) = (Settings(), Memory());
+    public ToolStripTests() => _memory = Memory();
 
     public async ValueTask DisposeAsync()
     {
-        await _settings.FlushAsync();
         await _memory.FlushAsync();
         _directory.Dispose();
     }
 
-    private DataFileKeeper<AppSettings> Settings() => new(new DataFileStore<AppSettings>(_directory.File("settings.json"), AppDataFiles.Settings));
-
     private DataFileKeeper<DeviceMemory> Memory() => new(new DataFileStore<DeviceMemory>(_directory.File("device.json"), AppDataFiles.Device));
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void StartsShownAndCollapsedAtItsDefaultPlace(bool below)
-    {
-        var strip = new ToolStrip(_tool, below, _memory, _settings);
-        Assert.Equal((true, false, below), (strip.IsShown, strip.IsExpanded, strip.IsBelow));
-    }
-
-    [Fact]
-    public async Task RemembersWhatIsShownAndWhere()
-    {
-        var strip = new ToolStrip(_tool, belowByDefault: false, _memory, _settings) { IsShown = true, IsBelow = true };
-        strip.ToggleExpandedCommand.Execute(null);
-        await _settings.FlushAsync();
-        await _memory.FlushAsync();
-
-        var again = new ToolStrip(_tool, belowByDefault: false, Memory(), Settings());
-        Assert.Equal((true, true, true), (again.IsShown, again.IsExpanded, again.IsBelow));
-
-        strip.IsAbove = true;
-        Assert.Empty(_settings.Value.ToolPositions); // wieder die Grundeinstellung
-    }
+    private ToolStrip Create(AppMode mode = AppMode.PlayAlong) => new(_tool, mode, _memory);
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void ArrowPointsWhereTheStripMoves(bool below, bool upWhenCollapsed)
+    [InlineData(AppMode.PlayAlong, true)]
+    [InlineData(AppMode.Technique, true)]
+    [InlineData(AppMode.Theory, false)]
+    public void StartsCollapsedAndHiddenOnlyInTheory(AppMode mode, bool shown)
     {
-        var strip = new ToolStrip(_tool, below, _memory, _settings);
-        Assert.Equal(upWhenCollapsed, strip.PointsUp);
+        var strip = Create(mode);
+        Assert.Equal((shown, false), (strip.IsShown, strip.IsExpanded));
+        Assert.Empty(_memory.Value.ToolStrips);
+    }
+
+    [Fact]
+    public async Task RemembersItsStateForEachMode()
+    {
+        var strip = Create();
         strip.ToggleExpandedCommand.Execute(null);
-        Assert.Equal(!upWhenCollapsed, strip.PointsUp);
-    }
-
-    [Fact]
-    public async Task RemembersWhenItIsHidden()
-    {
-        var strip = new ToolStrip(_tool, belowByDefault: false, _memory, _settings) { IsShown = false };
-        await _memory.FlushAsync();
-        Assert.False(new ToolStrip(_tool, belowByDefault: false, Memory(), Settings()).IsShown);
-        strip.IsShown = true;
-        Assert.Empty(_memory.Value.ToolStrips); // wieder die Grundeinstellung
-    }
-
-    [Fact]
-    public void WhereItIsNotOfferedItStopsButKeepsItsState()
-    {
-        var strip = new ToolStrip(_tool, belowByDefault: false, _memory, _settings);
-        strip.ToggleExpandedCommand.Execute(null);
-        strip.IsOffered = false;
-        Assert.Equal((false, true, true, 1), (strip.IsVisible, strip.IsShown, strip.IsExpanded, _tool.SwitchedOff));
-        strip.IsOffered = true;
-        Assert.True(strip.IsVisible);
-    }
-
-    [Fact]
-    public void AHiddenToolDoesNotKeepRunning()
-    {
-        var strip = new ToolStrip(_tool, belowByDefault: true, _memory, _settings) { IsShown = true };
-        Assert.Equal(0, _tool.SwitchedOff);
+        strip.ShowMode(AppMode.Technique);
+        Assert.Equal((true, false), (strip.IsShown, strip.IsExpanded));
         strip.IsShown = false;
+        strip.ShowMode(AppMode.Theory);
+        strip.IsShown = true;
+        await _memory.FlushAsync();
+
+        var again = new ToolStrip(_tool, AppMode.PlayAlong, Memory());
+        Assert.Equal((true, true), (again.IsShown, again.IsExpanded));
+        again.ShowMode(AppMode.Technique);
+        Assert.False(again.IsShown);
+        again.ShowMode(AppMode.Theory);
+        Assert.Equal((true, false), (again.IsShown, again.IsExpanded));
+    }
+
+    [Fact]
+    public void SavesOnlyWhatDiffersFromTheDefault()
+    {
+        var strip = Create(AppMode.Theory);
+        strip.IsShown = true;
+        Assert.Equal(["theory.tuner"], _memory.Value.ToolStrips.Keys);
+        strip.IsShown = false;
+        Assert.Empty(_memory.Value.ToolStrips);
+    }
+
+    [Fact]
+    public void KeepsRunningWhereItIsAlsoShownAndStopsWhereItIsNot()
+    {
+        var strip = Create();
+        strip.ShowMode(AppMode.Technique);
+        Assert.Equal(0, _tool.SwitchedOff);
+        strip.ShowMode(AppMode.Theory);
         Assert.Equal(1, _tool.SwitchedOff);
+    }
+
+    [Fact]
+    public void HidingStopsAndCollapsesIt()
+    {
+        var strip = Create();
+        strip.ToggleExpandedCommand.Execute(null);
+        strip.IsShown = false;
+        Assert.Equal((1, false), (_tool.SwitchedOff, strip.IsExpanded));
+        strip.IsShown = true;
+        Assert.False(strip.IsExpanded);
     }
 
     private sealed class FakeTool : ITool

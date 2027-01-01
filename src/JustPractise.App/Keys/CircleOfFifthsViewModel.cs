@@ -100,11 +100,13 @@ public sealed record ChordCard(
 }
 
 /// <summary>
-/// Der Quintenzirkel: Man wählt eine Tonart, geht im Zirkel weiter oder nimmt eine zufällige und sieht in Tabs ihre Tonleiter in Noten mit den
-/// Dreiklängen auf ihren Stufen und die typischen Akkorde auf ihrem Grundton; im dritten übt man sie mit dem Trainer. Alles steht so da, wie das gewählte Instrument es liest; Akkorde klingen entsprechend transponiert.
+/// Die Tonart im Modus „Technik“: Man wählt sie im Quintenzirkel, geht in ihm weiter oder nimmt eine zufällige, und übt
+/// ihre Tonleiter mit dem Trainer. Dazu gehören die Dreiklänge auf ihren Stufen und die typischen Akkorde auf ihrem
+/// Grundton, die Grundlage der Arpeggien. Alles steht so da, wie das gewählte Instrument es liest, und klingt
+/// entsprechend transponiert.
 /// </summary>
 /// <remarks>Aufrufe kommen vom UI-Thread.</remarks>
-public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
+public sealed partial class CircleOfFifthsViewModel : ObservableObject
 {
     /// <summary>Die typischen Akkorde, die wichtigsten zuerst; je vier passen auch in schmalen Fenstern in eine Reihe.</summary>
     private static readonly ChordKind[] ChordKinds =
@@ -152,7 +154,6 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         _random = random ?? Random.Shared;
         _scale = settings.Value.CircleOfFifths.EffectiveScale;
         _used = [.. settings.Value.CircleOfFifths.UsedKeys];
-        Tab = settings.Value.CircleOfFifths.EffectiveTab;
         Fields =
         [
             .. KeyDeck.Circle.Select((root, position) => new CircleField(root, isMinor: false, position)),
@@ -220,7 +221,7 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [ObservableProperty]
     public partial string ScaleText { get; private set; } = "";
 
-    /// <summary>Übt die gewählte Tonleiter, in seinem eigenen Tab.</summary>
+    /// <summary>Übt die gewählte Tonleiter.</summary>
     public ScaleTrainer Trainer { get; }
 
     [ObservableProperty]
@@ -244,33 +245,6 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     /// <summary>Die typischen Akkorde auf dem Grundton.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<ChordCard> Chords { get; private set; } = [];
-
-    /// <summary>Die Überschrift dieser Akkorde, z. B. „Akkorde auf E♭“.</summary>
-    [ObservableProperty]
-    public partial string RootTabText { get; private set; } = "";
-
-    /// <summary>Was neben dem Zirkel zu sehen ist.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScaleTab), nameof(IsRootTab), nameof(IsTrainerTab))]
-    public partial CircleTab Tab { get; private set; }
-
-    public bool IsScaleTab => Tab == CircleTab.Scale;
-
-    public bool IsRootTab => Tab == CircleTab.Root;
-
-    public bool IsTrainerTab => Tab == CircleTab.Trainer;
-
-    /// <summary>Wechselt den Tab; was noch nachklingen sollte, kommt nicht mehr, denn sein Knopf ist nicht mehr zu sehen.</summary>
-    [RelayCommand]
-    private void ShowTab(CircleTab tab)
-    {
-        if (tab != Tab)
-        {
-            SwitchOff();
-            Tab = tab;
-            _settings.Update(settings => settings with { CircleOfFifths = settings.CircleOfFifths.WithTab(tab) });
-        }
-    }
 
     /// <summary>Wählt eine Tonart im Zirkel, außen in Dur, innen in Moll (natürlich).</summary>
     [RelayCommand]
@@ -345,18 +319,15 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [RelayCommand]
     private void PlayDown(ChordCard? chord) => PlayBroken(chord, downwards: true);
 
-    /// <summary>Nur aufrufen, solange der Zirkel zu sehen ist; beim Üben sind die Übungen dafür zuständig.</summary>
+    /// <summary>Nur aufrufen, solange die Tonleitern zu sehen sind; in „Theorie“ sind die Übungen dafür zuständig.</summary>
     public void Tick()
     {
         _sound.Tick();
         IsScalePlaying &= _sound.HasFollowing;
-        if (IsTrainerTab)
-        {
-            Trainer.Tick();
-        }
+        Trainer.Tick();
     }
 
-    /// <summary>Verschwindet der Zirkel oder wechselt die Tonart, kommen von Tonleiter und gebrochenem Akkord keine Töne mehr nach.</summary>
+    /// <summary>Verschwinden die Tonleitern oder wechselt die Tonart, kommen von Tonleiter und gebrochenem Akkord keine Töne mehr nach.</summary>
     public void SwitchOff()
     {
         _sound.CancelFollowing();
@@ -365,10 +336,6 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
 
     /// <summary>Die Stimmung des Instruments ist eine andere: Es klingt anders, geschrieben ist es gleich.</summary>
     public void OnTranspositionChanged() => Show();
-
-    ToolKind ITool.Kind => ToolKind.CircleOfFifths;
-
-    void ITool.Trigger() => Draw();
 
     /// <summary>Das Feld der gewählten Tonart; eine Tonleiter mit kleiner Terz steht innen.</summary>
     private CircleField Selected => Fields.Single(item => item.Root == _scale.Root && item.IsMinor == ScaleKinds.IsMinor(_scale.Kind));
@@ -449,7 +416,6 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         var notes = ScaleNotes.Up(written, kind, _clef.Value, _scope.Range);
         Staff = StaffScale.Create(notes, _clef.Value, fifths, naming);
         Chords = InRow(ChordKinds.Select(chord => RootCard(chord, notes[0])));
-        RootTabText = _translator.Format("circle.tabs.root", new Dictionary<string, object?> { ["root"] = notes[0].Spelled.Name(naming) });
 
         var source = ScaleTriads.Source(kind);
         var tonic = source == kind ? notes[0] : ScaleNotes.Up(ScaleKinds.Root(root, source, flatSixth), source, _clef.Value, _scope.Range)[0];

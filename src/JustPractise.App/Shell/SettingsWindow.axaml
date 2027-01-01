@@ -227,16 +227,6 @@
 
           <shell:SettingsSection Group="Metronome" Title="{l:Tr metronome.title}" Icon="{StaticResource TempoIcon}" DataContext="{Binding Metronome}" x:DataType="m:MetronomeViewModel">
             <TextBlock Classes="toolTitle" Text="{l:Tr metronome.title}" />
-            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}"
-                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
-              <StackPanel Spacing="6">
-                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
-                <StackPanel Orientation="Horizontal" Spacing="24">
-                  <RadioButton GroupName="MetronomePosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Metronome.IsAbove}" />
-                  <RadioButton GroupName="MetronomePosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Metronome.IsBelow}" />
-                </StackPanel>
-              </StackPanel>
-            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr metronome.sound}" Keywords="{l:Tr settings.words.metronomeSound}">
               <StackPanel Spacing="6">
                 <TextBlock Classes="label" Text="{l:Tr metronome.sound}" />
@@ -256,16 +246,6 @@
 
           <shell:SettingsSection Group="Tuner" Title="{l:Tr tuner.title}" Icon="{StaticResource TuningForkIcon}">
             <TextBlock Classes="toolTitle" Text="{l:Tr tuner.title}" />
-            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}"
-                               DataContext="{Binding $parent[Window].DataContext}" x:DataType="shell:SettingsViewModel" IsAvailable="{Binding IsNewInterface}">
-              <StackPanel Spacing="6">
-                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
-                <StackPanel Orientation="Horizontal" Spacing="24">
-                  <RadioButton GroupName="TunerPosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Tuner.IsAbove}" />
-                  <RadioButton GroupName="TunerPosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Tuner.IsBelow}" />
-                </StackPanel>
-              </StackPanel>
-            </shell:SettingItem>
             <shell:SettingItem Title="{l:Tr tuner.reference}" Keywords="{l:Tr settings.words.tuner}">
               <tu:TunerSettingsView DataContext="{Binding Tuner}" />
             </shell:SettingItem>
@@ -326,19 +306,6 @@
                 <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding RootGenerator}">
                   <Button x:Name="SharpSixth" Classes="choice" Classes.accent="{Binding !FlatSixth}" Content="F♯" Command="{Binding UseSharpSixthCommand}" />
                   <Button x:Name="FlatSixth" Classes="choice" Classes.accent="{Binding FlatSixth}" Content="G♭" Command="{Binding UseFlatSixthCommand}" />
-                </StackPanel>
-              </StackPanel>
-            </shell:SettingItem>
-          </shell:SettingsSection>
-
-          <shell:SettingsSection Group="CircleOfFifths" Title="{l:Tr circle.title}" Icon="{StaticResource CircleOfFifthsIcon}" IsAvailable="{Binding IsNewInterface}">
-            <TextBlock Classes="toolTitle" Text="{l:Tr circle.title}" />
-            <shell:SettingItem Title="{l:Tr strips.position}" Keywords="{l:Tr settings.words.position}">
-              <StackPanel Spacing="6">
-                <TextBlock Classes="label" Text="{l:Tr strips.position}" />
-                <StackPanel Orientation="Horizontal" Spacing="24">
-                  <RadioButton GroupName="CirclePosition" Content="{l:Tr strips.above}" IsChecked="{Binding Strips.Circle.IsAbove}" />
-                  <RadioButton GroupName="CirclePosition" Content="{l:Tr strips.below}" IsChecked="{Binding Strips.Circle.IsBelow}" />
                 </StackPanel>
               </StackPanel>
             </shell:SettingItem>

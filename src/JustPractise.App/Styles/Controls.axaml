@@ -128,6 +128,18 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <!-- Abschnitt in den Listen von „Technik“ und „Theorie“ -->
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Opacity" Value="0.7" />
+    <Setter Property="Margin" Value="12,8,0,2" />
+  </Style>
+  <Style Selector="Button.exercise">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="MinHeight" Value="64" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
   <!-- Beschriftung über einer Einstellung -->
   <Style Selector="TextBlock.label">
     <Setter Property="FontSize" Value="14" />

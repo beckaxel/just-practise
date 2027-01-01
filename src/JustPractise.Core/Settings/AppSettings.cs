@@ -53,12 +53,6 @@ public sealed record AppSettings
     [JsonPropertyName("autoPlay")] // hieß früher so; die Dateien behalten den Namen
     public bool? AutoAdvance { get; init; }
 
-    /// <summary>
-    /// Wo ein Werkzeug steht, <c>above</c> über oder <c>below</c> unter dem Player, über seinen Namen, z. B.
-    /// <c>tuner</c>; ohne Angabe die Grundeinstellung.
-    /// </summary>
-    public IReadOnlyDictionary<string, string> ToolPositions { get; init; } = new Dictionary<string, string>();
-
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
 

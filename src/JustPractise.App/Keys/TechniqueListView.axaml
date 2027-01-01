@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:JustPractise.App.Localization"
+             x:Class="JustPractise.App.Keys.TechniqueListView">
+  <!-- Die Liste im Modus „Technik“. Bisher gibt es nur die Tonleitern, sie sind also immer gewählt -->
+  <StackPanel Spacing="4">
+    <TextBlock Classes="section" Text="{l:Tr technique.fluency}" />
+    <Button Classes="flat exercise accent">
+      <StackPanel Spacing="2">
+        <TextBlock Text="{l:Tr exercises.scales.title}" FontSize="18" FontWeight="SemiBold" />
+        <TextBlock Text="{l:Tr technique.scales}" FontSize="14" Opacity="0.7" TextWrapping="Wrap" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

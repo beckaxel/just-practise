@@ -38,14 +38,14 @@ public sealed class NewMainWindowViewModel
         {
             connections.Tick();
             practice.Tick();
-            if (strips.Circle.IsVisible)
+            if (shell.LibraryPane.IsTechnique)
             {
                 circle.Tick();
             }
         };
         shell.LibraryPane.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(LibraryPane.IsExercises))
+            if (e.PropertyName == nameof(LibraryPane.Mode))
             {
                 ShowMode();
             }
@@ -61,10 +61,15 @@ public sealed class NewMainWindowViewModel
         };
     }
 
-    /// <summary>Erst gehen die Werkzeuge aus, dann hört die Übung zu: Sie braucht vielleicht selbst das Mikrofon.</summary>
+    /// <summary>Was nicht mehr zu sehen ist, klingt nicht weiter und hört nicht mehr zu.</summary>
     private void ShowMode()
     {
-        Strips.SetPlayingAlong(!Shell.LibraryPane.IsExercises);
+        Strips.ShowMode(Shell.LibraryPane.Mode);
+        if (!Shell.LibraryPane.IsTechnique)
+        {
+            Circle.SwitchOff();
+        }
+
         Practice.SetShown(Shell.LibraryPane.IsExercises);
     }
 
@@ -74,7 +79,7 @@ public sealed class NewMainWindowViewModel
 
     public ThemeChoice Theme { get; }
 
-    /// <summary>Stimmgerät, Quintenzirkel, Metronom und Übetimer zum Ein- und Ausblenden.</summary>
+    /// <summary>Stimmgerät, Metronom und Übetimer zum Ein- und Ausblenden.</summary>
     public ToolStrips Strips { get; }
 
     /// <summary>Mikrofon und MIDI in der Statusleiste.</summary>
@@ -83,9 +88,10 @@ public sealed class NewMainWindowViewModel
     /// <summary>Die Gesamtlautstärke in der Statusleiste.</summary>
     public MasterVolumeViewModel Master { get; }
 
-    /// <summary>Der Modus „Üben“.</summary>
+    /// <summary>Der Modus „Theorie“.</summary>
     public PracticeViewModel Practice { get; }
 
+    /// <summary>Die Tonart und die Tonleitern im Modus „Technik“.</summary>
     public CircleOfFifthsViewModel Circle { get; }
 
     /// <summary>Führt ein Tastenkürzel aus; was es in der neuen Oberfläche anders gibt, geht an sie: die Übungen und das Ziehen einer Tonart.</summary>

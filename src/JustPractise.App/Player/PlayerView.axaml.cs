@@ -4,16 +4,13 @@ using Avalonia.Controls;
 namespace JustPractise.App.Player;
 
 /// <summary>
-/// Der Player. Reduziert (<see cref="IsReduced"/>) steht statt der Wellenform nur ein Fortschrittsbalken; bedienen
-/// lässt sich weiter alles andere. Die Wellenform nimmt sonst die Höhe, die übrig ist.
+/// Der Player. Die Wellenform nimmt die Höhe, die übrig ist; wird es niedrig, rückt alles andere zusammen.
 /// </summary>
 public sealed partial class PlayerView : UserControl
 {
-    public static readonly StyledProperty<bool> IsReducedProperty = AvaloniaProperty.Register<PlayerView, bool>(nameof(IsReduced));
-
-    /// <summary>Die Höhe des Bereichs, den sich Player und Werkzeuge teilen; danach richtet sich, wie sparsam der Player ist.</summary>
-    public static readonly StyledProperty<double> SharedHeightProperty =
-        AvaloniaProperty.Register<PlayerView, double>(nameof(SharedHeight), double.PositiveInfinity);
+    /// <summary>Die Höhe des Bereichs, in dem der Player steht; danach richtet sich, wie sparsam der Player ist.</summary>
+    public static readonly StyledProperty<double> AvailableHeightProperty =
+        AvaloniaProperty.Register<PlayerView, double>(nameof(AvailableHeight), double.PositiveInfinity);
 
     /// <summary>Schmaler stehen Tempo und Lautstärke unter den Knöpfen statt daneben.</summary>
     private const double NarrowWidth = 780;
@@ -21,11 +18,11 @@ public sealed partial class PlayerView : UserControl
     /// <summary>Dasselbe mit den kleineren Knöpfen bei wenig Höhe.</summary>
     private const double LowNarrowWidth = 680;
 
-    /// <summary>Niedriger passt der Player mit allen Werkzeugen nur mit niedrigeren Knöpfen.</summary>
-    private const double LowHeight = 830;
+    /// <summary>Niedriger bleiben die Knöpfe flacher, damit die Wellenform genug Platz hat.</summary>
+    private const double LowHeight = 580;
 
-    /// <summary>Noch niedriger, z. B. maximiert auf einem Laptop mit 150 % Skalierung, ist er so sparsam wie möglich.</summary>
-    private const double LowestHeight = 680;
+    /// <summary>Noch niedriger, z. B. neben einem aufgeklappten Werkzeug, ist er so sparsam wie möglich.</summary>
+    private const double LowestHeight = 440;
 
     public PlayerView()
     {
@@ -47,29 +44,19 @@ public sealed partial class PlayerView : UserControl
         Bar.MarkerDragEnded += (_, _) => ViewModel?.EndMoveMarker();
     }
 
-    public bool IsReduced
+    public double AvailableHeight
     {
-        get => GetValue(IsReducedProperty);
-        set => SetValue(IsReducedProperty, value);
-    }
-
-    public double SharedHeight
-    {
-        get => GetValue(SharedHeightProperty);
-        set => SetValue(SharedHeightProperty, value);
+        get => GetValue(AvailableHeightProperty);
+        set => SetValue(AvailableHeightProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsReducedProperty)
+        if (change.Property == AvailableHeightProperty)
         {
-            Classes.Set("reduced", IsReduced);
-        }
-        else if (change.Property == SharedHeightProperty)
-        {
-            Classes.Set("low", SharedHeight < LowHeight);
-            Classes.Set("lowest", SharedHeight < LowestHeight);
+            Classes.Set("low", AvailableHeight < LowHeight);
+            Classes.Set("lowest", AvailableHeight < LowestHeight);
             ShowWidth();
         }
     }
@@ -80,7 +67,7 @@ public sealed partial class PlayerView : UserControl
         ShowWidth();
     }
 
-    private void ShowWidth() => Classes.Set("narrow", Bounds.Width < (SharedHeight < LowHeight ? LowNarrowWidth : NarrowWidth));
+    private void ShowWidth() => Classes.Set("narrow", Bounds.Width < (AvailableHeight < LowHeight ? LowNarrowWidth : NarrowWidth));
 
     private PlayerViewModel? ViewModel => DataContext as PlayerViewModel;
 }

@@ -58,6 +58,22 @@ public sealed class LibraryPaneTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RemembersTheMode()
+    {
+        var memory = Memory();
+        var pane = new LibraryPane(memory);
+        Assert.Equal(AppMode.PlayAlong, pane.Mode);
+        foreach (var (show, mode) in new[] { (pane.ShowTechniqueCommand, AppMode.Technique), (pane.ShowExercisesCommand, AppMode.Theory), (pane.ShowLibraryCommand, AppMode.PlayAlong) })
+        {
+            show.Execute(null);
+            await memory.FlushAsync();
+            Assert.Equal(mode, new LibraryPane(Memory()).Mode);
+        }
+
+        Assert.True(memory.Value.Layout.IsDefault);
+    }
+
+    [Fact]
     public void KeepsTheWidthWithinItsLimits()
     {
         var pane = new LibraryPane(Memory());

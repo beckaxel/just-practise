@@ -59,13 +59,19 @@ public sealed class NewInterfaceStartTests
         Assert.True(model.Shell.LibraryPane.IsExercises);
         Assert.Equal([ExerciseKind.Intervals, ExerciseKind.Chords], model.Practice.Items.Select(item => item.Kind)); // Tonleitern vorerst nicht
         Assert.False(model.Strips.IsShown(ToolKind.RootGenerator));
-        ToolKind[] kinds = [ToolKind.Tuner, ToolKind.CircleOfFifths, ToolKind.Metronome, ToolKind.Timer];
-        Assert.Equal([ToolKind.Timer], kinds.Where(model.Strips.IsShown)); // beim Üben gibt es nur den Übetimer
+        ToolKind[] kinds = [ToolKind.Tuner, ToolKind.Metronome, ToolKind.Timer];
+        Assert.Equal([ToolKind.Timer], kinds.Where(model.Strips.IsShown)); // in „Theorie“ gibt es ab Werk nur den Übetimer
         model.Shell.LibraryPane.ShowLibrary();
+        Assert.Equal(kinds, kinds.Where(model.Strips.IsShown));
+        model.Shell.LibraryPane.ShowTechnique();
         Assert.Equal(kinds, kinds.Where(model.Strips.IsShown));
         model.Execute(ShortcutAction.RootGeneratorDraw); // die Taste K nimmt eine zufällige Tonart im Quintenzirkel
         Assert.NotEqual(0, model.Circle.Scale.Root);
+        model.Circle.PlayScaleUpCommand.Execute(null);
+        Assert.True(model.Circle.IsScalePlaying);
         model.Shell.LibraryPane.ShowExercises();
+        Assert.False(model.Circle.IsScalePlaying); // was nicht mehr zu sehen ist, klingt nicht weiter
+        tones.Played.Clear();
         Assert.Equal(ExerciseKind.Intervals, model.Practice.Current.Kind);
         Assert.False(model.Practice.IsRunning);
         Assert.Empty(tones.Played);

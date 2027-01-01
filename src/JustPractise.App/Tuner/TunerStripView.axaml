@@ -67,23 +67,19 @@
     <Style Selector="Grid.large tu|LevelMeter.level">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <!-- Aufgeklappt steht das Mikrofon in der Ecke zum Player hin: über dem Player unten, unter dem Player oben -->
+    <!-- Aufgeklappt steht das Mikrofon in der Ecke oben rechts, wie Start und Stopp beim Metronom -->
     <Style Selector="Button#ToggleButton">
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="16,0,12,0" />
     </Style>
     <Style Selector="Grid.large Button#ToggleButton">
       <Setter Property="Margin" Value="0" />
-      <Setter Property="VerticalAlignment" Value="Bottom" />
-    </Style>
-    <Style Selector="Grid.large.below Button#ToggleButton">
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="*,Auto">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Classes.large="{Binding $parent[tu:TunerStripView].IsLarge}"
-          Classes.below="{Binding $parent[tu:TunerStripView].IsBelow}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Classes.large="{Binding $parent[tu:TunerStripView].IsLarge}">
       <StackPanel Classes="note" Classes.both="{Binding UsesBoth}">
         <TextBlock Classes="name" Text="{Binding NoteName}" Classes.off="{Binding !IsOn}" />
         <TextBlock Text="{Binding Hint}" FontSize="13" Opacity="0.7" HorizontalAlignment="Center" IsVisible="{Binding HasHint}" />

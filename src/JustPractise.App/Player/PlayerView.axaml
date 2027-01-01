@@ -59,32 +59,9 @@
       <Setter Property="Margin" Value="0,-12,0,-8" />
     </Style>
     <Style Selector="Grid#Body, Grid#Controls"><Setter Property="RowSpacing" Value="14" /></Style>
-    <Style Selector="Grid#Reduced"><Setter Property="IsVisible" Value="False" /></Style>
-    <!-- Reduziert: ohne Dateiname, statt Wellenform und Abschnittsleiste ein Fortschrittsbalken, die Knöpfe niedriger -->
-    <Style Selector="p|PlayerView.reduced TextBlock#Title">
-      <Setter Property="FontSize" Value="20" />
-      <Setter Property="Grid.ColumnSpan" Value="1" />
-    </Style>
-    <Style Selector="p|PlayerView.reduced TextBlock#FileName"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="p|PlayerView.reduced p|KeyTempoView#KeyTempo">
-      <Setter Property="Grid.Row" Value="0" />
-      <Setter Property="Margin" Value="0" />
-    </Style>
-    <Style Selector="p|PlayerView.reduced Grid#Body, p|PlayerView.reduced Grid#Controls"><Setter Property="RowSpacing" Value="4" /></Style>
-    <!-- Bleibt oben, auch wenn die offene Auswahl von Tonart oder Tempo die Karte höher macht -->
-    <Style Selector="p|PlayerView.reduced Grid#Controls"><Setter Property="VerticalAlignment" Value="Top" /></Style>
-    <Style Selector="p|PlayerView.reduced Grid#Wave"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="p|PlayerView.reduced Grid#Reduced"><Setter Property="IsVisible" Value="True" /></Style>
-    <Style Selector="p|PlayerView.reduced Button.transport">
-      <Setter Property="Width" Value="56" />
-      <Setter Property="Height" Value="52" />
-    </Style>
-    <Style Selector="p|PlayerView.reduced Button.transport.main"><Setter Property="Width" Value="72" /></Style>
-    <Style Selector="p|PlayerView.reduced Grid#Levels"><Setter Property="RowSpacing" Value="4" /></Style>
-    <Style Selector="p|PlayerView.reduced.narrow Grid#Levels"><Setter Property="Margin" Value="0,8,0,0" /></Style>
     <!--
       Bei wenig Höhe gehört sie der Wellenform: die Knöpfe niedriger, darüber die Zeiten, Tempo und Lautstärke daneben,
-      solange die Breite reicht. Ganz niedrig ist auch der Titel klein und ohne Dateiname, wie reduziert.
+      solange die Breite reicht. Ganz niedrig ist auch der Titel klein und ohne Dateiname.
     -->
     <Style Selector="TextBlock#Times"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="p|PlayerView.low TextBlock#Times"><Setter Property="IsVisible" Value="True" /></Style>
@@ -113,14 +90,6 @@
     <Style Selector="p|PlayerView.lowest p|SectionBar"><Setter Property="Height" Value="44" /></Style>
     <Style Selector="p|PlayerView.lowest Grid#Controls"><Setter Property="RowSpacing" Value="6" /></Style>
     <Style Selector="p|PlayerView.lowest Grid#Body"><Setter Property="RowSpacing" Value="4" /></Style>
-    <!-- Reduziert und ganz niedrig: nur Titel, Knöpfe und daneben der Fortschritt; der Platz gehört dem aufgeklappten Werkzeug -->
-    <Style Selector="p|PlayerView.reduced TextBlock#Times"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="p|PlayerView.reduced.lowest Grid#Levels"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="p|PlayerView.reduced.lowest Grid#Reduced">
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Margin" Value="296,0,0,0" />
-    </Style>
-    <Style Selector="p|PlayerView.reduced TextBlock#Empty"><Setter Property="FontSize" Value="20" /></Style>
     <Style Selector="TextBlock#Empty"><Setter Property="FontSize" Value="28" /></Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="17" />
@@ -151,15 +120,6 @@
       </StackPanel>
       <Grid x:Name="Controls" Grid.Row="1" RowDefinitions="*,Auto">
         <!-- Reduziert: Stelle, Fortschritt mit den Übeabschnitten, Länge -->
-        <Grid x:Name="Reduced" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
-          <TextBlock Text="{Binding PositionText}" FontSize="17" Opacity="0.8" VerticalAlignment="Center" />
-          <p:PlayerProgressBar x:Name="Progress" Grid.Column="1" Height="32"
-                               Duration="{Binding DurationSeconds}" Position="{Binding PositionSeconds}" Sections="{Binding Sections}"
-                               EmptyBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                               FillBrush="{DynamicResource SystemControlHighlightAccentBrush}"
-                               MarkBrush="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-          <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="17" Opacity="0.8" VerticalAlignment="Center" />
-        </Grid>
 
         <!-- Wellenform des ganzen Stücks über die ganze Breite: Tippen oder Ziehen springt an die Stelle, ein Doppeltipp setzt dort einen Übemarker. Sie nimmt die übrige Höhe. Darunter die
              Abschnittsleiste: oben tippen wählt einen Übeabschnitt, unten an einem Griff ziehen verschiebt den Übemarker

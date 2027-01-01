@@ -310,20 +310,6 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
         Assert.Equal("C E♭ G", circle.DegreeChords[0].Notes);
     }
 
-    [Fact]
-    public void RemembersTheTabAndStopsTheScaleWhenItChanges()
-    {
-        var circle = Create();
-        Assert.True(circle.IsScaleTab);
-        circle.PlayScaleUpCommand.Execute(null);
-        circle.ShowTabCommand.Execute(CircleTab.Trainer);
-        Assert.False(circle.IsScalePlaying);
-        Assert.True(circle.IsTrainerTab);
-        Assert.True(Create().IsTrainerTab);
-        Choose(circle, 3, minor: false);
-        Assert.Equal("Akkorde auf E♭", circle.RootTabText);
-    }
-
     private void Beat(CircleOfFifthsViewModel circle, int number, int beats = 4, bool skipped = false)
     {
         _metronome.LastBeat = new BeatInfo(number * 24000L, number % beats, skipped);
@@ -390,7 +376,6 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     public void TheTrainerFollowsTheMetronomeAndStartsOver()
     {
         var circle = Create();
-        circle.ShowTabCommand.Execute(CircleTab.Trainer);
         _metronome.SetTempo(120);
         _metronome.SetMeter(Meter.FourFour);
         circle.Tick();

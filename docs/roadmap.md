@@ -23,7 +23,7 @@ Für die Release Candidates reichen Oberfläche und Bedienung, wie sie sind. Bev
 
 - **Vorher, erledigt:** den Code aufräumen, wo es der neuen Oberfläche hilft (Modularität, Wiederverwendbarkeit).
 - **Mit der Oberfläche kommen:** Suche, Gruppierung von Hand korrigieren und Markierung nicht erreichbarer Ordner in der Bibliothek, Namen für Übeabschnitte, die größere Ansicht und eigene Instrumente im Stimmgerät, benannte Einstellungen und die Betonung pro Schlag im Metronom.
-- **Neues Werkzeug Quintenzirkel:** Er löst Grundton-Generator und Tonleiterübung ab, die in der neuen Oberfläche ausgeblendet sind: Tonart wählen, passende Tonleiter und wichtige Akkorde sehen, dazu ein Tonleitertrainer, auf Wunsch mit erzeugtem Rhythmus. Die Beschreibung steht im [Konzept](funktionen.md#geplantes-werkzeug-quintenzirkel).
+- **Drei Modi:** Mitspielen, Technik und Theorie, dazu eine Werkzeugleiste mit Stimmgerät und Metronom unter jedem Inhalt. Technik löst mit Tonart und Tonleitern den Grundton-Generator und die Tonleiterübung ab; dort folgen Arpeggien und Longtones. Die Beschreibung steht im [Konzept](funktionen.md#modus-technik).
 - **Noch zu besprechen:** ob es die Überwachung der Ordner (Prüfpunkt 8) wirklich braucht oder ob es einfacher geht.
 
 ## Nach der neuen Oberfläche: Weitere Übungen

@@ -12,7 +12,7 @@ using JustPractise.Storage;
 namespace JustPractise.App.Keys;
 
 /// <summary>
-/// Der Tonleitertrainer im Quintenzirkel: In seinem Tab steht die gewählte Tonleiter auf und ab in Noten da, auf Wunsch
+/// Die Tonleitern im Modus „Technik“: Die gewählte steht auf und ab in Noten da, auf Wunsch
 /// in Terzen oder, schrittweise, über zwei Oktaven und in einem Rhythmus. Läuft das Metronom, zeigt er, welche Note dran ist, und beginnt
 /// am Ende von vorn. Er stellt keine Aufgaben und prüft nichts.
 /// </summary>
@@ -83,10 +83,6 @@ public sealed partial class ScaleTrainer : ObservableObject
     [ObservableProperty]
     public partial bool HasRhythm { get; private set; }
 
-    /// <summary>Die Noten nehmen die ganze Karte ein, der Zirkel ist solange nicht zu sehen; beim nächsten Start ist er wieder da.</summary>
-    [ObservableProperty]
-    public partial bool IsEnlarged { get; private set; }
-
     [ObservableProperty]
     public partial ScaleScore? Score { get; private set; }
 
@@ -122,9 +118,6 @@ public sealed partial class ScaleTrainer : ObservableObject
     /// <summary>Dieselbe Tonleiter in einem neuen Rhythmus.</summary>
     [RelayCommand]
     private void NewRhythm() => Write(keepRhythm: false);
-
-    [RelayCommand]
-    private void ToggleEnlarged() => IsEnlarged = !IsEnlarged;
 
     /// <summary>Folgt dem Metronom; nur aufrufen, solange die Noten zu sehen sind.</summary>
     public void Tick()

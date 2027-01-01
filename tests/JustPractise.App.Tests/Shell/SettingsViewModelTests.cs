@@ -52,8 +52,6 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
         var rootGenerator = new RootGeneratorViewModel(_settings, _translator, new Random(1));
         var sound = new ExerciseSound(_settings, new ExerciseStore(_settings, scope), _memory, _translator, new Exercises.FakeTones(), new Exercises.FakeMidi(), time);
         var clef = new JustPractise.App.Practice.ClefChoice(new ExerciseStore(_settings, scope), scope, _translator);
-        var circle = new CircleOfFifthsViewModel(_settings, _translator, rootGenerator, sound, clef, scope,
-            new ScaleTrainer(_settings, _translator, rootGenerator, clef, scope, new FakeMetronome(), time));
         return new SettingsViewModel(
             _translator,
             _settings,
@@ -67,96 +65,54 @@ public sealed class SettingsViewModelTests : IAsyncDisposable
             tuner,
             sound,
             rootGenerator,
-            new ToolStrips(tuner, circle, metronome, timer, _memory, _settings),
+            new ToolStrips(tuner, metronome, timer, _memory),
             clef,
             new JustPractise.App.Practice.AnswerTimeChoice(_settings, _translator));
     }
 
     [Fact]
-    public void ExactlyOneOfPlayerAndToolsIsExpanded()
+    public void AtMostOneToolIsExpanded()
     {
         var strips = Create().Strips;
-        Assert.Equal((true, false, false), Expanded(strips));
+        Assert.Equal((false, false), Expanded(strips));
         strips.Tuner.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, true, false), Expanded(strips));
+        Assert.Equal((true, false), Expanded(strips));
         strips.Metronome.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, false, true), Expanded(strips));
-        Assert.Equal((false, false, true), Expanded(Create().Strips)); // bleibt gemerkt
-        strips.Player.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((true, false, false), Expanded(strips));
-        Assert.Equal((true, false, false), Expanded(Create().Strips));
+        Assert.Equal((false, true), Expanded(strips));
+        Assert.Equal((false, true), Expanded(Create().Strips)); // bleibt gemerkt
+        Assert.True(strips.Collapse());
+        Assert.Equal((false, false), Expanded(strips));
+        Assert.False(strips.Collapse());
     }
 
     [Fact]
-    public void WithoutAnExpandedToolThePlayerIsExpanded()
-    {
-        var strips = Create().Strips;
-        strips.Metronome.ToggleExpandedCommand.Execute(null);
-        strips.Metronome.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((true, false, false), Expanded(strips));
-
-        strips.Metronome.ToggleExpandedCommand.Execute(null);
-        strips.Metronome.IsShown = false;
-        Assert.Equal((true, false, false), Expanded(strips));
-        strips.Metronome.IsShown = true;
-        Assert.Equal((true, false, false), Expanded(strips));
-    }
-
-    [Fact]
-    public void CollapsingThePlayerExpandsTheLastVisibleTool()
-    {
-        var strips = Create().Strips;
-        (strips.Tuner.IsShown, strips.Circle.IsShown, strips.Metronome.IsShown) = (false, false, false);
-        Assert.False(strips.Player.CanCollapse);
-        strips.Player.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((true, false, false), Expanded(strips)); // kein Werkzeug zu sehen
-
-        (strips.Tuner.IsShown, strips.Metronome.IsShown) = (true, true);
-        Assert.True(strips.Player.CanCollapse);
-        strips.Player.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, true, false), Expanded(strips)); // noch keins benutzt: das erste
-
-        strips.Metronome.ToggleExpandedCommand.Execute(null);
-        strips.Metronome.ToggleExpandedCommand.Execute(null);
-        strips.Player.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, false, true), Expanded(strips));
-
-        strips.Metronome.IsShown = false;
-        strips.Player.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, true, false), Expanded(strips));
-    }
-
-    [Fact]
-    public void TheCircleOfFifthsTakesItsTurnLikeTheOtherTools()
+    public void EachModeKeepsItsOwnExpandedTool()
     {
         var strips = Create().Strips;
         strips.Tuner.ToggleExpandedCommand.Execute(null);
-        strips.Circle.ToggleExpandedCommand.Execute(null);
-        Assert.Equal((false, false, false), Expanded(strips));
-        Assert.True(strips.Circle.IsExpanded);
-
-        strips.Circle.IsShown = false;
-        Assert.Equal((true, false, false), Expanded(strips));
-        strips.SetPlayingAlong(false);
-        strips.Circle.IsShown = true;
-        Assert.False(strips.Circle.IsVisible); // beim Üben gibt es ihn nicht
+        strips.ShowMode(AppMode.Technique);
+        Assert.Equal((false, false), Expanded(strips));
+        strips.Metronome.ToggleExpandedCommand.Execute(null);
+        strips.ShowMode(AppMode.PlayAlong);
+        Assert.Equal((true, false), Expanded(strips));
+        strips.ShowMode(AppMode.Technique);
+        Assert.Equal((false, true), Expanded(strips));
     }
 
     [Theory]
-    [InlineData(true, true, "tuner")]
-    [InlineData(false, true, "metronome")]
-    [InlineData(false, false, "player")] // zu bleibt, was man nicht sieht
-    public void OfSeveralRememberedAsExpandedOnlyOneStaysOpen(bool tunerShown, bool metronomeShown, string open)
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, false, false)] // zu bleibt, was man nicht sieht
+    public void OfSeveralRememberedAsExpandedOnlyOneStaysOpen(bool tunerShown, bool metronomeShown, bool tunerOpen, bool metronomeOpen)
     {
         var expanded = ToolStripState.Default with { Expanded = true };
         _memory.Update(memory => memory
             .WithToolStrip("tuner", expanded with { Shown = tunerShown ? null : false })
             .WithToolStrip("metronome", expanded with { Shown = metronomeShown ? null : false }));
-        Assert.Equal((open == "player", open == "tuner", open == "metronome"), Expanded(Create().Strips));
+        Assert.Equal((tunerOpen, metronomeOpen), Expanded(Create().Strips));
     }
 
-    private static (bool Player, bool Tuner, bool Metronome) Expanded(ToolStrips strips) =>
-        (strips.Player.IsExpanded, strips.Tuner.IsExpanded, strips.Metronome.IsExpanded);
+    private static (bool Tuner, bool Metronome) Expanded(ToolStrips strips) => (strips.Tuner.IsExpanded, strips.Metronome.IsExpanded);
 
     [Fact]
     public void TheTimeToTheNextTaskHasFixedChoices()
