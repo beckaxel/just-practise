@@ -55,6 +55,12 @@
     <Style Selector="ScrollViewer.trainer.enlarged">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- So hoch wie die Dropdowns daneben -->
+    <Style Selector="k|CircleNavigationView.compact Button.tool">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
     <Style Selector="Button.corner">
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="Width" Value="44" />
@@ -64,10 +70,7 @@
   </UserControl.Styles>
   <Panel>
     <!-- Zugeklappt: Tonart und Navigation -->
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding !$parent[k:CircleOfFifthsView].IsExpanded}">
-      <TextBlock Text="{Binding TitleText}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      <k:CircleNavigationView Grid.Column="1" />
-    </Grid>
+    <k:CircleNavigationView x:Name="CollapsedNavigation" HorizontalAlignment="Left" IsVisible="{Binding !$parent[k:CircleOfFifthsView].IsExpanded}" />
 
     <k:CircleStripPanel IsVisible="{Binding $parent[k:CircleOfFifthsView].IsExpanded}" ViewportHeight="{Binding $parent[k:CircleOfFifthsView].ViewportHeight}" KeepsHeight="{Binding IsTrainerTab}">
       <!-- Außen Dur, innen Moll; farbig ist, was noch nicht dran war. Alles, was die Auswahl ändert, steht im Zirkel selbst, rechts nur, was zu ihr gehört -->
@@ -241,7 +244,8 @@
         <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="8" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsTrainerTab}">
           <!-- Passt nicht alles nebeneinander, kommt der Rest in eine zweite Zeile -->
           <WrapPanel ItemSpacing="4" LineSpacing="6" VerticalAlignment="Top">
-            <TextBlock Text="{Binding TitleText}" IsVisible="{Binding Trainer.IsEnlarged}" FontSize="22" FontWeight="SemiBold" Height="40" LineHeight="40" Margin="0,0,12,0" />
+            <!-- Vergrößert ist der Zirkel nicht zu sehen, also stehen Tonart und Navigation hier -->
+            <k:CircleNavigationView x:Name="EnlargedNavigation" Classes="compact" Margin="0,0,28,0" IsVisible="{Binding Trainer.IsEnlarged}" />
             <pr:OptionDropdownView x:Name="Motion" Classes="compact" DataContext="{Binding Trainer.Motions}" ToolTip.Tip="{l:Tr practice.scales.motionTitle}" />
             <!-- Zwei Oktaven und Rhythmus gibt es nur schrittweise -->
             <Panel IsVisible="{Binding Trainer.IsStepwise}">

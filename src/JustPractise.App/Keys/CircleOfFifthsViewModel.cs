@@ -201,6 +201,10 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [ObservableProperty]
     public partial string TitleText { get; private set; } = "";
 
+    /// <summary>Dieselbe Tonleiter auf allen zwölf Grundtönen; danach richtet sich der Platz für <see cref="TitleText"/>.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> RingTitles { get; private set; } = [];
+
     /// <summary>Bei transponierender Stimmung, z. B. „in E♭ · klingend F Dur“; sonst leer.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTranspositionText))]
@@ -315,7 +319,7 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
     [RelayCommand]
     private void PlayScaleUp() => PlayScale(downwards: false);
 
-    /// <summary>Spielt dieselben Töne abwärts.</summary>
+    /// <summary>Spielt sie abwärts; Moll melodisch klingt dabei klassisch wie Moll natürlich.</summary>
     [RelayCommand]
     private void PlayScaleDown() => PlayScale(downwards: true);
 
@@ -374,11 +378,9 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
 
     private void PlayScale(bool downwards)
     {
-        if (Staff is { } staff)
-        {
-            _sound.PlayScale(_scale.Root, InOrder(staff.Notes.Select(item => item.Note.Midi - staff.Notes[0].Note.Midi), downwards));
-            IsScalePlaying = true;
-        }
+        var semitones = ScaleKinds.Degrees(_scale.Kind, descending: downwards).Select(degree => degree.Semitones).Append(12);
+        _sound.PlayScale(_scale.Root, InOrder(semitones, downwards));
+        IsScalePlaying = true;
     }
 
     private void PlayBroken(ChordCard? chord, bool downwards)
@@ -432,6 +434,7 @@ public sealed partial class CircleOfFifthsViewModel : ObservableObject, ITool
         RootText = KeyRoot(root, kind);
         KindText = KindName(kind);
         TitleText = Title(root, kind);
+        RingTitles = [.. Enumerable.Range(0, 12).Select(other => Title(other, kind))];
         ScaleText = ScaleSelection.Name(kind, _translator);
 
         var transposition = _settings.Value.Tuner.EffectiveTransposeSemitones;

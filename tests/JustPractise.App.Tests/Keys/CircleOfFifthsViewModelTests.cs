@@ -274,6 +274,20 @@ public sealed class CircleOfFifthsViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void PlaysMelodicMinorDownwardsLikeNaturalMinor()
+    {
+        var circle = Create();
+        circle.UseKindCommand.Execute(ScaleKind.MelodicMinor);
+        circle.PlayScaleUpCommand.Execute(null);
+        PlayToTheEnd(circle);
+        Assert.Equal([60, 62, 63, 65, 67, 69, 71, 72], PlayedNotes());
+
+        circle.PlayScaleDownCommand.Execute(null);
+        PlayToTheEnd(circle);
+        Assert.Equal([72, 70, 68, 67, 65, 63, 62, 60], PlayedNotes()[8..]);
+    }
+
+    [Fact]
     public void ShowsAndPlaysTheTriadsOfAllDegrees()
     {
         var circle = Create();

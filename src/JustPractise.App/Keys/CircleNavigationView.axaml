@@ -4,16 +4,33 @@
              xmlns:l="using:JustPractise.App.Localization"
              x:Class="JustPractise.App.Keys.CircleNavigationView"
              x:DataType="k:CircleOfFifthsViewModel">
-  <!-- Im Zirkel zurück, zu einer zufälligen Tonart, die noch nicht dran war, und vorwärts -->
+  <!-- Im Zirkel zurück, die Tonart, vorwärts und zu einer zufälligen, die noch nicht dran war -->
   <StackPanel Orientation="Horizontal" Spacing="8">
     <Button x:Name="Back" Classes="choice tool" MinWidth="0" Command="{Binding BackCommand}" ToolTip.Tip="{l:Tr circle.back}">
       <PathIcon Data="{StaticResource CollapseIcon}" />
     </Button>
-    <Button x:Name="Random" Classes="choice tool" MinWidth="0" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr circle.random}">
-      <PathIcon Data="{StaticResource ShuffleIcon}" />
-    </Button>
+    <!-- So breit wie der längste Name dieser Tonleiter, damit die Knöpfe beim Blättern nicht wandern -->
+    <Panel VerticalAlignment="Center">
+      <ItemsControl ItemsSource="{Binding RingTitles}" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Panel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}" FontSize="22" LineHeight="30" FontWeight="SemiBold" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="Title" Text="{Binding TitleText}" FontSize="22" LineHeight="30" FontWeight="SemiBold" HorizontalAlignment="Center" />
+    </Panel>
     <Button x:Name="Forward" Classes="choice tool" MinWidth="0" Command="{Binding ForwardCommand}" ToolTip.Tip="{l:Tr circle.forward}">
       <PathIcon Data="{StaticResource ExpandIcon}" />
+    </Button>
+    <!-- Etwas abgesetzt: Er blättert nicht, sondern springt -->
+    <Button x:Name="Random" Margin="12,0,0,0" Classes="choice tool" MinWidth="0" Command="{Binding DrawCommand}" ToolTip.Tip="{l:Tr circle.random}">
+      <PathIcon Data="{StaticResource ShuffleIcon}" />
     </Button>
   </StackPanel>
 </UserControl>
